@@ -1,0 +1,30 @@
+{
+  "sample_rate": 4096,
+  "808_root_hz": 32.70319566,
+  "samples": {
+    "808": {
+      "source": "Original synthetic factory sample",
+      "max_seconds": 1.25
+    },
+    "snare": {
+      "source": "Original synthetic factory sample",
+      "max_seconds": 0.16
+    },
+    "hh": {
+      "source": "Original synthetic factory sample",
+      "max_seconds": 0.065
+    },
+    "clap": {
+      "source": "Original synthetic factory sample",
+      "max_seconds": 0.19
+    },
+    "perc": {
+      "source": "Original synthetic factory sample",
+      "max_seconds": 0.12
+    },
+    "crash": {
+      "source": "Original synthetic factory sample",
+      "max_seconds": 0.36
+    }
+  }
+}

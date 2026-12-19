@@ -1,0 +1,85 @@
+/* Channel-first sound selection. Included once after the engine declarations. */
+static uint8_t sound_dialog, sound_choice, b_used, wave_cursor;
+static uint8_t wave_plot[2048];
+static const char *channel_names[4]={"PU1","PU2","WAV","NOI"};
+static const char *pulse_choices[5]={"BASS","LEAD","PLUCK","SOFT","SOUND SETTINGS"};
+static const char *noise_choices[5]={"CLOSED HAT","SNARE","CLAP","CRASH","SOUND SETTINGS"};
+static const char *wav_choices[11]={"808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","DRAW YOUR WAVE","TRIANGLE","SAW","SQUARE","SOUND SETTINGS"};
+static uint8_t wave_level(uint8_t point) {
+    uint8_t packed=project.user_wave[point>>1];
+    return (point&1)?packed&15:packed>>4;
+}
+static void wave_set(uint8_t point,uint8_t value) {
+    uint8_t *packed=&project.user_wave[point>>1];
+    remember_gesture();if(point&1)*packed=(*packed&0xF0)|value;
+    else *packed=(*packed&15)|(value<<4);
+}
+static const char *sound_label(uint8_t ch) {
+    Instrument *in=&project.inst[ch];
+    if(in->wave>=3&&in->wave<=8)return sample_names[in->wave-3];
+    if(ch==2) {
+        if(in->wave==9)return "YOUR WAVE";
+        return in->wave==1?"SAW":in->wave==2?"SQUARE":"TRIANGLE";
+    }
+    if(ch==3)return in->decay==1?"CLOSED HAT":in->decay==2?"SNARE":in->decay==3?"CLAP":"CRASH";
+    return in->decay==0?"BASS":in->duty==1?"PLUCK":in->duty==0?"SOFT":"LEAD";
+}
+static void open_piano(void) {
+    uint8_t note=project.notes[pattern][track][0];
+    if(!note)note=project.inst[track].wave==3?1:25;
+    page=1;cursor=0;floor_note=note>6?note-6:1;if(floor_note>85)floor_note=85;row=floor_note+11-note;octave=(note-1)/12;
+    sound_dialog=0;dirty=1;
+}
+static void audition(uint8_t note) {
+    if(!playing){silence();trigger(track,note);preview_time=clock_read();}
+}
+static uint8_t choice_count(void){return track==2?11:5;}
+static const char *choice_label(uint8_t choice){return track==2?wav_choices[choice]:track==3?noise_choices[choice]:pulse_choices[choice];}
+static void choose_sound(void) {
+    Instrument *in=&project.inst[track];
+    uint8_t selected=sound_choice;
+    if(selected==choice_count()-1){sound_dialog=0;page=3;row=0;dirty=1;return;}
+    remember_change();mark_changed();if(track==2) {
+        if(selected<6)in->wave=selected+3;
+        else if(selected==6){
+            if(playing)transport();silence();in->wave=9;sound_dialog=0;page=5;wave_cursor=0;dirty=1;return;
+        }else in->wave=selected-7;
+        open_piano();audition(in->wave==3?1:25);
+    }else if(track==3){
+        in->wave=0;in->volume=12;in->duty=selected==0?1:0;in->decay=selected+1;
+        open_piano();audition(selected==0?42:selected==1?38:selected==2?39:49);
+    }else{
+        in->wave=0;in->volume=selected==3?10:12;
+        in->duty=selected==2?1:selected==3?0:2;
+        in->decay=selected==0?0:selected==1?3:selected==2?1:5;
+        open_piano();audition(25);
+    }
+}
+static void plot_wave(void){
+    uint8_t col,y,left,right,a,b,grid;
+    uint16_t offset;
+    for(col=0;col<16;++col){
+        a=63-wave_level(col*2)*4;b=63-wave_level(col*2+1)*4;
+        for(y=0;y<64;++y){
+            grid=(y%16)==15?1:0;
+            left=y>=a?(wave_cursor==col*2?3:2):grid;
+            right=y>=b?(wave_cursor==col*2+1?3:2):grid;
+            offset=((uint16_t)(y>>3)*16+col)*16+(y&7)*2;
+            wave_plot[offset]=((left&1)?0xF0:0)|((right&1)?15:0);
+            wave_plot[offset+1]=((left&2)?0xF0:0)|((right&2)?15:0);
+        }
+    }
+    set_bkg_data(128,128,wave_plot);
+}
+static void draw_sound_dialog(void){
+    uint8_t x,y,first=(sound_choice/6)*6,item;
+    for(y=3;y<=15;++y)for(x=1;x<19;++x)tile(x,y,0);
+    text(1,3,"+----------------+");text(1,15,"+----------------+");
+    for(y=4;y<15;++y){text(1,y,"|");text(18,y,"|");}
+    for(y=0;y<6;++y){
+        item=first+y;if(item>=choice_count())break;
+        if(item==sound_choice)text(2,4+y*2,">");
+        text(3,4+y*2,choice_label(item));
+    }
+    text(0,16,"A:CHOOSE B:CANCEL");text(0,17,"UP/DOWN:MORE SOUNDS");
+}

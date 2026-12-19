@@ -1,0 +1,8 @@
+build/
+tools/local.json
+__pycache__/
+*.sav
+HANDOFF_CODEX.md
+
+*.rgba
+src/kit.h

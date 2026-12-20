@@ -140,6 +140,30 @@
 
 ![return](previews/v2-return.png)
 
+## Covers
+
+![covers](previews/v2-covers.png)
+
+## Cover0
+
+![cover0](previews/v2-cover0.png)
+
+## Cover1
+
+![cover1](previews/v2-cover1.png)
+
+## Cover2
+
+![cover2](previews/v2-cover2.png)
+
+## Cover3
+
+![cover3](previews/v2-cover3.png)
+
+## Cover4
+
+![cover4](previews/v2-cover4.png)
+
 ## Studio
 
 ![Studio](previews/studio20.png)

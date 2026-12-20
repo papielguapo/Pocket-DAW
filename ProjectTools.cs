@@ -93,7 +93,7 @@ partial class Kit {
     }
     void ProjectTools(){
         var slot=new NumericUpDown{Minimum=1,Maximum=17,Value=1};
-        MidiButton(slot);slot.SetBounds(95,505,65,35);Controls.Add(slot);L("Slot",24,505,68,10,lime);
+        LSDJButton(slot);MidiButton(slot);slot.SetBounds(95,505,65,35);Controls.Add(slot);L("Slot",24,505,68,10,lime);
         B("Proyectos",430,18,150,delegate{MessageBox.Show("Elige una ranura del 1 al 17 abajo y pulsa una acción. Después abre un .sav v9. La restauración escribe una copia completa en un archivo nuevo.");});
         for(int i=0;i<3;i++){
             int action=i;

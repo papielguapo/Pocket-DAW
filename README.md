@@ -1,10 +1,36 @@
-# Pocket DAW 2.0 Alpha 3 · PapiElGuapo
+# Pocket DAW 2.0 Alpha 4 · PapiElGuapo
 
 Un estudio de bolsillo para Game Boy Color con cuatro voces, secuenciador, Piano Roll, Playlist, mezcla y sincronización. Incluye Pocket DAW Studio para Windows.
 
-[Descarga / Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.3) · [English guide](EN.md) · [Galería / Gallery](Gallery.md) · [Historial / Changes](CHANGELOG.md)
+[Descarga / Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.4) · [English guide](EN.md) · [Galería / Gallery](Gallery.md) · [Historial / Changes](CHANGELOG.md)
 
 ![Pocket DAW](previews/overview20.png)
+
+## [Abrir en Android o iPhone](https://papielguapo.github.io/Pocket-DAW/)
+
+En Safari pulsa Compartir → Añadir a pantalla de inicio. En Chrome usa el menú → Instalar aplicación. Toca Start para activar el sonido. Los controles admiten combinaciones con dos dedos. La primera carga requiere conexión. Guarda en Project → Save y descarga el .sav desde Proyectos antes de cambiar de navegador o desinstalar. La memoria local puede borrarse. El botón de pausa congela la consola, mientras que Start controla la canción.
+
+La app móvil usa [binjgb](https://github.com/binji/binjgb) compilado para GB Studio. Abre .gb y .sav, intercambia proyectos .pdaw, importa las primeras ocho frases de LSDj, exporta MIDI y cambia los seis samples base y el inicio. Descarga la ROM modificada para conservar los cambios de audio. Los archivos que abras se procesan en tu dispositivo.
+
+## Cinco versiones instrumentales
+
+![Plantillas](previews/songs20.png)
+
+New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask Off. Cada versión se ha secuenciado para cuatro voces, con intro, variaciones y cierre. Los BPM indicados corresponden a estos arreglos. No incluyen grabaciones de los artistas.
+
+| Estilo | Proyecto | Artista | BPM |
+|---|---|---|---|
+| Trap | Mask Off | Future | 150 |
+| Drill | Dior | Pop Smoke | 142 |
+| Reguetón | Despacito | Luis Fonsi y Daddy Yankee | 89 |
+| Boom bap | N.Y. State of Mind | Nas | 84 |
+| Chiptune | Montagem Coral | DJ Holanda, MC GW, MC TH y MC Cyclope | 133 |
+
+## Conversor de canciones para Windows
+
+- **LSDj → Pocket DAW**. Abre .lsdsng o un .sav LSDj de 128 KiB. Elige la memoria de trabajo o una canción de la lista. Indica la primera frase y exporta hasta ocho seguidas como .pdaw o como una ranura de un nuevo .sav.
+- **Pocket DAW → LSDj**. Extrae una canción .pdaw y elige una plantilla .lsdsng propia con instrumentos Pulse, Wave y Noise. Recibirás un archivo nuevo con la secuencia adaptada. Revisa la asignación de instrumentos en LSDj.
+- La conversión es experimental. Cambian octavas, duraciones y timbres. Se concatenan cadenas por voz y se omiten tablas, efectos, kits, cambios de tempo y rolls. El formato se ha contrastado con [libLSDJ](https://github.com/stijnfrishert/libLSDJ). Conserva siempre los originales.
 
 ## Primer beat
 
@@ -44,6 +70,6 @@ La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PP
 
 ## Compilar y comprobar
 
-Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los tres archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
+Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
-Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la lectura de canciones LSDj, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.
+Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

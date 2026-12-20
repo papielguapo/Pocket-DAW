@@ -157,8 +157,8 @@ partial class Kit : Form {
         detail.Text=String.Format("CGB   4096 Hz      /      DMG   2048 Hz      /      Máx. {0:F2} s",Cap(Slot())/2048.0);scope.Invalidate();
     }
     Kit(){
-        Text="Pocket DAW Studio 2.0";ClientSize=new Size(780,620);BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-        L("POCKET DAW",24,20,196,18,orange);L("STUDIO   /   2.0",236,29,270,10,Color.LightGray);
+        Text="Pocket DAW Studio 2.0";ClientSize=new Size(780,673);BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+        L("POCKET DAW",24,20,196,18,orange);L("STUDIO   /   A4",236,29,270,10,Color.LightGray);
         B("Abrir ROM",614,18,140,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.gb"})if(Discard()&&f.ShowDialog()==DialogResult.OK)LoadFile(f.FileName);});
         for(int i=0;i<7;i++){int j=i;pads[i]=B(names[i],24,83+i*46,188,delegate{selected=j;Options();UpdateView();});}
         title=L("",238,82,500,15,lime);detail=L("",238,120,520,10,Color.LightGray);
@@ -199,7 +199,7 @@ partial class Kit : Form {
                 for(int i=0;i<(Extended(kit.rom)?79:67);i++)Replace(kit.rom,i,args[1],32.70);
                 kit.Export("build/test.gb");kit.LoadFile("build/test.gb");
                 kit.selected=0;kit.Options();kit.variants.SelectedIndex=1;kit.UpdateView();kit.Show();Application.DoEvents();
-                using(var bmp=new Bitmap(780,620)){kit.DrawToBitmap(bmp,kit.ClientRectangle);bmp.Save(args[2],System.Drawing.Imaging.ImageFormat.Png);}
+                using(var bmp=new Bitmap(780,673)){kit.DrawToBitmap(bmp,kit.ClientRectangle);bmp.Save(args[2],System.Drawing.Imaging.ImageFormat.Png);}
                 return Sum(kit.rom)==256*kit.rom[334]+kit.rom[335]?0:1;
             }
 #endif

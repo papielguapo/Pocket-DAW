@@ -38,6 +38,43 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const hold=()=>press('A',42);
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ if(process.argv.includes("library")){
+   const index=Number(process.argv[process.argv.indexOf("library")+1]);
+   press("down");press("A");go("down",index+1);press("A");
+   bar(5);press("down");press("A");check("message",1);
+   const get=(bank,at,len)=>{
+      write(0x4000,bank);
+      return Buffer.from(Array.from({length:len},(_,j)=>read(0xa000+at+j)));
+   };
+   const song=Buffer.concat([get(0,0,1151),get(1,0,1284),get(5,0,2314)]);
+   assert.equal(song.readUInt16LE(4),checksum(song.slice(8,1151))^checksum(song.slice(1151,2435))^checksum(song.slice(2435)));
+   const name=["Mask-Off","Dior","Despacito","NY-State-of-Mind","Montagem-Coral"][index];
+   fs.writeFileSync(path.join(root,"build",name+".pdaw"),song);
+   console.log("PASS extracted",name);return;
+ }
+ if(process.argv.includes("covers")){
+   press("down");press("A");snap("covers");
+   for(let i=0;i<5;i++){
+     if(i){bar(5);go("down",6);press("A");}
+     go("down",i+1);press("A");if(state("nav")==13){press("down");press("A");}
+     check("nav",0);check("song_mode",1);assert.equal(read(projectAddress+1056),16);
+     assert.equal(read(projectAddress+1057),[150,142,89,84,133][i]);
+     press("start");check("playing",1);frames(158);assert(state("song_pos")>=1);snap("cover"+i);
+     press("start");check("playing",0);
+     console.log("PASS cover",i);
+   }return;
+ }
+ if(process.argv.includes("lsdj")){
+   const data=fs.readFileSync(path.join(root,"build/lsdj.sav"));press("A");
+   for(const bank of [0,1,5,15]){
+     write(0x4000,bank);
+     for(let j=0;j<8192;j++)write(0xa000+j,data[8192*bank+j]);
+   }
+   write(0x4000,3);bar(5);go("down",2);press("A");check("message",2);
+   assert.equal(read(projectAddress+1057),88);
+   assert(Array.from({length:512},(_,i)=>read(projectAddress+i)).some(v=>v>0));
+   press("start");check("playing",1);frames(160);console.log("PASS LSDj conversion loaded in emulator");return;
+ }
  if(process.argv.includes("memory")){
    press("up");press("A");press("select");expectText(2,3,"MEMORY");snap("memory");press("B");press("B");
    press("A");bar(5);press("up");press("A");combo(["up","select"]);check("launch_grid",1);

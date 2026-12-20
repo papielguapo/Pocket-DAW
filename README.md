@@ -147,6 +147,19 @@ Left and Right cross pattern boundaries at steps 1 and 16 in the Channel Rack gr
 
 ## Drums
 
+### Roll brush and Drum Lab
+
+On a drum row hold **Select** first, then tap **B**. Starting with B instead opens Edit Tools. Choose with ↑ ↓, change with ← →, test the sound with A and use Start to hear the pattern. B returns to the same step.
+
+| Drum Lab | Painted triples |
+|---|---|
+| ![Drum Lab](previews/guide/drumLab.png) | ![Roll brush](previews/guide/hatPaint.png) |
+
+- **Roll Brush** sets the subdivision for new hits. Choose ×1 for singles, ×2 for doubles, ×3 for triplets or ×4 for four strikes within one step. Tap A or hold A and immediately move horizontally to paint. Numbers on the grid show the repeat count. The selected number has an inverted background. Hold A without moving to edit one hit.
+- **Pitch Drop** lowers successive roll strikes. **Velocity** builds or fades rolls. Explicit hit contours take priority. **Humanize** varies drum intensity slightly. **Hat Swing** delays hats on alternating eighths. These four settings follow the drum pattern each time the song uses it.
+- On **Noise** rows, edit pitch, texture, width and decay. These settings follow the instrument across patterns. A previews one strike. Use Start to audition rolls in context. Noise pitch changes in coarse steps.
+
+
 | EMPTY RACK | PICK KIT | CUSTOM RACK |
 |---|---|---|
 | ![EMPTY RACK](previews/guide/emptyRack.png) | ![PICK KIT](previews/guide/pickKit.png) | ![CUSTOM RACK](previews/guide/customRack.png) |
@@ -176,7 +189,7 @@ Left and Right cross pattern boundaries at steps 1 and 16 in the Channel Rack gr
 
 **Drum Step** contains two kinds of settings. **Change Sound** and **Switch Bank** work on the row or bank. **Pitch, Velocity, Roll X, Pan** and **Delete** address the selected step. **Piano Roll** opens its pitched view. **Edit Tools** starts a selection. Use **↑ ↓** to choose, **← →** to adjust and **B** to leave.
 
-**W** rows share WAV with Bass. **N** rows share Noise. The rack has five sample slots including Kick and four Noise slots. An X marks a step occupied by another sound on the same hardware channel. Crosses follow the grid colors, blue-gray on beats 1 and 3 and muted orange on beats 2 and 4. A bright outline marks the cursor. Solid orange or purple steps are hits on the current row. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
+**W** rows share WAV with Bass. **N** rows share Noise. The rack has five sample slots including Kick and four Noise slots. An X marks a step occupied by another sound on the same hardware channel. Crosses follow the grid colors, blue-gray on beats 1 and 3 and muted orange on beats 2 and 4. A bright outline marks the cursor. Orange steps are hits on the current row. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
 
 | Drum rack | Custom order | Noise rack |
 |---|---|---|
@@ -252,7 +265,7 @@ Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to ope
 |---|---|---|
 | ![PAT BARS](previews/guide/patBars.png) | ![LONG](previews/guide/long.png) | ![BEAT FX](previews/guide/beatFx.png) |
 
-In **Pattern Bars**, A cycles 1, 2, 4, 8 and 16 bars. Use ← → to pick a bar and ↑ ↓ to assign a pattern. Move past step 16 to continue into the linked bar. Two bars pointing to the same pattern share edits.
+In **Pattern Bars**, A cycles 1, 2, 3, 4, 8 and 16 bars. Use ← → to pick a bar and ↑ ↓ to assign a pattern. Move past step 16 to continue into the linked bar. Two bars pointing to the same pattern share edits.
 
 **Select** cycles the **Half Time** targets for the highlighted pattern everywhere it plays. **K+P** groups Key and Pluck, **BAS** is Bass and **DRM** is Drums. You can combine all three groups or choose **OFF**. Each selected group stretches steps 1–8 across the full bar. Key and Pluck drop an octave where possible. Bass and Drums keep their pitch. Unselected groups keep the original rhythm. Steps 9–16 are preserved. Duplicate the pattern first for a one-off variation. The live Half Time effect still acts on the whole beat.
 
@@ -331,6 +344,13 @@ PU1 and PU2 have four pulse widths (12.5%, 25%, 50%, 75%). Try a tone preset, th
 
 ## Playlist
 
+| Three linked bars | Paint Track | Drum selection |
+|---|---|---|
+| ![Bar assignments](previews/guide/threeBars.png) | ![Linked clips](previews/guide/threePlaylist.png) | ![Track colors](previews/guide/colorDrums.png) |
+
+On Game Boy Color, Key stays green, Pluck blue, Bass purple and Drums orange. The arrow shows the selected clip. A custom pattern color appears as a small tag beside the length readout.
+
+
 | PLAYLIST | CLIPS | UNIQUE |
 |---|---|---|
 | ![PLAYLIST](previews/guide/playlist.png) | ![CLIPS](previews/guide/clips.png) | ![UNIQUE](previews/guide/unique.png) |
@@ -339,7 +359,7 @@ PU1 and PU2 have four pulse widths (12.5%, 25%, 50%, 75%). Try a tone preset, th
 
 Move across bars and down tracks. **A** paints, **B + A** clears a clip and **B + Start** opens it. Change pattern with B + ← → and length with B + ↑ ↓. Select opens the menu.
 
-Hold A for **Clip**. Choose Paint Track for a single part or Paint All for the whole pattern. Split by Channel separates parts. Copy, Move, Paste, Delete and Open Clip operate on the selected clip. Adjust Length, Name (← → changes the letter, A advances) or Color. **Make Unique** gives a repeated clip its own pattern before you change the last bar.
+Hold A for **Clip**. Paint Track places the linked bars on the selected track. Paint All does the same on every track. Both replace destination clips up to the end of the 16-bar playlist. Split by Channel separates parts. Copy, Move, Paste, Delete and Open Clip operate on the selected clip. Adjust Length, Name (← → changes the letter, A advances) or Color. **Make Unique** gives a repeated clip its own pattern before you change the last bar.
 
 | 808 slide | Fill every two steps | Alternate pan |
 |---|---|---|

@@ -54,6 +54,8 @@ void clipboard(uint8_t op);
 void monitor(uint8_t op);
 #include "detail.h"
 volatile int8_t roll_slope[2];
+volatile uint8_t pitch_drop[2];
+uint8_t drum_brush,hat_lag;
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
@@ -192,10 +194,17 @@ uint8_t genre,fx_row;
 /* Schedule subdivisions independently of the display loop. */
 void retrigger(uint8_t v){
     if(!--delays[v]){
-        if(v>=3&&roll_slope[v-3]){
+        if(reps[v]&128)reps[v]&=127;
+        else if(v>=3){
+          if(pitch_drop[v-3]){
+            if(v==4){if(NR43_REG<0xd0)NR43_REG+=16;}
+            else if(pcm_stride[3]>8)pcm_stride[3]-=pcm_stride[3]>>3;
+          }
+          if(roll_slope[v-3]){
             int8_t next=(v==4?NR42_REG:pcm_gain[3])>>4;
             next+=roll_slope[v-3];if(next<1)next=1;if(next>15)next=15;
             if(v==4)NR42_REG=(next<<4)|(NR42_REG&15);else pcm_gain[3]=next<<4;
+        }
         }
         if(v==4)NR44_REG=0x80;
         else{pcm_position[v]=0;pcm_fraction[v]=0;pcm_active[v]=1;}
@@ -452,9 +461,14 @@ void trigger(uint8_t ch, uint8_t note) {
 /* Let one-shots ring across steps. A melodic PCM voice owns its slot. */
 uint8_t alt_noise(uint8_t lane){return project.song[14+(lane>>1)]&(1<<(lane&1));}
 uint8_t mod_note(uint8_t mod){return (mod&63)?mod&63:25;}
-void schedule_hit(uint8_t v){
+uint8_t schedule_hit(uint8_t v){
     uint8_t count=playing_mod>>6;
-    if(playing&&count){delays[v]=reloads[v]=(duration+(count>>1))/(count+1);reps[v]=count;}
+    uint8_t lag=playing&&v>=3?hat_lag:0;
+    if(playing&&(count||lag)){
+        uint8_t gap=(duration-lag)/(count+1);
+        reloads[v]=gap?gap:1;delays[v]=lag?lag:reloads[v];reps[v]=lag?129+count:count;
+    }
+    return lag;
 }
 void rack_fire(uint8_t kind){
     uint8_t voice=kind?3:2;
@@ -470,7 +484,10 @@ void rack_fire(uint8_t kind){
     if(!vol||(project.muted&(kind?8:4)))return;peaks[3+kind]=peaks[kind?3:2]=vol;
     if(kind&&playing){
         uint8_t p=source_pat(3),mode=0,r=playing_mod>>6;
+        uint8_t fx=p<8?project.chain[p][3]:0;
+        pitch_drop[kind>=6]=r&&p<8&&(project.chain[p][2]&8);
         if(p<8&&r){PRO_BANK(4);mode=MODE(MIX->pat[p].velocity[3+kind][project.chain[p][1]&128?play_step>>1:play_step]);PRO_BANK(3);}
+        if(!mode&&fx&136)mode=fx&8?2:3;
         roll_slope[kind>=6]=mode==2?2:mode==3?-2:0;
         if(mode==2)vol=vol>2*r?vol-2*r:1;
     }
@@ -480,10 +497,13 @@ void rack_fire(uint8_t kind){
         noise_choice_live=kind;
         {
         uint8_t family=rack_voice(kind),env=EX[1280+kind-6],freq=timbre[family-6]^(alt_noise(kind-6)?8:0);
-        int8_t shift=(freq>>4)+((25-(int8_t)mod_note(playing_mod))>>2);
+        int8_t shift=(freq>>4)+((env>>3)&7);
+        if(env&32)shift-=8;
+        freq^=env>>6;
+        shift+=((25-(int8_t)mod_note(playing_mod))>>2);
         if(shift<0)shift=0;if(shift>13)shift=13;
-        NR41_REG=0;NR42_REG=(vol<<4)|(env?env&7:family-5);
-        NR43_REG=(shift<<4)|(freq&15);NR44_REG=0x80;schedule_hit(4);
+        NR41_REG=0;NR42_REG=(vol<<4)|((env&7)?env&7:family-5);
+        NR43_REG=(shift<<4)|(freq&15);if(!schedule_hit(4))NR44_REG=0x80;
         }
         return;
     }
@@ -494,7 +514,7 @@ void rack_fire(uint8_t kind){
         }else cross_target=cross_mix=0;
         native_ramp=0;
         borrowed[voice]=1;set_sample(voice,kind);pcm_position[voice]=0;pcm_fraction[voice]=0;
-        pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];schedule_hit(voice);pcm_gain[voice]=vol<<4;pcm_active[voice]=1;
+        pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];pcm_gain[voice]=vol<<4;pcm_active[voice]=!schedule_hit(voice);
     }
     hit_count++;
 }
@@ -655,7 +675,7 @@ void draw(void) {
         text(16,2,"NEW");tile(19,2,17+repeat_mode);
         text(0,16,"A:HIT SEL+LR:ROLL   ");text(0,17,"B+A:DEL B:RACK      ");
         if(track==3){
-            text(0,16,"SEL+A:DECAY  SEL:LR ");tile(11,16,16+(EX[1280+rack_row]?EX[1280+rack_row]:rack_row+1));
+            text(0,16,"SEL+A:DECAY  SEL:LR ");tile(11,16,16+((EX[1280+rack_row]&7)?EX[1280+rack_row]&7:rack_row+1));
             text(0,17,"B+START:WIDTH  BACK ");tile(13,17,alt_noise(rack_row)?18:17);
         }
     }

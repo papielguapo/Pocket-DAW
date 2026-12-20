@@ -7,12 +7,28 @@ extern uint8_t degree_preview;
 static uint8_t preview_pitch(uint8_t n){
     return n+(degree_preview?degree_shift[(n-1)%12]:key_preview);
 }
-static uint8_t seed,mods[3][4],cycle,arpnote[3];
+extern uint8_t hat_lag;
+uint8_t rack_voice(uint8_t kind);
+static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
+    uint8_t fx=project.chain[p][4],family;
+    hat_lag=0;
+    if((pos&2)&&(fx&136)){
+        family=rack_voice(kind);
+        if(family==2||family==6)hat_lag=fx&128?duration/4:(duration+4)/8;
+    }
+    rack_fire(kind);hat_lag=0;
+}
+static uint8_t seed,mods[3][3],cycle,arpnote[3];
+// Only the arp and octave bits are needed by playback. SRAM stays unchanged.
+static void cache_mod(uint8_t ch){
+    uint8_t *m=MIX->mod[ch];
+    mods[ch][0]=m[0];mods[ch][1]=m[1];mods[ch][2]=(m[2]&3)|(m[3]<<2);
+}
 void modulate(void){
     uint8_t i,n,t,pwm,arp,tune;int16_t f;
     if(!playing){
         if(staff>=2||!studio||tab!=12||mod_page!=1||(uint16_t)(clock_read()-preview_time)>180)return;
-        PRO_BANK(4);memcpy(mods[staff],MIX->mod[staff],4);PRO_BANK(3);
+        PRO_BANK(4);cache_mod(staff);PRO_BANK(3);
     }
     cycle++;
     for(i=0;i<3;i++){
@@ -22,7 +38,7 @@ void modulate(void){
         if(!mods[i][0]&&!arp&&!tune)continue;
         if(i<2&&project.inst[i].wave)continue;
         if(i==2&&(project.inst[2].wave>=3&&project.inst[2].wave<=8))continue;
-        n=playing?arpnote[i]:mods[i][3]==1?49:mods[i][3]==2?25:37;if(!n||n>96)continue;
+        n=playing?arpnote[i]:(mods[i][2]>>2)==1?49:(mods[i][2]>>2)==2?25:37;if(!n||n>96)continue;
         if(arp&&n<90){
             t=(cycle>>2)%3;
             if(t)n+=t==2?7:arp==1?3:4;
@@ -58,7 +74,7 @@ static void mix_step(void){
     uint8_t i,ch,p,v,a,b,h,src[4];
     for(i=0;i<4;i++)src[i]=source_pat(i);
     PRO_BANK(4);
-    memcpy(mods,MIX->mod,12);drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
+    for(i=0;i<3;i++)cache_mod(i);drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
         ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i];
@@ -77,6 +93,7 @@ static void mix_step(void){
             }
             if(b)v=gain(v,b-1);
             seed=seed*65+17;h=(seed>>5)&MIX->human;
+            if(i>=4&&p<8&&(project.chain[p][2]&128)&&v>2)v-=(seed>>6)%3;
             if(v>h)v-=h;
         }
         if(solo&&solo!=(i==3?3:ch+1))v=0;
@@ -154,8 +171,8 @@ void play_bank(void) {
                 }
             }
             if(i<3){
-                if(mods[i][3]==1&&note<=84)note+=12;
-                if(mods[i][3]==2&&note>(i==2?12:24))note-=12;
+                if((mods[i][2]>>2)==1&&note<=84)note+=12;
+                if((mods[i][2]>>2)==2&&note>(i==2?12:24))note-=12;
                 arpnote[i]=note;
             }
             trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
@@ -172,7 +189,7 @@ void play_bank(void) {
                 uint8_t pitch=playing_mod&63;
                 playing_mod=(playing_mod&192)|preview_pitch(pitch?pitch:25);
             }
-            if(live==2)playing_mod|=192;rack_fire(i);}playing_mod=0;
+            if(live==2)playing_mod|=192;groove_hit(i,p,pos);}playing_mod=0;
         finish_handoff();
         p=source_pat(2);bit=event_bit(p,2);
         if(p<8){
@@ -197,7 +214,7 @@ void play_bank(void) {
         }
         p=source_pat(3);bit=event_bit(p,3);
         if(p<8&&(project.fx[p][0]&bit)&&!(project.muted&8)&&project.inst[3].volume){rack_fire(6);roll_wait=half;}
-        if(p<8)for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[pos];if(live==2)playing_mod|=192;rack_fire(i-1);playing_mod=0;break;}
+        if(p<8)for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[pos];if(live==2)playing_mod|=192;groove_hit(i-1,p,pos);playing_mod=0;break;}
     }
     if(linkmode==2){
         static const uint8_t drums[]={36,38,42,39,35,49,42,38,39,49};

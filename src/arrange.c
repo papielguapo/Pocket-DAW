@@ -11,7 +11,7 @@ static void done(void){nav=0;dirty=1;held=0;}
 uint8_t conflict;
 static uint8_t freepat(uint8_t p);
 static void unique_clip(uint8_t src){
-    uint8_t dest;
+    uint8_t dest,i;
     for(dest=0;dest<8;dest++)if(dest!=src&&freepat(dest))break;
     if(dest==8){block=1;return;}
     remember_change();
@@ -21,7 +21,7 @@ static void unique_clip(uint8_t src){
     memcpy(project.fx[dest],project.fx[src],6);
     memcpy(LANE(dest,0),LANE(src,0),160);
     project.mode[dest]=project.mode[src]&127;
-    memset(project.chain[dest],0,8);project.chain[dest][1]=project.chain[src][1]&136;
+    memset(project.chain[dest],0,8);for(i=1;i<=4;i++)project.chain[dest][i]=project.chain[src][i]&136;
     PRO_BANK(4);
     memcpy(&MIX->pat[dest],&MIX->pat[src],sizeof(Changes));
     memcpy(MIX->names[dest],MIX->names[src],7);
@@ -98,15 +98,15 @@ static void prop(uint8_t e){
         if(choice==7){if(v<8){pattern=v;cmd=track==3?2:1;}done();return;}
         if(choice==8||(choice==5&&!clipmode))return;
         remember_change();mark_changed();
-        if(choice==1||choice==2){
+        if(choice<=2){
             uint8_t b,base=choice==2&&v<8?v:pattern,length=project.mode[base]&128?1+(project.chain[base][0]&15):1;
             for(b=0;b<length&&cursor+b<16;b++)for(x=0;x<4;x++){
-                uint8_t i,any=0,id=base;
+                uint8_t i,any=0,id=base;if(!choice&&x!=track)continue;
                 if(b){i=project.chain[base][b>>1];id=(base+((b&1)?i>>4:i))&7;}
                 if(cursor+b>=project.length)project.length=cursor+b+1;
                 for(i=0;i<16;i++)if(project.notes[id][x][i])any=1;
                 if(x==3)for(i=0;i<10;i++)if(project.hits[id][i])any=1;
-                if(choice==1||any)clip_set(x,cursor+b,id);
+                if(choice<2||any)clip_set(x,cursor+b,id);
             }
         }else{
             if(choice==5&&clipmode==2){clip_set(fromy,fromx,15);clipmode=1;}
@@ -269,9 +269,11 @@ static uint8_t bass_head(void){
     while(x&&!project.notes[pattern][2][x])--x;
     return project.notes[pattern][2][x]&&x+project.lengths[pattern][2][x]>cursor?x:16;
 }
+extern uint8_t drum_brush;
 static void handle(void){
     uint8_t e=proedges,k=prokeys,kind=rack_row+(track==2?0:6);
     if(nav){prop(e);return;}
+    if(page==7&&!rack_plus&&!held&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){cmd=255;nav=24;choice=0;b_used=dirty=1;return;}
     if(page==7&&!rack_plus&&!held&&(k&J_SELECT)&&(e&(J_RIGHT|J_LEFT))){
         cmd=255;run(16,e&J_RIGHT?16:17);return;
     }
@@ -330,7 +332,7 @@ static void handle(void){
         paint_on=(project.hits[pattern][kind]&(1u<<cursor))==0;
         if(!clashes_at_start(kind)){
             remember_gesture();
-            if(paint_on)project.hits[pattern][kind]|=1u<<cursor;
+            if(paint_on){project.hits[pattern][kind]|=1u<<cursor;LANE(pattern,kind)[cursor]=drum_brush<<6;}
             else{project.hits[pattern][kind]&=~(1u<<cursor);LANE(pattern,kind)[cursor]=0;}
         }
         cmd=0;return;
@@ -344,7 +346,7 @@ static void handle(void){
             if(page==7&&!conflict&&!(project.hits[pattern][kind]&(1u<<cursor))){
                 paint_on=1;
                 if(clashes_at_start(kind))return;
-                remember_gesture();project.hits[pattern][kind]|=1u<<cursor;mark_changed();
+                remember_gesture();project.hits[pattern][kind]|=1u<<cursor;LANE(pattern,kind)[cursor]=drum_brush<<6;mark_changed();
                 if(!playing){silence();preview_time=clock_read();rack_fire(kind);}
             }
             nav=page==2?10:page==7||drum_piano?11:8;dirty=1;return;
@@ -387,7 +389,8 @@ static void paste_preview(void){
 // visible on monochrome screens as well as on the colour palettes.
 static const uint8_t rack_lock[]={
     0,0,124,0,68,40,68,16,68,40,124,0,0,0,0,0,
-    254,254,130,130,130,170,130,146,130,170,130,130,254,254,0,0
+    254,254,130,130,130,170,130,146,130,170,130,130,254,254,0,0,
+    254,254,198,198,186,186,246,246,238,238,222,222,130,130,254,254,254,254,134,134,250,250,198,198,250,250,250,250,134,134,254,254,254,254,246,246,230,230,214,214,182,182,130,130,246,246,254,254
 };
 static void drum_grid(uint8_t color){
     static const char * const role[]={"808","SNARE","HI-HATS","CLAP","KICK","CRASH","+ HATS","PERC","+ CLAP","+ CRASH"};
@@ -399,7 +402,7 @@ static void drum_grid(uint8_t color){
     for(j=0;j<n;j++)if(k==list[j])sel=j;
     if(rack_plus){sel=n;k=255;}
     if(!color){
-        set_bkg_data(128,2,rack_lock);
+        set_bkg_data(128,5,rack_lock);
         memset(screen+80,0,240);
         text(3,3,"1   2   3   4");
         for(i=0;i<6;i++)if(!rack_hidden(i))wav|=project.hits[pattern][i];
@@ -411,13 +414,13 @@ static void drum_grid(uint8_t color){
     }
     for(idx=sel<6?0:sel-5;y<16&&idx<n;idx++,y+=2){
         i=list[idx];
-        pos=20u*y;a=i<6?4:5;
+        pos=20u*y;a=4;
         if(color){
-            memset(attributes+pos+1,k==i?9:a,17);
+            memset(attributes+pos+1,k==i?12:a,17);
             attributes[pos]=1;
             for(x=0;x<16;x++){
                 v=screen[pos+23+x];
-                attributes[pos+23+x]=v==128||v==129?(x&4?7:6):k==i&&x==cursor?1:v==97?a:v==105?7:6;
+                attributes[pos+23+x]=v>=130?4:v==128||v==129?(x&4?7:6):k==i&&x==cursor?1:v<=20||v==97?a:v==105?7:6;
             }
         }else{
             tile(0,y,k==i?30:0);text(1,y,i<6?"W":"N");
@@ -428,7 +431,8 @@ static void drum_grid(uint8_t color){
             }else text(3,y,v?kit_name(i):role[i]);number(16,y,i<6?project.song[8+i]+1:alt_noise(i-6)?2:1);
             for(x=0,bit=1;x<16;x++,bit<<=1){
                 v=project.hits[pattern][i]&bit?97:(i<6?wav:noi)&bit?128:x&4?105:96;
-                if(k==i&&x==cursor)v=v==97?104:v==128?129:98;
+                if(v==97&&(LANE(pattern,i)[x]&192))v=(k==i&&x==cursor?129:17)+(LANE(pattern,i)[x]>>6);
+                else if(k==i&&x==cursor)v=v==97?104:v==128?129:98;
                 tile(3+x,y+1,v);
             }
         }
@@ -460,6 +464,7 @@ void arrangement(uint8_t op){
     }else if(page==1&&drum_piano){
         text(0,16,"A:PITCH SEL+LR:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
     }else if(page==7){
+        if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         text(0,16,rack_plus?"L:SNARE R:HAT A:ALL":"A:HIT HOLD:FX");
         text(0,17,rack_plus?"B:BACK DOWN:MANAGE":"SEL+LR:FILL B:BACK");
     }else if(page==1&&!drum_piano){

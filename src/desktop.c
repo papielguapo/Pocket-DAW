@@ -5,7 +5,7 @@ const char *kit_name(uint8_t kind);
 uint8_t nav,icon,cmd,field,choice,zone,master,solo,strip,mixpage,options,propmode,barbase,baridx;
 uint8_t launch_grid;
 static uint8_t memory_view;
-static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait,slot,prevtab;
+static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait;
 
 static const char * const home[]={"CONTINUE","NEW PROJECT","OPEN PROJECT","TEMPLATES","SONGS","SETTINGS"};
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS","DELETE CHANNEL"};
@@ -309,6 +309,7 @@ static void input(void){
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
+    if(nav==24){run(18,12);return;}
     if(nav==23){run(18,5);return;}
     if(nav==22){if(e&J_B){enter(prior);choice=2;b_used=1;}else run(18,0);return;}
     if(nav){
@@ -411,20 +412,21 @@ static void header(uint8_t color){
         memset(attributes,10,20);memset(attributes+20,8,20);attributes[0]=playing?10:12;
         memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:nav>=3?15:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
         run(18,9);
-        memset(attributes+40,nav?1:2+track,20);
+        memset(attributes+40,nav?1:page==7||drum_piano?4:track==2?5:track==3?4:2+track,20);
         if(!page){
             for(i=0;i<4;i++){
-                memset(attributes+100+60*i,10+i,2);
+                if(i>=2){memset(attributes+80+60*i,7-i,20);for(y=3;y<19;y++)if(attributes[100+60*i+y]==2+i)attributes[100+60*i+y]=7-i;}
+                memset(attributes+100+60*i,10+(i<2?i:5-i),2);
                 attributes[80+60*i]=8;
                 attributes[89+60*i]=peaks[i]?10:8;
                 attributes[99+60*i]=8;
                 attributes[102+60*i]=attributes[119+60*i]=i==track&&zone?9:8;
             }
             memset(attributes+80+60*track,8,20);
-            memset(attributes+81+60*track,10+track,9);
+            memset(attributes+81+60*track,10+(track<2?track:5-track),9);
             attributes[80+60*track]=9;
             if(zone)attributes[103+60*track+cursor]=1;
-            else memset(attributes+90+60*track,9,10);}
+            else memset(attributes+90+60*track,10+(track<2?track:5-track),10);}
     }
 }
 uint8_t slot_occupied(void);
@@ -528,11 +530,13 @@ void desktop(uint8_t op){
         uint8_t keep=nav;nav=9;header(op==2);nav=keep;
         run(18,op+2);return;
     }
+    if(nav==24){header(op==2);run(18,12+op);return;}
     if(nav==23){header(op==2);run(18,5+op);return;}
     if(nav==9||nav==22||(!nav&&page==4)){header(op==2);run(18,op);return;}
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav==1){run(18,9+op);return;}
+    if(op==2&&page==1&&!nav&&(drum_piano||track>=2))run(18,15);
     if(nav>=3){
         if(nav==4||nav==20||nav==21)run(17,op);else if(nav==19)run(16,12+op);else if(nav==18)run(16,op);else if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(14,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
         else if(nav==8||nav==10||nav==11)run(15,op);

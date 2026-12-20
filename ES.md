@@ -50,6 +50,13 @@ En **Bass Sound**, ← → cambia entre 808 y WAV. Elige un sonido con ↑ ↓ y
 
 ## Controles de Drums
 
+En una fila del rack, mantén **Select** y pulsa **B** para abrir **Drum Lab**. Elige con ↑ ↓ y ajusta con ← →. A prueba un golpe, Start reproduce el patrón y B vuelve al rack.
+
+- **Roll Brush** pinta golpes nuevos con 1, 2, 3 o 4 repeticiones por paso. El número aparece en la casilla. En GBC los golpes de Drums son naranjas. La casilla seleccionada invierte el fondo y el número. Para pintar varias, mantén A y mueve la cruceta de inmediato.
+- **Pitch Drop** baja el tono de las repeticiones. **Velocity** permite subir o bajar su intensidad. **Humanize** varía levemente la intensidad y **Hat Swing** retrasa las corcheas alternas de los hats. Los cuatro efectos se guardan por patrón.
+- Las filas **Noise** permiten ajustar tono, textura, anchura y caída. El sonido de cada fila se comparte entre los patrones.
+
+
 | Acción | Control |
 |---|---|
 | Pintar o quitar un golpe | Pulsa A |
@@ -62,6 +69,9 @@ En **Bass Sound**, ← → cambia entre 808 y WAV. Elige un sonido con ↑ ↓ y
 Kick se queda primero. Las filas que quites conservan sus pasos. El proyecto guarda el orden y los sonidos. Hay cinco filas de samples **W**, incluida Kick, y cuatro de ruido **N**. Comparten dos salidas físicas, WAV y Noise. Los pasos oscuros indican conflictos de voz.
 
 ## Piano Roll y Playlist
+
+En **Pattern Bars**, A recorre 1, 2, 3, 4, 8 y 16 compases. Selecciona cada compás con ← → y cambia su patrón con ↑ ↓. En Playlist, **Paint Track** escribe la secuencia completa en la pista seleccionada. **Paint All** la escribe en todas. Los clips de destino se sustituyen hasta el final de la Playlist.
+
 
 | Editar una nota | Organizar la canción |
 |---|---|

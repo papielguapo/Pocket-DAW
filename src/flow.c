@@ -125,7 +125,72 @@ static void windows(uint8_t op){
         memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+280,8,80);
     }
 }
+extern uint8_t drum_brush;
+static void drum_lab(uint8_t op){
+    static const char * const labels[]={"ROLL BRUSH","PITCH DROP","VELOCITY","HUMANIZE","HAT SWING","PITCH","TEXTURE","WIDTH","DECAY"};
+    uint8_t noise=track==3,n=noise?9:5,lane=rack_row,kind=noise?6+lane:lane;
+    uint8_t *f=project.chain[pattern],*env=EX+1280+(lane&3),*width=project.song+14+(lane>>1);
+    uint8_t i,e=proedges,v[9],mask=1<<(lane&1),id=choice;
+    int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
+    v[0]=drum_brush;v[1]=(f[2]&8)!=0;v[2]=f[3]&8?1:f[3]&128?2:0;
+    v[3]=f[2]>>7;v[4]=f[4]&128?2:f[4]&8?1:0;
+    v[5]=((*env>>3)+4)&7;v[6]=*env>>6;v[7]=noise&&(*width&mask);v[8]=*env&7;
+    if(op==12){
+        if(!e)return;
+        dirty=1;
+        if(e&J_B){nav=0;b_used=1;return;}
+        if(e&J_START){transport();return;}
+        if(e&J_UP)choice=id?id-1:n-1;
+        if(e&J_DOWN)choice=id+1==n?0:id+1;
+        if(d){
+            static const uint8_t limits[]={4,2,3,2,3,8,4,2,8};
+            uint8_t a=(v[id]+limits[id]+d)%limits[id];
+            if(!id)drum_brush=a;
+            else{
+                remember_gesture();
+                if(id==1)f[2]^=8;
+                if(id==3)f[2]^=128;
+                if(id==2||id==4)f[id==2?3:4]=(f[id==2?3:4]&119)|(a==2?128:a?8:0);
+                if(id==5)*env=(*env&199)|(((a+4)&7)<<3);
+                if(id==6)*env=(*env&63)|(a<<6);
+                if(id==7)*width^=mask;
+                if(id==8)*env=(*env&248)|a;
+                mark_changed();
+            }
+        }
+        if(!playing&&((e&J_A)||(d&&id>=5))){
+            silence();playing_mod=LANE(pattern,kind)[cursor]&63;rack_fire(kind);playing_mod=0;preview_time=clock_read();
+        }
+        return;
+    }
+    if(op==14){
+        memset(attributes+20,0,340);memset(attributes+20,9,20);
+        for(i=0;i<n;i++)memset(attributes+75+i*20+(i>=5?20:0),3,5);
+        memset(attributes+60+20*id+(id>=5?20:0),9,20);
+        memset(attributes+40,2,20);if(noise)memset(attributes+160,5,20);
+        memset(attributes+300,8,60);return;
+    }
+    memset(screen+20,0,340);text(1,1,"DRUM LAB");text(15,1,"P");number(16,1,pattern+1);
+    text(1,2,"BRUSH / PATTERN FX");
+    if(noise){text(1,8,"NOISE ROW");number(12,8,lane+1);}
+    for(i=0;i<n;i++){
+        uint8_t y=3+i+(i>=5),a=v[i];
+        if(id==i)tile(0,y,30);text(2,y,labels[i]);
+        if(!i){text(15,y,"X");tile(16,y,17+a);}
+        else if(i==2)text(15,y,a==1?"RISE":a?"FALL":"FLAT");
+        else if(i==4)text(15,y,a==1?"LITE":a?"DEEP":"OFF");
+        else if(i==5){text(15,y,a<4?"-":"+");tile(16,y,16+(a<4?4-a:a-4));}
+        else if(i==6)number(15,y,a+1);
+        else if(i==7)text(15,y,a?"ALT":"STD");
+        else if(i==8){if(a)number(15,y,a);else text(15,y,"AUTO");}
+        else text(15,y,a?"ON":"OFF");
+    }
+    text(1,14,!id?"NEW HITS ONLY":id>=5?"ROW / ALL PATTERNS":id==4?"HATS ONLY":"PATTERN DRUMS");
+    text(1,15,"UD:PICK   LR:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,"B:BACK");
+}
 void flow_bank(uint8_t op){
+    if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
+    if(op>=12){drum_lab(op);return;}
     if(op>=8){windows(op);return;}
     static const char * const items[]={"SAVE SLOT","SAVE SONG","LOAD SONG","RENAME","SONG SETUP","SONGS","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW PROJECT","DJ / LINK"};
     uint8_t i,start=field>8?8:0,sel=nav==9?choice:row==3?2:1;

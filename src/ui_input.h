@@ -22,7 +22,7 @@ void drum_edit(uint8_t keys,uint8_t pressed){
             repeat_mode=(repeat_mode+((pressed&J_RIGHT)?1:3))&3;
             if(*line&bit){remember_gesture();*m=(*m&63)|(repeat_mode<<6);}
         }
-        if((pressed&J_A)&&track==3){uint8_t *env=EX+1280+rack_row;remember_gesture();*env=((*env?*env:rack_row+1)%7)+1;}
+        if((pressed&J_A)&&track==3){uint8_t *env=EX+1280+rack_row;remember_gesture();*env=(*env&248)|(((((*env&7)?*env&7:rack_row+1)%7)+1));}
     }else{
         if(pressed&J_RIGHT)cursor=(cursor+1)&15;
         if(pressed&J_LEFT)cursor=(cursor+15)&15;
@@ -64,7 +64,7 @@ void edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_START){if(!playing)song_mode=0;transport();}
         if(pressed&J_LEFT)bar_cursor=bar_cursor?bar_cursor-1:bars()-1;
         if(pressed&J_RIGHT)bar_cursor=bar_cursor+1>=bars()?0:bar_cursor+1;
-        if(pressed&J_A){uint8_t b=bars();remember_gesture();project.mode[pattern]|=128;project.chain[pattern][0]=(project.chain[pattern][0]&240)|(b==1?1:b<=2?3:b<=4?7:b<=8?15:0);bar_cursor=0;}
+        if(pressed&J_A){uint8_t b=bars();remember_gesture();project.mode[pattern]|=128;project.chain[pattern][0]=(project.chain[pattern][0]&240)|(b<4?b:b<8?7:b<16?15:0);bar_cursor=0;}
         if((pressed&(J_UP|J_DOWN))&&(bar_cursor||!(project.mode[pattern]&128))){
             remember_gesture();level=(part(bar_cursor)-pattern+((pressed&J_UP)?1:7))&7;
             if(bar_cursor&1)*link=(*link&143)|(level<<4);else *link=(*link&248)|level;

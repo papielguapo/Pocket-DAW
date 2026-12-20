@@ -418,16 +418,16 @@ static void playlist_grid(uint8_t color){
             yy=5+y*2;p=clip_get(y,pos);sel=pos==cursor&&y==track;off=20*yy+xx;
             if(color){
                 if(!x){
-                    memset(attributes+off-4,(track==y?10:2)+y,4);
+                    memset(attributes+off-4,(track==y?10:2)+(y<2?y:5-y),4);
                     memset(attributes+off+16,6,4);
                 }
-                c=6;
-                if(p<8){
+                c=2+(y<2?y:5-y);
+                memset(attributes+off,p<8||sel?c:6,4);
+                memset(attributes+off+20,p<8?c:6,4);
+                if(sel&&p<8){
                     PRO_BANK(4);c=MIX->colors[p];PRO_BANK(3);
-                    c=c&&c<5?1+c:2+y;
+                    if(c&&c<=4)attributes[275]=1+c;
                 }
-                memset(attributes+off,sel?1:c,4);
-                memset(attributes+off+20,c,4);
                 continue;
             }
             if(!x)text(0,yy,labels[y]);
@@ -438,6 +438,7 @@ static void playlist_grid(uint8_t color){
                 }
                 continue;
             }
+            if(sel){PRO_BANK(4);if(MIX->colors[p])tile(15,13,97);PRO_BANK(3);}
             tile(xx,yy,sel?140:139);tile(xx+1,yy,128);
             tile(xx+2,yy,129);tile(xx+3,yy,130+p);
             beats=0;
@@ -454,12 +455,13 @@ static void playlist_grid(uint8_t color){
 // consumes stride * 120 / BPM packed bytes. DMG uses half that rate.
 void audible_widths(void);
 static void chain_view(uint8_t color){
+    static const uint8_t sizes[]={1,2,3,4,8,16};
     static const char * const rows[]={"KEY","PLK","BAS","DRM"};
     uint8_t x,y,n=bars(),p=part(bar_cursor),i,active;
     uint16_t drums=0;
     if(color){
         memset(attributes+20,0,340);memset(attributes+20,9,20);
-        for(i=0;i<5;i++)memset(attributes+65+3*i,n==(1u<<i)?9:8,3);
+        for(i=0;i<6;i++)memset(attributes+62+3*i,n==sizes[i]?9:8,3);
         memset(attributes+100,8,20);
         for(x=0;x<16;x++){
             attributes[142+x]=1;
@@ -468,15 +470,14 @@ static void chain_view(uint8_t color){
         memset(attributes+160,3,20);memset(attributes+170,1,10);
         for(y=0;y<4;y++)for(x=0;x<20;x++){
             uint16_t j=200+20*y+x;
-            attributes[j]=x<4||screen[j]==97?2+y:(x&4)?6:7;
+            attributes[j]=x<4||screen[j]==97?2+(y<2?y:5-y):(x&4)?6:7;
         }
         return;
     }
     memset(screen+20,0,340);text(1,1,"PATTERN BARS");text(15,1,"P");number(16,1,pattern+1);
-    text(0,3,"BARS");
-    for(i=0;i<5;i++){
-        x=5+3*i;if(n==(1u<<i))tile(x,3,30);
-        if(i==4)number(x+1,3,16);else tile(x+1,3,16+(1u<<i));
+    for(i=0;i<6;i++){
+        x=2+3*i;if(n==sizes[i])tile(x,3,30);
+        if(i==5)number(x+1,3,16);else tile(x+1,3,16+sizes[i]);
     }
     text(2,5,"1   5   9   13");
     for(x=0;x<16;x++){

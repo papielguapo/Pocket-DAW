@@ -1,4 +1,10 @@
-# Changes · 2.0.0-alpha.7
+# Pocket DAW Simple
+
+- Added a seventh toolbar tab for a full-screen scope, four channel meters, source selection and display hold. Updated the grey transport bar, vertical faders, switches and scroll handles.
+- New default branch with a fixed waveform, four scrolling controls, per-strip position recall and direct access to volume automation. Hold A on a mixer channel to open it.
+- Session controls for 808 ducking and crossfade. Existing v9 songs remain compatible.
+
+## Changes · 2.0.0-alpha.7
 
 - Alpha 1 · Scale highlighting, blocked rows and directional navigation.
 - Alpha 2 · Preview and transpose tonal notes and pitched 808 hits across eight patterns. Cancel and undo supported.

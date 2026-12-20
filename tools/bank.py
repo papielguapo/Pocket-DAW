@@ -83,6 +83,8 @@ for t in range(96):
         bg=2 if y==0 else 0 if y==7 else 1
         raised[offset]=a|((255^(a|b)) if bg==1 else 0)
         raised[offset+1]=b|((255^(a|b)) if bg==2 else 0)
+# Synth graphs reuse 95 in the raised tile bank. Preserve the transport icon.
+raised[97*16:98*16]=raised[95*16:96*16]
 for k in range(18):
     t=112+k if k<16 else 95 if k==16 else 94
     for y in range(8):
@@ -93,9 +95,10 @@ for k in range(18):
 for j,icon in enumerate([
 [126,66,126,0,126,66,126,0],[0,48,126,66,66,66,126,0],
 [126,90,90,90,66,66,126,0],[42,106,42,46,42,58,42,0],
-[0,120,0,30,0,112,0,0],[24,90,126,102,126,90,24,0]]):
+[0,120,0,30,0,112,0,0],[24,90,126,102,126,90,24,0],
+[0,16,20,84,84,84,84,0]]):
     for y,v in enumerate(icon):
-        t=(59+j)*16+2*y
+        t=(96 if j==6 else 59+j)*16+2*y
         raised[t]=255 if y<7 else 0
         raised[t+1]=v
 for i,rows in [(91,["02222220","23333332","23033032","23033032","23333332","23333332","02333320","00222200"]),(93,["00000220","00022000","00333320","03233332","03333332","03333320","02333200","00222000"])]:

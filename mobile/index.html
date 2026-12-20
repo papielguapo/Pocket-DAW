@@ -9,7 +9,7 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 @media (orientation:landscape) and (max-height:600px){main{width:100%;display:grid;grid-template-columns:53% 45%;gap:0 2%;padding:5px 12px}#display{grid-area:1/1/5/2;width:min(100%,100dvh)}header{grid-area:1/2;margin:0}#msg{grid-area:2/2;margin:0}#controls{width:100%;grid-area:3/2}.pad{height:45dvh}.cross{max-width:42dvh}.transport{margin:4px}footer{grid-area:4/2}}
 </style></head>
 <body><main>
-<header><h1>POCKET <b>DAW</b></h1><small><i class="led"></i>GBC / A7</small><button id="pause" aria-label="Pausar emulador">Ⅱ</button></header>
+<header><h1>POCKET <b>DAW</b></h1><small><i class="led"></i>GBC / SIMPLE</small><button id="pause" aria-label="Pausar emulador">Ⅱ</button></header>
 <div id="display"><div class="frame"><canvas width="160" height="144" aria-label="Game Boy Color"></canvas></div></div>
 <div id="msg" role="status">Cargando Pocket DAW…</div>
 <section id="controls">
@@ -34,12 +34,14 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 <div class="grid tools"><label class="file">Cargar WAV<input type="file" id="wav" accept="audio/*"></label><button id="downloadRom">Descargar .gb</button></div>
 <p>Descarga la ROM modificada para conservar los sonidos al cerrar la app. Tus archivos se procesan en el dispositivo.</p></section>
 <section id="guide" hidden><h3>Primer beat</h3><p>Pulsa Start y abre Templates. Elige Gassed Up para plugg o Shine N Peace para jerk. Pulsa A para abrir la canción. Start reproduce y detiene. Select abre la barra. B vuelve. En el Piano Roll, mantén A y cruza el paso 16 con → o el 1 con ← para seguir pintando en otro PAT. Mantén A sin moverte sobre una nota para editarla. Usa dos dedos para las combinaciones.</p>
+<h3>Ventana de mezcla</h3><p>En Mixer elige PU1, PU2, BAS o DRM y mantén A. La onda permanece arriba mientras recorres la lista con ↑ ↓. Cambia valores con ← →. A permite escuchar el sonido con la canción parada. B vuelve al Mixer. Ducking y Crossfade solo se conservan durante la sesión.</p>
+<h3>Monitor</h3><p>Desde el rack pulsa Select, ← y A. Start reproduce el beat. Con ← → elige MIX, PU1, PU2, WAV o NOI. A congela la imagen sin parar la música. B sale. SIM indica una onda aproximada. Los medidores estiman actividad.</p>
 <h3>Bass y Drums</h3><p>En Bass, cambia de oscilador WAV a 808 con ← → en el navegador de sonidos. En Drums, W indica samples y N indica Noise. Pulsa A para pintar y mantén A para ajustar Roll X a 3 o cambiar la velocidad. B + A abre el piano del sonido. A en otra altura lo afina. B vuelve a la fila.</p>
 <h3>Copiar y pegar</h3><p>Pulsa B + Select en el piano o el rack. Con Select + Copy marca el tramo con ← → y confirma con A. En el destino, vuelve a B + Select y elige Paste Here. Ajusta la posición y pulsa A. Copy Drums copia las nueve filas de percusión.</p>
 <h3>Instalar</h3><p>En iPhone abre Safari, pulsa Compartir y selecciona Añadir a pantalla de inicio. En Android abre el menú de Chrome y elige Instalar aplicación o Añadir a pantalla de inicio. Tras la primera carga completa puedes abrir el estudio sin conexión.</p>
 <p>Exporta tu .sav antes de pasar del navegador a la app instalada. Pueden usar espacios de almacenamiento separados. El emulador no conecta con un cable Link físico.</p>
 <p>Teclado · Flechas, Z para B, X para A, Intro para Start y Shift para Select.</p>
-<a href="https://github.com/papielguapo/Pocket-DAW/tree/pocket-2-alpha7">Código y manual</a> · <a href="binjgb-LICENSE.txt">binjgb</a></section>
+<a href="https://github.com/papielguapo/Pocket-DAW/tree/simple">Código y manual</a> · <a href="binjgb-LICENSE.txt">binjgb</a></section>
 <p id="notice"></p></dialog>
 <script src="binjgb.js"></script><script src="mobile.js"></script>
 </body></html>

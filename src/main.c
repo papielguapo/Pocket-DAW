@@ -35,6 +35,7 @@ volatile uint8_t pcm_fraction[4];
 volatile uint8_t pcm_was_active;
 // 0 = bass, 4 = drum. A ramp changes by one quarter per PCM buffer.
 volatile uint8_t cross_mix,cross_target,native_ramp,native_level;
+uint8_t bypass_duck,instant_duck;
 
 uint8_t pcm_blocks[4][16];
 static const char *sample_names[6]={"808","SNARE","HI-HAT","CLAP","PERC","CRASH"};
@@ -49,11 +50,12 @@ volatile uint16_t target,prev_pitch;
 #include "link.h"
 /* Both interrupt handlers and this trampoline stay in the fixed 16 KiB. */
 void clipboard(uint8_t op);
+void monitor(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
     if(bank==9)studio_bank(op);
-    else if(bank==10){if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
+    else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;
@@ -252,6 +254,35 @@ void set_sample(uint8_t voice,uint8_t kind){
         pcm_index[voice]=(variant>=10?0x5900:0x4180)+6*(kind+(variant&1?6:0)+(_cpu==CGB_TYPE?0:12));
     }
 }
+// Read the actual kit in short bursts. Restore the code bank before
+// enabling timer interrupts, since the ISR also needs the library mirror.
+void scope_bytes(uint8_t kind){
+    uint8_t v=project.song[8+kind],bank=2,i,left;
+    uint16_t addr=0x4008+6u*(kind+(_cpu==CGB_TYPE?0:7)),n;
+    const volatile Slot *slot;
+    const volatile uint8_t *src;
+    uint8_t *dst=wave_plot+1856;
+    if(v){
+        --v;bank=3+(v>>1);
+        addr=(v>=10?0x5900:0x4180)+6u*(kind+(v&1?6:0)+(_cpu==CGB_TYPE?0:12));
+    }
+    slot=(const volatile Slot*)addr;
+    CRITICAL {
+        *(volatile uint8_t*)0x2000=bank;
+        src=(const volatile uint8_t*)(0x4000+slot->offset);n=slot->size;
+        *(volatile uint8_t*)0x2000=bus;
+    }
+    left=n>144?144:n;
+    if(left<144)memset(dst+left,0x88,144-left);
+    while(left){
+        i=left>12?12:left;left-=i;
+        CRITICAL {
+            *(volatile uint8_t*)0x2000=bank;
+            do{*dst++=*src++;}while(--i);
+            *(volatile uint8_t*)0x2000=bus;
+        }
+    }
+}
 void event_sound(void){
     ++sound_events;
     if(playing)transport();
@@ -373,8 +404,8 @@ void rack_fire(uint8_t kind){
     }
     route(2,pan[3+kind]);
     CRITICAL {
-        if(kind&&playing&&pcm_active[2]&&!borrowed[2]&&pcm_kind[2]==0&&remaining[2]){
-            cross_target=4;
+        if(!bypass_duck&&kind&&playing&&pcm_active[2]&&!borrowed[2]&&pcm_kind[2]==0&&remaining[2]){
+            cross_target=4;if(instant_duck)cross_mix=4;
         }else cross_target=cross_mix=0;
         native_ramp=0;
         borrowed[voice]=1;set_sample(voice,kind);pcm_position[voice]=0;pcm_fraction[voice]=0;

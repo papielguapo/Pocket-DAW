@@ -51,6 +51,7 @@ static void mix_step(void){
 }
 extern uint8_t launch_grid;
 extern volatile uint8_t cross_mix,cross_target,native_level,native_ramp;
+extern uint8_t instant_duck;
 void route(uint8_t ch,uint8_t pos);
 uint8_t native_hold;
 // A sample can take one or more steps from a sustained bass. Only restore
@@ -73,7 +74,10 @@ static void finish_handoff(void){
         }
     }else if(cross_target){
         route(2,pan[2]);
-        cross_target=0;
+        CRITICAL {
+            cross_target=0;
+            if(instant_duck){cross_mix=0;pcm_active[3]=0;}
+        }
     }
 }
 void play_bank(void) {
@@ -246,6 +250,7 @@ static void erase_range(uint8_t p,uint8_t t,uint8_t start){
     }
     PRO_BANK(4);memset(MIX->pat[p].velocity[t]+start,0,phrase_count);PRO_BANK(3);
 }
+#include "monitor.h"
 void clipboard(uint8_t op){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
     uint8_t t=drum_piano?3+drum_kind:page==7?3+rack_row+(track==2?0:6):track;

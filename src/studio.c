@@ -254,7 +254,7 @@ static void input(void){
         shifting=2;target_mode=scale;key_preview=delta=limit=degree_preview=0;degrees();return;
     }
     if(tab==6&&focus==3&&(e&J_A)){shifting=1;key_preview=delta=limit=0;return;}
-    if(e&J_B){if(tab==12&&mod_page){mod_page=focus=0;return;}if(tab)tab=0;else studio=0;return;}
+    if(e&J_B){if(tab==9&&mixpage){studio=0;nav=6;b_used=1;return;}if(tab==12&&mod_page){mod_page=focus=0;return;}if(tab)tab=0;else studio=0;return;}
     if(e&J_START){studio_start=1;return;}
     if(!tab){
         selected=(selected+12+dy)%12;

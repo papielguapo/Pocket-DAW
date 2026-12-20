@@ -38,6 +38,67 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const hold=()=>press('A',42);
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ if(process.argv.includes("monitor")){
+   press("A");press("select");press("left");check("icon",6);snap("monitorBar");press("A");
+   check("nav",16);expectText(1,1,"SCOPE");expectText(10,1,"MIX");snap("monitorOff");
+   const trace=()=>Buffer.from(Array.from({length:6},(_,i)=>text(1,2+i,18)).join(""));
+   const stopped=trace();press("start");check("playing",1);
+   const steps=new Set(), meters=new Set();let best=0,lastStep=-1,lastChange=0,maxGap=0;
+   for(let i=0;i<180;i++){
+     frames(2);steps.add(state("play_step"));
+     if(state("play_step")!==lastStep){
+       lastStep=state("play_step");maxGap=Math.max(maxGap,2*(i-lastChange));lastChange=i;
+     }
+     const m=Array.from({length:4},(_,j)=>Array.from({length:8},(_,y)=>read(symbols._screen+161+y*20+5*j)).reduce((n,t)=>n+Math.floor((t-236)/3),0));
+     meters.add(m.join(","));
+     let score=m.reduce((n,x)=>n+(x?15+x:0),0);
+     if(i>55&&score>best){best=score;capture("monitor");}
+   }
+   console.log("Monitor",steps.size,meters.size,best,text(16,1,3),"max step gap",maxGap);
+   assert(maxGap<=12,"monitor blocked playback");assert(steps.size===16 && meters.size>3 && best>0);assert.notDeepEqual(trace(),stopped);
+   press("A");expectText(1,1,"HOLD");frames(30);let frozen=trace(),step=state("play_step");
+   frames(44);assert.deepEqual(trace(),frozen);check("playing",1);assert.notEqual(state("play_step"),step);
+   for(let name of ["PU1","PU2","WAV","NOI","MIX"]){press("right");expectText(10,1,name);expectText(1,1,"SCOPE");}
+   press("start");expectText(1,17,"START:PLAY");check("playing",0);frames(40);assert.deepEqual(trace(),stopped);press("select");check("nav",1);press("B");check("nav",0);
+   press("start");bar(3);check("strip",1);snap("strip");
+   const position=()=>Array.from({length:8},(_,i)=>read(symbols._screen+85+20*i)).join(",");
+   let prev=position();press("down");assert.notEqual(position(),prev);press("up");assert.equal(position(),prev);
+   press("B");check("playing",1);press("start");bar(6);press("B");check("nav",0);
+   console.log("PASS monitor cycling, hold, transport, meters and fader steps");return;
+ }
+ if(process.argv.includes("scope")){
+   press("A");go("down",2);bar(3);check("nav",6);check("strip",3);
+   press("A");check("field",1);hold();check("mixpage",1);
+   const screenRow=y=>text(0,y,20);
+   const view=()=>Array.from({length:6},(_,i)=>screenRow(i+3)).join("");
+   const graph=()=>{readable();return Buffer.from(Array.from({length:108*16},(_,i)=>read(0x8800+i)))};
+   expectText(1,1,"808 MIXER");expectText(3,9,"VOLUME");snap("scope808");
+   const at=(x,y)=>{readable();return read(0x9800+y*32+x)};
+   assert.equal(at(14,10),240);assert.equal(at(19,9),246);assert.equal(at(19,10),247);
+   const before=graph(),tiles=view();assert(before.some(v=>v>128));
+   go("down",5);expectText(3,15,"CROSSFADE");snap("scopeScroll");
+   assert.equal(at(19,12),246);assert.equal(view(),tiles);assert.deepEqual(graph(),before);
+   press("left");check("instant_duck",1);press("right");check("instant_duck",0);
+   press("up");press("left");check("bypass_duck",1);press("right");check("bypass_duck",0);
+   go("down",2);press("A");check("tab",9);check("studio",1);
+   press("B");check("nav",6);check("mixpage",1);expectText(3,15,"AUTOMATION");
+   go("down",2);press("right");check("mixpage",1);expectText(3,15,"SAMPLE");
+   assert.equal(read(projectAddress+1048),2);expectText(1,2,"DMG BUZZ");frames(5);assert.notDeepEqual(graph(),before);snap("scopeSample");
+   go("up",8);press("left");assert.equal(read(projectAddress+1032),11);expectText(15,9,"11");frames(5);assert.equal(at(13,10),240);
+   press("A");assert(audioFrames>0,"808 audition");press("start");check("playing",1);
+   const fixed=graph();go("down",5);assert.deepEqual(graph(),fixed);
+   for(let y=3;y<=8;y++)assert.equal(screenRow(y),tiles.slice((y-3)*20,(y-2)*20));
+   press("start");press("B");check("mixpage",0);check("strip",3);
+   hold();expectText(3,15,"CROSSFADE");press("B");
+   press("left");hold();expectText(1,1,"PU2 MIXER");snap("scopePulse");press("B");
+   go("right",2);hold();expectText(1,1,"DRUM MIXER");snap("scopeDrums");
+   press("B");press("B");check("nav",0);
+   write(projectAddress+1035,0);bar(3);hold();expectText(1,1,"WAV MIXER");
+   snap("scopeWav");press("B");press("B");
+   press("down");press("right");press("A");go("down",2);check("track",3);
+   bar(3);hold();expectText(16,2,"NOI");snap("scopeNoise");
+   console.log("PASS mixer scope, scroll, settings, automation, playback, recall, pulse and drums");return;
+ }
  if(process.argv.includes("library")){
    const index=Number(process.argv[process.argv.indexOf("library")+1]);
    press("down");press("A");go("down",index+1);press("A");
@@ -311,6 +372,20 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(projectAddress+1057),140);
    assert.equal(read(projectAddress),data[8]);
    console.log("PASS MIDI to SAV to ROM");return;
+ }
+ if(process.argv.includes("template-save")){
+   const projectBytes=()=>Buffer.from(Array.from({length:1375},(_,i)=>read(projectAddress+i)));
+   for(let i=0;i<7;i++){
+     if(!i){go("down",3);press("A");}
+     else{press("B");bar(5);go("down",6);press("A");}
+     go("down",i+1);press("A");check("song_mode",1);check("nav",0);
+     const original=projectBytes();bar(5);if(i)press("right");check("save_slot",i);
+     press("down");press("A");check("message",1);
+     write(projectAddress+1057,60);write(projectAddress,1);
+     press("down");press("A");check("message",2);
+     assert.deepEqual(projectBytes(),original);console.log("PASS template round trip",i+1);
+   }
+   return;
  }
  if(process.argv.includes("slots")){
    press("A");bar(5);press("down");press("A");check("message",1);

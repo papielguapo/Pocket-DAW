@@ -1,4 +1,34 @@
-# Pocket DAW 2.0 · Alpha 7
+# Pocket DAW Simple
+
+**[Descargar la ROM de Simple](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Rama secundaria Alpha 7](https://github.com/papielguapo/Pocket-DAW/tree/pocket-2-alpha7) · [English](EN.md)**
+
+La rama principal es `simple`. Conservamos el código anterior en `pocket-2-alpha7` y la versión histórica en `main`. Puedes probar Simple desde [Pocket DAW Mobile](https://papielguapo.github.io/Pocket-DAW/) con **Proyectos → Abrir ROM .gb**. Haz una copia de tu .sav antes de cambiar de ROM.
+
+## Mixer y Monitor
+
+| Faders de las cinco tiras | Osciloscopio y medidores |
+|---|---|
+| ![Mixer con guías y faders](previews/simple-mixer.png) | ![Monitor de los cuatro canales](previews/simple-monitor.png) |
+
+Desde el rack pulsa **Select**, luego **←** y **A** para abrir **Monitor**, el último icono de la barra. Pulsa **Start** para escuchar el beat. Con **← →** alternas entre la mezcla y PU1, PU2, WAV o NOI. **A** congela y libera la imagen mientras sigue sonando la canción. **B** vuelve al editor y **Select** abre la barra.
+
+Los medidores estiman la actividad de cada canal a partir de las notas y sus niveles. El bajo y las muestras de batería comparten WAV. NOI recoge la percusión de ruido. La marca superior conserva brevemente los picos. **APU** indica lecturas digitales de la Game Boy Color antes del panorama. **SIM** identifica una onda aproximada basada en los osciladores, los niveles y los bloques PCM cuando esas lecturas no están disponibles.
+
+## Una onda fija y cuatro controles a la vista
+
+| Primeros ajustes | Al bajar en la lista |
+|---|---|
+| ![Volumen, pan, drive y glide](previews/simple-808.png) | ![Ducking y crossfade bajo la misma onda](previews/simple-scroll.png) |
+
+1. En el Channel Rack elige BASS, pulsa Select y abre Mixer. Sitúate en BAS. **Mantén A** para abrir la ventana. Un toque breve sigue cambiando el control del mezclador.
+2. Usa **↑ ↓** para desplazarte y **← →** para ajustar. La ventana recuerda tu posición en cada tira. La barra lateral y el contador indican cuánto queda.
+3. Con la canción parada, pulsa **A** para escuchar. En Automation, A abre la edición de volumen. **B** regresa a la ventana y otra pulsación devuelve al mezclador. Start inicia o detiene la reproducción.
+
+La gráfica de 144 × 48 píxeles muestra el comienzo del sample activo o la forma del oscilador. Noise usa una representación aproximada. En DRM se muestra el sonido seleccionado desde Drums, o el kick si entras desde el rack general. El control SOLO afecta a toda la tira de batería.
+
+En el 808, **Ducking** da prioridad a un golpe PCM que coincide con el bajo. **Crossfade** suaviza la transición. Desactivar Ducking permite la mezcla PCM sin atenuación automática. Ambos interruptores se mantienen durante la sesión y no se escriben en el archivo de la canción. La ROM usa el formato de guardado v9.
+
+## Descargas de la versión anterior · Alpha 7
 
 **[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-20-alpha7.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-20-alpha7.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-Studio-20-A7.exe)**
 
@@ -100,7 +130,7 @@ New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask 
 Pulsa **Start → New Project**. Prueba Mask Off a 150 BPM, Dior a 142 o Despacito a 89. Para empezar sin notas elige Empty. Haz una copia de tu .sav antes de probar esta alpha. La ROM usa MBC5 con batería y 128 KiB de SRAM.
 
 1. En **Channel Rack** sube y baja para elegir Harmony, Melody, Bass o Drums. Izquierda y derecha cambian el foco entre el instrumento y su secuencia. A abre la selección. B vuelve. Start reproduce y detiene.
-2. Pulsa y suelta Select para abrir la barra. Elige Rack, Browser, Piano, Mixer, Playlist o Project con izquierda y derecha. Arriba accede al tempo, modo y patrón. A alterna los campos. En Browser, mantén A para guardar un favorito por categoría y usa Select para recuperarlo.
+2. Pulsa y suelta Select para abrir la barra. Elige Rack, Browser, Piano, Mixer, Playlist, Project o Monitor con izquierda y derecha. Arriba accede al tempo, modo y patrón. A alterna los campos. En Browser, mantén A para guardar un favorito por categoría y usa Select para recuperarlo.
 3. En **Piano Roll** pulsa A en una celda libre para dibujar. Mantén A en una nota para editarla. La cruceta salta las filas oscuras cuando hay escala activa. Al avanzar después del paso 16 puedes encadenar el siguiente patrón. Los ocho patrones únicos admiten cadenas con repeticiones de hasta 16 compases.
 4. Abre **Groove / Scale** desde el nombre del instrumento. En Scale o Key, izquierda y derecha ajustan la guía sin reescribir notas. Pulsa A antes de cambiar el valor si quieres adaptar las notas. En la ventana, izquierda y derecha eligen destino, Start reproduce la propuesta, B cancela y A aplica. Usa Edit Tools → Undo para revertir. Entre escalas de siete notas se conservan grados. En pentatónica, cromática o notas ajenas se busca la altura válida más cercana. Los antiguos pasos 808 conservan sus rolls. La ROM bloquea cambios fuera de rango.
 5. En **Drums**, usa ↑ y ↓ para recorrer los samples y Noise. Con B + A abre el piano de la fila. Mantén A en un golpe para cambiar su tono, velocidad, repeticiones o sonido.
@@ -133,6 +163,6 @@ La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PP
 
 ## Compilar y comprobar
 
-Usa el código de la etiqueta v2.0.0-alpha.7 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con covers, clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
+Usa la rama `simple` para el mezclador con onda fija y la etiqueta `v2.0.0-alpha.7` para reproducir la versión anterior. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con scope, covers, clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
 Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

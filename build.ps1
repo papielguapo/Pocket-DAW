@@ -15,9 +15,10 @@ $objs=@()
 foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
+    if ($unit -eq 'engine') {$deps+=Get-Item src/monitor.h}
     if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h,monitor.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         & $cc -Wf--opt-code-size -Wf--max-allocs-per-node -Wf1000 -c -o $obj "src/$unit.c"
         if ($LASTEXITCODE) {throw "Compile failed for $unit"}

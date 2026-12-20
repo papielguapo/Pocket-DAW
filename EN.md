@@ -1,4 +1,20 @@
-# Pocket DAW 2.0 Alpha 7
+# Pocket DAW Simple
+
+[Simple ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Previous branch](https://github.com/papielguapo/Pocket-DAW/tree/pocket-2-alpha7)
+
+The default branch is `simple`. Hold A on PU1, PU2, BAS or DRM in the Mixer to open the instrument panel. Up and Down scroll through four rows, keeping the 144 × 48 waveform in view. Left and Right edit values. Tap A to audition while stopped or open Automation. B returns to the previous view. The mixer remembers each strip's position.
+
+The display uses the start of the active sample, the oscillator shape or an illustrative noise trace. Open the mixer from the drum rack to select a specific percussion lane. Solo applies to the whole drum bus. Ducking gives the drum sample priority over the 808 during an overlap. Crossfade smooths that handoff. These two switches last for the current session. Save format v9 is unchanged.
+
+## Monitor
+
+From the rack, press Select, Left and A to open the last toolbar icon. Start toggles playback. Left and Right cycle through MIX, PU1, PU2, WAV and NOI. A freezes the display while playback continues. B returns to the editor. Select reopens the toolbar.
+
+The meters estimate activity from sequencer levels with short peak markers. Sampled drums and bass share WAV. APU indicates samples from the Game Boy Color digital channel outputs before panning. SIM shows an approximation using oscillator settings, channel levels and PCM blocks when live readings are unavailable.
+
+![Mixer](previews/simple-mixer.png) ![Monitor](previews/simple-monitor.png)
+
+## Previous release · Alpha 7
 
 [Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.7) · [Gallery](Gallery.md) · [Español](README.md)
 

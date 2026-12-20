@@ -6,7 +6,7 @@ symbols=P("build/pocket-daw.noi").read_text()
 assert int(re.search(r"DEF _timer_tick (0x[0-9A-Fa-f]+)",symbols)[1],16)<0x4000
 rom=P("build/pocket-daw.gb")
 data=bytearray(rom.read_bytes())
-assert len(data)==65536 and data[32768:49152].count(255)+data[32768:49152].count(0)==16384
+assert len(data)==262144 and data[32768:49152].count(255)+data[32768:49152].count(0)==16384
 bank=bytearray([136])*16384
 bank[:8]=b"PDAW0301"
 bank[128:384]=bytes(8+round((i-8)*v/15) for v in range(16) for i in range(16))
@@ -24,8 +24,126 @@ for d,rate in enumerate([4096,2048]):
     struct.pack_into('<HHH',bank,8+6*(7*d+i),pos,len(raw),cap)
     bank[pos:pos+len(raw)]=raw
     pos+=cap
-assert pos<=16384
+assert pos<=0x3600
+import itertools
+boot=P("assets/boot.bin").read_bytes()
+assert len(boot)==3072
+blob=bytearray()
+for start,end in [(0,1280),(1280,2352),(2352,2712),(2712,3072)]:
+ for val,group in itertools.groupby(boot[start:end]):
+    n=len(list(group))
+    if val:blob.extend([val]*n)
+    else:
+        while n:
+            k=min(n,255);blob.extend([0,k]);n-=k
+assert len(blob)<=2560,len(blob)
+bank[0x3600:0x3600+len(blob)]=blob
 data[32768:49152]=bank
+from kits import add
+add(data)
+def values(file,name,width):
+    nums=list(map(int,re.findall(r'\d+',P("src/"+file+".h").read_text().split(name+"[")[1].split('{')[1].split('}')[0])))
+    return b''.join(n.to_bytes(width,'little') for n in nums)
+cache=values("theme","ui_tiles",1)+values("mini","mini",1)
+for file,name in [('notes','frequencies'),('notes','wave_frequencies'),('pitch','pcm_tuning'),('pitch','pcm_drum_tuning')]:
+    cache+=values(file,name,2)
+assert len(cache)==2816
+cache=bytearray(cache)
+def glyph(index,rows):
+    for y,r in enumerate(rows):
+        for plane in range(2):
+            cache[index*16+y*2+plane]=sum(((int(c)>>plane)&1)<<(7-x) for x,c in enumerate(r))
+glyph(1,['22222222']+['11111111']*6+['00000000'])
+glyph(2,['22222222']+['21111111']*6+['20000000'])
+glyph(4,['22222220']+['11111110']*6+['00000000'])
+glyph(5,['22222220','21111110','21311310','21133110','21133110','21311310','21111110','00000000'])
+glyph(6,['00000000','01111110']+['12222221']*4+['01111110','00000000'])
+glyph(7,['00000000','02222220']+['23333332']*4+['02222220','00000000'])
+glyph(8,['00000000','00000000','01111110','02222220','01111110','01111110','00000000','00000000'])
+glyph(9,['00000000','01111110','02222220']+['03333330']*4+['01111110'])
+for i in range(8):
+    glyph([59,60,61,62,63,64,91,93][i],['03333330' if y>=7-i else '01111110' for y in range(8)])
+# Recessed step switches, raised lit switches and piano keys
+glyph(96,['00000000','01111110','01222210','01111110','01111110','01111110','00000000','00000000'])
+glyph(105,['00000000','02222220','02111120','02111120','02111120','02111120','01111110','00000000'])
+glyph(97,['02222220','23333332','23333332','23333332','23333332','23333332','12222221','00000000'])
+glyph(103,['00000000','23333333','33333333','33333333','33333333','33333333','12222222','00000000'])
+glyph(107,['00000000','33333333','33333333','33333333','33333333','33333333','22222222','00000000'])
+glyph(101,['33333332']*6+['22222221','00000000'])
+glyph(102,['00000002','11111102','11111102','11111102','11111102','00000002','00000002','00000001'])
+glyph(27,['00000000','00222200','02333320','02333320','02333320','02333320','00222200','00000000'])
+glyph(94,['00000000','00232200','02131120','21131112','21111112','02111120','00222200','00000000'])
+glyph(95,['00000000','02300000','02330000','02333000','02333300','02333000','02330000','00000000'])
+# Second CGB tile set gives button lettering a shared metal face.
+raised=bytearray(cache[:2048])
+for t in range(96):
+    for y in range(8):
+        offset=t*16+y*2
+        a,b=cache[offset:offset+2]
+        bg=2 if y==0 else 0 if y==7 else 1
+        raised[offset]=a|((255^(a|b)) if bg==1 else 0)
+        raised[offset+1]=b|((255^(a|b)) if bg==2 else 0)
+for k in range(18):
+    t=112+k if k<16 else 95 if k==16 else 94
+    for y in range(8):
+        line=255 if k!=8 and k!=17 and y==(k if k<8 else k-9) else 0
+        if k>=9 and (k==17 or (y>=k-9 if k<13 else y<=k-9)):line|=128
+        raised[t*16+y*2]=line|(0x80 if y==4 else 0)
+        raised[t*16+y*2+1]=line
+for j,icon in enumerate([
+[126,66,126,0,126,66,126,0],[0,48,126,66,66,66,126,0],
+[126,90,90,90,66,66,126,0],[42,106,42,46,42,58,42,0],
+[0,120,0,30,0,112,0,0],[24,90,126,102,126,90,24,0]]):
+    for y,v in enumerate(icon):
+        t=(59+j)*16+2*y
+        raised[t]=255 if y<7 else 0
+        raised[t+1]=v
+for i,rows in [(91,["02222220","23333332","23033032","23033032","23333332","23333332","02333320","00222200"]),(93,["00000220","00022000","00333320","03233332","03333332","03333320","02333200","00222000"])]:
+    for y,row in enumerate(rows):
+        for plane in range(2):
+            raised[i*16+y*2+plane]=sum(((int(c)>>plane)&1)<<(7-x) for x,c in enumerate(row))
+data[0x21000:0x21800]=raised
+from kits import labels,make
+bonus=["DUST SUB|SUB HIT","POP|BOX","CHIP HAT|RATTLE","CLICK|GHOST","KNOCK|TAP","BLIP|SPARK"]
+labels=[a+"|"+b for a,b in zip(labels,bonus)]
+base8=8*16384
+data[base8+0x1800:base8+0x1900]=data[32896:33152]
+pos=8192
+for d,r in enumerate((4096,2048)):
+    for i in range(12):
+        k=i%6
+        cap=[1280,288,144,224,320,432][k]>>d
+        raw=make(k,([7,3,7,5,0,9] if i<6 else [4,7,0,9,3,3])[k],int(r*(1 if k==0 else .89 if i<6 else 1.18)),cap)
+        struct.pack_into('<HHH',data,base8+0x1900+6*(i+12*d),pos,cap,cap)
+        data[base8+pos:base8+pos+cap]=raw
+        pos+=cap
+assert pos==16256
+cache+=b''.join(s.encode().ljust(12,b'\0') for row in labels for s in row.split('|'))
+assert len(cache)==3680
+data[131072:131072+len(cache)]=cache
+def sym(name):
+    return int(re.search(r'^DEF '+name+r' (0x[0-9A-Fa-f]+)',symbols,re.M)[1],16)
+# Keep GBDK interrupt and arithmetic routines visible while a UI or audio bank is active.
+start=sym('_main')
+assert sym('s__HEAP')<0xdf50, 'Insufficient WRAM for stack'
+assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
+for b in (9,10,11,12,13,14,15):
+    n=sym('l__CODE_'+str(b))
+    assert n<start-0x4000,(b,n,start)
+    data[b*16384+start-16384:(b+1)*16384]=data[start:32768]
+assert sym("l__CODE_12")<0x2400 and start>0x68e0
+# Six groups of thirteen PCM thumbnails, read from the packed bank.
+for kind in range(6):
+    for variant in range(13):
+        b=2 if not variant else 3+(variant-1)//2
+        base=b*16384
+        loc=8+6*kind if not variant else (0x1900 if b==8 else 384)+6*(kind+6*((variant-1)%2))
+        off,n=struct.unpack_from("<HH",data,base+loc)
+        pos=12*16384+0x2400+kind*208+variant*16
+        data[pos:pos+16]=bytes(data[base+off+min(n-1,x*min(n,96)//16)]>>4 for x in range(16))
+data[0x21ff0:0x21ff8]=b"PDWAVE11"
 data[334:336]=bytes(2)
 data[334:336]=(sum(data)&65535).to_bytes(2,'big')
 rom.write_bytes(data)
+
+

@@ -1,0 +1,34 @@
+# Pocket DAW 2.0 Alpha 3
+
+[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.3) · [Gallery](Gallery.md) · [Español](README.md)
+
+![Screens](previews/overview20.png)
+
+Back up your save first. Use an MBC5 cartridge or emulator with 128 KiB battery RAM. The primary target is Game Boy Color. Original Game Boy redraws can lag during sample playback.
+
+## From beat to song
+
+1. Press Start and choose New Project. Select Empty or a template. Try Trap at 140 BPM with triplet hats, Drill at 144 with a Phrygian bass response, or Reggaeton at 96 with alternating percussion patterns.
+2. Choose a voice with up/down. Left/right switches between instrument and sequence. A opens or paints. B returns. Start toggles playback. Tap Select for the toolbar. Up opens tempo, mode and pattern controls. A cycles fields.
+3. In Groove / Scale, left/right changes the writing guide. Press A on Scale or Key before changing the value to adapt existing notes. Pick the target, Start to audition, A to commit or B to cancel. Edit Tools → Undo restores the previous state. Seven-note scales map by degree. Chromatic, pentatonic and out-of-scale notes use nearest pitch. Out-of-range edits are blocked.
+4. Hold A on a note for properties. Scroll past the last step to extend a chain. Eight unique patterns can be reused across 16 bars. Hold A on a drum step to open its piano or change Roll X. On a blocked sample step, hold A to shorten a previous Wave note or replace a competing hit. PCM tails are not tracked automatically.
+5. In Playlist hold A on a clip for Make Unique. Only the chosen clip points to the new pattern. Mixer left/right selects a strip. A cycles controls and up/down adjusts values. Meters estimate activity.
+6. Project offers 17 slots. Tap Select in Settings for memory usage. Live profile reduces animation.
+
+## Live
+
+Open Project → DJ / Link. Choose a pattern with left/right and queue or cancel with A. Down selects a voice to mute. Hold down and press Select for Playlist bar cues. Hold up and press Select for bar, half-bar, quarter-bar or next-step quantization. Short cues retain the current beat position. Select alone opens Link.
+
+Use one GB HOST and one GB FOLLOW. Arm the follower first. Connect audio outputs separately. External MIDI modes are mutually exclusive. Serial emulation does not establish hardware timing or compatibility with LSDj, GB-303 or ArduinoBoy.
+
+In DJ Live press ↑ ↑ ↓ ↓ ← → ← →. A pauses or retries. Select restarts in automatic visualizer or manual mode. Automatic play follows transport and leaves your record untouched. B exits while the song keeps playing.
+
+## Windows Studio
+
+![Windows Studio](previews/studio20.png)
+
+Open a ROM, select a slot and variant, import WAV and export a copy. Start plays on startup, save and load. Public builds use synthetic audio. For project tools choose a slot and a v9 save. Extract a .pdaw project, restore to a fresh copy or export MIDI. Keep the matching sample ROM.
+
+MIDI import uses a populated v9 slot as an instrument template. It reads PPQ format 0/1, first eight 4/4 bars, sixteenth-note resolution, channels 1–4 for voices, 5 for 808 and 10 for percussion. Timing, chords, velocity and effects are simplified. Check the result before performing.
+
+Build on Windows with GBDK_ROOT set, Python 3, numpy, soundfile and .NET Framework 4.x. Run build.ps1 then editor.ps1. See the Spanish guide for test commands. Direct LSDj song conversion, expanded banks and physical link validation remain open.

@@ -1,10 +1,11 @@
 /* Channel-first sound selection. Included once after the engine declarations. */
-static uint8_t sound_dialog, sound_choice, b_used, wave_cursor;
-static uint8_t wave_plot[2048];
-static const char *channel_names[4]={"PU1","PU2","WAV","NOI"};
-static const char *pulse_choices[5]={"BASS","LEAD","PLUCK","SOFT","SOUND SETTINGS"};
-static const char *noise_choices[5]={"CLOSED HAT","SNARE","CLAP","CRASH","SOUND SETTINGS"};
-static const char *wav_choices[11]={"808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","DRAW YOUR WAVE","TRIANGLE","SAW","SQUARE","SOUND SETTINGS"};
+uint8_t sound_choice, b_used, wave_cursor;
+
+static const char * const channel_names[4]={"HAR","MEL","BAS","DRM"};
+static const char * const roles[4]={"HARMONY","MELODY","WAVE","DRUMS"};
+static const char * const pulse_choices[5]={"BASS","LEAD","PLUCK","SOFT","PULSE OSC"};
+static const char * const noise_choices[5]={"CLOSED HAT","SNARE","CLAP","CRASH","PULSE OSC"};
+static const char * const wav_choices[11]={"808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","DRAW WAVE","GB TRIANGLE","GB SAW","GB SQUARE","WAVE LEVEL"};
 static uint8_t wave_level(uint8_t point) {
     uint8_t packed=project.user_wave[point>>1];
     return (point&1)?packed&15:packed>>4;
@@ -16,13 +17,16 @@ static void wave_set(uint8_t point,uint8_t value) {
 }
 static const char *sound_label(uint8_t ch) {
     Instrument *in=&project.inst[ch];
-    if(in->wave>=3&&in->wave<=8)return sample_names[in->wave-3];
+    if(in->wave>=3&&in->wave<=8)return kit_name(in->wave-3);
     if(ch==2) {
         if(in->wave==9)return "YOUR WAVE";
         return in->wave==1?"SAW":in->wave==2?"SQUARE":"TRIANGLE";
     }
     if(ch==3)return in->decay==1?"CLOSED HAT":in->decay==2?"SNARE":in->decay==3?"CLAP":"CRASH";
     return in->decay==0?"BASS":in->duty==1?"PLUCK":in->duty==0?"SOFT":"LEAD";
+}
+static void open_drums(uint8_t noise){
+    track=noise?3:2;page=7;cursor=0;rack_row=noise?0:4;dirty=1;
 }
 static void open_piano(void) {
     uint8_t note=project.notes[pattern][track][0];
@@ -33,13 +37,34 @@ static void open_piano(void) {
 static void audition(uint8_t note) {
     if(!playing){silence();trigger(track,note);preview_time=clock_read();}
 }
-static uint8_t choice_count(void){return track==2?11:5;}
-static const char *choice_label(uint8_t choice){return track==2?wav_choices[choice]:track==3?noise_choices[choice]:pulse_choices[choice];}
+static const char * const quick_items[]={"SOUND / OSC","PIANO ROLL","PATTERN BARS","BEAT FX","PLAYLIST","PROJECT"};
+static uint8_t choice_count(void){if(sound_dialog==2)return 6;return track==2?6:5;}
+static const char *choice_label(uint8_t choice){
+    if(sound_dialog==2){
+        if(choice==3)return "STUDIO / FX";
+        if(track==3&&choice<3)return choice==0?"SAMPLE RACK":choice==1?"NOISE OSC":"HAT TRIPLETS";
+        return quick_items[choice];
+    }
+    return track==2?(choice?wav_choices[choice+5]:kit_name(0)):track==3?noise_choices[choice]:pulse_choices[choice];}
 static void choose_sound(void) {
     Instrument *in=&project.inst[track];
     uint8_t selected=sound_choice;
+    if(sound_dialog==2){
+        sound_dialog=0;dirty=1;
+        if(selected==5){page=4;row=0;}
+        else if(selected==4){page=2;cursor=0;}
+        else if(selected==3){prokeys=proedges=0;run(9,0);}
+        else if(track==3){
+            open_drums(selected!=0);
+            if(selected){drum_piano=1;drum_kind=6;page=1;floor_note=19;row=5;repeat_mode=selected==2?2:0;}
+        }
+        else if(selected==0){sound_dialog=1;sound_choice=0;}
+        else {open_piano();if(selected==2){bar_cursor=0;page=9;}}
+        return;
+    }
     if(selected==choice_count()-1){sound_dialog=0;page=3;row=0;dirty=1;return;}
     remember_change();mark_changed();if(track==2) {
+        if(selected)selected+=5;
         if(selected<6)in->wave=selected+3;
         else if(selected==6){
             if(playing)transport();silence();in->wave=9;sound_dialog=0;page=5;wave_cursor=0;dirty=1;return;
@@ -81,5 +106,5 @@ static void draw_sound_dialog(void){
         if(item==sound_choice)text(2,4+y*2,">");
         text(3,4+y*2,choice_label(item));
     }
-    text(0,16,"A:CHOOSE B:CANCEL");text(0,17,"UP/DOWN:MORE SOUNDS");
+    text(0,16,"A:CHOOSE B:CANCEL");text(0,17,sound_dialog==2?"UP/DOWN:OPTIONS":"UP/DOWN:SOUNDS");
 }

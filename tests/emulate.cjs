@@ -3,22 +3,22 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const root=path.resolve(__dirname,'..');
 const config=JSON.parse(fs.readFileSync(path.join(root,'tools/local.json'),'utf8').replace(/^\uFEFF/,''));
 if(!config.binjgb)throw Error('Set binjgb in tools/local.json to a directory with binjgb.js and binjgb.wasm');
-vm.runInThisContext(fs.readFileSync(path.join(config.binjgb,'binjgb.js'),'utf8'));
+const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisContext(fs.readFileSync(path.join(config.binjgb,'binjgb.js'),'utf8'));
 (async()=>{
  const M=await Binjgb({wasmBinary:fs.readFileSync(path.join(config.binjgb,'binjgb.wasm'))});
  const rom=fs.readFileSync(path.join(root,'build/pocket-daw.gb'));
  const dmg=process.argv[2]==='dmg';
  if(dmg){rom[0x143]=0;let h=0;for(let a=0x134;a<0x14d;a++)h=(h-rom[a]-1)&255;rom[0x14d]=h;rom[0x14e]=rom[0x14f]=0;let sum=rom.reduce((a,b)=>a+b,0)&65535;rom.writeUInt16BE(sum,0x14e);}
  const p=M._malloc(rom.length);M.HEAPU8.set(rom,p);
- const e=M._emulator_new_simple(p,rom.length,44100,2048);assert(e,'Emulator creation');
+ let e=M._emulator_new_simple(p,rom.length,44100,2048);assert(e,'Emulator creation');
  const joypad=M._joypad_new();M._emulator_set_default_joypad_callback(e,joypad);
  const symbols=Object.fromEntries([...fs.readFileSync(path.join(root,'build/pocket-daw.noi'),'utf8').matchAll(/^DEF (\S+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
  const read=a=>{
    if(a>=0x8000&&a<0xA000){let bank=M._emulator_read_mem(e,0xFF4F)&1;M._emulator_write_mem(e,0xFF4F,0);let value=M._emulator_read_mem(e,a);M._emulator_write_mem(e,0xFF4F,bank);return value;}
    return M._emulator_read_mem(e,a);
  };
- function frames(n){for(let i=0;i<n;i++){let target=M._emulator_get_ticks_f64(e)+70224;let guard=0;while(M._emulator_get_ticks_f64(e)<target){let result=M._emulator_run_until_f64(e,target);assert(!(result&24),'Emulator stopped at PC '+M._emulator_get_PC(e).toString(16));if(++guard>100)throw Error('Emulator stalled');}}}
- function press(button,n=12){M['_set_joyp_'+button](e,1);frames(n);M['_set_joyp_'+button](e,0);frames(55);}
+ function frames(n){for(let i=0;i<n;i++){let target=M._emulator_get_ticks_f64(e)+70224;let guard=0;while(M._emulator_get_ticks_f64(e)<target){let result;try{result=M._emulator_run_until_f64(e,target)}catch(err){console.log("pc",M._emulator_get_PC(e).toString(16),"bus",state("bus"),"frame",i);throw err}assert(!(result&24),'Emulator stopped at PC '+M._emulator_get_PC(e).toString(16));if(++guard>100)throw Error('Emulator stalled');}}}
+ let audioFrames=0;function press(button,n=12){audioFrames=0;M['_set_joyp_'+button](e,1);frames(n);M['_set_joyp_'+button](e,0);for(let i=0;i<55;i++){frames(1);if(read(0xff26)&4)audioFrames++;}}
  function combo(buttons){buttons.forEach(b=>M['_set_joyp_'+b](e,1));frames(12);buttons.forEach(b=>M['_set_joyp_'+b](e,0));frames(24);}
  function readable(){let guard=0;while((read(0xFF41)&3)===3){M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+64);assert(++guard<100,'VRAM wait');}}
  function text(x,y,n){readable();return Array.from({length:n},(_,i)=>String.fromCharCode(read(0x9800+y*32+x+i)+32)).join('');}
@@ -28,78 +28,210 @@ vm.runInThisContext(fs.readFileSync(path.join(config.binjgb,'binjgb.js'),'utf8')
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- frames(90);capture("emulated-start");press("start");frames(100);expectText(0,0,'POCKET DAW');expectText(0,1,'CHANNEL RACK');
- expectText(2,4,'PU1');expectText(2,7,'PU2');expectText(2,10,'WAV');expectText(2,13,'NOI');capture('emulated-rack');
- // The first WAV choice is the named 808. Selecting it opens the piano directly.
- press('down');press('down');press('A');expectText(3,4,'808 BASS');press('start');assert.equal(state('playing'),1);press('start');assert.equal(state('playing'),0,'Transport works while choosing a sound');capture('emulated-browser');
- press('A');expectText(0,1,'PIANO ROLL');expectText(0,3,'808');capture('emulated-piano');
- assert.equal(read(projectAddress+1024+2*4+3),3,'WAV channel selects the actual PCM 808');
- press('up');press('A');combo(['B','up']);
- assert.equal(read(projectAddress+512+2*16),5,'The 808 note must support editable length');
- const painted=state('floor_note')+11-state('row');combo(['A','right']);
- assert.equal(read(projectAddress+2*16+1),painted,'Holding A and moving paints notes');
- back();
- press('up');press('up');press('B');capture('emulated-keys');
- const before=state('floor_note');
- for(let i=0;i<7;i++)press('up');
- assert.equal(state('floor_note'),before+2);
- combo(['select','down']);assert.equal(state('floor_note'),before-10);
- combo(['B','select']);capture('emulated-tools');press('B');
- function tool(n){combo(['B','select']);for(let i=0;i<n;i++)press('down');press('A');}
- tool(2);press('right');press('A');tool(5);press('right');press('up');capture('emulated-phrase');press('A');
- assert.equal(read(projectAddress),0);assert.equal(read(projectAddress+2),26);
- tool(0);assert.equal(read(projectAddress),25);assert.equal(read(projectAddress+2),27);
- tool(1);assert.equal(read(projectAddress+2),26);tool(0);
- tool(8);press('down');press('A');assert.equal(state('pattern'),1);assert.equal(read(projectAddress+64),25);
- tool(0);combo(['B','left']);back();press('down');press('down');
- // Native PU1/PU2 and NOI each expose named preset choices.
- press('up');press('up');press('A');expectText(3,4,'BASS');press('down');press('down');press('A');
- expectText(0,1,'PIANO ROLL');assert.equal(read(projectAddress+1024+1),1,'PLUCK changes the pulse duty');back();
- press('down');press('A');press('down');press('down');press('down');press('A');
- assert.equal(read(projectAddress+1024+4),10,'SOFT is applied to PU2');back();
- press('down');press('down');press('A');expectText(3,4,'CLOSED HAT');press('A');
- assert.equal(read(projectAddress+1024+3*4+2),1,'NOI hat uses a short envelope');back();
- // Real wave editor, with point changes and the native hardware wave output.
- press('up');press('A');for(let i=0;i<6;i++)press('down');expectText(3,4,'DRAW YOUR WAVE');press('A');
- expectText(0,1,'DRAW WAVE');press('up');assert.equal(read(projectAddress+1059),0x10,'First user wave point is edited');
- M._set_joyp_A(e,1);frames(6);assert(read(0xFF26)&4,'Custom waveform must activate the native wave channel');M._set_joyp_A(e,0);frames(55);capture('emulated-wave');back();
- // Sound settings are still available through the named browser action.
- press('A');press('up');press('A');expectText(0,1,'SOUND SETTINGS');capture('emulated-instruments');back();
- press('select');expectText(0,1,'SONG ARRANGE');capture('emulated-song');combo(['B','A']);assert.equal(read(projectAddress+1075+16)>>4,15);press('A');assert.equal(read(projectAddress+1075+16)>>4,0);
- press('select');expectText(0,1,'PROJECT');capture('emulated-project');
- press('down');press('A');expectText(0,15,'SAVED');
- press('A');capture('emulated-confirm');press('B');
- combo(['B','select']);press('up');press('up');press('A');capture('emulated-name');press('B');
- M._emulator_write_mem(e,0,10);assert.equal(read(0xA003),4);assert.equal(read(0xA008+1059),0x10,'Custom wave is stored in the song slot');M._emulator_write_mem(e,0,0);
- press('down');press('A');expectText(0,15,'LOADED');assert.equal(read(projectAddress+1059),0x10);
- press('up');press('up');press('right');press('down');press('A');expectText(0,15,'SAVED');
- M._emulator_write_mem(e,0,10);assert.equal(read(0xA000+1152),80);M._emulator_write_mem(e,0,0);
- // Import a genuine previous-version payload into slot 3; opening it must preserve notes.
- const legacy=Uint8Array.from({length:1059},(_,i)=>read(projectAddress+i));legacy[1035]=0;
- const sum=checksum(legacy),base=0xA000+2*1152,head=[80,68,65,2,sum&255,sum>>>8,1059&255,1059>>>8];
- M._emulator_write_mem(e,0,10);head.forEach((v,i)=>M._emulator_write_mem(e,base+i,v));legacy.forEach((v,i)=>M._emulator_write_mem(e,base+8+i,v));M._emulator_write_mem(e,0,0);
- press('up');press('right');press('down');press('down');press('A');expectText(0,15,'LOADED');
- assert.equal(read(projectAddress+2*16+1),painted,'Old songs retain their notes');assert.equal(read(projectAddress+1059),0,'Old songs initialize the new waveform field');
- // A checksum-valid but out-of-range pattern must be rejected without losing the current song.
- legacy[1040]=8;const badSum=checksum(legacy);
- M._emulator_write_mem(e,0,10);M._emulator_write_mem(e,base+4,badSum&255);M._emulator_write_mem(e,base+5,badSum>>>8);legacy.forEach((v,i)=>M._emulator_write_mem(e,base+8+i,v));M._emulator_write_mem(e,0,0);
- press('A');expectText(0,15,'EMPTY / INVALID SLOT');assert.equal(read(projectAddress+2*16+1),painted,'Rejected loads preserve the current song');
+ frames(130);capture("emulated-start");assert.equal(state('sound_events'),0);
+ press('start');assert.equal(state('sound_events'),1);assert(audioFrames>3,'startup wave active');
+ frames(90);
+ const check=(name,n)=>assert.equal(state(name),n,name+" at "+text(2,3,14));
+ const snap=n=>{frames(15);capture(n)};
+ const go=(b,n=1)=>{while(n--)press(b)};
+ const bar=n=>{press("select");check("nav",1);while(state("icon")!=n)press("right");press("A")};
+ const hold=()=>press('A',42);
 
- // Trap preset routes the 808 to WAV and exercises the software PCM mixer.
- for(let i=0;i<3;i++)press('down');combo(['B','A']);press('down');press('A');expectText(4,2,'140');
- assert.equal(read(projectAddress+1024+2*4+3),3,'The trap 808 belongs to WAV');
- press('select');press('start');expectText(15,0,'PLAY');
- let active=false,logicalSteps=new Set();const tickStart=read(symbols._ticks)|(read(symbols._ticks+1)<<8);
- for(let i=0;i<120;i++){frames(1);logicalSteps.add(read(symbols._play_step));if(read(0xFF26)&15)active=true;}
- const tickDelta=((read(symbols._ticks)|(read(symbols._ticks+1)<<8))-tickStart)&65535;
- assert(active);assert(logicalSteps.size>=8);assert(tickDelta>=450&&tickDelta<=600,'PCM must preserve musical timing');
- const audio=M.HEAPU8.slice(M._get_audio_buffer_ptr(e),M._get_audio_buffer_ptr(e)+M._get_audio_buffer_capacity(e));
- assert(Math.max(...audio)-Math.min(...audio)>10,'The trap kit must produce audio');
- press('start');expectText(15,0,'STOP');assert.equal(read(0xFF26)&15,0);
- console.log('PASS v0.3: four channel windows, named presets, WAV 808, direct piano, painting, lengths, wave editor, hardware audition, waveform save/load, old song migration, two slots, trap PCM and timer.');
- M._joypad_delete(joypad);M._emulator_delete(e);
- 
- console.log(dmg?'DMG path tested by clearing the CGB flag in an in-memory ROM copy.':'CGB path tested from the original dual-compatible ROM.');
- console.log('Physical hardware and listening tests remain.');
+ const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ if(process.argv.includes("memory")){
+   press("up");press("A");press("select");expectText(2,3,"MEMORY");snap("memory");press("B");press("B");
+   press("A");bar(5);press("up");press("A");combo(["up","select"]);check("launch_grid",1);
+   combo(["up","select"]);check("launch_grid",2);press("start");press("right");press("A");frames(50);
+   check("pattern",1);console.log("PASS memory view and quarter-bar cue");return;
+ }
+ if(process.argv.includes("unique")){
+   press("down");press("A");press("A");
+   write(projectAddress,37);bar(4);press("A");hold();check("nav",10);press("up");snap("unique");press("A");check("nav",0);
+   const id=state("pattern");assert(id>0&&id<8);assert.equal(read(projectAddress+64*id),37);
+   assert.equal(read(projectAddress+1075)>>4,id);write(projectAddress+64*id,42);assert.equal(read(projectAddress),37);
+   console.log("PASS independent clip",id);return;
+ }
+ if(process.argv.includes("conflict")){
+   press("down");press("A");press("A");write(projectAddress+32,25);write(projectAddress+544,8);
+   press("up");press("right");press("A");check("page",7);check("track",2);
+   go("right",4);go("up",3);check("cursor",4);press("A");assert.equal(read(projectAddress+1121),0);
+   hold();expectText(2,4,"WAVE CONFLICT");snap("conflict");press("down");press("A");
+   assert.equal(read(projectAddress+544),4);assert.equal(read(projectAddress+1121),16);
+   press("down");hold();go("down",2);press("A");assert.equal(read(projectAddress+1121),0);assert.equal(read(projectAddress+1123),16);
+   console.log("PASS blocked WAV, cut 808, replace hit");return;
+ }
+ if(process.argv.includes("visual")){
+   press("A");bar(5);press("up");press("A");combo(["down","select"]);check("nav",14);expectText(2,4,"BAR");
+   press("right");press("start");press("A");frames(130);check("song_mode",1);check("dj_next",0);snap("scene");
+   for(const b of ["up","up","down","down","left","right","left","right"])press(b,5);
+   check("nav",15);press("select");expectText(0,17,"SEL:PLAY");frames(450);
+   check("playing",1);assert.notEqual(text(6,1,3),"000");snap("visual");
+   press("B");check("nav",14);check("playing",1);console.log("PASS scene and automatic worm");return;
+ }
+ if(process.argv.includes("degrees")){
+   press("down");press("A");press("A");
+   const p=projectAddress;
+   write(p,40);write(p+16,45);write(p+32,35);write(p+48,40);write(p+1119,1);write(0xa000,128+28);
+   press("A");go("down",7);press("A");go("down",2);press("right");check("scale",1);
+   press("A");press("right");check("degree_preview",1);snap("degrees");press("B");check("degree_preview",0);
+   assert.equal(read(p),40);press("A");press("right");press("A");check("scale",2);
+   assert.deepEqual([0,16,32,48].map(i=>read(p+i)),[41,46,36,40]);assert.equal(read(0xa000),157);
+   console.log("PASS degree mapping minor to major and 808");return;
+ }
+ if(process.argv.includes("transpose")){
+   press("down");press("A");press("A");check("nav",0);
+   const p=projectAddress, rack=0xa000;
+   const values=()=>[0,16,32,48,448].map(i=>read(p+i));
+   const initial=[37,41,25,30,44];
+   [0,16,32,48,448].forEach((i,j)=>write(p+i,initial[j]));
+   write(p+1027,0);write(p+1031,0);write(p+1035,3);
+   write(p+1119,3);write(rack,128);write(rack+1,60);write(rack+16,31);
+   press("A");go("down",7);press("A");check("tab",6);
+   go("down",3);press("A");expectText(3,3,"TRANSPOSE ALL");
+   go("right",2);check("key_preview",2);capture("transpose");
+   press("start");check("playing",1);press("start");
+   assert.deepEqual(values(),initial);press("B");check("key_preview",0);check("root",0);
+   press("A");go("right",4);expectText(3,11,"OUT OF RANGE");press("A");
+   check("key_preview",0);assert.deepEqual(values(),initial);check("root",0);
+   go("left",2);press("A");check("root",2);check("key_preview",0);
+   assert.deepEqual(values(),[39,43,27,30,46]);
+   assert.equal(read(rack),155);assert.equal(read(rack+1),62);assert.equal(read(rack+16),31);
+   press("B");press("B");press("A");go("down",9);press("A");check("tools_open",1);
+   press("A");check("root",0);assert.deepEqual(values(),initial);assert.equal(read(rack),128);
+   console.log("PASS preview, cancel, range, transpose, percussion, rolls, undo");return;
+ }
+ if(process.argv.includes("scales")){
+   press("down");press("A");press("A");check("nav",0);
+   press("A");go("down",7);press("A");check("tab",6);
+   go("down",2);press("right");check("scale",1);
+   press("B");press("B");bar(2);check("page",1);
+   const set=(name,v)=>write(symbols['_'+name],v);
+   const note=()=>state("floor_note")+11-state("row");
+   const place=(base,r)=>{set("floor_note",base);set("row",r);};
+   set("root",0);set("scale",1);place(37,11);
+   press("up");assert.equal(note(),39);press("down");assert.equal(note(),37);
+   press("A");assert.equal(read(projectAddress),37);
+   press("right");place(37,10);press("A");assert.equal(read(projectAddress+1),0);
+   press("up");assert.equal(note(),39);press("A");assert.equal(read(projectAddress+1),39);
+   capture("scale20");
+   assert.equal(read(symbols._screen+14*20+10),0,"dark C sharp");
+   place(1,11);press("down");assert.equal(note(),1);
+   place(85,1);press("up");assert.equal(note(),95);
+   const intervals=[[0,1,2,3,4,5,6,7,8,9,10,11],[0,2,3,5,7,8,10],[0,2,4,5,7,9,11],[0,3,5,7,10],[0,2,3,5,7,8,11],[0,1,3,5,7,8,10],[0,1,4,5,7,8,10]];
+   for(let mode=0;mode<7;mode++){
+     set("scale",mode);set("root",6);place(43,11);
+     for(const delta of [...intervals[mode].slice(1),12]){
+       press("up");assert.equal(note(),43+delta,"F# mode "+mode);
+     }
+   }
+   console.log("PASS 7 scales, root, dark rows, blocked input, note values, bounds");return;
+ }
+ if(process.argv.includes("import")){
+   const data=fs.readFileSync(path.join(root,"build/import.sav"));
+   press("A");
+   for(const bank of [0,1,5,15]){
+     write(0x4000,bank);
+     for(let j=0;j<8192;j++)write(0xa000+j,data[8192*bank+j]);
+   }
+   write(0x4000,3);bar(5);go("down",2);press("A");check("message",2);
+   assert.equal(read(projectAddress+1057),140);
+   assert.equal(read(projectAddress),data[8]);
+   console.log("PASS MIDI to SAV to ROM");return;
+ }
+ if(process.argv.includes("slots")){
+   press("A");bar(5);press("down");press("A");check("message",1);
+   for(let i=1;i<17;i++){
+     press("up");press("right");check("save_slot",i);
+     write(projectAddress+1057,140+i);
+     press("down");press("A");check("message",1);
+   }
+   for(let i=16;i>=0;i--){
+      press("down");press("A");check("message",2);assert.equal(read(projectAddress+1057),140+i);
+      if(i){go("up",2);press("left");press("down")}
+   }
+   if(process.argv.includes("fixture")){
+     const data=Buffer.alloc(131072);
+     for(let bank=0;bank<16;bank++){
+       write(0x4000,bank);
+       for(let j=0;j<8192;j++)data[8192*bank+j]=read(0xa000+j);
+     }
+     write(0x4000,3);fs.writeFileSync(path.join(root,"build/fixture.sav"),data);
+   }
+   console.log("17 distinct songs saved and reloaded");return;
+ }
+ if(process.argv.includes("link")){
+    press("up");press("A");check("nav",12);press("up");press("right");check("linkmode",1);snap("midi");
+    const inject=b=>{write(0xff01,b);write(0xff0f,read(0xff0f)|8);frames(3)};
+    inject(144);inject(60);inject(100);frames(12);check("heldmidi",60);assert(read(0xff26)&1);
+    inject(128);inject(60);inject(0);frames(10);check("heldmidi",0);
+    press("right");check("linkmode",2);M._set_joyp_start(e,1);frames(5);M._set_joyp_start(e,0);frames(6);check("playing",1);
+    assert.equal(read(0xff01),253);assert(state("linkwrite")>1);console.log("OUT queue",Array.from({length:state("linkwrite")},(_,i)=>read(symbols._linkbuf+i)));press("start");
+    press("right");check("linkmode",3);inject(0);check("playing",1);for(let i=0;i<6;i++)inject(0);frames(13);check("play_step",1);frames(60);check("playing",0);
+    console.log("Serial IRQ and note on/off, output queue and sync passed");return;
+ }
+ if(process.argv.includes("pair")){
+    const host=e;
+    press("up");press("A");press("up");go("right",4);check("linkmode",4);press("B");press("A");
+    const trace=[];const partFrame=()=>{let goal=M._emulator_get_ticks_f64(e)+8778;while(M._emulator_get_ticks_f64(e)<goal){const event=M._emulator_run_until_f64(e,goal);assert(!(event&24))}};
+    for(let i=0;i<720;i++){
+      serial.length=0;
+      if(i==0||i==570)M._set_joyp_start(e,1);
+      if(i==10||i==580)M._set_joyp_start(e,0);
+      for(let f=0;f<8;f++){serial.length=0;partFrame();trace.push([...serial])}
+    }
+    e=M._emulator_new_simple(p,rom.length,44100,2048);
+    const joy=M._joypad_new();M._emulator_set_default_joypad_callback(e,joy);
+    frames(130);press("start");frames(90);press("up");press("A");press("up");press("left");check("linkmode",5);press("B");press("A");frames(70);
+    let bytes=0,steps=0,prev=0;
+    for(const events of trace){
+      for(let b of events){assert.equal(b,bytes===0?0:255);bytes++;write(0xff01,b);write(0xff0f,read(0xff0f)|8)}
+      partFrame();if(state("playing")&&state("play_step")!=prev){steps+=(state("play_step")-prev+16)%16;prev=state("play_step")}
+    }
+    console.log("Pair",bytes,"pulses,",steps,"steps, expected",Math.floor((bytes-1)/6));assert(bytes>470&&bytes<610);assert(Math.abs(steps-Math.floor((bytes-1)/6))<=1);check("playing",0);return;
+ }
+ if(process.argv.includes("fruit")){
+   press("A");bar(5);press("up");press("A");check("nav",14);
+   for(const b of ["up","up","down","down","left","right","left","right"])press(b,5);
+   check("nav",15);check("playing",1);check("song_mode",1);
+   for(let j=0;j<180&&text(6,1,3)!="001";j++)frames(1);
+   expectText(6,1,"001");frames(6);capture("fruit");press("A",5);expectText(7,8,"PAUSED");snap("pause");
+   press("A",5);frames(265);if(dmg)frames(600);expectText(6,8,"GAME OVER");check("playing",1);press("A",5);press("B");for(let f=0;f<(dmg?480:160)&&state("nav")==15;f++)frames(1);check("nav",14);check("playing",1);frames(65);snap("return");
+   console.log("PASS fruit, growth, pause, collision, retry, DJ return during playback");return;
+ }
+ if(process.argv.includes("dj")){
+   press("up");press("A");press("up");go("right",4);check("linkmode",4);snap("host");press("B");press("A");
+   bar(5);press("up");press("A");check("nav",14);
+   const from=serial.length;press("start");check("playing",1);
+   console.log("Host first bytes",serial.slice(from,from+8));const b=serial.length;frames(120);console.log("Clock bytes over 120 frames",serial.length-b);
+   assert(serial.slice(from).includes(0));assert(serial.slice(from).includes(255));
+   press("right");press("A");snap("dj");frames(150);check("pattern",1);
+   press("down");check("dj_track",1);press("A");frames(dmg?125:30);assert(read(projectAddress+1058)&1);press("start");press("select");press("right");check("linkmode",5);
+   const inject=b=>{write(0xff01,b);write(0xff0f,read(0xff0f)|8);frames(3)};
+   inject(0);check("playing",1);for(let i=0;i<6;i++)inject(255);frames(9);check("play_step",1);frames(65);check("playing",0);
+   console.log("PASS direct host, DJ queue and mute, follower and stop");return;
+ }
+ if(process.argv.includes("demo")){
+   press("A");snap("demo");press("right");press("A");snap("melody");bar(4);snap("arrangement");return;
+ }
+ check("nav",3);snap("welcome");press("down");press("A");check("nav",4);snap("templates");press("A");check("nav",0);
+ snap("rack");press("A");check("nav",5);snap("instrument");go("down",2);press("A");check("tab",12);snap("osc");press("select");check("mod_page",1);press("right");snap("mod");go("down",6);press("A");press("down");press("A");press("B");press("B");press("B");
+ bar(1);check("nav",7);press("down");snap("browser");hold();check("nav",7);press("A");check("nav",0);
+ bar(2);check("page",1);press("A");assert(read(projectAddress)>0);hold();check("nav",8);press("right");snap("properties");press("B");snap("piano");
+ go("right",15);press("right");check("baridx",1);press("A");assert(read(projectAddress+1391)&128);snap("long");
+ press("B");check("page",0);
+ bar(4);check("page",2);hold();check("nav",10);snap("clips");go("up",3);press("right");press("down");press("right");go("down",3);press("A");snap("playlist");assert.equal(read(projectAddress+1099),1);
+ bar(5);check("nav",9);press("down");press("A");check("message",1);check("sound_events",2);press("down");press("A");check("message",2);check("sound_events",3);press("B");
+ bar(5);go("down",6);press("A");press("down");press("A");check("page",0);press("start");check("playing",1);
+ bar(3);check("nav",6);snap("mixer");let v=new Set;for(let i=0;i<90;i++){frames(2);v.add(state("play_step"))}assert(v.size>8);press("start");press("B");
+ press("up");press("right");press("A");check("page",7);snap("drums");hold();check("nav",11);snap("hits");press("B");press("B");
+ press("select");snap("navbar");press("up");press("right");snap("tempo");press("B");
+ console.log("PASS menus, template, synth, favorite, piano, note, extension, clips, save/load, drums, running mixer",v.size);
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
+
+
+
+
+
+
 

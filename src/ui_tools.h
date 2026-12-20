@@ -1,19 +1,32 @@
 /* Explicit edit menu, named songs and overwrite/discard dialogs. */
-static uint8_t tools_open,tool_choice,confirm_action,confirm_yes,confirm_target,name_choice;
+uint8_t tool_choice,confirm_yes,confirm_target,name_choice;
 static char name_buffer[12];
 static const char name_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -<+";
-static const char *tool_names[11]={"UNDO","REDO","SELECT PHRASE","COPY PHRASE","PASTE PHRASE","MOVE PHRASE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BACK"};
+static const char * const tool_names[11]={"UNDO","REDO","SELECT PHRASE","COPY PHRASE","PASTE PHRASE","MOVE PHRASE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX"};
 void make_trap_preset(void){
-    uint8_t s;remember_change();fresh_project();memset(project.notes,0,sizeof(project.notes));project.bpm=140;
-    project.inst[0].wave=4;project.inst[1].wave=6;project.inst[2].wave=3;project.inst[3].wave=5;
-    project.notes[0][2][0]=1;project.notes[0][2][8]=1;project.lengths[0][2][0]=6;project.lengths[0][2][8]=6;
-    project.notes[0][0][4]=25;project.notes[0][0][12]=25;
-    for(s=0;s<16;s+=2)project.notes[0][3][s]=25;
-    project.notes[0][1][12]=25;project.length=1;project.song[0]=0;init_arrangement();strcpy(project.name,"TRAP 140");mark_changed();
+    uint8_t i;
+    static const uint16_t bass[]={0x2441,0x4921,0x1111};
+    static const uint16_t snares[]={0x0100,0x2100,0x4848};
+    static const uint16_t hats[]={0x5555,0x4925,0x4444};
+    remember_change();fresh_project();memset(project.hits,0,sizeof(project.hits));memset(project.notes,0,sizeof(project.notes));
+    memset(project.lengths,1,sizeof(project.lengths));
+    project.bpm=genre==0?140:genre==1?144:96;
+    project.inst[2].wave=3;project.inst[2].volume=11;project.inst[3].volume=9;
+    for(i=0;i<16;i++)if(bass[genre]&((uint16_t)1<<i)){
+        project.notes[0][2][i]=i<8?1:i<12?4:6;
+        project.lengths[0][2][i]=genre==2?2:3;
+    }
+    project.hits[0][1]=snares[genre];project.hits[0][6]=hats[genre];
+    project.hits[0][4]=genre==2?0x2020:0x8000;
+    project.fx[0][0]=genre==0?0x4080:genre==1?0x8080:0;
+    project.fx[0][1]=genre==1?0x4020:genre==0?0x2000:0;
+    project.fx[0][2]=genre==2?0x8080:0;
+    pattern=0;song_mode=0;project.length=1;project.song[0]=0;init_arrangement();
+    strcpy(project.name,styles[genre]);mark_changed();
 }
 uint8_t slot_occupied(void){
-    uint8_t yes;volatile uint8_t *ram=(volatile uint8_t *)(0xA000+(uint16_t)save_slot*1152);
-    ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(0);yes=ram[0]=='P'&&ram[1]=='D'&&ram[2]=='A';DISABLE_RAM_MBC5;return yes;
+    uint8_t yes;volatile uint8_t *ram=(volatile uint8_t *)SLOTPTR;
+    ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(SLOTBANK);yes=ram[0]=='P'&&ram[1]=='D'&&ram[2]=='A';SWITCH_RAM_MBC5(3);return yes;
 }
 void ask_confirm(uint8_t action,uint8_t target){confirm_action=action;confirm_target=target;confirm_yes=0;dirty=1;}
 void request_save(void){if(slot_occupied())ask_confirm(1,save_slot);else save_project();}
@@ -39,6 +52,7 @@ void run_tool(void){
     case 7:if(pattern_clipboard){if(pattern_used(pattern))ask_confirm(4,pattern);else paste_pattern(pattern);}break;
     case 8:copy_pattern();target=(pattern+1)%8;if(pattern_used(target))ask_confirm(4,target);else paste_pattern(target);break;
     case 9:begin_name();break;
+    case 10:page=8;fx_row=cursor=0;break;
     }
     dirty=1;
 }

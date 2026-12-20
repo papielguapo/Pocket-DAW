@@ -10,10 +10,26 @@ if (!$GbdkRoot -or !(Test-Path (Join-Path $GbdkRoot 'bin/lcc.exe'))) {
 python tools/assets.py
 if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
-& (Join-Path $GbdkRoot 'bin/lcc.exe') -Wm-yc -Wm-yt0x1B -Wm-ya1 -Wm-yo4 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb src/main.c
+$cc=Join-Path $GbdkRoot 'bin/lcc.exe'
+$objs=@()
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange'){
+    $obj="build/$unit.o"
+    $deps=@(Get-Item "src/$unit.c","src/studio.h")
+    if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
+    if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h}
+    if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
+        & $cc -Wf--opt-code-size -Wf--max-allocs-per-node -Wf1000 -c -o $obj "src/$unit.c"
+        if ($LASTEXITCODE) {throw "Compile failed for $unit"}
+    }
+    $objs+=$obj
+}
+& $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo16 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs
 if ($LASTEXITCODE -ne 0) { throw 'ROM compilation failed' }
 python tools/bank.py @args
 if ($LASTEXITCODE) {throw "Bank failed"}
 python tools/check_rom.py build/pocket-daw.gb
 if ($LASTEXITCODE -ne 0) { throw 'ROM header check failed' }
 Write-Output 'Built build/pocket-daw.gb (DMG + CGB, MBC5 + RAM + battery)'
+
+

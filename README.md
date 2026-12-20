@@ -1,90 +1,49 @@
-# Pocket DAW 0.3 · PAPIELGUAPO
+# Pocket DAW 2.0 Alpha 3 · PapiElGuapo
 
-Secuenciador de bolsillo para Game Boy y Game Boy Color. Cuatro pistas, ocho patrones de 16 pasos y siete canciones en SRAM. Incluye Sample Studio para personalizar los sonidos desde Windows.
+Un estudio de bolsillo para Game Boy Color con cuatro voces, secuenciador, Piano Roll, Playlist, mezcla y sincronización. Incluye Pocket DAW Studio para Windows.
 
-[Descargar la ROM y Sample Studio](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+[Descarga / Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.3) · [English guide](EN.md) · [Galería / Gallery](Gallery.md) · [Historial / Changes](CHANGELOG.md)
 
-![Piano con desplazamiento vertical](previews/emulated-keys.png)
+![Pocket DAW](previews/overview20.png)
 
-## Tu primer patrón
+## Primer beat
 
-Abre **pocket-daw.gb** en SameBoy. Pulsa Start para entrar y otra vez para escuchar o parar. En el rack elige PU1 o PU2 para pulsos, WAV para ondas y samples o NOI para ruido. Pulsa B para editar las notas o A para escoger sonido. Izquierda y derecha cambian de patrón.
+Pulsa **Start → New Project**. Prueba Trap a 140 BPM, Drill a 144 o Reggaeton a 96. Para empezar sin notas elige Empty. Haz una copia de tu .sav antes de probar esta alpha. La ROM usa MBC5 con batería y 128 KiB de SRAM.
 
-En SameBoy para Windows la asignación habitual es **X = A**, **Z = B**, **Enter = Start**, **Retroceso = Select** y las flechas para la cruceta. Si tu configuración es distinta, consulta el menú de teclado.
+1. En **Channel Rack** sube y baja para elegir Harmony, Melody, Wave o Drums. Izquierda y derecha cambian el foco entre el instrumento y su secuencia. A abre la selección. B vuelve. Start reproduce y detiene.
+2. Pulsa y suelta Select para abrir la barra. Elige Rack, Browser, Piano, Mixer, Playlist o Project con izquierda y derecha. Arriba accede al tempo, modo y patrón. A alterna los campos. En Browser, mantén A para guardar un favorito por categoría y usa Select para recuperarlo.
+3. En **Piano Roll** pulsa A en una celda libre para dibujar. Mantén A en una nota para editarla. La cruceta salta las filas oscuras cuando hay escala activa. Al avanzar después del paso 16 puedes encadenar el siguiente patrón. Los ocho patrones únicos admiten cadenas con repeticiones de hasta 16 compases.
+4. Abre **Groove / Scale** desde el nombre del instrumento. En Scale o Key, izquierda y derecha ajustan la guía sin reescribir notas. Pulsa A antes de cambiar el valor si quieres adaptar las notas. En la ventana, izquierda y derecha eligen destino, Start reproduce la propuesta, B cancela y A aplica. Usa Edit Tools → Undo para revertir. Entre escalas de siete notas se conservan grados. En pentatónica, cromática o notas ajenas se busca la altura válida más cercana. El 808 del Rack conserva sus rolls. La ROM bloquea cambios fuera de rango.
+5. En **Drums** abre Sample Rack o Noise Rack. Mantén A sobre un paso para sus propiedades. En WAV, mantén A en una casilla ocupada por otra fila para cancelar, acortar una nota anterior de Wave o reemplazar el evento. Dos golpes que empiezan juntos requieren Replace. Las muestras PCM no tienen detección automática de toda su cola.
+6. En **Playlist** pulsa A para pintar y mantén A para las opciones. Make Unique copia el patrón a una ranura libre y cambia solo el clip seleccionado. Con el banco lleno se conserva el original. En Mixer usa izquierda y derecha para elegir tira, A para cambiar control y arriba o abajo para ajustar. Los medidores estiman actividad.
+7. En **Project** elige Slot, Save o Open. Settings → Select muestra las cabeceras ocupadas y patrones con contenido. El perfil Live reduce animaciones. Studio las reactiva.
 
-| Inicio | Canales | Sonidos |
-|---|---|---|
-| ![Inicio](previews/emulated-start.png) | ![Rack](previews/emulated-rack.png) | ![Banco](previews/emulated-browser.png) |
+## Tres ejercicios
 
-## Piano roll
+- **Trap**. Elige Minor y escribe un motivo con tónica, tercera menor y quinta. Deja espacio para un 808. Abre los hats de Noise y cambia Roll X a 3 en el paso anterior a la caja.
+- **Drill**. Prueba Phrygian. Alterna la tónica con su segunda menor y reserva el final del compás para una respuesta del bajo. Haz única la última repetición y cambia el último golpe.
+- **Reggaetón**. Empieza por la plantilla de 96 BPM. Silencia el bajo para escuchar el ritmo. Alterna dos patrones y deja un hueco en Wave para un golpe de percusión.
 
-| Gesto | Resultado |
-|---|---|
-| Izquierda y derecha | Desplazar el cursor por los 16 pasos |
-| Arriba y abajo | Recorrer semitonos. Al tocar el borde se desplaza la vista una fila |
-| Mantener Select y usar arriba o abajo | Saltar una octava dentro de los límites |
-| A o mantener A y moverse | Escribir una nota o pintar varias |
-| B + arriba o abajo | Alargar o acortar la nota desde su inicio |
-| B + A | Borrar el inicio de la nota |
-| B + izquierda o derecha | Elegir patrón |
-| B + Select | Abrir herramientas |
-| Soltar B sin combinar | Volver al rack |
+## Directo y Pocket Worm
 
-El teclado abarca C1–B8. Los pulsos nativos empiezan en C2. Para los graves de C1 utiliza WAV o 808. El cursor naranja señala la altura actual. Los contornos grises indican ataques de otras pistas melódicas. Cada pista es monofónica. Una nota nueva corta la anterior.
+En Project → DJ / Link, izquierda y derecha eligen patrón y A prepara o cancela. Abajo selecciona una voz y A la silencia. Mantén abajo y pulsa Select para alternar patrón y compás de Playlist. Mantén arriba y pulsa Select para cambiar la cuantización entre un compás, medio, un cuarto y el siguiente paso. Un cambio corto conserva la posición del pulso. Select solo abre Link.
 
-| 808 | Herramientas | Frase |
-|---|---|---|
-| ![808](previews/emulated-piano.png) | ![Edición](previews/emulated-tools.png) | ![Mover](previews/emulated-phrase.png) |
+Para dos consolas elige un único GB HOST y un GB FOLLOW con cable Game Link. Prepara el receptor antes de iniciar la maestra y lleva cada salida de audio al mezclador. MGB IN, LSDJ OUT y SYNC IN son modos separados. Las pruebas de emulación no verifican la latencia real, LSDj, GB-303 ni ArduinoBoy. La sincronización no transfiere proyectos.
 
-**Mover una frase.** Coloca el cursor al principio, abre B + Select y elige SELECT PHRASE. Desplázate hasta el último paso y confirma con A. Vuelve al menú y elige MOVE PHRASE. Ajusta la posición con izquierda y derecha y la altura con arriba y abajo. A aplica el cambio y B cancela. Para repetir la frase usa COPY PHRASE y PASTE PHRASE. Sin selección se copian los 16 pasos. El destino incluye los silencios.
+En DJ Live pulsa ↑ ↑ ↓ ↓ ← → ← →. A pausa o reintenta. Select reinicia y alterna juego y visualizador automático sincronizado al secuenciador. El modo automático conserva el récord manual. B regresa al directo. Con reloj externo, mantén el reloj activo.
 
-**Patrones.** COPY PATTERN y PASTE PATTERN copian las cuatro pistas. DUPLICATE PAT usa el patrón siguiente, volviendo al primero después del octavo. Confirma si ya hay notas. UNDO y REDO conservan un cambio o gesto.
+## Pocket DAW Studio · Windows
 
-## Sonido y arreglo
+![Editor](previews/studio20.png)
 
-En el selector de WAV elige DRAW YOUR WAVE. Recorre los 32 puntos con izquierda y derecha, cambia el nivel con arriba y abajo y escucha con A. Mantén A al moverte para extender el nivel. Select vuelve al piano. SOUND SETTINGS permite cambiar volumen, duty, decay y silencio.
+Abre una ROM y elige una categoría y variante. Importa WAV, escucha y exporta una copia. El sonido Start también se usa al guardar y abrir. El paquete público contiene un kit sintetizado y una señal de arranque alternativa.
 
-| Onda | Instrumento | Playlist |
-|---|---|---|
-| ![Onda](previews/emulated-wave.png) | ![Ajustes](previews/emulated-instruments.png) | ![Arreglo](previews/emulated-song.png) |
+Elige una ranura del 1 al 17 y abre un guardado v9 para extraer .pdaw, restaurar a una copia o exportar MIDI. Un .pdaw incluye secuencia, parámetros y mezcla. Usa la misma ROM para conservar el timbre de los samples.
 
-Desde el rack pulsa Select para abrir SONG ARRANGE. Cada fila usa su propia secuencia de patrones. Elige la celda con la cruceta, cambia el patrón con B + izquierda/derecha y escribe con A. B + A deja el clip vacío. B + arriba/abajo ajusta la longitud de 1 a 16 posiciones. Pulsa Select otra vez y cambia MODE a SONG para reproducir el arreglo. LOOP repite un patrón.
+La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PPQ, primeros ocho compases en 4/4, semicorcheas, canales 1–4 para las voces, 5 para 808 y 10 para batería. Se conserva el primer tempo entre 40 y 240 BPM. La conversión simplifica acordes, notas largas, ritmos, velocidad y efectos. Los instrumentos vienen de la plantilla. Revisa la copia antes de tocar en directo.
 
-## Proyectos
+## Compilar y comprobar
 
-| Canción | Nombre | Confirmación |
-|---|---|---|
-| ![Proyectos](previews/emulated-project.png) | ![Nombre](previews/emulated-name.png) | ![Confirmar](previews/emulated-confirm.png) |
+Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los tres archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
-En PROJECT, detén la reproducción y elige SONG SLOT con izquierda/derecha. B + Select → NAME SONG abre el teclado de 11 caracteres. A escribe, el signo menor que borra, Start acepta y B cancela. El asterisco indica cambios. Guarda con SAVE SONG o abre con LOAD SONG. La confirmación empieza en cancelar. Pulsa abajo y A para aceptar. B + A sobre TRAP PRESET propone reemplazar el proyecto en memoria por una demo a 140 BPM.
-
-La ROM abre automáticamente el primer espacio válido del slot 1 al arrancar. Lee formatos v2 y v3 y escribe v4. Conserva una copia del archivo .sav antes de actualizar. Los samples pertenecen a la ROM y los patrones a la partida.
-
-## Sample Studio para Windows
-
-![Editor nativo de Windows](previews/editor.png)
-
-1. Ejecuta SampleStudio.exe en Windows con .NET Framework 4.x. Abre una ROM Pocket DAW 0.3.
-2. Elige 808, snare, hi-hat, clap, perc, crash o el sonido compartido de Start, guardado y apertura. Para el 808 indica la frecuencia raíz del WAV antes de importarlo.
-3. Importa un WAV mono o estéreo PCM de 8, 16, 24 o 32 bits o flotante de 32 bits. Se recortan los silencios de los extremos. Si supera el límite mostrado se pide confirmación.
-4. Escucha el resultado CGB y exporta una copia con otro nombre. El programa comprueba la tabla PDAW0301 y recalcula la suma de la ROM. El archivo original se conserva.
-
-La edición pública usa un kit sintético y un sonido de inicio original. El timbre cambia al convertir a 4 bits. CGB usa 4096 Hz con hasta cuatro voces PCM y DMG usa 2048 Hz con dos voces priorizadas. Comparten el canal WAV. La escucha del editor es una aproximación.
-
-## Compilación y pruebas
-
-Windows con PowerShell, GBDK-2020, Python 3, NumPy y SoundFile. Configura GBDK_ROOT con la carpeta que contiene bin/lcc.exe.
-
-~~~powershell
-python -m pip install numpy soundfile pillow
-./build.ps1
-./editor.ps1
-python -m unittest discover -s tests
-python tools/check_rom.py build/pocket-daw.gb
-~~~
-
-El kit está incluido. Para regenerarlo desde cero ejecuta python tools/make_kit.py antes de compilar. Para las pruebas opcionales con Node y binjgb crea tools/local.json con la clave binjgb apuntando a la carpeta con binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs y node tests/emulate.cjs dmg. Las capturas proceden de esos recorridos. Convierte los fotogramas con python tools/capture_sheet.py.
-
-**Pendiente de prueba física.** Usa un cartucho compatible con MBC5, ROM de 64 KiB y SRAM de 8 KiB. En DMG y CGB comprueba el sonido de inicio, escucha el 808 sostenido y los agudos de hi-hat y crash, compara el tempo de TRAP PRESET y verifica que una canción de prueba se recupere tras apagar y volver a encender. Usa una partida de prueba.
-
-![Piano en emulación DMG](previews/emulated-keys-dmg.png)
+Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la lectura de canciones LSDj, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

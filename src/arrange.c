@@ -59,7 +59,7 @@ static uint8_t collision(uint8_t action){
 }
 static void prop(uint8_t e){
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
-    uint8_t n=nav==8?7:nav==10?12:8,s=track,v,l,*p,x,kind=rack_row+(track==2?0:6);
+    uint8_t n=nav==8?7:nav==10?12:9,s=track,v,l,*p,x,kind=rack_row+(track==2?0:6);
     uint16_t bit=(uint16_t)1<<cursor;
     if(!e)return;dirty=1;
     if(e&J_B){b_used=1;conflict=0;done();return;}
@@ -116,7 +116,14 @@ static void prop(uint8_t e){
     }
     if(nav==11){
         s=3+kind;
-        if(choice==6&&(e&J_A)){done();tools_open=1;tool_choice=2;return;}
+        if(choice==6){
+            remember_change();PRO_BANK(4);p=MIX->pat[pattern].velocity[s]+cursor;
+            *p=(*p&31)|((((*p>>6)+(d<0?3:1))&3)<<6);
+            PRO_BANK(3);mark_changed();
+            if(!playing&&drum_piano){silence();playing_mod=LANE(pattern,kind)[cursor];rack_fire(kind);playing_mod=0;preview_time=clock_read();}
+            return;
+        }
+        if(choice==7&&(e&J_A)){done();tools_open=1;tool_choice=2;return;}
         if(choice==3&&d&&(project.hits[pattern][kind]&bit)){
             p=LANE(pattern,kind)+cursor;v=(*p&63)?*p&63:25;
             if((d<0&&v>1)||(d>0&&v<63)){
@@ -132,7 +139,7 @@ static void prop(uint8_t e){
         }
         if(choice==0&&(e&J_A)){nav=7;run(14,3);return;}
         if(choice==1&&(e&J_A)){cmd=track==2?3:2;done();return;}
-        if(choice==7&&(e&J_A)){remember_change();project.hits[pattern][kind]&=~bit;LANE(pattern,kind)[cursor]=0;mark_changed();done();return;}
+        if(choice==8&&(e&J_A)){remember_change();PRO_BANK(4);MIX->pat[pattern].velocity[s][cursor]=0;PRO_BANK(3);project.hits[pattern][kind]&=~bit;LANE(pattern,kind)[cursor]=0;mark_changed();done();return;}
         if(choice==5&&(d||(e&J_A))){if(!d)d=1;remember_change();p=LANE(pattern,kind)+cursor;repeat_mode=((*p>>6)+4+d)&3;*p=(*p&63)|(repeat_mode<<6);mark_changed();return;}
     }else{
         if(choice==4&&(e&J_A)){done();tools_open=1;tool_choice=0;return;}
@@ -150,8 +157,8 @@ static void prop(uint8_t e){
         }
     }
     if(choice==(nav==8?1:4)&&d){
-        remember_change();PRO_BANK(4);p=MIX->pat[pattern].velocity[s]+cursor;v=*p?*p:16;
-        if((v<16&&d>0)||(v>1&&d<0))*p=v+d;PRO_BANK(3);mark_changed();
+        remember_change();PRO_BANK(4);p=MIX->pat[pattern].velocity[s]+cursor;v=*p&31;if(!v)v=16;
+        if((v<16&&d>0)||(v>1&&d<0))*p=(*p&192)|(v+d);PRO_BANK(3);mark_changed();
     }
 }
 static void panel(uint8_t color){
@@ -327,7 +334,7 @@ static void handle(void){
         if(k&J_B){held=0;b_used=1;return;}
         if((k&J_A)&&(uint16_t)(clock_read()-stamp)>=90){
             held=0;choice=block=0;plot_step=1;conflict=collision(0);
-            if(page==7&&!conflict)choice=5;
+            if(page==7&&!conflict)choice=5;else if(page==1&&drum_piano)choice=3;
             if(page==7&&!conflict&&!(project.hits[pattern][kind]&(1u<<cursor))){
                 paint_on=1;
                 if(clashes_at_start(kind))return;
@@ -444,7 +451,7 @@ void arrangement(uint8_t op){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }
     }else if(page==1&&drum_piano){
-        text(0,16,"A:PITCH SEL+LR:ROLL");text(0,17,"HOLD:FX B:DRUMS");
+        text(0,16,"A:PITCH SEL+LR:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
     }else if(page==7){
         text(0,16,rack_plus?"A:CHOOSE SOUND":"A:HIT HOLD:FX");
         text(0,17,rack_plus?"B:BACK DOWN:MANAGE":"B+UD:MOVE B+A:PIANO");

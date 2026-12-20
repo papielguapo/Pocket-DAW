@@ -28,6 +28,12 @@ Kick stays first. Use B + Up or Down to move a row. Press Up on Kick or Select +
 |---|---|
 | ![Note editor](previews/simple-note.png) | ![Track arrangement](previews/simple-playlist.png) |
 
+| Individual hit | Active channels | Bass effects |
+|---|---|---|
+| ![Drum Note](previews/simple-drum-note.png) | ![Mixer](previews/simple-active-mix.png) | ![Bass FX](previews/simple-bass-fx.png) |
+
+- In the drum piano roll, hold A on a hit to adjust Pitch, Velocity, Roll and Pan with Left or Right. AUTO follows the mixer. LEFT, MID and RIGHT affect only that hit and its repeats in the pattern. B returns to the roll.
+- The pattern list shows which tracks contain notes. KIT means drums. Choose a row with Up or Down and press A to open the playlist.
 - Press B + A on a drum row to edit its pitch in the piano roll. Press A to draw, hold A to edit, or move past step 16 to continue into another pattern.
 - Press B + Select for **Select + Copy**. Mark the phrase and confirm with A. Choose **Paste Here** in the destination channel and use the D-pad to position and transpose it.
 - In Playlist, press A to place a pattern or hold A for clip options. **Make Unique** creates an independent copy if a pattern slot is free.

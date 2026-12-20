@@ -1,4 +1,4 @@
-const name='pocket-daw-simple-8';
+const name='pocket-daw-simple-9';
 const list=['./','./index.html','./binjgb.js','./binjgb.wasm','./pocket-daw.gb','./mobile.js','./icon192.png','./icon512.png','./app.webmanifest','./binjgb-LICENSE.txt'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(list)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pocket-daw-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

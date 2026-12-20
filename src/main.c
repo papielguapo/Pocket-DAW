@@ -419,6 +419,13 @@ void rack_fire(uint8_t kind){
     uint8_t voice=kind?3:2;
     Instrument *in=&project.inst[3];
     uint8_t vol=playing?levels[3+kind]:in->volume;
+    if(!playing&&kind&&(drum_piano||page==7)){
+        uint8_t a;
+        PRO_BANK(4);a=MIX->pat[pattern].velocity[3+kind][cursor];
+        pan[3+kind]=(a>>6)==3?0:(a>>6)?(a>>6):MIX->pan[3+kind];
+        PRO_BANK(3);
+        if(a&31)vol=(vol*((a&31)-1)+7)/15;
+    }
     if(!vol||(project.muted&(kind?8:4)))return;peaks[3+kind]=peaks[kind?3:2]=vol;
     if(kind>=6){
         route(3,pan[3+kind]);

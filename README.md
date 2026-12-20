@@ -25,7 +25,7 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 | Acción | Control |
 |---|---|
 | Pintar o quitar un golpe | Pulsa A |
-| Ajustar pitch, velocidad y repeticiones | Mantén A en el paso |
+| Ajustar pitch, velocidad, paneo y repeticiones | Mantén A en el paso |
 | Afinar una fila en el piano roll | B + A |
 | Sustituir el sonido de la fila | Mantén A y elige Change Sound |
 | Mover la fila con sus notas | B + ↑ o ↓ |
@@ -49,8 +49,14 @@ Selecciona el nombre del instrumento con **A** y abre **OSC / ADSR**. Usa **↑ 
 
 ![Modulación, presets y diseño de ondas](previews/simple-waves.png)
 
+| Golpe individual | Canales activos | Efectos del bajo |
+|---|---|---|
+| ![Drum Note](previews/simple-drum-note.png) | ![Mixer](previews/simple-active-mix.png) | ![Bass FX](previews/simple-bass-fx.png) |
+
 - **PU1 y PU2** · Pulsa Select para abrir **MOD / PRESET**. En **Tone** puedes elegir entre 16 timbres y ajustar PWM, afinación, vibrato y arpegio.
 - **WAV Design** · Desde un pulso, Select + A abre doce formas y tu dibujo de 32 puntos. B cancela. A aplica la selección al canal del bajo y abre el editor. Elegir otra forma sustituye el dibujo anterior y cambia el sonido del bajo, incluido el 808.
+- **Drum Note** · En Drums, pulsa B + A para abrir el piano roll. Mantén A en un golpe y ajusta Pitch, Velocity, Roll o Pan con izquierda y derecha. AUTO sigue al mixer. LEFT, MID y RIGHT afectan solo a ese golpe y sus repeticiones dentro del patrón. B vuelve al piano roll.
+- **Pattern** · Cada fila indica qué pistas tienen notas. KIT corresponde a la batería y EMPTY indica un patrón vacío. Usa arriba y abajo para elegir y A para abrir la playlist.
 - **Mixer** · Mantén A sobre PU1, PU2, BAS o DRM para abrir su panel. Ducking y Crossfade controlan la transición entre el 808 y los samples. Ambos ajustes duran hasta que cierres la sesión.
 - **Monitor** · En la última pestaña, ← → alterna entre MIX, PU1, PU2, WAV y NOI. A congela la imagen mientras continúa el audio. Los medidores estiman actividad. APU indica lecturas digitales del chip y SIM una onda aproximada.
 

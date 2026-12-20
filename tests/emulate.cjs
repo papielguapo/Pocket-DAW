@@ -43,6 +43,50 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let i=1;i<9;i++){press("down");press("A");}
    press("down");press("B");check("rack_row",4);
  }
+ if(process.argv.includes("panStep")){
+   press("down");press("A");press("A");
+   press("A");go("down",2);press("A");check("tab",12);press("B");check("tab",0);snap("windows");
+   press("down");press("A");check("tab",5);snap("submix");expectText(2,10,"KICK");
+   press("up");check("staff",7);press("down");check("staff",0);press("B");
+   go("down",2);press("A");check("tab",7);snap("bassFx");press("B");
+   go("up",7);press("A");check("tab",1);snap("patterns");press("B");press("B");
+   press("up");press("right");press("A");hold();go("up",3);press("A");check("drum_piano",1);
+   hold();check("choice",3);go("down",3);press("right");
+   expectText(13,15,"LEFT");assert.equal(read(symbols._pan+7),1);
+   go("up",2);press("left");expectText(15,11,"14");snap("notePan");press("B");
+   press("right");press("A");hold();go("down",3);go("right",2);expectText(13,15,"RIGHT");assert.equal(read(symbols._pan+7),2);
+   press("B");press("B");press("B");bar(5);press("down");press("A");check("message",1);
+   press("down");press("A");check("message",2);press("B");
+   if(!state("zone"))press("right");press("A");go("left",state("cursor"));
+   hold();press("down");expectText(13,15,"LEFT");expectText(15,11,"14");press("B");
+   press("right");hold();press("down");expectText(13,15,"RIGHT");
+   press("B");press("B");press("B");
+   M._set_joyp_start(e,1);
+   const routes=new Set();
+   for(let f=0;f<120;f++){
+     frames(1);if(f===12)M._set_joyp_start(e,0);
+     if(state("playing")&&(read(0xff26)&4))routes.add(read(0xff25)&0x44);
+   }
+   assert(routes.has(64)&&routes.has(4),JSON.stringify([...routes]));
+   press("start");if(state("zone"))press("left");go("up",state("track"));check("track",0);press("A");go("down",2);press("A");press("B");go("up",4);press("A");check("tab",1);snap("patternHits");
+   console.log("PASS active mixer and drum note pan/velocity across save and load");return;
+ }
+ if(process.argv.includes("noisePan")){
+   press("down");press("A");press("A");press("up");press("right");press("A");
+   press("down");press("A");press("left");press("A");check("track",3);
+   hold();go("up",3);press("A");check("drum_piano",1);
+   hold();go("down",3);press("right");expectText(13,15,"LEFT");
+   assert.equal(read(symbols._pan+3+state('drum_kind')),1);press("B");press("right");press("A");
+   hold();go("down",3);go("right",2);expectText(13,15,"RIGHT");assert.equal(read(symbols._pan+3+state('drum_kind')),2);
+   press("B");press("B");press("B");M._set_joyp_start(e,1);
+   const routes=new Set();
+   for(let f=0;f<120;f++){
+     frames(1);if(f===12)M._set_joyp_start(e,0);
+     if(state("playing")&&(read(0xff26)&8))routes.add(read(0xff25)&0x88);
+   }
+   assert(routes.has(128)&&routes.has(8),JSON.stringify([...routes]));
+   console.log("PASS independent noise routing");return;
+ }
  if(process.argv.includes("freeRack")){
    press("down");press("A");press("A");press("up");press("right");press("A");
    expectText(3,4,"KICK");expectText(2,6,"+ ADD");snap("emptyRack");

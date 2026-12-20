@@ -53,6 +53,9 @@ static void mix_step(void){
         v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]);
         if(p<8&&v){
             a=MIX->pat[p].velocity[i][play_step];b=MIX->pat[p].automation[ch][play_step];
+            // Drum velocity bits 7:6 = follow mixer / left / right / centre.
+            if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;
+            a&=31;
             if(a)v=gain(v,a-1);
             if(b)v=gain(v,b-1);
             seed=seed*65+17;h=(seed>>5)&MIX->human;

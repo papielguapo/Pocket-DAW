@@ -415,7 +415,7 @@ static void header(uint8_t color){
         memset(attributes+40,nav?1:page==7||drum_piano?4:track==2?5:track==3?4:2+track,20);
         if(!page){
             for(i=0;i<4;i++){
-                if(i>=2){memset(attributes+80+60*i,7-i,20);for(y=3;y<19;y++)if(attributes[100+60*i+y]==2+i)attributes[100+60*i+y]=7-i;}
+                if(i>=2){memset(attributes+80+60*i,15-i,20);for(y=3;y<19;y++)if(attributes[100+60*i+y]==2+i)attributes[100+60*i+y]=7-i;}
                 memset(attributes+100+60*i,10+(i<2?i:5-i),2);
                 attributes[80+60*i]=8;
                 attributes[89+60*i]=peaks[i]?10:8;

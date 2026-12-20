@@ -151,6 +151,16 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("left");expectText(3,2,"PERCS");press("A");check("nav",0);
    check("page",7);console.log("PASS sample library and categories");return;
  }
+ if(process.argv.includes("rackHeaders")){
+   press("A");press("down");press("right");press("right");check("zone",1);check("cursor",1);
+   snap("rackHeaders");
+   for(let i=0;i<4;i++){
+     if(!dmg)for(let row=2;row<4;row++)for(let x=0;x<20;x++)
+       assert(read(symbols._attributes+80+60*row+x)&8,"Header gap at "+row+","+x);
+     press("down");
+   }
+   console.log("PASS continuous Bass and Drums headers");return;
+ }
  if(process.argv.includes("horizontal")){
     press("A");press("right");check("zone",1);check("cursor",0);
     go("right",15);check("cursor",15);snap("rack16");press("right");check("cursor",0);check("pattern",1);snap("rackNext");

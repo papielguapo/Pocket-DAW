@@ -353,8 +353,50 @@ static const uint8_t sweep_art[]={
     0x88,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08, // 160 join
     0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, // 161 grid
 };
+static const uint8_t shapes[][16]={
+    {1,35,69,103,136,154,188,222,254,220,186,152,135,101,67,33},
+    {255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0},
+    {0,17,34,51,68,85,102,119,136,137,154,171,188,205,222,239},
+    {255,238,221,204,187,170,153,136,135,118,101,84,67,50,33,16},
+    {137,172,222,239,255,238,220,169,134,83,33,16,0,17,35,86},
+    {255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0},
+    {255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0},
+    {137,188,222,238,220,186,152,136,135,119,101,67,33,17,35,70},
+    {138,205,220,186,170,188,221,202,133,50,35,69,85,67,34,53},
+    {3,104,188,239,255,236,184,99,3,104,188,239,255,236,184,99},
+    {0,0,34,34,68,68,102,102,153,153,187,187,221,221,255,255}
+};
+static void wave_picker(uint8_t apply){
+    static const char * const titles[]={"YOUR WAVE","TRIANGLE","SQUARE","SAW UP","SAW DOWN","SINE","PULSE 25","PULSE 12","PULSE 75","ORGAN","REED","RECTIFIED","STAIRS"};
+    uint8_t saved[16],old=project.inst[2].wave,x,y,t=128;
+    if(apply){remember_change();mark_changed();}
+    memcpy(saved,project.user_wave,16);
+    if(focus)memcpy(project.user_wave,shapes[focus-1],16);
+    project.inst[2].wave=9;
+    if(apply){
+        staff=track=2;studio=drum_piano=mod_page=focus=0;page=5;
+        if(!playing){silence();preview_time=clock_read();trigger(2,25);}
+        return;
+    }
+    run(13,4);memset(screen+20,0,340);memset(attributes+20,0,340);
+    text(1,1,"WAV DESIGN");number(13,1,focus+1);tile(15,1,15);number(16,1,13);tile(19,1,5);
+    text(1,2,"BASS / WAV");text(15,2,"OSC");
+    proarg=2;propmode=10;render_scope();
+    project.inst[2].wave=old;memcpy(project.user_wave,saved,16);
+    for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+    tile(1,9,28);text(4,9,titles[focus]);tile(17,9,30);
+    text(1,11,"USES BASS CHANNEL");
+    text(1,13,focus?"REPLACES DRAW WAVE":"EDIT CURRENT WAVE");
+    text(1,15,"PU1 PU2 UNCHANGED");
+    text(1,17,"A:DRAW    B:CANCEL");
+    memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+40,3,20);
+    memset(attributes+60,2,120);memset(attributes+181,9,17);memset(attributes+220,1,20);
+    memset(attributes+300,3,20);memset(attributes+340,8,20);
+}
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
+    if(op==19||op==20){wave_picker(op==20);return 0;}
     if(op==14){render_scope();return 0;}
     if(op==18){set_bkg_data(245,5,panel_art+9*16);return 0;}
     if(op==15){set_bkg_data(128,12,mixer_art);return 0;}

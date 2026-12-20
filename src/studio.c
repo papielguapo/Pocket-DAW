@@ -145,7 +145,7 @@ static void shift_input(uint8_t e,int8_t dx){
 }
 static void panel(void){
     uint8_t y,x,i,j,v,h,*line;
-    if(tab==12&&!mod_page){run(12,2);return;}
+    if(tab==12){run(12,2);return;}
     memset(screen,0,360);memset(attributes,0,360);
     text(0,0,"POCKET");text(8,0,playing?"PLAY":"STOP");text(15,0,"P");number(16,0,pattern+1);
     memset(attributes,1,20);tile(13,0,playing?7:6);attributes[13]=2;
@@ -175,7 +175,6 @@ static void panel(void){
         memset(screen+340,0,20);text(1,17,limit?"B:CANCEL":"A:APPLY B:CANCEL");
         return;
     }
-    if(tab==12){run(12,2);return;}
     if(!tab){
         for(i=0;i<12;i++){
             y=3+i;tile(2,y,i==selected?30:6);text(4,y,titles[order[i]]);
@@ -312,7 +311,7 @@ static void input(void){
 }
 static void trim(void){
     uint8_t x,y;
-    if(studio&&tab==12&&!mod_page)return;
+    if(studio&&tab==12)return;
     if(studio){
         for(y=1;y<16;y++){
             tile(0,y,y%3==0?97:96);tile(19,y,y%3==0?105:96);
@@ -346,7 +345,7 @@ static void trim(void){
 static void finish(void){
     uint8_t y,x;
     if(studio){
-        if(tab==12&&!mod_page)return;
+        if(tab==12)return;
         memset(attributes+22,8,15);
         for(x=2;x<17;x++)if((x-2)%4!=3)attributes[40+x]|=8;
         if(!tab){

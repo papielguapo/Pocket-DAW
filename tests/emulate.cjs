@@ -38,6 +38,19 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const hold=()=>press('A',42);
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ if(process.argv.includes("wavebank")){
+   press("A");press("A");go("down",2);press("A");expectText(1,1,"OSC / ADSR");
+   press("select");expectText(1,1,"MOD / PRESET");snap("modNew");
+   go("down",6);expectText(3,13,"SAVE PRESET");snap("modSave");press("A");expectText(1,17,"SAVED");
+   press("down");press("A");expectText(1,17,"LOADED");press("B");
+   const inst=()=>Array.from({length:16},(_,i)=>read(projectAddress+1024+i));
+   const initial=inst();
+   combo(["select","A"]);expectText(1,1,"WAV DESIGN");press("right");expectText(4,9,"TRIANGLE");snap("waveTri");
+   press("B");expectText(1,1,"OSC / ADSR");assert.deepEqual(inst(),initial);
+   combo(["select","A"]);go("right",5);expectText(4,9,"SINE");snap("waveSine");
+   press("A");check("page",5);check("track",2);assert.equal(inst()[11],9);assert.deepEqual(inst().slice(0,8),initial.slice(0,8));
+   snap("waveEdit");console.log("PASS modulation, preset, wave bank, cancel, edit and pulse preservation");return;
+ }
  if(process.argv.includes("instruments")){
    press("A");go("down",3);press("A");go("down",2);expectText(3,8,"NOISE RACK");snap("simpleNoise");
    go("down",8);expectText(3,14,"PATTERN BARS");snap("simpleBottom");

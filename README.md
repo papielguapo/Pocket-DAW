@@ -10,6 +10,14 @@ En el rack pulsa **A** sobre el nombre del canal. Usa **↑ ↓** para recorrer 
 
 ![Instrument y oscilador](previews/simple-instruments.png)
 
+## MOD / PRESET y WAV Design
+
+Pulsa **Select** en OSC / ADSR para abrir MOD / PRESET. Usa ↑ ↓ para desplazarte, ← → para ajustar y A para usar las acciones. B vuelve al oscilador.
+
+Los pulsos PU1 y PU2 tienen cuatro anchuras nativas. Desde un pulso pulsa **Select + A** para abrir WAV Design. Con ← → elige entre tu dibujo y doce formas iniciales. B cancela. A aplica la selección al canal WAV del bajo y abre el editor de 32 puntos. Elegir una forma nueva sustituye el dibujo anterior y cambia el sonido del bajo, incluido el 808. Los patrones de PU1 y PU2 permanecen en sus canales.
+
+![Modulación y diseño WAV](previews/simple-waves.png)
+
 ## Mixer y Monitor
 
 | Faders de las cinco tiras | Osciloscopio y medidores |

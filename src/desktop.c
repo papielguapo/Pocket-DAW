@@ -9,11 +9,10 @@ static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,sel
 static const char * const sections[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","MIXER","PLAYLIST","PROJECT","MONITOR"};
 static const char * const home[]={"CONTINUE","NEW PROJECT","OPEN PROJECT","TEMPLATES","SONGS","SETTINGS"};
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS"};
-static const char * const projectmenu[]={"SLOT","SAVE / SAVE AS","OPEN SONG","NAME SONG","SONG SETUP","MODE","NEW / TEMPLATE","EDIT TOOLS","SETTINGS","LIVE FX","DJ / LINK"};
 static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW PROJECT","INSTRUMENT","","","","PROJECT","","","SETTINGS","DISCARD SONG?"};
-static const uint8_t counts[]={0,0,0,6,5,11,0,0,0,11,0,0,4,2};
+static const uint8_t counts[]={0,0,0,6,5,11,0,0,0,12,0,0,4,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==4)field=0;if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
 static void rack(void){rack_plus=0;if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
@@ -163,8 +162,9 @@ static void menus(void){
     }
     if(e&J_B){
         b_used=1;
-        if(nav==4||nav==12){enter(prior);return;}
-        if(nav==13){enter(4);return;}
+        if(nav==4||nav==12){uint8_t from=nav;enter(prior);choice=from==12?(prior==3?5:8):(prior==3?1:6);return;}
+        if(nav==13){enter(pending>0&&pending<=11?20:prior);return;}
+        if(nav==9&&page==4){rack();return;}
         nav=0;return;
     }
     if(e&J_START){if(nav==3)rack();else transport();return;}
@@ -188,7 +188,6 @@ static void menus(void){
     if(nav==9){
         if(!choice&&dx&&!playing)save_slot=(save_slot+17+dx)%17;
         if(choice==4)bpm(dx);
-        if(choice==5&&dx)song_mode^=1;
     }
     if(nav==12&&choice==3&&(dx||(e&J_A))){
         if(playing)transport();silence();
@@ -197,25 +196,26 @@ static void menus(void){
     if(!(e&J_A))return;
     if(nav==3){
         if(!choice)rack();
-        else if(choice==2){enter(9);choice=0;}
+        else if(choice==2){prior=3;enter(22);field=save_slot;message=0;}
         else if(choice==4){prior=3;enter(20);}
         else{prior=3;enter(choice==5?12:4);}
 
-    }else if(nav==13){if(choice)create(pending);else enter(4);}
+    }else if(nav==13){if(choice)create(pending);else enter(pending>0&&pending<=11?20:prior);}
     else if(nav==5)action();
     else if(nav==12){options^=1<<choice;PRO_BANK(15);EX[2]=options;PRO_BANK(3);}
     else if(nav==9){
-        if(choice==1||choice==2){
+        if(choice==2||!choice){prior=9;field=save_slot;message=0;enter(22);return;}
+        if(choice==1){
             if(playing)transport();
             page=4;drum_piano=nav=0;row=choice;
-            if(choice==1)request_save();else request_load();
+            request_save();
         }else if(choice==4){enter(19);run(16,15);}
         else if(choice==3){nav=drum_piano=0;begin_name();}
-        else if(choice==5)song_mode^=1;
+        else if(choice==5){prior=9;enter(20);}
         else if(choice==6||choice==8){prior=9;enter(choice==6?4:12);}
         else if(choice==7){nav=0;tools_open=1;tool_choice=0;}
-        else if(choice==9)synth(10);else if(choice==10){enter(14);dj_track=0;dj_pat=pattern;}
-        else if(!choice)choice=2;
+        else if(choice==9)synth(10);else if(choice==11){enter(14);dj_track=0;dj_pat=pattern;}
+        else if(choice==10){prior=9;pending=0;if(project_dirty)enter(13);else create(0);}
     }
 }
 static uint8_t secret,guard;
@@ -302,10 +302,11 @@ static void input(void){
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
+    if(nav==22){if(e&J_B){enter(prior);choice=2;b_used=1;}else run(18,0);return;}
     if(nav){
         if(nav==4||nav==20||nav==21){
             run(17,0);
-            if(proarg==254)enter(prior);
+            if(proarg==254){uint8_t from=nav;enter(prior);choice=from==20?(prior==3?4:5):(prior==3?1:6);}
             else if(proarg!=255){pending=proarg;if(project_dirty)enter(13);else create(pending);}
             return;
         }
@@ -347,7 +348,7 @@ static void input(void){
             }else if(cursor)cursor--;
             else if(pattern){barbase=--pattern;cursor=15;}
         }
-        if(e&J_B){if(zone)zone=0;else enter(5);b_used=1;}
+        if(e&J_B){if(zone)zone=0;else enter(3);b_used=1;return;}
         if(e&J_A){
             if(!zone)enter(5);
             else if(track==3){track=2;page=7;rack_row=4;rack_plus=0;}
@@ -361,7 +362,7 @@ static void input(void){
         return;
     }
     if(page==4&&(e&J_B)){rack();b_used=1;return;}
-    if(page==4&&(e&J_A)&&row==5){prior=9;enter(4);return;}
+    if(page==4){if(e){choice=row==3?2:1;nav=9;menus();}return;}
     if(page==2&&e==J_B){b_used=0;return;}
     if(page==2&&!k&&(old_keys&J_B)&&!b_used){rack();return;}
     if(page==7&&!rack_plus&&e==J_A&&(k&J_SELECT)){enter(5);return;}
@@ -392,7 +393,7 @@ static void header(uint8_t color){
                 tile(9,y,peaks[i]?7:6);
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
             memset(screen+320,0,40);text(0,16,zone?track==3?"A:STEP RACK":"A:PIANO ROLL":"A:INSTRUMENT");
-            text(0,17,zone?"LR:STEP B:CHANNEL":"LR:FOCUS SEL:MENU");
+            text(0,17,zone?"LR:STEP B:CHANNEL":"LR:GRID B:HOME");
             if(zone){
                 uint16_t pos=103+60*track+cursor;
                 screen[pos]=(screen[pos]==97||screen[pos]==99)?104:98;
@@ -487,11 +488,11 @@ static void popup(uint8_t c){
         for(i=0;i<n;i++){
             y=start+i;
             if(n<=6)y=5+2*i;
-            s=nav==3?home[i]:nav==9?projectmenu[i]:nav==12?settings[i]:i?"YES":"CANCEL";
+            s=nav==3?home[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
             if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
-        if(nav==9){text(3,4,project.name);number(15,5,save_slot+1);text(13,10,song_mode?"SONG":"PAT");}
+
         if(nav==12)text(2,15,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
         tile(0,3,2);tile(19,3,4);
         
@@ -518,7 +519,12 @@ void desktop(uint8_t op){
     if(!op){input();return;}
     if(op==3){master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&7;PRO_BANK(3);return;}
     if(nav==15){run(14,op);return;}
-    if(studio||sound_dialog||tools_open||confirm_action||page==6)return;
+    if(studio||sound_dialog)return;
+    if(tools_open||confirm_action||page==6){
+        uint8_t keep=nav;nav=9;header(op==2);nav=keep;
+        run(18,op+2);return;
+    }
+    if(nav==9||nav==22||(!nav&&page==4)){header(op==2);run(18,op);return;}
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav>=3){

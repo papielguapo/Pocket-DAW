@@ -285,9 +285,9 @@ static void chrome(uint8_t color){
         run(11,25);PRO_BANK(4);fader(5,MIX->swing,12);fader(8,MIX->human,3);PRO_BANK(3);
     }else if(!studio&&!tools_open&&!sound_dialog&&!confirm_action){
         if(nav==2&&!field){run(11,25);fader(15,project.bpm-40,200);}
-        else if(nav==9&&choice==4){run(11,25);fader(15,project.bpm-40,200);}
+
         else if(nav==10&&choice==8){run(11,25);fader(4,project.length-1,15);}
-        else if(!nav&&page==4){run(11,25);fader(11,project.bpm-40,200);}
+
         else if(!nav&&page==3){
             run(11,25);fader(6,project.inst[track].volume,15);fader(8,project.inst[track].duty,3);fader(10,project.inst[track].decay,7);
         }
@@ -369,6 +369,11 @@ static void setup(uint8_t op){
     text(1,16,"UD:ROW   LR:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
 }
 void detail(uint8_t op){
+    if(op==16||op==17){
+        set_bkg_data(128,sizeof(lane_art)/16,lane_art);
+        origin=0;kind=rack_row+(track==2?0:6);notice=0;
+        tool=op==16?6:7;nav=18;dirty=1;return;
+    }
     if(op>=12){setup(op);return;}
     if(op==10||op==11){chrome(op==11);return;}
     if(op==7||op==8){breaks(op==8);return;}

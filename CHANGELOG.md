@@ -1,5 +1,7 @@
 # Pocket DAW Simple
 
+- Named save browser, direct Noise snare and hat shortcuts, Fill 2/4 previews, separate group favorites and a timed beat test for DMG and CGB.
+
 - Pattern Bars previews the chain. Select cycles Half Time by pattern for Key + Pluck, Bass and Drums, alone or combined.
 - The 808 Slide lane estimates sample duration. Fill and Alternate Pan show a preview before applying edits.
 - Song Setup opens for new songs and templates. Key, scale, chromatic override, swing and BPM are separate from confirmed pitch transforms.

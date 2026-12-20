@@ -139,10 +139,17 @@ static uint8_t folder(void){
     if(cat==3)return 0;
     return cat>=4&&cat<=6?cat-2:0;
 }
+// Preserve old per-bank favorites, split the shared Perc, FX and Vocal groups.
+static uint8_t favorite_id(void){
+    if(cat==7&&index>=6)return 20;
+    if(cat==8&&index>=4)return index<10?21:22;
+    return 10+cat;
+}
 static void choose_group(uint8_t g){
     cat=source[g];index=firstId[g];
     if(project.song[5+cat]>=index&&project.song[5+cat]<index+sizes[g])index=project.song[5+cat];
 }
+static void apply(uint8_t test);
 static void library_grid(uint8_t op){
     uint8_t i,x,y,e=proedges;
     if(!op){
@@ -156,7 +163,7 @@ static void library_grid(uint8_t op){
             if(!field){track=2;page=drum_piano=rack_plus=0;}
             else if(page!=7&&!drum_piano){track=3;page=0;}
             else if(track==3&&!rack_plus){rack_plus=1;page=7;drum_piano=0;}
-            choose_group(field);nav=7;waiting=no_room=0;
+            choose_group(field);nav=7;waiting=no_room=0;if(options&1)apply(1);
         }
         return;
     }
@@ -167,7 +174,7 @@ static void library_grid(uint8_t op){
             tile(x-1,y,i==field?30:6);text(x+1,y,folders[i]);
         }
         text(1,14,field==9?"EDIT IN STUDIO":field?"DRUMS / WAV":"BASS / WAV");
-        text(1,16,field==9?"A:TEST STARTUP":"A:OPEN GROUP");text(1,17,"B:BACK");
+        text(1,16,field==9?"A:TEST STARTUP":"A:OPEN GROUP");text(1,17,"SEL:FAV    B:BACK");
     }else{
         memset(attributes+20,0,340);memset(attributes+20,9,20);
         for(i=0;i<10;i++)memset(attributes+80+(i>>1)*40+(i&1)*10,i==field?9:8,9);
@@ -223,18 +230,27 @@ static void apply(uint8_t test){
 }
 static void browser_input(void){
     uint8_t e=proedges,k=prokeys;
-    if(waiting==3){library_grid(0);return;}
-    if(e&J_SELECT&&cat>=3){field=folder();waiting=3;dirty=1;return;}
+    if(waiting==3){
+        if(e&J_SELECT){
+            PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
+            if(bookmark&&bookmark<=count()){uint8_t old=index,g=folder();index=bookmark-1;if(folder()!=g)index=old;}
+            waiting=0;dirty=1;if(options&1)apply(1);return;
+        }
+        library_grid(0);return;
+    }
+    if(e&J_B){nav=waiting=0;b_used=dirty=1;return;}
+    if((e&J_START)&&(k&J_A)&&!playing){waiting=2;apply(1);dirty=1;return;}
+    if(!waiting&&(e&J_SELECT)&&cat>=3){field=folder();waiting=3;dirty=1;return;}
     if(waiting==1&&!(k&J_A)){waiting=0;apply(0);return;}
     if(waiting==1&&(uint16_t)(clock_read()-since)>100){
-        waiting=2;PRO_BANK(15);EX[10+cat]=EX[10+cat]==index+1?0:index+1;PRO_BANK(3);dirty=1;return;
+        waiting=2;PRO_BANK(15);EX[favorite_id()]=EX[favorite_id()]==index+1?0:index+1;PRO_BANK(3);dirty=1;return;
     }
     if(waiting==2&&!(k&J_A))waiting=0;
     if(!e)return;dirty=1;
     no_room=0;
-    if(e&J_B){nav=waiting=0;b_used=1;return;}
+
     if(e&J_START){transport();return;}
-    if(e&J_SELECT){PRO_BANK(15);if(EX[10+cat])index=(EX[10+cat]-1)%count();PRO_BANK(3);}
+    if(e&J_SELECT){PRO_BANK(15);if(EX[favorite_id()])index=(EX[favorite_id()]-1)%count();PRO_BANK(3);}
     if(cat>=4&&(e&15)){
         uint8_t g=folder(),j;
         static const uint8_t order[]={1,2,3,4,5,6,7,8,9};
@@ -297,7 +313,7 @@ static void browser_draw(uint8_t c){
     else if(first>base+n-4)first=base+n-4;
     if(!c){
         memset(screen+40,0,320);text(1,2,"<");text(3,2,grouped?folders[g]:cats[cat]);text(12,2,">");number(15,2,index-base+1);tile(17,2,15);number(18,2,n);
-        PRO_BANK(15);bookmark=EX[10+cat];PRO_BANK(3);
+        PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
         browser_scope();
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         if(n>4)scroll_rail(7,index-base,n);
@@ -305,7 +321,7 @@ static void browser_draw(uint8_t c){
             y=9+2*i;v=i+first;tile(1,y,index==v?30:6);text(3,y,label(v));if(bookmark==v+1)tile(17,y,10);
         }
         text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":page==7?"A:REPLACE B:BACK":"A:LOAD HOLD A:FAV");
-        text(0,17,no_room?"LR:SWITCH BANK":cat>=3?"LR:BANK SEL:LIBRARY":"LR:BANK SELECT:FAV");
+        text(0,17,no_room?"LR:SWITCH BANK":cat>=3?"A+ST:TEST SEL:LIB":"A+ST:TEST SEL:FAV");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         memset(attributes+60,2,120);

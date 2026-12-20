@@ -138,8 +138,7 @@ void edit(uint8_t keys,uint8_t pressed){
         }else if(page==2){
             if(pressed&(J_UP|J_DOWN|J_A))remember_gesture();if(pressed&J_A)clip_set(track,cursor,15);if((pressed&J_UP)&&project.length<16)++project.length;
             if((pressed&J_DOWN)&&project.length>1)--project.length;
-        }else if(page==4&&row==5&&(pressed&J_A)&&!playing){
-            ask_confirm(3,0);
+
         }
         if(pressed)dirty=1;return;
     }
@@ -180,23 +179,7 @@ void edit(uint8_t keys,uint8_t pressed){
         if(!playing&&(pressed&(J_LEFT|J_RIGHT|J_A)))audition(25);
         }else if(row==3&&(pressed&J_A)){sound_dialog=1;sound_choice=0;}
         else if(row==4&&(pressed&J_A)){project.muted^=1<<track;silence();}
-    }else{
-        if(pressed&J_UP)row=(row+5)%6;
-        if(pressed&J_DOWN)row=(row+1)%6;
-        if(row==5){if(pressed&J_RIGHT)genre=(genre+1)%3;if(pressed&J_LEFT)genre=(genre+2)%3;}
-        if(row==0&&!playing){
-            if(pressed&J_LEFT)save_slot=(save_slot+16)%17;
-            if(pressed&J_RIGHT)save_slot=(save_slot+1)%17;
-        }
-        if(row==3){if(pressed&(J_A|J_LEFT|J_RIGHT))remember_gesture();
-            if((pressed&J_LEFT)&&project.bpm>40)--project.bpm;
-            if((pressed&(J_RIGHT|J_A))&&project.bpm<240)++project.bpm;
-        }
-        if(pressed&J_A){
-            if(row==1)request_save();
-            if(row==2&&!playing)request_load();
-            if(row==4){song_mode=!song_mode;if(playing){transport();transport();}}
-        }
+
     }
     if(pressed)dirty=1;
 }

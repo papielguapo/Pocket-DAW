@@ -54,11 +54,12 @@ void clipboard(uint8_t op);
 void monitor(uint8_t op);
 #include "detail.h"
 volatile int8_t roll_slope[2];
+void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -188,7 +189,6 @@ volatile uint8_t pulse_wait[2],pulse_action[2],pulse_hi[2];
 volatile uint8_t roll_wait,cut_wait,slide_left,slide_voice;
 volatile uint16_t slide_delta;
 uint8_t genre,fx_row;
-const char * const styles[]={"TRAP 140","DRILL 144","REGGAETON 96"};
 /* Schedule subdivisions independently of the display loop. */
 void retrigger(uint8_t v){
     if(!--delays[v]){
@@ -613,12 +613,7 @@ void draw(void) {
         text(2,11,"SOUND");text(8,11,sound_label(track));
         text(2,13,(project.muted&(1<<track))?"MUTED":"ACTIVE");
         tile(0,5+row*2,30);
-    } else if(page==4) {
-        text(2,3,project.name);text(2,4,"SONG SLOT");number(15,4,save_slot+1);
-        text(2,6,"SAVE SONG"); text(2,8,"LOAD SONG");
-        text(2,10,"BPM - / +"); text(2,12,song_mode?"MODE: SONG":"MODE: LOOP");
-        text(2,14,"<");text(4,14,styles[genre]);text(17,14,">"); tile(0,4+row*2,30);
-        if(row==5)text(0,15,"B+A:LOAD BEAT");else if(message) text(0,15,message==1?"SAVED":message==2?"LOADED":"EMPTY / INVALID SLOT");
+
     }
     if(page==9){
         text(1,5,"BARS");number(7,5,bars());text(11,5,"BAR");number(15,5,bar_cursor+1);
@@ -639,7 +634,6 @@ void draw(void) {
     else if(page==1){text(0,16,track<2?"SEL+LR:LEN SEL+A:FX":"SEL+LR:LEN SEL+A:SUB");text(0,17,"B+START:BARS A:DRAW");}
     else if(page==2){text(0,16,"A:PAINT SEL:PROJECT");text(0,17,"B+LR:PAT B+UD:LEN");}
     else if(page==3){text(0,16,"LR:EDIT B:CHANNELS");text(0,17,"UP/DOWN:CONTROL");}
-    else if(page==4){text(0,16,"A:OK SEL:CHANNELS");text(0,17,"B+SEL:EDIT / NAME");}
     else if(page==9){text(0,16,"LR:BAR B:PIANO");text(0,17,"START:PLAY CHAIN");}
     else if(page==8){text(0,16,"A:STEP B:BACK");text(0,17,"B+LR:PAT START:PLAY");}
     else if(page==7){text(0,16,"A:STEP B+A:PIANO");text(0,17,"SEL+DOWN:+ CHANNEL");}

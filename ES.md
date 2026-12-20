@@ -34,9 +34,9 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Songs** tienes once canciones editables, entre ellas **Bongologie** a 150 BPM en Fa menor. **Amen Cuts** (174 BPM) combina un break sincopado, cajas fantasma y rolls. **Choppa Dark** (155 BPM) usa bombo a negras, bajo a contratiempo y un parón de dos compases. Son composiciones originales de 16 compases.
 2. En **Channel Rack**, baja hasta **Drums**, pulsa **→** para seleccionar la cuadrícula y abre con **A**. Prueba a colocar el kick en los pasos 1 y 9.
-3. Baja a **+ Add** y pulsa **A**. Cambia de banco con **← →**, elige un sonido con **↑ ↓** y confirma con **A**. Puedes añadir varios hi-hats distintos.
+3. En **+ Add**, pulsa ← para caja Noise, → para hi-hat cerrado o **A** para la biblioteca. **Select + →** abre Fill 2 y **Select + ←** abre Fill 4. A aplica y B vuelve. Cambia de banco con **← →**, elige un sonido con **↑ ↓** y confirma con **A**. Puedes añadir varios hi-hats distintos.
 4. Mantén **A** en un paso libre del hi-hat. Se crea el golpe y se abre **Roll X**. Pulsa **A** dos veces para pasar de 1 a 3 y escuchar un tresillo. **B** vuelve al rack.
-5. Pulsa **Start** para escuchar el bucle. Con **Select** abres la barra de ventanas. En **Project → Slot** elige una ranura y usa **Save / Save As**. Para recuperar la canción, selecciona su ranura y pulsa **Open Song**.
+5. Pulsa **Start** para escuchar el bucle. Con **Select** abres la barra de ventanas. En **Project → Slot** elige una ranura y usa **Save Song**. Para recuperar la canción, entra en **Load Song** y elige su nombre. **Songs** abre los temas incluidos.
 
 ![De Kick y Add al editor de tresillos](previews/simple-rack.png)
 

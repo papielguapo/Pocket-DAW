@@ -14,10 +14,23 @@
 
 1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Songs → Amen Cuts** and press **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
-3. Move down to **+ Add**, press **A**, find a Noise hat with **← →** and **↑ ↓**, then press **A** to add it. Move to step 1 and tap **A**.
-4. Hold **A** on that hit until **Drum Step** appears. Release A. Press **Select** for **Drum Lanes**. Tap Select until **Fill 2** appears, then **A**. You now have a hat on every other available step.
-5. Press **B** twice to return to the grid. Hold **A** on a hat, release it and tap **A** twice on **Roll X** to get three hits. Press **B**, then **Start** to listen.
-6. Stop playback. Press **Select**, choose **Project** with **← →** and press **A**. Pick a **Slot** with **← →**, move down to **Save / Save As** and press **A**. To reopen, return to that slot and choose **Open Song**.
+3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the full browser instead.
+4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Snare hits take priority over new hats on the same Noise channel.
+5. Press **Start** to listen. B returns to the rack. Move up to Bass, press A on the grid and add bass notes. Repeat for Key.
+6. Press **Select**, open **Project**, choose a save slot with ← → and press A on **Save Song**. **Load Song** lists saved names. **Songs** opens the included beats.
+
+![Quick add](previews/guide/quickAdd.png) ![Fill preview](previews/guide/fastFill.png) ![Saved songs](previews/guide/namedSlots.png)
+
+### Two-minute beat test
+
+The automated test starts at boot with blank save memory. It creates a 120 BPM loop, places two kicks, two snares, six hats, two bass notes and four Key notes, starts and stops playback, then saves. A chord counts as one gesture. Run `node tests/emulate.cjs cgb timedBeat holds` or replace `cgb` with `dmg`. Omit `holds` to test separate taps. The script checks the drum masks, note counts and save status. Timing is simulated and depends on scripted input delays.
+
+| Input | Gestures | Emulated CGB | Emulated DMG |
+|---|---:|---:|---:|
+| Individual taps | 90 | 52.7 s | 52.7 s |
+| Held directions, including four extra seconds of playback | 50 | 39.7 s | 39.7 s |
+
+**Physical hardware is unverified.** Use a backed-up test cartridge with a free save slot. On each model, time three runs from power-on to SAVED, including listening time. Use steps 1 and 9 for Kick, 5 and 13 for Snare, Fill 2 for hats, 3 and 11 for Bass and 3, 7, 11 and 15 for Key. Listen for two complete loops, then save. Power-cycle, reload by name and check all five parts. Record model, cartridge, median time, missed inputs, audio gaps and reload result. The target is under 120 seconds without missing hits.
 
 ## Navigation
 
@@ -34,7 +47,7 @@
 | Icon row | ← → then A | Channel Rack, Sound Browser, Piano Roll, Mixer, Playlist, Project or Monitor |
 | Icon row | ↑ | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
-| Channel Rack | ↑ ↓, then ← → | Pick a channel. Right enters step 1 and Left enters step 16. B returns to the channel name. |
+| Channel Rack | ↑ ↓, then ← → | Pick a channel. Right enters step 1 and Left enters step 16. B returns to the channel name. Press B again to return Home. |
 | Channel name | A | Open Instrument actions for this channel |
 | Channel grid | A | Open the piano roll or drum rack |
 | Main editors | B + Select | Open Edit Tools |
@@ -57,12 +70,13 @@
 | Project menu | How to use it |
 |---|---|
 | Slot | Stop playback. Use ← → to choose one of 17 song slots. |
-| Save / Save As | Save into the selected slot. To keep the original, pick another slot first. An occupied slot asks before overwriting. |
-| Open Song | Stop playback and open the selected slot. Review the discard prompt if the song has changed. |
-| Name Song | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
+| Save Song | Save into the selected slot. To keep the original, pick another slot first. An occupied slot asks before overwriting. |
+| Load Song | Browse 17 numbered saves with ↑ ↓, jump pages with ← → and open with A. Empty slots cannot replace a song. B cancels. |
+| Rename | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
 | Song Setup | A opens key, scale, guide, swing and pitch tools. ← → sets 40–240 BPM. |
-| Mode | A or ← → switches the pattern loop and song arrangement. |
-| New / Template | Start blank, manage three personal templates or open Songs. Confirm only if you can discard the current edits. |
+| Songs | Open a built-in arrangement. Use the toolbar for Loop / Song mode. |
+| New Project | Start empty in Song Setup. |
+| Templates | Start blank, manage three personal templates or open Songs. Confirm only if you can discard the current edits. |
 | Edit Tools | Undo, redo, copy or move music and name the song. |
 | Settings | Preview, profile, startup menu, link mode and memory. |
 | Live FX | Momentary effects while the song plays. |
@@ -93,7 +107,7 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![Template slots](previews/guide/personalTemplates.png) | ![Confirm save](previews/guide/saveTemplate.png) | ![Confirm deletion](previews/guide/deleteTemplate.png) |
 
-1. From your song, open **Project → New / Template**. Pick a **+ Add** row, press A and confirm with A. B cancels.
+1. From your song, open **Project → Templates**. Pick a **+ Add** row, press A and confirm with A. B cancels.
 2. On an occupied row, use Left/Right for **Open Copy**, **Save Current** or **Delete Copy**. Read the action at the bottom before pressing A.
 3. Opening a copy brings up Song Setup. Pick a destination song slot before saving your arrangement.
 
@@ -269,7 +283,7 @@ Use ↑ ↓ to choose Swing, Human, Scale or Key and ← → to adjust. For key 
 |---|---|---|
 | ![BROWSER](previews/guide/browser.png) | ![BASS808](previews/guide/bass808.png) | ![BASSWAV](previews/guide/basswav.png) |
 
-In **Change Sound**, switch banks with ← → and sounds with ↑ ↓. Tap A to load. On pulse and WAV oscillator banks, hold A to mark a favorite and press Select to recall it. On samples and Noise, press Select to open **Sample Library**. Use the D-pad and A to open a group. Startup previews the system sound when playback is stopped.
+In **Change Sound**, switch banks with ← → and sounds with ↑ ↓. Tap A to load. On pulse and WAV oscillator banks, hold A to mark a favorite and press Select to recall it. On samples and Noise, press Select to open **Sample Library**. Use the D-pad and A to open a group. In the sound browser, hold A to toggle the bank favorite. For samples and Noise press Select twice to recall it. With playback stopped press A and Start together to audition without loading. Startup previews the system sound when playback is stopped.
 
 | Sample groups | Effects | Vocal slots |
 |---|---|---|

@@ -272,11 +272,19 @@ static uint8_t bass_head(void){
 static void handle(void){
     uint8_t e=proedges,k=prokeys,kind=rack_row+(track==2?0:6);
     if(nav){prop(e);return;}
+    if(page==7&&!rack_plus&&!held&&(k&J_SELECT)&&(e&(J_RIGHT|J_LEFT))){
+        cmd=255;run(16,e&J_RIGHT?16:17);return;
+    }
     if(page==7&&!held){
         if(rack_plus){
             cmd=255;
             if(!e)return;dirty=1;
             if(e&J_START){transport();return;}
+            if(e&(J_LEFT|J_RIGHT)){
+                proarg=e&J_LEFT?7:6;propmode=0;run(9,7);
+                if(!proarg){nav=7;run(14,3);}
+                return;
+            }
             if(e&J_A){nav=7;run(14,3);return;}
             if(e&J_B){rack_plus=0;b_used=1;}
             if(e&J_UP)rack_plus=0;
@@ -452,8 +460,8 @@ void arrangement(uint8_t op){
     }else if(page==1&&drum_piano){
         text(0,16,"A:PITCH SEL+LR:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
     }else if(page==7){
-        text(0,16,rack_plus?"A:CHOOSE SOUND":"A:HIT HOLD:FX");
-        text(0,17,rack_plus?"B:BACK DOWN:MANAGE":"B+UD:MOVE B+A:PIANO");
+        text(0,16,rack_plus?"L:SNARE R:HAT A:ALL":"A:HIT HOLD:FX");
+        text(0,17,rack_plus?"B:BACK DOWN:MANAGE":"SEL+LR:FILL B:BACK");
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
         if(track==2&&project.inst[2].wave==3){

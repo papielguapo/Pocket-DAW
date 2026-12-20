@@ -65,20 +65,6 @@ void rack_input(uint8_t keys,uint8_t pressed){
     if(keys&J_B){
         if(pressed&J_LEFT)pattern=(pattern+7)%8;
         if(pressed&J_RIGHT)pattern=(pattern+1)%8;
-        if(pressed&(J_UP|J_DOWN)){
-            // Move a row within its engine, without changing its hardware voice.
-            uint8_t from=rack_row+(track==2?0:6),to;
-            remember_gesture();
-            if(track==2)rack_row=1+(rack_row-1+((pressed&J_DOWN)?1:4))%5;
-            else rack_row=(rack_row+((pressed&J_DOWN)?1:3))%4;
-            to=rack_row+(track==2?0:6);
-            memcpy(wave_plot,LANE(pattern,from),16);
-            memcpy(LANE(pattern,from),LANE(pattern,to),16);memcpy(LANE(pattern,to),wave_plot,16);
-            bit=project.hits[pattern][from];
-            project.hits[pattern][from]=project.hits[pattern][to];
-            project.hits[pattern][to]=bit;
-            if(!playing&&bit){rack_fire(to);preview_time=clock_read();}
-        }
         if(pressed&J_A){
             drum_kind=rack_row+(track==2?0:6);drum_piano=1;page=1;
             kind=mod_note(LANE(pattern,drum_kind)[cursor]);
@@ -88,12 +74,6 @@ void rack_input(uint8_t keys,uint8_t pressed){
     }
     if(pressed&(J_LEFT|J_RIGHT)){
         scroll_step(pressed);
-    }
-    if(pressed&(J_UP|J_DOWN)){
-        kind=rack_row+(track==2?0:6);
-        kind=1+(kind-1+((pressed&J_DOWN)?1:8))%9;
-        track=kind<6?2:3;rack_row=kind<6?kind:kind-6;
-        align_rack();
     }
     scan_rack();if(!rack_free())return;
     kind=rack_row+(track==2?0:6);

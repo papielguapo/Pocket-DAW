@@ -240,12 +240,43 @@ void silence(void) {
 }
 void transport(void);
 
+// Drum lane identity stays fixed for hits, velocities, pan and automation.
+// mute bits 0/1 = mute/removed, 2..4 = sound family, 5..7 = rack order.
+uint8_t rack_plus,rack_preview;
+uint8_t rack_voice(uint8_t k){
+    uint8_t f;
+    if(!k||k>9||rack_preview)return k;
+    PRO_BANK(4);f=(MIX->mute[3+k]>>2)&7;PRO_BANK(3);
+    return !f?k:k<6?(f<=5?f:k):(f<=4?5+f:k);
+}
+uint8_t rack_list(uint8_t *out){
+    static const uint8_t defaults[]={4,1,3,7,5,2,6,8,9};
+    uint8_t i,j,k,n=1,m;
+    out[0]=4;PRO_BANK(4);
+    for(i=1;i<9;i++){
+        k=defaults[i];m=MIX->mute[3+k];
+        if(m&2)continue;
+        j=n++;
+        while(j>1&&(MIX->mute[3+out[j-1]]>>5)>(m>>5)){
+            out[j]=out[j-1];j--;
+        }
+        out[j]=k;
+    }
+    PRO_BANK(3);return n;
+}
+void rack_rank(uint8_t *list,uint8_t n){
+    uint8_t i;
+    PRO_BANK(4);
+    for(i=1;i<n;i++)MIX->mute[3+list[i]]=(MIX->mute[3+list[i]]&31)|((i-1)<<5);
+    PRO_BANK(3);
+}
 const char *kit_name(uint8_t kind){
-    uint8_t variant=project.song[kind+8];
+    uint8_t variant=project.song[kind+8];kind=rack_voice(kind);
     return variant?(const char *)(0xBB00+144u*kind+12u*(variant-1)):sample_names[kind];
 }
 void set_sample(uint8_t voice,uint8_t kind){
     uint8_t variant=kind==6?0:project.song[8+kind];
+    if(voice==3)kind=rack_voice(kind);
     pcm_kind[voice]=kind;
     if(!variant){
         pcm_bank[voice]=2;pcm_index[voice]=0x4008+6*(kind+(_cpu==CGB_TYPE?0:7));
@@ -258,13 +289,13 @@ void set_sample(uint8_t voice,uint8_t kind){
 // enabling timer interrupts, since the ISR also needs the library mirror.
 void scope_bytes(uint8_t kind){
     uint8_t v=project.song[8+kind],bank=2,i,left;
-    uint16_t addr=0x4008+6u*(kind+(_cpu==CGB_TYPE?0:7)),n;
+    uint16_t addr=0x4008+6u*(rack_voice(kind)+(_cpu==CGB_TYPE?0:7)),n;
     const volatile Slot *slot;
     const volatile uint8_t *src;
     uint8_t *dst=wave_plot+1856;
     if(v){
         --v;bank=3+(v>>1);
-        addr=(v>=10?0x5900:0x4180)+6u*(kind+(v&1?6:0)+(_cpu==CGB_TYPE?0:12));
+        addr=(v>=10?0x5900:0x4180)+6u*(rack_voice(kind)+(v&1?6:0)+(_cpu==CGB_TYPE?0:12));
     }
     slot=(const volatile Slot*)addr;
     CRITICAL {
@@ -394,10 +425,10 @@ void rack_fire(uint8_t kind){
         static const uint8_t timbre[]={0x28,0x63,0x54,0x16};
         noise_choice_live=kind;
         {
-        uint8_t env=EX[1280+kind-6],freq=timbre[kind-6]^(alt_noise(kind-6)?8:0);
+        uint8_t family=rack_voice(kind),env=EX[1280+kind-6],freq=timbre[family-6]^(alt_noise(kind-6)?8:0);
         int8_t shift=(freq>>4)+((25-(int8_t)mod_note(playing_mod))>>2);
         if(shift<0)shift=0;if(shift>13)shift=13;
-        NR41_REG=0;NR42_REG=(vol<<4)|(env?env&7:kind-5);
+        NR41_REG=0;NR42_REG=(vol<<4)|(env?env&7:family-5);
         NR43_REG=(shift<<4)|(freq&15);NR44_REG=0x80;schedule_hit(4);
         }
         return;

@@ -1,5 +1,7 @@
 # Pocket DAW Simple
 
+- Empty projects start with Kick and + Add. Added per-song drum ordering, repeatable sample families and a hold-to-roll step editor with pitch, velocity and a large waveform.
+
 - Added a seventh toolbar tab for a full-screen scope, four channel meters, source selection and display hold. Updated the grey transport bar, vertical faders, switches and scroll handles.
 - New default branch with a fixed waveform, four scrolling controls, per-strip position recall and direct access to volume automation. Hold A on a mixer channel to open it.
 - Session controls for 808 ducking and crossfade. Existing v9 songs remain compatible.

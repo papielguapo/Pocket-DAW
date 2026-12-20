@@ -1,5 +1,6 @@
 #pragma bank 11
 #include "studio.h"
+#include "lanes.h"
 uint16_t checksum(const uint8_t *bytes,uint16_t size);
 static void defaults(void){
     PRO_BANK(4);memset(MIX,0,sizeof(Mix));memset(MIX->level,15,13);run(12,0);PRO_BANK(3);
@@ -413,6 +414,7 @@ static void set_pulse(void){
     m[0]=(r[5]<<4)|r[7];m[1]=(r[6]<<4)|r[8];m[2]=(proarg<<4)|r[9];m[3]=r[10];
 }
 // Removing a strip sets the second mute bit. Its notes remain recoverable.
+const char *kit_name(uint8_t kind);
 static void channels(uint8_t op){
     static const char * const role[]={"KICK","SNARE","CLAP","PERC","CRASH","HI-HATS","+ HATS","+ CLAP","+ CRASH"};
     static const uint8_t order[]={4,1,3,7,5,2,6,8,9};
@@ -432,10 +434,13 @@ static void channels(uint8_t op){
         }
     }else if(op==23){
         memset(screen+40,0,320);text(1,2,"+ DRUM CHANNELS");tile(19,2,5);
-        PRO_BANK(4);
         for(i=0;i<9;i++){
-            k=order[i];text(2,4+i,role[i]);text(11,4+i,k<6?"W":"N");
-            text(14,4+i,!i?"FIXED":MIX->mute[k+3]&2?"OFF":"ON");
+            uint8_t m,f;
+            k=order[i];PRO_BANK(4);m=MIX->mute[k+3];PRO_BANK(3);
+            f=rack_voice(k);
+            text(2,4+i,!(m&28)?role[i]:k<6?kit_name(k):f==6?"HI-HAT":f==7?"SNARE":f==8?"CLAP":"CRASH");
+            text(12,4+i,k<6?"W":"N");
+            text(14,4+i,!i?"FIXED":m&2?"OFF":"ON");
         }
         PRO_BANK(3);tile(0,4+choice,30);
         text(1,14,"ALL PATTERNS");text(1,15,"NOTES KEPT");
@@ -443,7 +448,7 @@ static void channels(uint8_t op){
     }else{
         memset(attributes+40,0,320);memset(attributes+40,9,20);
         for(i=0;i<9;i++){
-            attributes[91+20*i]=order[i]<6?4:5;
+            attributes[92+20*i]=order[i]<6?4:5;
             memset(attributes+94+20*i,i?(screen[95+20*i]==46?2:6):3,5);
         }
         memset(attributes+80+20*choice,9,19);memset(attributes+280,3,40);

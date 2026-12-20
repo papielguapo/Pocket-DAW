@@ -50,7 +50,7 @@ static void mix_step(void){
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
         ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i];
-        v=MIX->mute[i]?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]);
+        v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]);
         if(p<8&&v){
             a=MIX->pat[p].velocity[i][play_step];b=MIX->pat[p].automation[ch][play_step];
             if(a)v=gain(v,a-1);

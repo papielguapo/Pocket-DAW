@@ -1,5 +1,6 @@
 #pragma bank 13
 #include "studio.h"
+#include "lanes.h"
 const char *kit_name(uint8_t kind);
 uint8_t nav,icon,cmd,field,choice,zone,master,solo,strip,mixpage,options,propmode,barbase,baridx;
 uint8_t launch_grid;
@@ -17,7 +18,7 @@ static const char * const heads[]={"","","","POCKET DAW 2.0","NEW PROJECT","INST
 static const uint8_t counts[]={0,0,0,6,CUSTOM_BPM+1,11,0,0,0,11,0,0,4,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
-static void rack(void){if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
+static void rack(void){rack_plus=0;if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
 static void synth(uint8_t t){
     nav=0;studio=1;mod_page=focus=gesture=0;staff=track;tab=t;selected=t==12?4:t==10?10:0;dirty=1;
 }
@@ -127,6 +128,7 @@ static void create(uint8_t n){
         memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
         memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));project.length=1;
         project.bpm=120;strcpy(project.name,"UNTITLED");init_arrangement();
+        {uint8_t i;PRO_BANK(4);for(i=4;i<13;i++)if(i!=7)MIX->mute[i]=2;PRO_BANK(3);}
     }
     lastpage=lastcursor=zone=pattern=barbase=baridx=cursor=track=song_mode=undo_valid=redo_valid=selection_valid=solo=0;
     rack();song_mode=n>=1&&n<CUSTOM_BPM;mark_changed();if(n==CUSTOM_BPM){enter(9);choice=4;}
@@ -270,6 +272,7 @@ static void dj_panel(uint8_t op){
 static void input(void){
     uint8_t e=proedges,k=prokeys;
     if(!k)edit_gesture=0;
+    if(page!=7)rack_plus=0;
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
@@ -307,7 +310,7 @@ static void input(void){
     if(page==4&&(e&J_A)&&row==5){prior=9;enter(4);return;}
     if(page==2&&e==J_B){b_used=0;return;}
     if(page==2&&!k&&(old_keys&J_B)&&!b_used){rack();return;}
-    if(page==7&&e==J_A&&(k&J_SELECT)){enter(5);return;}
+    if(page==7&&!rack_plus&&e==J_A&&(k&J_SELECT)){enter(5);return;}
     cmd=0;
     if(page==1||page==2||page==7)run(15,0);
 }
@@ -415,25 +418,24 @@ static void popup(uint8_t c){
     if(nav==12&&memory_view){show_memory(c);return;}
     if(!c){
         memset(screen+60,0,300);text(2,3,heads[nav]);tile(18,3,5);
-        for(y=4;y<16;y++){tile(0,y,2);tile(19,y,4);}
+
         for(i=0;i<n;i++){
             y=start+i;
             if(n<=6)y=5+2*i;
             s=nav==3?home[i]:nav==4?sets[i]:nav==9?projectmenu[i]:nav==12?settings[i]:i?"YES":"CANCEL";
-            text(nav==4?2:3,y,s);tile(1,y,i==choice?30:6);
+            text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
             if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
         if(nav==4){static const char * const genres[]={"BLANK","TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","CUSTOM"};text(2,14,genres[choice]);}
         if(nav==9){text(3,4,project.name);number(15,5,save_slot+1);text(13,10,song_mode?"SONG":"PAT");}
-        if(nav==12)text(2,14,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN B:BACK");
+        if(nav==12)text(2,14,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
         tile(0,3,2);tile(19,3,4);
-        if(n<6||nav==5||nav==4)for(i=0;i<18;i++)tile(i+1,15,1);
         
     }else{
         memset(attributes+60,0,300);memset(attributes+60,8,20);
         if(nav==4)memset(attributes+282,2,16);
         y=n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
-        memset(attributes+320,6,20);
+        memset(attributes+320,6,20);memset(attributes+340,8,20);
     }
 }
 // Palette 7 normally shades inactive steps. Modal screens can use it

@@ -22,17 +22,17 @@ Los pulsos PU1 y PU2 tienen cuatro anchuras nativas. Desde un pulso pulsa **Sele
 
 En **OSC / ADSR** pulsa **Select**. En **Tone** usa ← → para probar Clean, Soft, Hollow, Pluck, Bell, Organ, Lead, Pad, Sub, Tick, Acid, Min Arp, Maj Arp, Glass, Brass y Wobble. Cada selección sustituye los ajustes del pulso activo. PWM cambia el ancho del pulso durante la nota. Detune afina en pasos del registro de frecuencia de Game Boy. Puedes ajustar vibrato, velocidad del LFO, arpegio y octava. **Save Preset** guarda también la modulación. El sonido sigue saliendo por PU1 o PU2.
 
-## Drums
+## Drums a tu gusto
 
-El rack empieza por **Kick, Snare, Clap, Perc, Crash y Hi-Hats**. W identifica muestras y N identifica ruido. Perc usa la caja de ruido como percusión alternativa. Las otras tres filas de ruido aparecen al bajar. **B + Start** cambia el sonido de la fila.
+**Empty** y **Custom BPM** empiezan con Kick y **+ Add**. Las plantillas conservan sus instrumentos. Baja a + Add y pulsa A para abrir el navegador con la onda del sonido. Cambia de banco con ← → y de sonido con ↑ ↓. A añade la fila al final y B cancela.
 
-Pulsa **↑** en Kick o **Select + ↓** para abrir **+ Drum Channels**. Con **A** quitas o recuperas una fila en todos los patrones de la canción. Con **B** vuelves al rack. Kick siempre permanece disponible. Las filas desactivadas conservan sus pasos en el proyecto.
+- **B + ↑ ↓** mueve la fila completa sin cambiar las notas. Kick se mantiene primero.
+- **Mantén A** en un paso libre para crear el golpe y abrir Roll X. Pulsa A para ir cambiando el número de golpes o usa ← → para ajustarlo entre 1 y 4. 3 da un tresillo. En un golpe existente se abre el mismo menú sin borrarlo.
+- **Piano Roll** abre la afinación del golpe. B vuelve al rack. **Change Sound** cambia el sonido de la fila dentro de su motor.
+- **↑ en Kick** o **Select + ↓** abre el gestor. A quita o recupera una fila en todos los patrones. Los pasos se conservan. B vuelve al rack.
+- Hay cinco filas de samples W contando Kick y cuatro de ruido N. Puedes repetir familias con variantes independientes. Las filas comparten los canales físicos WAV y Noise. Si una familia está llena, cambia de banco o recupera espacio quitando una fila.
 
-![Timbres y canales](previews/simple-channels.png)
-
-Mantén A sobre un golpe para abrir **Drum Step**. Primero puedes elegir sonido, banco y piano roll. Después ajustas pitch, velocidad y repeticiones. **Roll X 03** activa el tresillo. Edit Tools y Delete quedan al final. Delete borra un golpe individual.
-
-![Drum Step](previews/simple-step.png)
+![Rack y edición de golpes](previews/simple-rack.png)
 
 ## Mixer y Monitor
 

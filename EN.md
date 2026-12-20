@@ -6,6 +6,12 @@ The default branch is `simple`. Hold A on PU1, PU2, BAS or DRM in the Mixer to o
 
 The display uses the start of the active sample, the oscillator shape or an illustrative noise trace. Open the mixer from the drum rack to select a specific percussion lane. Solo applies to the whole drum bus. Ducking gives the drum sample priority over the 808 during an overlap. Crossfade smooths that handoff. These two switches last for the current session. Save format v9 is unchanged.
 
+## Building a drum rack
+
+Empty starts with Kick and + Add. Move down to + Add and press A. Use Left and Right for banks, Up and Down for sounds, A to add and B to cancel. Choose different sounds from the same family if you like. B + Up or Down moves a row and keeps its notes. Kick stays at the top. Press Up on Kick to manage hidden rows. The rack has five PCM slots including Kick and four noise slots.
+
+Hold A on a pad to open Roll X. An empty pad gets a hit if the voice is free. Press A twice from 1 to make a triplet. The same panel has Pitch, Velocity and Piano Roll. Use Change Sound to replace a sound within its engine.
+
 ## Monitor
 
 From the rack, press Select, Left and A to open the last toolbar icon. Start toggles playback. Left and Right cycle through MIX, PU1, PU2, WAV and NOI. A freezes the display while playback continues. B returns to the editor. Select reopens the toolbar.

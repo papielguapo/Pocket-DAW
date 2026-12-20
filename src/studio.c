@@ -1,5 +1,6 @@
 #pragma bank 9
 #include "studio.h"
+#include "lanes.h"
 static const char * const channel_names[]={"HAR","MEL","BAS","DRM"};
 void draw_playlist(void){
     uint8_t x,y,b,j,p,pos,xx,yy,mask;
@@ -196,7 +197,7 @@ static void panel(void){
     }else if(tab==5){
         for(i=0;i<5;i++){
             j=(staff+i+11)%13;y=4+2*i;
-            tile(2,y,j==staff?30:0);text(3,y,voices[j]);tile(11,y,MIX->mute[j]?6:7);
+            tile(2,y,j==staff?30:0);text(3,y,voices[j]);tile(11,y,(MIX->mute[j]&3)?6:7);
             number(13,y,MIX->level[j]);text(16,y,MIX->pan[j]==1?"L":MIX->pan[j]==2?"R":"C");
             
             tint(y,j==staff?1:0);tint(y+1,2);memset(attributes+(y+1)*20+12,1,3);memset(attributes+(y+1)*20+15,5,2);
@@ -388,7 +389,85 @@ static void finish(void){
     }
     if(page==1)for(y=4;y<16;y++)attributes[20*y]=0;
 }
+// Keep row identity independent of its position and chosen sound.
+static void assign_drum(void){
+    uint8_t k=rack_row+(track==2?0:6),i,n=0,list[9],family=proarg;
+    if(rack_plus){
+        n=rack_list(list);
+        for(i=1;i<10;i++)if((i<6)==(family<6)&&rack_hidden(i))break;
+        if(i==10){proarg=0;return;}
+        k=i;list[n++]=k;
+    }else if((family<6)!=(k<6)){proarg=0;return;}
+    remember_change();mark_changed();
+    if(rack_plus)rack_rank(list,n);
+    PRO_BANK(4);MIX->mute[k+3]=(MIX->mute[k+3]&225)|((family<6?family:family-5)<<2);PRO_BANK(3);
+    if(k<6)project.song[8+k]=propmode;
+    track=k<6?2:3;rack_row=k<6?k:k-6;
+    rack_plus=drum_piano=nav=0;page=7;dirty=1;
+    if(!playing){silence();preview_time=clock_read();rack_fire(k);}
+}
+static const char * const notes[]={"LENGTH","VELOCITY","PITCH","DELETE","TOOLS","OSC / ADSR","BRUSH"};
+static const char * const hits[]={"CHANGE SOUND","SWITCH BANK","PIANO ROLL","PITCH","VELOCITY","ROLL X","EDIT TOOLS","DELETE"};
+extern uint8_t plot_step;
+static void step_panel(uint8_t color){
+    uint8_t i,n=nav==8?7:8,k=rack_row+(track==2?0:6),v;
+    {
+        uint8_t start=choice>1?choice-1:0,id,x,y,t=128,max,at=9+choice*6/(n-1);
+        if(start>n-4)start=n-4;
+        if(nav==11&&choice>=3&&choice<=5)start=2;
+        if(color){
+            memset(attributes+20,0,340);memset(attributes+20,9,20);memset(attributes+33,8,5);
+            memset(attributes+40,3,20);memset(attributes+60,2,120);
+            for(i=0;i<4;i++){
+                y=9+2*i;
+                if(start+i==choice)memset(attributes+20*y+1,9,17);
+                else memset(attributes+20*y+15,3,3);
+                attributes[20*y+19]=attributes[20*y+39]=1;
+                for(x=2;x<18;x++){
+                    uint16_t pos=20*y+20+x;
+                    t=screen[pos];
+                    attributes[pos]=t==240||t>=252?(start+i==choice?1:3):start+i==choice&&(t==237||t==239||t==250)?1:6;
+                }
+            }
+            memset(attributes+340,8,20);return;
+        }
+        if(plot_step){
+            proarg=nav==11?3:track>2?0:track;
+            propmode=nav==11?k:track==2&&project.inst[2].wave==3?0:10;
+            run(11,14);plot_step=0;
+        }
+        memset(screen+20,0,340);text(1,1,nav==11?"DRUM STEP":"PIANO NOTE");
+        number(13,1,choice+1);tile(15,1,15);number(16,1,n);tile(19,1,5);
+        text(1,2,"STEP");number(6,2,cursor+1);text(11,2,nav==11?k<6?"SAMPLE":"NOISE":track==2?"BASS":"PULSE");
+        for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+        for(y=9;y<17;y++)tile(19,y,y==9?248:y==16?249:245);
+        tile(19,at,246);tile(19,at+1,247);
+        for(i=0;i<4;i++){
+            id=i+start;y=9+2*i;
+            if(id==choice)tile(1,y,30);
+            text(2,y,nav==11?hits[id]:notes[id]);max=15;
+            if(id==(nav==11?4:1)){
+                PRO_BANK(4);v=MIX->pat[pattern].velocity[nav==11?k+3:track][cursor];PRO_BANK(3);v=v?v-1:15;
+            }else if(nav==11&&id==5){
+                v=1+(LANE(pattern,k)[cursor]>>6);max=4;if(v==3)text(10,y,"TRI");
+            }else if(nav==11&&id==3){v=LANE(pattern,k)[cursor]&63;if(!v)v=25;max=63;}
+            else if(nav==8&&id==2){v=project.notes[pattern][track][cursor];max=96;}
+            else if(nav==8&&(!id||id==6)){v=id?brush:project.lengths[pattern][track][cursor];max=16;}
+            else{tile(17,y,30);continue;}
+            number(15,y,v);
+            v=max==4?(v-1)*5:(15*v+(max>>1))/max;
+            for(x=0;x<16;x++){
+                t=!x?250:x==15?251:(x%4==0?238:236)+(x<v);
+                if(x==v)t=!x?252:x==15?253:240;
+                tile(2+x,y+1,t);
+            }
+        }
+        text(1,17,nav==11&&choice==5?"A:ROLL      B:BACK":screen[197+40*(choice-start)]==30?"A:APPLY     B:BACK":"LR:EDIT     B:BACK");
+    }
+}
 void studio_bank(uint8_t op){
+    if(op==8||op==9){step_panel(op==9);return;}
+    if(op==7){assign_drum();return;}
     if(op==6)meters(1);if(op==4)trim();if(op==5)finish();if(!op)input();
     if(op==1){PRO_BANK(4);panel();PRO_BANK(3);}
     if(op==2)draw_playlist();

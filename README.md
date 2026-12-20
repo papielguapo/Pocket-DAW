@@ -1,10 +1,22 @@
-# Pocket DAW 2.0 · Alpha 6
+# Pocket DAW 2.0 · Alpha 7
 
-**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-20-alpha6.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-20-alpha6.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-Studio-20-A6.exe)**
+**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-20-alpha7.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-20-alpha7.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-Studio-20-A7.exe)**
 
 Crea beats en Game Boy Color con dos pulsos, un canal de onda y uno de ruido. Dibuja notas, monta la canción en la Playlist y lánzala desde DJ Live. Puedes probar la misma ROM en el navegador sin preparar un cartucho.
 
-[English](EN.md) · [Galería](Gallery.md) · [Cambios](CHANGELOG.md) · [Código de la Alpha 6](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.6) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+[English](EN.md) · [Galería](Gallery.md) · [Cambios](CHANGELOG.md) · [Código de la Alpha 7](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.7) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+
+## Nuevas plantillas de plugg y jerk
+
+Pulsa **Start → Templates** y elige **Gassed Up** o **Shine N Peace**. Pulsa **A** para abrir la plantilla y **Start** para escucharla. Guarda tu proyecto actual antes de cambiar. Elige otra ranura para conservar ambas canciones.
+
+| Plugg · Nebu Kiniza | Jerk · Nettspend |
+|---|---|
+| ![Gassed Up](previews/v2-plugg.png) | ![Shine N Peace](previews/v2-jerk.png) |
+| [Gassed Up · 149 BPM](https://music.apple.com/us/song/1146967489) | [Shine N Peace · 162 BPM](https://music.apple.com/us/song/1699840556) |
+| Sol menor, bajo Chip Sub, caja y hats con swing | Do menor, bajo GB Grit, clap y deslizamientos de 808 |
+
+Los dos arreglos adaptan los motivos instrumentales a las cuatro voces de Game Boy. Puedes editar ocho patrones y reutilizarlos en los 16 compases de la Playlist. Los archivos **Gassed-Up.pdaw** y **Shine-N-Peace.pdaw** están en la carpeta **Songs** del pack. El nombre del segundo guardado se abrevia a **SHINE N PCE** para que quepa en los 11 caracteres disponibles.
 
 ## Graba un bajo y una batería
 
@@ -61,7 +73,7 @@ En Safari pulsa Compartir → Añadir a pantalla de inicio. En Chrome usa el men
 
 La app móvil usa [binjgb](https://github.com/binji/binjgb) compilado para GB Studio. Abre .gb y .sav, intercambia proyectos .pdaw, importa las primeras ocho frases de LSDj, exporta MIDI y cambia los seis samples base y el inicio. Descarga la ROM modificada para conservar los cambios de audio. Los archivos que abras se procesan en tu dispositivo.
 
-## Cinco versiones instrumentales
+## Siete versiones instrumentales
 
 ![Plantillas](previews/songs20.png)
 
@@ -74,6 +86,8 @@ New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask 
 | Reguetón | Despacito | Luis Fonsi y Daddy Yankee | 89 |
 | Boom bap | N.Y. State of Mind | Nas | 84 |
 | Chiptune | Montagem Coral | DJ Holanda, MC GW, MC TH y MC Cyclope | 133 |
+| Plugg | Gassed Up | Nebu Kiniza | 149 |
+| Jerk | Shine N Peace | Nettspend | 162 |
 
 ## Conversor de canciones para Windows
 
@@ -119,6 +133,6 @@ La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PP
 
 ## Compilar y comprobar
 
-Usa el código de la etiqueta v2.0.0-alpha.6 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
+Usa el código de la etiqueta v2.0.0-alpha.7 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con covers, clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
 Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

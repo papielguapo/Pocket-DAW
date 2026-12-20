@@ -7,13 +7,14 @@ static uint8_t memory_view;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait,slot,prevtab;
 static const char * const sections[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","MIXER","PLAYLIST","PROJECT"};
 static const char * const home[]={"CONTINUE","NEW PROJECT","OPEN PROJECT","TEMPLATES","DEMO","SETTINGS"};
-static const char * const sets[]={"EMPTY       120","MASK OFF    150","DIOR        142","DESPACITO    89","NY STATE     84","MTG CORAL   133","CUSTOM BPM"};
+static const char * const sets[]={"EMPTY         120","MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","CUSTOM BPM"};
+#define CUSTOM_BPM (sizeof(sets)/sizeof(sets[0])-1)
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS"};
 static const char * const projectmenu[]={"SLOT","SAVE / SAVE AS","OPEN SONG","NAME SONG","BPM","MODE","NEW / TEMPLATE","EDIT TOOLS","SETTINGS","LIVE FX","DJ / LINK"};
 static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW PROJECT","INSTRUMENT","","","","PROJECT","","","SETTINGS","DISCARD SONG?"};
-static const uint8_t counts[]={0,0,0,6,7,11,0,0,0,11,0,0,4,2};
+static const uint8_t counts[]={0,0,0,6,CUSTOM_BPM+1,11,0,0,0,11,0,0,4,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){nav=n;choice=0;dirty=1;}
 static void rack(void){if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
@@ -43,7 +44,7 @@ static void action(void){
     else {synth(tabs[choice]);if(tab==8&&(page==7||drum_piano))staff=3+rack_row+(track==2?0:6);}
 }
 // Four-bar motifs with an alternate section, drums and bass on separate lanes.
-static void cover(uint8_t g){
+static void original_motif(uint8_t g){
     static const char * const titles[]={"MASK OFF","DIOR","DESPACITO","NY STATE","MTG CORAL"};
     static const uint8_t tempos[]={150,142,89,84,133};
     static const uint8_t roots[]={2,7,11,0,2};
@@ -73,10 +74,8 @@ static void cover(uint8_t g){
     static const uint16_t sn[]={0x100,0x2010,0x4848,0x1010,0x1248};
     static const uint16_t kicks[]={0x2441,0x4821,0x1111,0x0541,0x2525};
     static const uint16_t hats[]={0x5555,0x9249,0x2222,0x5555,0xaaaa};
-    uint8_t i,j,t,l,b,ch,v;
-    memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
-    memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));
-    project.length=16;project.bpm=tempos[g];strcpy(project.name,titles[g]);
+    uint8_t i,j,t,l,b,v;
+    project.bpm=tempos[g];strcpy(project.name,titles[g]);
     project.inst[1].duty=g==0?2:g==4?0:1;project.inst[1].volume=12;
     project.inst[1].decay=g==1?1:g==3?6:3;
     project.inst[0].volume=6;project.inst[2].volume=13;project.inst[3].volume=9;
@@ -105,24 +104,32 @@ static void cover(uint8_t g){
         if(i>=4)LANE(i,6)[15]=128;
         if(g==1&&i>=4)project.fx[i][1]=0x20;
     }
+    PRO_BANK(4);MIX->swing=g==3?5:0;MIX->root=root=roots[g];MIX->scale=scale=g==3?0:1;PRO_BANK(3);
+}
+static void cover(uint8_t g){
+    uint8_t i,v,ch;
+    memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
+    memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));
+    project.length=16;
+    if(g<5)original_motif(g);
+    else run(11,12+g-5);
     for(i=0;i<16;i++){
         v=(i&3)+((i>=4&&i<8)||i>=12?4:0);
         if(i<8)project.song[i]=v;
         for(ch=0;ch<4;ch++)clip_set(ch,i,(i<2&&ch>=2)||(i==8&&ch==3)||(i==15&&ch==2)?15:v);
     }
-    PRO_BANK(4);MIX->swing=g==3?5:0;MIX->root=root=roots[g];MIX->scale=scale=g==3?0:1;PRO_BANK(3);
 }
 static void create(uint8_t n){
     if(playing)transport();
     fresh_project();
-    if(n>=1&&n<=5)cover(n-1);
+    if(n>=1&&n<CUSTOM_BPM)cover(n-1);
     else{
         memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
         memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));project.length=1;
         project.bpm=120;strcpy(project.name,"UNTITLED");init_arrangement();
     }
     lastpage=lastcursor=zone=pattern=barbase=baridx=cursor=track=song_mode=undo_valid=redo_valid=selection_valid=solo=0;
-    rack();song_mode=n>=1&&n<=5;mark_changed();if(n==6){enter(9);choice=4;}
+    rack();song_mode=n>=1&&n<CUSTOM_BPM;mark_changed();if(n==CUSTOM_BPM){enter(9);choice=4;}
 }
 static void open_tab(void){
     nav=0;
@@ -369,7 +376,7 @@ static void show_memory(uint8_t color){
     text(1,17,"B:SETTINGS");
 }
 static void popup(uint8_t c){
-    uint8_t i,y,n=counts[nav],start=nav==5?4:5;
+    uint8_t i,y,n=counts[nav],start=nav==5||nav==4?4:5;
     const char *s;
     if(nav==12&&memory_view){show_memory(c);return;}
     if(!c){
@@ -383,10 +390,10 @@ static void popup(uint8_t c){
             if(nav==5&&track==3&&!i&&page!=7&&!drum_piano)s="DRUM RACK";
             if(nav==5&&track==2&&page!=7&&!drum_piano){if(i==1)s="BASS SOUND";if(i==2)s="BASS DESIGN";}
             if(nav==5&&(page==7||drum_piano)&&i==2)s="STEP FX";
-            text(3,y,s);tile(1,y,i==choice?30:6);
+            text(nav==4?2:3,y,s);tile(1,y,i==choice?30:6);
             if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
-        if(nav==4){static const char * const genres[]={"BLANK","TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","CUSTOM"};text(3,13,genres[choice]);}
+        if(nav==4){static const char * const genres[]={"BLANK","TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","CUSTOM"};text(2,14,genres[choice]);}
         if(nav==9){text(3,4,project.name);number(15,5,save_slot+1);text(13,10,song_mode?"SONG":"PAT");}
         if(nav==12)text(2,14,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN B:BACK");
         tile(0,3,2);tile(19,3,4);
@@ -394,6 +401,7 @@ static void popup(uint8_t c){
         
     }else{
         memset(attributes+60,0,300);memset(attributes+60,8,20);
+        if(nav==4)memset(attributes+282,2,16);
         y=n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
         memset(attributes+320,6,20);
     }

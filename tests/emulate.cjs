@@ -48,7 +48,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    };
    const song=Buffer.concat([get(0,0,1151),get(1,0,1284),get(5,0,2314)]);
    assert.equal(song.readUInt16LE(4),checksum(song.slice(8,1151))^checksum(song.slice(1151,2435))^checksum(song.slice(2435)));
-   const name=["Mask-Off","Dior","Despacito","NY-State-of-Mind","Montagem-Coral"][index];
+   const name=["Mask-Off","Dior","Despacito","NY-State-of-Mind","Montagem-Coral","Gassed-Up","Shine-N-Peace"][index];
    fs.writeFileSync(path.join(root,"build",name+".pdaw"),song);
    console.log("PASS extracted",name);return;
  }
@@ -98,16 +98,51 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS sample piano paint across patterns");return;
  }
  if(process.argv.includes("covers")){
-   press("down");press("A");snap("covers");
-   for(let i=0;i<5;i++){
+   go("down",3);press("A");snap("covers");
+   expectText(2,10,"GASSED UP");expectText(2,11,"SHINE N PEACE");
+   for(let i=0;i<7;i++){
      if(i){bar(5);go("down",6);press("A");}
-     go("down",i+1);press("A");if(state("nav")==13){press("down");press("A");}
+     go("down",i+1);
+     if(i>=5){expectText(2,14,i===5?"PLUGG":"JERK");snap(i===5?"plugg":"jerk");}
+     press("A");if(state("nav")==13){press("down");press("A");}
      check("nav",0);check("song_mode",1);assert.equal(read(projectAddress+1056),16);
-     assert.equal(read(projectAddress+1057),[150,142,89,84,133][i]);
-     press("start");check("playing",1);frames(158);assert(state("song_pos")>=1);snap("cover"+i);
+     assert.equal(read(projectAddress+1057),[150,142,89,84,133,149,162][i]);
+     if(i>=5){
+       let p=projectAddress;
+       const name=()=>String.fromCharCode(...Array.from({length:12},(_,x)=>read(p+1107+x))).split("\0")[0];
+       assert.equal(name(),i===5?"GASSED UP":"SHINE N PCE");
+       check("scale",1);check("root",i===5?7:0);
+       for(let pat=0;pat<8;pat++){
+         for(let tr=0;tr<3;tr++){
+           const addr=p+64*pat+16*tr;
+           let end=0;
+           for(let s=0;s<16;s++)if(read(addr+s)){
+             const n=read(addr+s),len=read(addr+512+s);
+             assert(n>=(tr<2?13:1)&&n<=96&&len>0&&s>=end&&s+len<=16);
+             assert(0x5ad&(1<<((n+11-state("root"))%12)));
+             end=s+len;
+           }
+           assert(end);
+         }
+         const mask=k=>read(p+1119+20*pat+2*k)|(read(p+1120+20*pat+2*k)<<8);
+         assert(mask(6)&&mask(i===5?7:8));assert.equal(mask(6)&(mask(7)|mask(8)),0);
+       }
+     }
+     press("start");check("playing",1);
+     if(i<5){frames(158);assert(state("song_pos")>=1);snap("cover"+i);}
+     if(i>=5){
+       const bars=new Set([state("song_pos")]);let wrapped=false;
+       for(let k=0;k<700&&!wrapped;k++){
+         frames(5);let b=state("song_pos");if(b===3&&!bars.has(3))snap("cover"+i);bars.add(b);wrapped=bars.has(15)&&b===0;
+       }
+       assert(wrapped&&bars.size===16,"complete loop: "+Array.from(bars));check("playing",1);
+     }
      press("start");check("playing",0);
      console.log("PASS cover",i);
-   }return;
+   }
+   bar(5);go("down",6);press("A");press("up");expectText(2,14,"CUSTOM");
+   press("A");check("nav",13);press("down");press("A");check("nav",9);check("choice",4);check("song_mode",0);
+   console.log("PASS custom tempo after templates");return;
  }
  if(process.argv.includes("lsdj")){
    const data=fs.readFileSync(path.join(root,"build/lsdj.sav"));press("A");

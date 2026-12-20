@@ -140,8 +140,76 @@ uint8_t read_song(void) {
     }message=ok?2:3; message_time=clock_read(); return ok;
 }
 
+// New templates share the 16-bar playlist in desktop.c. Each note number
+// is a semitone above C1 (1). Zero marks space until the next attack.
+static void underground(uint8_t jerk){
+    static const uint8_t lead[2][4][16]={
+        {{56,0,51,0,52,0,56,0,44,0,0,0,0,52,44,0},
+         {44,0,52,0,44,0,0,0,0,0,49,0,44,0,47,0},
+         {47,51,0,0,0,0,0,0,51,0,0,0,46,0,51,0},
+         {51,0,0,46,0,51,46,0,0,0,54,51,46,0,0,0}},
+        {{51,0,54,0,51,0,47,0,44,52,51,52,49,0,0,52},
+         {44,0,0,47,44,0,56,51,0,0,0,52,44,0,47,0},
+         {52,0,44,0,0,0,0,51,0,0,0,52,0,0,44,0},
+         {44,47,51,0,0,0,0,0,51,0,0,0,47,0,52,51}}
+    };
+    static const uint8_t chords[2][4][4]={
+        {{40,39,40,44},{37,40,44,40},{39,44,47,39},{42,39,46,42}},
+        {{33,37,32,33},{37,33,37,32},{40,35,40,35},{39,42,35,40}}
+    };
+    static const uint8_t bass[2][4]={{1,1,8,3},{9,9,13,13}};
+    static const uint16_t attacks[2][4]={{0x0001,0x0410,0x1041,0x0141},{0x1041,0x0410,0x1001,0x0011}};
+    static const uint16_t hats[2][4]={{0x5455,0x5445,0x1455,0x5445},{0x1443,0x4453,0x1441,0x4451}};
+    uint8_t p,j,t,l,n,x;
+    uint16_t hits;
+    strcpy(project.name,jerk?"SHINE N PCE":"GASSED UP");
+    project.bpm=jerk?162:149;
+    project.inst[0].volume=jerk?6:7;project.inst[0].duty=jerk?2:1;
+    project.inst[0].decay=jerk?4:2;
+    project.inst[1].volume=10;project.inst[1].duty=jerk?1:0;project.inst[1].decay=jerk?3:2;
+    project.inst[2].volume=13;project.inst[3].volume=10;
+    project.song[8]=jerk?6:1;
+    for(p=0;p<8;p++){
+        j=p&3;hits=attacks[jerk][j];
+        if(p>=4)hits|=jerk?0x4000:0x1000;
+        for(t=0;t<16;t++){
+            if(!(t&3)){
+                project.notes[p][0][t]=chords[jerk][j][t>>2];
+                project.lengths[p][0][t]=jerk?4:3;
+            }
+            n=lead[jerk][j][t];
+            if(n){
+                project.notes[p][1][t]=n+(p>=4&&t>=12?12:0);
+                for(l=1;l<4&&t+l<16&&!lead[jerk][j][t+l];l++);
+                project.lengths[p][1][t]=l;
+            }
+            if(hits&(1u<<t)){
+                x=bass[jerk][j];
+                if(!jerk&&j==3&&t>=8)x=11;
+                if(p>=4&&t>=12)x+=12;
+                project.notes[p][2][t]=x;
+                for(l=1;l<(jerk?6:9)&&t+l<16&&!(hits&(1u<<(t+l)));l++);
+                project.lengths[p][2][t]=l;
+            }
+        }
+        project.hits[p][jerk?8:7]=0x0100;
+        project.hits[p][6]=hats[jerk][j];
+        if(p>=4){
+            project.hits[p][6]|=0x8000;
+            LANE(p,6)[15]=128;
+            if(jerk)project.fx[p][1]=0x4000;
+        }
+    }
+    PRO_BANK(4);
+    MIX->scale=scale=1;MIX->root=root=jerk?0:7;
+    MIX->swing=jerk?0:1;MIX->drive=jerk?2:0;
+    for(p=0;p<8;p++)for(t=0;t<16;t+=2)
+        MIX->pat[p].velocity[9][t]=(t&2)?10:14;
+    PRO_BANK(3);
+}
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
+    if(op==12||op==13){underground(op-12);return 0;}
     if(op==10){link_input();return 0;}
     if(op==11){status=have=0;return 0;}
     if(op==0)init_song();

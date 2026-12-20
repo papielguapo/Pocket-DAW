@@ -196,6 +196,22 @@
 
 ![cover4](previews/v2-cover4.png)
 
+## Plugg
+
+![plugg](previews/v2-plugg.png)
+
+## Cover5
+
+![cover5](previews/v2-cover5.png)
+
+## Jerk
+
+![jerk](previews/v2-jerk.png)
+
+## Cover6
+
+![cover6](previews/v2-cover6.png)
+
 ## Studio
 
 ![Studio](previews/studio20.png)

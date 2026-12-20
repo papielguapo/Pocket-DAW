@@ -1,6 +1,6 @@
-# Pocket DAW 2.0 Alpha 6
+# Pocket DAW 2.0 Alpha 7
 
-[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.6) · [Gallery](Gallery.md) · [Español](README.md)
+[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.7) · [Gallery](Gallery.md) · [Español](README.md)
 
 ![Screens](previews/overview20.png)
 
@@ -10,9 +10,13 @@ Back up your save first. Use an MBC5 cartridge or emulator with 128 KiB battery 
 
 Open in Safari on iPhone or Chrome on Android and choose Add to Home Screen. Tap Start for audio. Save in the ROM first and download a .sav backup from Proyectos before switching browsers or removing the app. Mobile supports local ROMs, saves, .pdaw projects, MIDI export, LSDj import and base sample replacement. Export your modified .gb to keep the kit. The emulator uses the GB Studio build of [binjgb](https://github.com/binji/binjgb).
 
-New Project includes five 16-bar instrumental arrangements. Mask Off (Future), Dior (Pop Smoke), Despacito (Luis Fonsi and Daddy Yankee), N.Y. State of Mind (Nas) and Montagem Coral (DJ Holanda and collaborators) use synthesized and sequenced parts. Original artist recordings are not included.
+New Project includes seven 16-bar instrumental arrangements. Mask Off (Future), Dior (Pop Smoke), Despacito (Luis Fonsi and Daddy Yankee), N.Y. State of Mind (Nas), Montagem Coral (DJ Holanda and collaborators), Gassed Up (Nebu Kiniza) and Shine N Peace (Nettspend) use synthesized and sequenced parts. Original artist recordings are not included.
 
 Windows Studio can convert a selected LSDj save slot or .lsdsng file into .pdaw or a fresh .sav. Pick a starting phrase for up to eight phrases per voice. Reverse conversion requires a .pdaw song and your own .lsdsng instrument template. Both directions approximate pitches, timing and instruments. Effects, tables, kits, rolls and tempo changes do not transfer. Check the result in LSDj before use. File format reference and tests use [libLSDJ](https://github.com/stijnfrishert/libLSDJ).
+
+## Plugg and jerk
+
+Choose Start → Templates → Gassed Up (149 BPM, G minor) or Shine N Peace (162 BPM, C minor). Press A to open, then Start to play. Each arrangement has eight patterns and loops after 16 bars. The 11-character save name for Shine N Peace is SHINE N PCE. Both .pdaw files are in the Songs folder of the download.
 
 ## Bass, percussion and editing
 

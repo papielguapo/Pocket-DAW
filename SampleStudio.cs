@@ -158,7 +158,7 @@ partial class Kit : Form {
     }
     Kit(){
         Text="Pocket DAW Studio 2.0";ClientSize=new Size(780,673);BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-        L("POCKET DAW",24,20,196,18,orange);L("STUDIO   /   A6",236,29,270,10,Color.LightGray);
+        L("POCKET DAW",24,20,196,18,orange);L("STUDIO   /   A7",236,29,270,10,Color.LightGray);
         B("Abrir ROM",614,18,140,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.gb"})if(Discard()&&f.ShowDialog()==DialogResult.OK)LoadFile(f.FileName);});
         for(int i=0;i<7;i++){int j=i;pads[i]=B(names[i],24,83+i*46,188,delegate{selected=j;Options();UpdateView();});}
         title=L("",238,82,500,15,lime);detail=L("",238,120,520,10,Color.LightGray);

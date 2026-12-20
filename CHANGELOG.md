@@ -1,4 +1,4 @@
-# Changes · 2.0.0-alpha.6
+# Changes · 2.0.0-alpha.7
 
 - Alpha 1 · Scale highlighting, blocked rows and directional navigation.
 - Alpha 2 · Preview and transpose tonal notes and pitched 808 hits across eight patterns. Cancel and undo supported.
@@ -9,5 +9,7 @@
 - Alpha 5 · Paint across pattern boundaries in both directions. PAT displays the active pattern.
 
 - Alpha 6 · Dedicated Bass browser and design controls, combined sample and Noise rack, per-hit tuning, triplets, PCM crossfade, native wave restart, cross-channel range and drum rack copy, paste preview, updated mixer and mobile guide. The save format remains v9.
+
+- Alpha 7 · Added Gassed Up (plugg) and Shine N Peace (jerk) to New Project and Templates, including 16-bar arrangements and individual .pdaw files. Tested both full loops and the custom tempo option.
 
 The public 0.3 release remains available. Back up saves before migration. Project tools require a v9 save. A hardware test with real link partners is still required.

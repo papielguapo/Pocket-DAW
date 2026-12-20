@@ -166,6 +166,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    check("page",7);console.log("PASS sample library and categories");return;
  }
  const selectThenB=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(12)};
+ if(process.argv.includes("helpRows")){
+   press("down");press("A");press("A");finishSetup();frames(185);snap("rackHelp");
+   expectText(0,16,"SEL:MENU");press("right");press("A");check("page",1);
+   frames(185);expectText(0,16,"SEL+A:FX");snap("pianoHelp");
+   frames(185);expectText(0,16,"B+UD:LENGTH");
+   frames(185);expectText(0,16,"B+START:BARS");
+   frames(185);expectText(0,16,"SEL:MENU");
+   frames(185);expectText(0,16,"A:NOTE");
+   bar(3);frames(185);snap("playlistHelp");expectText(0,16,"B+UD:LENGTH");
+   console.log("PASS rotating rack, piano, playlist hints");return;
+ }
  if(process.argv.includes("creator")){
    press("down");press("A");press("A");finishSetup();selectThenB();check("nav",25);snap("createMenu");
    press("A");snap("pluggLab");press("A");press("A");expectText(0,13,"APPLIED");
@@ -770,7 +781,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("bassEditor")){
    press("down");press("A");press("A");finishSetup();go("down",2);bar(1);
    expectText(3,2,"808S");snap("bass808");press("A");check("studio",1);check("tab",12);
-   expectText(1,2,"808 PCM");expectText(3,11,"ADSR");snap("edit808");
+   expectText(1,2,"808 PCM");expectText(3,11,"ADSR");snap("edit808");expectText(10,2,"SEL+A:WAVE");
+   if(process.argv.includes("shortcuts")){
+     expectText(0,17,"SEL:FX");frames(185);expectText(0,17,"UD:ROW");snap("oscKeys");
+     frames(185);expectText(0,17,"SEL+LR:CHANNEL");snap("oscChannel");frames(185);expectText(0,17,"SEL+A:WAVE");snap("oscWaveKeys");
+     press("down");expectText(0,17,"SEL:FX");combo(["select","A"]);expectText(1,1,"WAV DESIGN");
+     console.log("PASS shortcuts and WAV design");return;
+   }
    go("down",3);go("right",12);expectText(3,12,"ATTACK");
    const amp=[];M._set_joyp_A(e,1);
    for(let i=0;i<36;i++){frames(1);if(read(symbols._pcm_active+2))amp.push(read(symbols._pcm_gain+2));}

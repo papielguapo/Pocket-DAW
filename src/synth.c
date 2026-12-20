@@ -150,9 +150,9 @@ static void osc_panel(void){
     run(13,4);
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
-    text(1,2,bass?"808 PCM":names[staff]);text(11,2,staff==2?"SEL:FX":"SEL LR");
+    text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
-    memset(attributes+51,1,7);memset(attributes+60,2,120);
+    memset(attributes+50,1,10);memset(attributes+60,2,120);
     for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
     if(mod_page||(!sample&&staff!=2)){
         for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
@@ -207,9 +207,7 @@ static void osc_panel(void){
     if(mod_page){
         text(1,17,notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
     }else{
-    if(sample)text(2,15,"SELECT:FX");
-    if(staff==2&&!sample&&w!=9)text(0,17,!bass&&!focus?"SEL+A:WAV  B:BACK":"LR:SET A:TEST B:BACK");
-    else text(1,17,staff==2&&w==9?"SEL+A:DRAW  B:BACK":!focus?"SEL+A:WAV  SEL:MOD":"A:TEST SELECT:MOD");
+    text(0,17,"SEL:FX A:TEST B:BACK");
     }
     memset(attributes+340,8,20);
 }

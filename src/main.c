@@ -810,6 +810,6 @@ void main(void) {
         old_keys=keys; now=clock_read();
         if(!playing && !(linkmode==1&&(heldmidi[0]||heldmidi[1]||heldmidi[2]||heldmidi[3])) && !(studio&&tab==12&&(uint16_t)(now-preview_time)<384) && !(pcm_active[0]&&pcm_kind[0]==6) && !keys && (uint16_t)(now-preview_time)>64) silence();
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
-        if(dirty) draw();
+        if(dirty){draw();run(20,8);}else run(20,9);
     }
 }

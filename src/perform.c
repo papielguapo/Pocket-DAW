@@ -131,7 +131,92 @@ static void form_view(uint8_t c){
     text(0,13,S[7]?"PLAYLIST FULL":choice==5||choice==6?"ALL SHARED PATTERNS":"");
     text(1,14,"UD:ROW   LR:SET");text(1,15,"A:APPLY B:RETURN");text(1,16,"START:PLAY SONG");text(1,17,"PLAY");number(6,17,song_pos+1);text(10,17,"PASS");number(15,17,pass+1);
 }
+// The native footer is always page zero. Only refresh the help rows while idle.
+extern uint8_t rack_plus,conflict;
+static const char * const tips[][9]={
+    {0},
+    {"SEL+B:CREATE","SEL:MENU START:PLAY","SEL+START:WINDOWS","UD:CHANNEL LR:STEP"},
+    {"SEL+A:FX SEL+B:ROLL","SEL+UD:OCT SEL+LR:SZ","B+UD:LENGTH B+A:DEL","B+LR:PAT B+SEL:TOOLS","B+START:BARS B:BACK","SEL+START:WINDOWS","SEL:MENU START:PLAY","A:NOTE HOLD A:EDIT"},
+    {"SEL+B:ROLL HOLD:EDIT","SEL+UD:OCT SEL+LR:SZ","B+UD:LENGTH B+A:DEL","B+LR:PAT B+SEL:TOOLS","B+START:BARS B:BACK","SEL+START:WINDOWS","SEL:MENU START:PLAY","A:NOTE HOLD A:EDIT"},
+    {"B+A:ERASE SEL:MENU","SEL+START:WINDOWS","START:PLAY B:RACK","LR:STEP UD:PITCH"},
+    {"SEL+A:DECAY B+ST:WID","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","LR:STEP UD:PITCH"},
+    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+LR:SET","B+UD:MOVE B+LR:PAT","SEL+DOWN:MANAGE","B+START:SOUND","SEL+START:WINDOWS","SEL:MENU START:PLAY","A+LR:PAINT B:BACK"},
+    {"B+UD:LENGTH SEL:MENU","B+SEL:TOOLS","SEL+START:WINDOWS","START:PLAY B:BACK"},
+    {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:FX","START:PLAY A:TEST"},
+    {"SEL:OSC SEL+LR:CH","UD:ROW LR:SET B:OSC","SEL+A:WAVE START:PLY"},
+    {"UD:CH SEL+LR:PAN","LR:VOL A:MUTE B:BACK"},
+    {"SEL+LR:PAT SEL+UD:CH","A+LR:DRAW B:BACK"},
+    {"SEL:LANES START:PLAY","UD:ROW B:BACK"},
+    {"A+SEL:PERFORM","UP+SEL:LAUNCH GRID","DOWN+SEL:MODE","SEL:SETTINGS B:BACK"},
+    {"B:BACK START:PLAY","HOLD A:FAVORITE","UD:SOUND LR:BANK"},
+    {"UD:ROW START:PLAY"},
+    {"SEL:MENU START:PLAY","UD:CHANNEL LR:GRID","SEL+START:WINDOWS","SEL+B:CREATE B:HOME"},
+    {"SEL+UP:DELETE","SEL+A:INST B+A:PIANO","B+UD:MOVE B+LR:PAT","SEL+DOWN:MANAGE","B+START:SOUND","SEL+START:WINDOWS","SEL:MENU START:PLAY","A+LR:PAINT B:BACK"},
+    {"SEL:MENU LR:SOURCE","START:PLAY B:BACK"},
+    {"SEL:CLOSE START:PLAY"},
+    {"START:RACK B:BACK"},
+    {"UD:CHOOSE START:PLAY"},
+    {"SEL:HALF START:PLAY","A:LENGTH B:ROLL"},
+    {"LR:SHAPE A:DRAW","START:PLAY B:CANCEL"},
+    {"UD:ROW LR:SET","START:PLAY B:BACK"},
+    {"UD:LEVEL LR:POINT","A+LR:DRAW SEL:PIANO"},
+    {"UD:ROW START:PLAY"},
+    {"START:PLAY B:BACK"}
+};
+static uint8_t tip_set(void){
+    if(studio){
+        if(tab==12)return mod_page==2?23:mod_page?9:8;
+        if(tab==5)return 10;
+        if(tab==8||tab==9)return 11;
+        return 0;
+    }
+    if(nav==8||(nav==11&&!conflict))return 12;
+    if(nav==14)return 13;
+    if(nav==7&&screen[41]==28)return 14; /* Bank selector starts with < */
+    if(nav==16)return 18;
+    if(nav==1||nav==2)return 19;
+    if(nav==3)return 20;
+    if(nav==5)return 21;
+    if(nav==10)return 24;
+    if(nav==17)return 26;
+    if(nav==18)return 27;
+    if(nav==6&&mixpage)return 15;
+    if(nav||sound_dialog||tools_open||confirm_action||selecting||phrase_place)return 0;
+    if(!page)return zone?1:16;
+    if(page==1)return drum_piano?(track==3?5:4):track==2?3:2;
+    if(page==7&&!rack_plus)return track==3||(track==2&&rack_row&&rack_row!=4)?17:6;
+    if(page==2)return 7;
+    if(page==9)return 22;
+    if(page==5)return 25;
+    return 0;
+}
+static void footer(uint8_t redraw){
+    uint8_t *state=EX+0x1f00,id=state[0],phase=state[1];
+    uint16_t now=clock_read();
+    uint8_t pair;
+    if(id>=sizeof(tips)/sizeof(tips[0])||phase>8){state[0]=state[1]=id=phase=0;}
+    if(redraw){
+        uint8_t next=tip_set();
+        if(next!=id||proedges){state[0]=id=next;state[1]=phase=0;*(uint16_t*)(state+2)=now;}
+        if(!id)return;
+        memcpy(state+4,screen+320,40);
+    }else if(!id)return;
+    pair=(id>=1&&id<=7)||id==16||id==17;
+    if((uint16_t)(now-*(uint16_t*)(state+2))>=768){
+        *(uint16_t*)(state+2)=now;
+        phase=tips[id][phase]?phase+1+pair:0;state[1]=phase;
+    }else if(!phase||!redraw)return;
+    if(phase){
+        if(pair){memset(screen+320,0,20);text(0,16,tips[id][phase-2]);}
+        memset(screen+340,0,20);
+        if((id==8||id==9)&&phase==3&&staff==2&&project.inst[2].wave==9)text(0,17,"SEL+A:DRAW");
+        else text(0,17,tips[id][phase-1]);
+    }else memcpy(screen+320,state+4,40);
+    if(pair)set_bkg_tiles(0,16,20,2,screen+320);
+    else set_bkg_tiles(0,17,20,1,screen+340);
+}
 void perform_bank(uint8_t op){
+    if(op>=8){footer(op==8);return;}
     if(op==7){event_sound();return;}
     if(op==6){nav=27;barAt=armed=used=S[6]=0;S[5]=1;pick=pattern;choice=4;return;}
     if(op==4){step_bar();if(nav==26)dirty=1;return;}

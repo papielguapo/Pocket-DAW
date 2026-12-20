@@ -4,6 +4,14 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Changelog](CHANGELOG.md)
 
+## Reading the controls
+
+The gray footer shows the controls for the current editor. Leave the cursor still for three seconds to read the next page of shortcuts. The pages loop automatically. Moving the cursor brings back the main controls. **SEL** means Select, **ST** means Start, **UD** means Up/Down and **LR** means Left/Right. Hold the first button before tapping the second. In the piano roll, **Select + B** cycles rolls and **B + Select** opens Edit Tools.
+
+| Channel Rack | Piano Roll | Playlist | OSC / ADSR |
+|---|---|---|---|
+| ![Rack keys](previews/guide/rackHelp.png) | ![Roll keys](previews/guide/pianoHelp.png) | ![Playlist keys](previews/guide/playlistHelp.png) | ![Wave keys](previews/guide/oscWaveKeys.png) |
+
 ## From a Plugg Trap beat to a song
 
 Hold **Select first**, then tap **B** in Channel Rack to open **Create**. Use Left/Right to choose the destination pattern. Open Plugg Trap with A, choose one of four variations with Left/Right and a part with Up/Down. Press A twice to replace that part. Your key and BPM stay in place. Start plays the result. Kit settings can affect other patterns.

@@ -72,6 +72,20 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const p=projectAddress,mask=k=>read(p+1119+2*k)+256*read(p+1120+2*k);
    assert.deepEqual([mask(4),mask(6),mask(7)],[257,4112,17733]);
    for(const [ch,n] of [[0,4],[2,2]])assert.equal(Array.from({length:16},(_,i)=>read(p+16*ch+i)).filter(Boolean).length,n);
+   if(process.argv.includes("arrangeSong")){
+     press("B");bar(3);check("page",2);check("song_mode",1);check("track",0);
+     press("up");combo(["B","A"]);press("up");combo(["B","A"]);
+     for(let j=1;j<=3;j++){press("right");hold();press("down");press("A");}
+     combo(["B","A"]);press("down");press("left");combo(["B","A"]);snap("beatToSong");
+     const clips=()=>Array.from({length:32},(_,i)=>read(p+1075+i));
+     const before=clips();assert.equal(read(p+1056),4);
+     assert.equal(before[16],240);assert.equal(before[17],15);assert.equal(before[24],240);assert.equal(before[25],240);
+     bar(5);press("right");check("save_slot",1);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);
+     assert.deepEqual(clips(),before);assert.equal(read(p+1056),4);press("B");bar(3);press("start");
+     const seen=new Set();let loop=false;
+     for(let i=0;i<140;i++){frames(5);const pos=state("song_pos");seen.add(pos);if(pos===0&&seen.has(3)){loop=true;break;}}
+     assert(loop&&seen.size===4);console.log("PASS beat, intro, full section, break, ending, reload and loop");return;
+   }
    console.log("PASS from boot",actions,"actions",M._emulator_get_ticks_f64(e)/4194304,"seconds");return;
  }
  if(process.argv.includes("favoritesFlow")){
@@ -150,6 +164,19 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("left");expectText(3,2,"FX");snap("fxGroup");press("left");expectText(3,2,"CRASH");
    press("left");expectText(3,2,"PERCS");press("A");check("nav",0);
    check("page",7);console.log("PASS sample library and categories");return;
+ }
+ if(process.argv.includes("melRoll")){
+   const ch=Number(process.argv[4]),p=projectAddress,w=Number(process.argv[5]||0);
+   press("down");press("A");press("A");finishSetup();
+   write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
+   go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
+   const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
+   cycle();cycle();expectText(0,17,"SEL+B:X3");
+   if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}
+   snap("melRoll"+ch+w);
+   const count=state("roll_triggered");press("start");assert.equal(state("roll_triggered")-count,2);press("start");
+   cycle();expectText(0,17,"SEL+B:X4");cycle();expectText(0,17,"SEL+B:X1");
+   console.log("PASS melodic rolls",ch,w);return;
  }
  if(process.argv.includes("rollNumbers")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");

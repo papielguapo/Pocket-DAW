@@ -315,6 +315,7 @@ static void handle(void){
         }
     }
     if(page==1){
+        if(!drum_piano&&track<3&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){run(18,16);return;}
         if(track==2&&!drum_piano&&project.inst[2].wave==3&&(k&J_SELECT)&&(e&J_A)){
             uint8_t h=bass_head();
             if(h<16){remember_gesture();project.fx[pattern][1]^=1u<<h;cmd=255;dirty=1;return;}
@@ -491,6 +492,7 @@ void arrangement(uint8_t op){
             else text(0,16,"A:NOTE SEL+A:SOUND");
         }else text(0,16,"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
+        if(track<3){set_bkg_data(130,3,rack_lock+32);run(18,17);}
     }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL:MENU");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }

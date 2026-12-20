@@ -21,6 +21,14 @@
 
 ![Quick add](previews/guide/quickAdd.png) ![Fill preview](previews/guide/fastFill.png) ![Saved songs](previews/guide/namedSlots.png)
 
+### From a beat to a song
+
+![Four-bar arrangement](previews/guide/beatToSong.png)
+
+Try arranging the same beat four ways in Playlist. Start with keys alone, bring in Bass and Drums, drop the drums for a bar, then bring them back without Bass. Clear a clip with B + A. To change the notes of just one occurrence, use Make Unique first. Save the arrangement in a second slot to keep the original loop.
+
+Run `node tests/emulate.cjs cgb timedBeat arrangeSong` to check clip placement, save, reload and wraparound. Repeat with `dmg` for monochrome.
+
 ### Two-minute beat test
 
 The automated test starts at boot with blank save memory. It creates a 120 BPM loop, places two kicks, two snares, six hats, two bass notes and four Key notes, starts and stops playback, then saves. A chord counts as one gesture. Run `node tests/emulate.cjs cgb timedBeat holds` or replace `cgb` with `dmg`. Omit `holds` to test separate taps. The script checks the drum masks, note counts and save status. Timing is simulated and depends on scripted input delays.
@@ -246,6 +254,17 @@ In the **808 Piano Roll**, hold Select and tap A anywhere along a note to toggle
 | ![Drum piano roll](previews/guide/percpiano.png) | ![Triplet](previews/guide/triplet.png) | ![Per-hit pan](previews/guide/notePan.png) |
 
 ## Piano roll
+
+### Rolls on pitched notes
+
+On Harmony, Melody or Bass, put the cursor within a note. **Hold Select first, then tap B** to cycle ×1, ×2, ×3 and ×4. ×1 removes the roll. The number at the start marks the total strikes in the first step. The last strike continues for the remaining note length. On 808, Select + A still toggles slide independently. When both are enabled, the slide arrow moves to the ruler above the note.
+
+| Harmony triplet | Bass WAV triplet | 808 triplet and slide |
+|---|---|---|
+| ![Harmony](previews/guide/melRoll00.png) | ![Bass](previews/guide/melRoll20.png) | ![808](previews/guide/melRoll23.png) |
+
+Drum Piano Rolls keep Select + left/right for rolls. On pitched tracks these directions change the note length brush. Pressing B before Select opens Edit Tools.
+
 
 | PIANO | MELODY | PROPERTIES |
 |---|---|---|

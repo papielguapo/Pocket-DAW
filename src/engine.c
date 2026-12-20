@@ -8,6 +8,7 @@ static uint8_t preview_pitch(uint8_t n){
     return n+(degree_preview?degree_shift[(n-1)%12]:key_preview);
 }
 extern uint8_t hat_lag;
+extern volatile uint8_t delays[5],reloads[5];
 uint8_t rack_voice(uint8_t kind);
 static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
     uint8_t fx=project.chain[p][4],family;
@@ -161,7 +162,7 @@ void play_bank(void) {
             uint8_t note=project.notes[play_pattern][i][pos];
             if(slow&&i<2&&note>12)note-=12;
             if((degree_preview||key_preview)&&i<3&&(project.inst[i].wave<=3||project.inst[i].wave>8))note=preview_pitch(note);
-            if(i==2)native_hold=0;
+            if(i==2){native_hold=0;borrowed[2]=0;}
             channel_off(i);
             if(i<2&&project.inst[i].wave==0&&note>=13&&!(project.muted&(1<<i))){
                 uint8_t effect=(project.mode[play_pattern]>>(i?4:2))&3;
@@ -176,6 +177,15 @@ void play_bank(void) {
                 arpnote[i]=note;
             }
             trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
+            if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||project.inst[i].wave>=3)){
+                uint8_t repeats;
+                PRO_BANK(4);repeats=MIX->pat[play_pattern].velocity[i][pos]>>6;PRO_BANK(3);
+                if(repeats){
+                    uint8_t gap=duration/(repeats+1);
+                    if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
+                    delays[i]=reloads[i]=gap?gap:1;reps[i]=repeats;
+                }
+            }
             remaining[i]=project.lengths[play_pattern][i][pos];if(slow)remaining[i]*=2;
         }
     }
@@ -296,6 +306,7 @@ static void copy_row(uint8_t t){
     }
     PRO_BANK(4);memcpy(wave_plot,MIX->pat[pattern].velocity[t]+a,phrase_count);PRO_BANK(3);
     memcpy(CLIPVEL,wave_plot,phrase_count);
+    if(t<3)for(i=0;i<phrase_count;i++)CLIPROLL[i]=wave_plot[i]&192;
 }
 static uint8_t clashes(uint8_t t,uint8_t x){
     uint8_t i;
@@ -345,6 +356,8 @@ void clipboard(uint8_t op){
         else{project.notes[pattern][t][x]=n;project.lengths[pattern][t][x]=phrase_lengths[i];}
     }
     memcpy(wave_plot,CLIPVEL,phrase_count);
+    if(t<3)for(i=0;i<phrase_count;i++)wave_plot[i]=(wave_plot[i]&63)|CLIPROLL[i];
+    else if(phrase_source_track<3)for(i=0;i<phrase_count;i++)wave_plot[i]&=63;
     PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[t]+cursor,wave_plot,phrase_count);PRO_BANK(3);
     phrase_place=selection_valid=paste_error=0;mark_changed();
 }

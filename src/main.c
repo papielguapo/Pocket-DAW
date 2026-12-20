@@ -192,6 +192,7 @@ volatile uint8_t roll_wait,cut_wait,slide_left,slide_voice;
 volatile uint16_t slide_delta;
 uint8_t genre,fx_row;
 /* Schedule subdivisions independently of the display loop. */
+volatile uint8_t wave_hi;
 void retrigger(uint8_t v){
     if(!--delays[v]){
         if(reps[v]&128)reps[v]&=127;
@@ -207,7 +208,11 @@ void retrigger(uint8_t v){
         }
         }
         if(v==4)NR44_REG=0x80;
-        else{pcm_position[v]=0;pcm_fraction[v]=0;pcm_active[v]=1;}
+        else if(v<3&&!borrowed[v]&&(project.inst[v].wave<3||project.inst[v].wave>8)){
+            if(!v)NR14_REG=pulse_hi[0];
+            else if(v==1)NR24_REG=pulse_hi[1];
+            else if(!pcm_was_active&&NR30_REG&128)NR34_REG=wave_hi;
+        }else{pcm_position[v]=0;pcm_fraction[v]=0;pcm_active[v]=1;}
         --reps[v];delays[v]=reloads[v];roll_triggered++;
     }
 }
@@ -451,7 +456,7 @@ void trigger(uint8_t ch, uint8_t note) {
         NR32_REG=(env_active&4)?0:vol>10?0x20:vol>5?0x40:0x60;
         /* Wave generator frequency is half the pulse generator frequency. */
         f = wave_frequencies[note-1];
-        NR33_REG=(uint8_t)f; NR34_REG=0x80|(f>>8); break;
+        NR33_REG=(uint8_t)f; wave_hi=0x80|(f>>8); NR34_REG=wave_hi; break;
     case 3:
         NR41_REG=0; NR42_REG=(vol<<4)|in->decay;
         NR43_REG=((note%8)<<4)|((in->duty&1)<<3)|((note/8)&7);

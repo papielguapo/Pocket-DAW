@@ -70,6 +70,9 @@ Kick se queda primero. Las filas que quites conservan sus pasos. El proyecto gua
 
 ## Piano Roll y Playlist
 
+En Harmony, Melody y Bass, sitúate en la nota, mantén **Select** primero y pulsa **B** para recorrer ×1, ×2, ×3 y ×4. Las repeticiones se concentran en el primer paso y el último golpe conserva la cola de la nota. ×1 desactiva el roll. En 808 puedes combinarlo con el slide de **Select + A**. En Drums se mantiene **Select + izquierda/derecha**.
+
+
 En **Pattern Bars**, A recorre 1, 2, 3, 4, 8 y 16 compases. Selecciona cada compás con ← → y cambia su patrón con ↑ ↓. En Playlist, **Paint Track** escribe la secuencia completa en la pista seleccionada. **Paint All** la escribe en todas. Los clips de destino se sustituyen hasta el final de la Playlist.
 
 

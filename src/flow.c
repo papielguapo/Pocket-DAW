@@ -217,7 +217,31 @@ static void drum_lab(uint8_t op){
     text(1,14,!id?"NEW HITS ONLY":id>=5?"ROW / ALL PATTERNS":id==4?"HATS ONLY":"PATTERN DRUMS");
     text(1,15,"UD:PICK   LR:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,"B:BACK");
 }
+// Melody velocity bits 7:6 hold the roll count, independent of slide and velocity.
+static void melodic_roll(uint8_t edit){
+    uint8_t h=cursor,x,r,n,*vel;
+    while(h&&!project.notes[pattern][track][h])--h;
+    if(!project.notes[pattern][track][h]||h+project.lengths[pattern][track][h]<=cursor)h=16;
+    if(edit){
+        cmd=255;b_used=dirty=1;
+        if(h==16)return;
+        remember_gesture();PRO_BANK(4);vel=MIX->pat[pattern].velocity[track];vel[h]+=64;PRO_BANK(3);
+        mark_changed();return;
+    }
+    PRO_BANK(4);vel=MIX->pat[pattern].velocity[track];
+    for(x=0;x<16;x++){
+        n=project.notes[pattern][track][x];r=vel[x]>>6;
+        if(!r||n<floor_note||n>=floor_note+12)continue;
+        tile(4+x,15+floor_note-n,(x==cursor&&n==floor_note+11-row?17:129)+r);
+        if(track==2&&project.inst[2].wave==3&&(project.fx[pattern][1]&(1u<<x)))tile(4+x,3,30);
+    }
+    if(h<16){
+        text(0,17,"SEL+B:X   B:BACK    ");tile(7,17,17+(vel[h]>>6));
+    }
+    PRO_BANK(3);
+}
 void flow_bank(uint8_t op){
+    if(op==16||op==17){melodic_roll(op==16);return;}
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
     if(op>=12){drum_lab(op);return;}
     if(op>=8){windows(op);return;}

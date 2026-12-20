@@ -159,7 +159,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const cell=(x,y)=>read(symbols._screen+20*y+x);
    snap("rollNumbers");assert.equal(cell(4,9),130);assert.equal(cell(5,8),131);assert.equal(cell(6,7),20);
    press("down");assert.equal(cell(6,7),132);snap("rollGrid");
-   press("B");check("page",7);press("select");go("right",7);snap("toolbarSettings");
+   press("B");check("page",7);press("select");go("right",5);check("icon",5);snap("toolbarProject");go("right",2);snap("toolbarSettings");
    console.log("PASS numbered drum rolls and cursor");return;
  }
  if(process.argv.includes("rackHeaders")){

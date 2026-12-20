@@ -155,7 +155,7 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 |---|---|
 | ![Drum Lab](previews/guide/drumLab.png) | ![Roll brush](previews/guide/hatPaint.png) |
 
-- **Roll Brush** sets the subdivision for new hits. Choose ×1 for singles, ×2 for doubles, ×3 for triplets or ×4 for four strikes within one step. Tap A or hold A and immediately move horizontally to paint. Numbers on the grid show the repeat count. The selected number has an inverted background. Hold A without moving to edit one hit.
+- **Roll Brush** sets the subdivision for new hits. Choose ×1 for singles, ×2 for doubles, ×3 for triplets or ×4 for four strikes within one step. Tap A or hold A and immediately move horizontally to paint. Both the rack and the drum Piano Roll show 2, 3 or 4 on each subdivided hit. In the Piano Roll, hold Select and tap left or right to adjust the subdivision. The selected number has an inverted background. Hold A without moving to edit one hit.
 - **Pitch Drop** lowers successive roll strikes. **Velocity** builds or fades rolls. Explicit hit contours take priority. **Humanize** varies drum intensity slightly. **Hat Swing** delays hats on alternating eighths. These four settings follow the drum pattern each time the song uses it.
 - On **Noise** rows, edit pitch, texture, width and decay. These settings follow the instrument across patterns. A previews one strike. Use Start to audition rolls in context. Noise pitch changes in coarse steps.
 
@@ -194,6 +194,8 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 | Drum rack | Custom order | Noise rack |
 |---|---|---|
 | ![Drum rack](previews/guide/drums.png) | ![Custom order](previews/guide/drumOrder.png) | ![Noise rack](previews/guide/simpleNoise.png) |
+
+![Roll counts in the drum Piano Roll](previews/guide/rollGrid.png)
 
 ## Note lanes
 

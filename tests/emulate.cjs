@@ -151,6 +151,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("left");expectText(3,2,"PERCS");press("A");check("nav",0);
    check("page",7);console.log("PASS sample library and categories");return;
  }
+ if(process.argv.includes("rollNumbers")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   press("A");combo(["B","A"]);check("drum_piano",1);
+   const roll=()=>combo(["select","right"]);
+   roll();press("right");press("up");press("A");roll();press("right");press("up");press("A");roll();
+   const cell=(x,y)=>read(symbols._screen+20*y+x);
+   snap("rollNumbers");assert.equal(cell(4,9),130);assert.equal(cell(5,8),131);assert.equal(cell(6,7),20);
+   press("down");assert.equal(cell(6,7),132);snap("rollGrid");
+   press("B");check("page",7);press("select");go("right",7);snap("toolbarSettings");
+   console.log("PASS numbered drum rolls and cursor");return;
+ }
  if(process.argv.includes("rackHeaders")){
    press("A");press("down");press("right");press("right");check("zone",1);check("cursor",1);
    snap("rackHeaders");

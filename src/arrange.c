@@ -454,6 +454,18 @@ void arrangement(uint8_t op){
         return;
     }
     memset(screen+320,0,40);
+    if(page==1&&drum_piano){
+        uint8_t x,n,r;
+        set_bkg_data(130,3,rack_lock+32);
+        for(x=0;x<16;x++){
+            uint8_t m=LANE(pattern,drum_kind)[x];
+            r=m>>6;n=(m&63)?m&63:25;
+            if(r&&n>=floor_note&&n<floor_note+12&&(project.hits[pattern][drum_kind]&(1u<<x))){
+                uint8_t y=15+floor_note-n;
+                tile(4+x,y,(x==cursor&&y==4+row?17:129)+r);
+            }
+        }
+    }
     if(selecting||phrase_place){
         if(phrase_place)paste_preview();
         text(0,16,selecting?"LR:RANGE A:COPY":"LR:MOVE A:PASTE");

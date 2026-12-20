@@ -30,7 +30,7 @@ void drum_edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_DOWN){if(row<11)row++;else if(floor_note>1)floor_note--;}
         if(!(keys&J_A))return;
         scan_rack();if(!rack_free())return;
-        remember_gesture();*line|=(uint16_t)1<<cursor;
+        remember_gesture();if(baridx)run(15,3);*line|=(uint16_t)1<<cursor;
         m=LANE(pattern,drum_kind)+cursor;*m=(repeat_mode<<6)|(floor_note+11-row);
     }
     if(!playing&&!(keys&J_B&&pressed&J_A)&&pressed!=J_B){
@@ -156,9 +156,14 @@ void edit(uint8_t keys,uint8_t pressed){
             octave=(floor_note+10-row)/12;
         }else if(pressed&(J_UP|J_DOWN))track=(track+((pressed&J_UP)?3:1))%4;
         if((pressed&J_A)||((keys&J_A)&&(pressed&(J_LEFT|J_RIGHT|J_UP|J_DOWN)))){
-            if(page==1&&track==2&&(full&((uint16_t)1<<cursor)))return;
+            if(page==1&&track==2){
+                // The screen mask can still refer to the pattern we just left.
+                full=0;for(level=0;level<6;level++)full|=project.hits[pattern][level];
+                if(full&((uint16_t)1<<cursor))return;
+            }
             if(page==1&&(!playable(floor_note+11-row)||tail()))return;remember_gesture();if(page==2){clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
             else{
+                if(baridx)run(15,3);
                 max=floor_note+11-row;project.notes[pattern][track][cursor]=max;
                 for(level=1;level<brush&&cursor+level<16&&!(track==2&&(full&((uint16_t)1<<(cursor+level))))&&!project.notes[pattern][track][cursor+level];level++);
                 project.lengths[pattern][track][cursor]=level;

@@ -1,10 +1,29 @@
-# Pocket DAW 2.0 Alpha 4 · PapiElGuapo
+# Pocket DAW 2.0 · Alpha 5
 
-Un estudio de bolsillo para Game Boy Color con cuatro voces, secuenciador, Piano Roll, Playlist, mezcla y sincronización. Incluye Pocket DAW Studio para Windows.
+**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.5/Pocket-DAW-20-alpha5.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.5/Pocket-DAW-20-alpha5.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.5/Pocket-DAW-Studio-20-A5.exe)**
 
-[Descarga / Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.4) · [English guide](EN.md) · [Galería / Gallery](Gallery.md) · [Historial / Changes](CHANGELOG.md)
+Crea beats en Game Boy Color con dos pulsos, un canal de onda y uno de ruido. Dibuja notas, monta la canción en la Playlist y lánzala desde DJ Live. Puedes probar la misma ROM en el navegador sin preparar un cartucho.
 
-![Pocket DAW](previews/overview20.png)
+[English](EN.md) · [Galería](Gallery.md) · [Cambios](CHANGELOG.md) · [Código de la Alpha 5](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.5) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+
+## Piano Roll continuo
+
+Mantén **A** y pulsa **→** en el paso 16. El cursor pasa al paso 1 del siguiente patrón y pinta ahí mismo. Con **A + ←** en el paso 1 vuelves al final del anterior. El número **PAT** de la barra superior indica qué patrón estás editando.
+
+![Paso 16 de PAT01 y paso 1 de PAT02 con A pulsado](previews/paint20.png)
+
+| Gesto | Resultado |
+|---|---|
+| ← o → | Recorrer los pasos sin escribir. Al cruzar un borde cambia PAT. |
+| A + ← o → | Pintar al desplazarte. Se conservan las notas que ya estaban en el camino. |
+| A sobre una nota | Quitarla con un toque o mantener pulsado sin mover la cruceta para abrir sus propiedades. |
+| B + ← o → | Cambiar de patrón manteniendo la columna en el piano melódico. |
+
+Si ya existe una cadena, la cruceta sigue su orden. En un proyecto nuevo, **NEW BAR** indica que el siguiente patrón está libre. La primera nota válida lo enlaza. Pasar a un patrón ya ocupado no lo añade automáticamente a la Playlist. Hay ocho patrones independientes. Puedes reutilizarlos en cadenas de hasta 16 compases.
+
+## Del primer beat al directo
+
+![Rack, piano, escalas, mixer, conflictos WAV, clips, directo, Pocket Worm y memoria](previews/overview20.png)
 
 ## [Abrir en Android o iPhone](https://papielguapo.github.io/Pocket-DAW/)
 
@@ -34,7 +53,7 @@ New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask 
 
 ## Primer beat
 
-Pulsa **Start → New Project**. Prueba Trap a 140 BPM, Drill a 144 o Reggaeton a 96. Para empezar sin notas elige Empty. Haz una copia de tu .sav antes de probar esta alpha. La ROM usa MBC5 con batería y 128 KiB de SRAM.
+Pulsa **Start → New Project**. Prueba Mask Off a 150 BPM, Dior a 142 o Despacito a 89. Para empezar sin notas elige Empty. Haz una copia de tu .sav antes de probar esta alpha. La ROM usa MBC5 con batería y 128 KiB de SRAM.
 
 1. En **Channel Rack** sube y baja para elegir Harmony, Melody, Wave o Drums. Izquierda y derecha cambian el foco entre el instrumento y su secuencia. A abre la selección. B vuelve. Start reproduce y detiene.
 2. Pulsa y suelta Select para abrir la barra. Elige Rack, Browser, Piano, Mixer, Playlist o Project con izquierda y derecha. Arriba accede al tempo, modo y patrón. A alterna los campos. En Browser, mantén A para guardar un favorito por categoría y usa Select para recuperarlo.
@@ -70,6 +89,6 @@ La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PP
 
 ## Compilar y comprobar
 
-Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
+Usa el código de la etiqueta v2.0.0-alpha.5 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
 Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

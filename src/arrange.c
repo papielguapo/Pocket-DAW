@@ -1,12 +1,12 @@
 #pragma bank 15
 #include "studio.h"
 uint8_t pattern_used(uint8_t target);
-static uint8_t held,paint,clipmode,fromx,fromy,clipid,block,letter;
+static uint8_t held,clipmode,fromx,fromy,clipid,block,letter;
 static uint16_t stamp;
 static const char * const notes[]={"LENGTH","VELOCITY","PITCH","DELETE","TOOLS","OSC / ADSR","BRUSH"};
 static const char * const clips[]={"PAINT TRACK","PAINT ALL","SPLIT BY CHANNEL","COPY","MOVE","PASTE","DELETE","OPEN CLIP","LENGTH","NAME","COLOR","MAKE UNIQUE"};
 static const char * const hits[]={"PIANO ROLL","ROLL X","VELOCITY","CHANGE SOUND","SWITCH BANK","DELETE"};
-static void done(void){nav=0;dirty=1;held=paint=0;}
+static void done(void){nav=0;dirty=1;held=0;}
 static uint8_t conflict;
 static uint8_t freepat(uint8_t p);
 static void unique_clip(uint8_t src){
@@ -173,20 +173,66 @@ static uint8_t freepat(uint8_t p){
     for(ch=0;ch<4;ch++)for(x=0;x<project.length;x++)if(clip_get(ch,x)==p)return 0;
     return 1;
 }
-static void cross(uint8_t forward){
-    uint8_t i;
+// Follow existing chains first. Opening a neighbouring populated PAT never
+// links it to the song automatically. New links commit with the first note.
+static uint8_t cross(uint8_t forward){
+    uint8_t dest;
     if(!baridx)barbase=pattern;
-    if(!forward){if(!baridx)return;baridx--;pattern=baridx?part(baridx):barbase;cursor=15;}
-    else{
-        if(baridx>=15)return;
-        if(baridx+1<bars())i=part(baridx+1);
-        else{
-            for(i=0;i<8;i++)if(freepat(i))break;
-            if(i==8){block=1;dirty=1;return;}
+    if(!forward){
+        if(baridx){
+            --baridx;
+            pattern=baridx?part(baridx):barbase;
+        }else{
+            if(!pattern)return 0;
+            pattern--;barbase=pattern;
         }
-        pattern=i;baridx++;cursor=0;
+        cursor=15;
+    }else{
+        if(baridx+1<bars()){
+            dest=part(baridx+1);
+            ++baridx;
+        }else{
+            if(pattern>=PATTERNS-1)return 0;
+            dest=pattern+1;
+            if(baridx<15&&baridx<bars()&&freepat(dest))++baridx;
+            else{baridx=0;barbase=dest;}
+        }
+        pattern=dest;cursor=0;
     }
-    dirty=1;
+    return 1;
+}
+static uint8_t note_here(void){
+    if(drum_piano)return (project.hits[pattern][drum_kind]&((uint16_t)1<<cursor))!=0;
+    return project.notes[pattern][track][cursor]!=0;
+}
+// Stop at a note head when going back, not on the last tick of a sustained note.
+static void horizontal(uint8_t right){
+    uint8_t next=cursor+1,i;
+    dirty=1;cmd=255;
+    if(right){
+        if(!drum_piano&&note_here()&&project.lengths[pattern][track][cursor]>1)
+            next=cursor+project.lengths[pattern][track][cursor];
+        if(next<16)cursor=next;
+        else if(!cross(1))return;
+    }else{
+        if(cursor)--cursor;
+        else if(!cross(0))return;
+        if(!drum_piano&&!note_here()){
+            i=cursor;
+            while(i){
+                --i;
+                if(project.notes[pattern][track][i]){
+                    if(i+project.lengths[pattern][track][i]>cursor)cursor=i;
+                    break;
+                }
+            }
+        }
+    }
+    // Consume the horizontal edge exactly once. Reuse normal pitch, scale,
+    // voice-occupancy and undo checks at the destination, including step 1.
+    proedges&=J_UP|J_DOWN;
+    if((prokeys&J_A)&&!note_here())proedges|=J_A;
+    if(proedges)cmd=0;
 }
 static void extend(void){
     uint8_t *p,d;
@@ -199,7 +245,14 @@ static void extend(void){
 static void handle(void){
     uint8_t e=proedges,k=prokeys,kind=rack_row+(track==2?0:6);
     if(nav){prop(e);return;}
-    if(!k)paint=0;
+    if(page==1){
+        if((k&J_B)&&(e&(J_LEFT|J_RIGHT))&&!drum_piano)baridx=0;
+        if(!(k&(J_B|J_SELECT))&&(e&(J_LEFT|J_RIGHT))){
+            held=0;block=0;
+            horizontal((e&J_RIGHT)!=0);
+            return;
+        }
+    }
     if(held){
         cmd=255;
         if(k&J_B){held=0;b_used=1;return;}
@@ -215,26 +268,14 @@ static void handle(void){
         return;
     }
     if(k&(J_B|J_SELECT))return;
-    if(page==1&&!drum_piano){
-        if(e)block=0;
-        if((e&J_RIGHT)&&cursor<15){
-
-            if(project.notes[pattern][track][cursor]&&cursor+project.lengths[pattern][track][cursor]>=16)cursor=15;
-        }
-        if((e&J_RIGHT)&&cursor==15){
-            if(baridx&&baridx>=bars()){block=2;dirty=1;cmd=255;return;}
-            cross(1);cmd=255;return;
-        }
-        if((e&J_LEFT)&&!cursor){cross(0);cmd=255;return;}
-        if((e&J_A)&&!project.notes[pattern][track][cursor]){extend();paint=1;return;}
-        if(paint&&(k&J_A)&&(e&15))extend();
-    }
+    if(page==1&&(e&J_A)&&!note_here())return;
     if(e==J_A){
         held=1;stamp=clock_read();cmd=255;
     }
 }
 void arrangement(uint8_t op){
     if(!op){handle();return;}
+    if(op==3){extend();return;}
     if(nav){panel(op==2);return;}
     if(op==2){
         if(page==2){
@@ -248,8 +289,8 @@ void arrangement(uint8_t op){
     }
     memset(screen+320,0,40);
     if(page==1&&!drum_piano){
-        if(baridx){number(17,0,barbase+1);number(16,2,bars());if(baridx>=bars())text(10,2,"NEW BAR");}
-        text(0,16,block==1?"PATTERN POOL FULL":block==2?"WRITE THIS BAR FIRST":"A:NOTE HOLD:EDIT");
+        if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
+        text(0,16,"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK SEL:MENU");
     }else if(page==2){PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL:MENU");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}

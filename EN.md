@@ -1,6 +1,6 @@
-# Pocket DAW 2.0 Alpha 4
+# Pocket DAW 2.0 Alpha 5
 
-[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.4) · [Gallery](Gallery.md) · [Español](README.md)
+[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.5) · [Gallery](Gallery.md) · [Español](README.md)
 
 ![Screens](previews/overview20.png)
 
@@ -13,6 +13,12 @@ Open in Safari on iPhone or Chrome on Android and choose Add to Home Screen. Tap
 New Project includes five 16-bar instrumental arrangements. Mask Off (Future), Dior (Pop Smoke), Despacito (Luis Fonsi and Daddy Yankee), N.Y. State of Mind (Nas) and Montagem Coral (DJ Holanda and collaborators) use synthesized and sequenced parts. Original artist recordings are not included.
 
 Windows Studio can convert a selected LSDj save slot or .lsdsng file into .pdaw or a fresh .sav. Pick a starting phrase for up to eight phrases per voice. Reverse conversion requires a .pdaw song and your own .lsdsng instrument template. Both directions approximate pitches, timing and instruments. Effects, tables, kits, rolls and tempo changes do not transfer. Check the result in LSDj before use. File format reference and tests use [libLSDJ](https://github.com/stijnfrishert/libLSDJ).
+
+## Continuous Piano Roll
+
+Hold A and move right from step 16 to write step 1 in the next pattern. A + Left crosses back from step 1. Follow the active PAT in the toolbar. Existing notes are preserved as you move. An empty adjacent bar is linked on the first valid note. Explicit chains keep their order.
+
+![Pattern change](previews/paint20.png)
 
 ## From beat to song
 

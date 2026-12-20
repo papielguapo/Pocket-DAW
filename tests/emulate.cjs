@@ -52,6 +52,51 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    fs.writeFileSync(path.join(root,"build",name+".pdaw"),song);
    console.log("PASS extracted",name);return;
  }
+ if(process.argv.includes("repeatpaint")){
+   press("down");press("A");press("A");bar(2);
+   M._set_joyp_A(e,1);frames(10);M._set_joyp_right(e,1);
+   for(let j=0;j<600&&state('pattern')<2;j++)frames(1);
+   M._set_joyp_right(e,0);M._set_joyp_A(e,0);frames(80);
+   assert(state("pattern")>=2);check("nav",0);
+   for(let j=0;j<=32;j++)assert(read(projectAddress+(j>>4)*64+(j&15))>0,"gap "+j);
+   console.log("PASS held right with A crossed two boundaries");return;
+ }
+ if(process.argv.includes("paint")){
+   const p=projectAddress;
+   const set=(k,v)=>M['_set_joyp_'+k](e,+v);
+   const from=(x)=>write(symbols._cursor,x);
+   const step=(k)=>{set(k,true);frames(7);set(k,false);frames(15)};
+   const pat=(i,x)=>{check("pattern",i);check("cursor",x);expectText(14,0,"PAT0"+(i+1))};
+   press("down");press("A");press("A");bar(2);check("page",1);
+   press("left");pat(0,0);
+   from(14);set("A",true);frames(14);step("right");pat(0,15);snap("pat01");
+   step("right");pat(1,0);snap("pat02");
+   step("right");pat(1,1);set("A",false);frames(24);
+   const pitch=read(p+14);assert(pitch>0);
+   for(const i of [15,64,65])assert.equal(read(p+i),pitch,"missing step "+i);
+   check("baridx",1);assert.equal(read(p+1327),17);
+   press("left");press("left");pat(0,15);
+   press("right");pat(1,0);
+   write(p+15,0);write(p+14,0);write(p+64,46);
+   set("A",true);frames(5);step("left");pat(0,15);step("left");pat(0,14);set("A",false);frames(24);
+   assert.equal(read(p+64),46);assert.equal(read(p+15),pitch);assert.equal(read(p+14),pitch);
+   write(p+14,0);write(p+15,0);write(p+12,49);write(p+512+12,4);from(12);
+   press("right");pat(1,0);press("left");pat(0,12);
+   from(12);write(p+128,44);press("right");from(15);combo(["A","right"]);pat(2,0);
+   assert.equal(read(p+128),44);press("left");pat(1,15);
+   write(symbols._baridx,0);write(symbols._pattern,7);from(15);
+   combo(["A","right"]);pat(7,15);assert.equal(read(p+7*64+15),0);
+   console.log("PASS bidirectional paint, active PAT label, legato, occupied notes and bounds");return;
+ }
+ if(process.argv.includes("drumpaint")){
+   press("down");press("A");press("A");press("up");press("right");press("A");check("page",7);
+   hold();press("A");check("drum_piano",1);
+   const k=state("drum_kind"),line=projectAddress+1119+k*2;
+   write(symbols._cursor,15);M._set_joyp_A(e,1);frames(12);press("right",6);M._set_joyp_A(e,0);frames(18);
+   check("pattern",1);check("cursor",0);assert(read(line+1)&128);assert(read(line+20)&1);
+   press("left");check("pattern",0);check("cursor",15);
+   console.log("PASS sample piano paint across patterns");return;
+ }
  if(process.argv.includes("covers")){
    press("down");press("A");snap("covers");
    for(let i=0;i<5;i++){

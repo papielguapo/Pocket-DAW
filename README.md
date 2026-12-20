@@ -1,16 +1,48 @@
-# Pocket DAW 2.0 · Alpha 5
+# Pocket DAW 2.0 · Alpha 6
 
-**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.5/Pocket-DAW-20-alpha5.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.5/Pocket-DAW-20-alpha5.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.5/Pocket-DAW-Studio-20-A5.exe)**
+**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-20-alpha6.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-20-alpha6.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-Studio-20-A6.exe)**
 
 Crea beats en Game Boy Color con dos pulsos, un canal de onda y uno de ruido. Dibuja notas, monta la canción en la Playlist y lánzala desde DJ Live. Puedes probar la misma ROM en el navegador sin preparar un cartucho.
 
-[English](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.5/EN.md) · [Galería](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.5/Gallery.md) · [Cambios](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.5/CHANGELOG.md) · [Código de la Alpha 5](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.5) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+[English](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.6/EN.md) · [Galería](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.6/Gallery.md) · [Cambios](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.6/CHANGELOG.md) · [Código de la Alpha 6](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.6) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+
+La rama principal conserva el código de la versión 0.3. Para compilar esta alpha, usa la etiqueta enlazada arriba.
+
+## Graba un bajo y una batería
+
+| BASS | DRUMS | Piano de percusión |
+|---|---|---|
+| ![Oscilador](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-basswav.png) | ![Rack](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-combined.png) | ![Afinar el kick](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-percpiano.png) |
+
+1. En **BASS** abre **Bass Sound** y usa ← → para elegir **Bass WAV** o **808 Bass**. Cambiar de sonido conserva el piano. En **Bass Design** ajusta la onda y ADSR del sintetizador. Para un 808 cambia el sample, pulsa Select y ajusta Drive, Glide o Decay.
+2. En **DRUMS** enfoca la secuencia con → y pulsa A. Hay cinco filas de samples **W** y cuatro de ruido **N**. Puedes combinar un W y un N en el mismo paso. Los huecos oscuros señalan la voz ocupada.
+3. Pulsa **A** para pintar. Mantén **A** en el golpe y ajusta **Roll X** con ← →. El valor **3** reparte tres disparos en ese paso. **Velocity** controla la intensidad y **Pitch** la altura. Con **B + A** abres el piano. Pulsa A en otra altura para afinar, A en la misma para borrar y B para volver a la fila. En el piano, Select + ← → cambia el roll. En el rack puedes mantener A y moverte en horizontal para pintar o borrar una serie de golpes.
+4. Si el sample coincide con una nota de bajo, mantén **A** sobre la casilla oscura. **Xfade + Resume** cruza el 808 con el golpe y devuelve el bajo al paso siguiente si aún queda nota y audio. Para WAV nativo, **Cut + Resume** interrumpe el oscilador y vuelve a dispararlo. **Cut Bass** acorta la nota anterior. **Replace** elimina el evento en conflicto. Cancel conserva todo.
+
+El fundido de samples se calcula por software en cuatro bloques de audio por transición. La salida física sigue siendo un solo canal WAV. No hay compresor sidechain ni detección de todas las colas de samples. Los golpes consecutivos pueden retrasar la vuelta del bajo.
+
+## Copiar una frase, una fila o un patrón
+
+| Selección | Destino | Tresillo |
+|---|---|---|
+| ![Rango de notas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-selection.png) | ![Pegar y transportar](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-paste.png) | ![Roll X3](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-triplet.png) |
+
+Abre **B + Select** desde un piano o DRUMS. Para duplicar una melodía en otro canal, elige **Select + Copy**, marca el final con ← → y confirma con A. En el piano de destino elige **B + Select → Paste Here**. Sitúa la frase con ← →, cambia semitonos con ↑ ↓ y pulsa A. B cancela. Si hay una voz ocupada o una nota fuera de rango o escala, corrige el destino o la altura. Las notas de los pulsos empiezan una octava por encima del mínimo de BASS.
+
+| Acción | Qué se copia |
+|---|---|
+| Copy Row → Paste Here | Los 16 pasos del canal o fila. Las notas conservan sus duraciones y los golpes entre filas conservan tono, roll y velocidad. El sonido sigue siendo el del destino. |
+| Copy Drums → Paste Drums | La batería del patrón con sus nueve filas. Pide confirmación y mantiene el bajo y las melodías. |
+| Copy Pattern → Paste Pattern | El patrón completo en otro PAT. Si hay contenido pide confirmación. |
+| Duplicate Pat | El patrón completo en el PAT siguiente. |
+
+Al pegar se sustituye el tramo elegido, incluidos sus silencios. **Undo** y **Redo** permiten revisar el último cambio. En la Playlist, **Make Unique** crea una copia independiente para un solo clip.
 
 ## Piano Roll continuo
 
 Mantén **A** y pulsa **→** en el paso 16. El cursor pasa al paso 1 del siguiente patrón y pinta ahí mismo. Con **A + ←** en el paso 1 vuelves al final del anterior. El número **PAT** de la barra superior indica qué patrón estás editando.
 
-![Paso 16 de PAT01 y paso 1 de PAT02 con A pulsado](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.5/previews/paint20.png)
+![Paso 16 de PAT01 y paso 1 de PAT02 con A pulsado](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/paint20.png)
 
 | Gesto | Resultado |
 |---|---|
@@ -23,7 +55,7 @@ Si ya existe una cadena, la cruceta sigue su orden. En un proyecto nuevo, **NEW 
 
 ## Del primer beat al directo
 
-![Rack, piano, escalas, mixer, conflictos WAV, clips, directo, Pocket Worm y memoria](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.5/previews/overview20.png)
+![Rack, piano, escalas, mixer, conflictos WAV, clips, directo, Pocket Worm y memoria](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/overview20.png)
 
 ## [Abrir en Android o iPhone](https://papielguapo.github.io/Pocket-DAW/)
 
@@ -33,7 +65,7 @@ La app móvil usa [binjgb](https://github.com/binji/binjgb) compilado para GB St
 
 ## Cinco versiones instrumentales
 
-![Plantillas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.5/previews/songs20.png)
+![Plantillas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/songs20.png)
 
 New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask Off. Cada versión se ha secuenciado para cuatro voces, con intro, variaciones y cierre. Los BPM indicados corresponden a estos arreglos. No incluyen grabaciones de los artistas.
 
@@ -55,11 +87,11 @@ New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask 
 
 Pulsa **Start → New Project**. Prueba Mask Off a 150 BPM, Dior a 142 o Despacito a 89. Para empezar sin notas elige Empty. Haz una copia de tu .sav antes de probar esta alpha. La ROM usa MBC5 con batería y 128 KiB de SRAM.
 
-1. En **Channel Rack** sube y baja para elegir Harmony, Melody, Wave o Drums. Izquierda y derecha cambian el foco entre el instrumento y su secuencia. A abre la selección. B vuelve. Start reproduce y detiene.
+1. En **Channel Rack** sube y baja para elegir Harmony, Melody, Bass o Drums. Izquierda y derecha cambian el foco entre el instrumento y su secuencia. A abre la selección. B vuelve. Start reproduce y detiene.
 2. Pulsa y suelta Select para abrir la barra. Elige Rack, Browser, Piano, Mixer, Playlist o Project con izquierda y derecha. Arriba accede al tempo, modo y patrón. A alterna los campos. En Browser, mantén A para guardar un favorito por categoría y usa Select para recuperarlo.
 3. En **Piano Roll** pulsa A en una celda libre para dibujar. Mantén A en una nota para editarla. La cruceta salta las filas oscuras cuando hay escala activa. Al avanzar después del paso 16 puedes encadenar el siguiente patrón. Los ocho patrones únicos admiten cadenas con repeticiones de hasta 16 compases.
-4. Abre **Groove / Scale** desde el nombre del instrumento. En Scale o Key, izquierda y derecha ajustan la guía sin reescribir notas. Pulsa A antes de cambiar el valor si quieres adaptar las notas. En la ventana, izquierda y derecha eligen destino, Start reproduce la propuesta, B cancela y A aplica. Usa Edit Tools → Undo para revertir. Entre escalas de siete notas se conservan grados. En pentatónica, cromática o notas ajenas se busca la altura válida más cercana. El 808 del Rack conserva sus rolls. La ROM bloquea cambios fuera de rango.
-5. En **Drums** abre Sample Rack o Noise Rack. Mantén A sobre un paso para sus propiedades. En WAV, mantén A en una casilla ocupada por otra fila para cancelar, acortar una nota anterior de Wave o reemplazar el evento. Dos golpes que empiezan juntos requieren Replace. Las muestras PCM no tienen detección automática de toda su cola.
+4. Abre **Groove / Scale** desde el nombre del instrumento. En Scale o Key, izquierda y derecha ajustan la guía sin reescribir notas. Pulsa A antes de cambiar el valor si quieres adaptar las notas. En la ventana, izquierda y derecha eligen destino, Start reproduce la propuesta, B cancela y A aplica. Usa Edit Tools → Undo para revertir. Entre escalas de siete notas se conservan grados. En pentatónica, cromática o notas ajenas se busca la altura válida más cercana. Los antiguos pasos 808 conservan sus rolls. La ROM bloquea cambios fuera de rango.
+5. En **Drums**, usa ↑ y ↓ para recorrer los samples y Noise. Con B + A abre el piano de la fila. Mantén A en un golpe para cambiar su tono, velocidad, repeticiones o sonido.
 6. En **Playlist** pulsa A para pintar y mantén A para las opciones. Make Unique copia el patrón a una ranura libre y cambia solo el clip seleccionado. Con el banco lleno se conserva el original. En Mixer usa izquierda y derecha para elegir tira, A para cambiar control y arriba o abajo para ajustar. Los medidores estiman actividad.
 7. En **Project** elige Slot, Save o Open. Settings → Select muestra las cabeceras ocupadas y patrones con contenido. El perfil Live reduce animaciones. Studio las reactiva.
 
@@ -67,7 +99,7 @@ Pulsa **Start → New Project**. Prueba Mask Off a 150 BPM, Dior a 142 o Despaci
 
 - **Trap**. Elige Minor y escribe un motivo con tónica, tercera menor y quinta. Deja espacio para un 808. Abre los hats de Noise y cambia Roll X a 3 en el paso anterior a la caja.
 - **Drill**. Prueba Phrygian. Alterna la tónica con su segunda menor y reserva el final del compás para una respuesta del bajo. Haz única la última repetición y cambia el último golpe.
-- **Reggaetón**. Empieza por la plantilla de 96 BPM. Silencia el bajo para escuchar el ritmo. Alterna dos patrones y deja un hueco en Wave para un golpe de percusión.
+- **Reggaetón**. Empieza por la plantilla de 96 BPM. Silencia el bajo para escuchar el ritmo. Alterna dos patrones y deja un hueco en Bass para un golpe de percusión.
 
 ## Directo y Pocket Worm
 
@@ -79,7 +111,7 @@ En DJ Live pulsa ↑ ↑ ↓ ↓ ← → ← →. A pausa o reintenta. Select re
 
 ## Pocket DAW Studio · Windows
 
-![Editor](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.5/previews/studio20.png)
+![Editor](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/studio20.png)
 
 Abre una ROM y elige una categoría y variante. Importa WAV, escucha y exporta una copia. El sonido Start también se usa al guardar y abrir. El paquete público contiene un kit sintetizado y una señal de arranque alternativa.
 
@@ -89,8 +121,6 @@ La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PP
 
 ## Compilar y comprobar
 
-La rama principal conserva el código de la 0.3. Para trabajar con la Alpha 5, descarga [su código fuente](https://github.com/papielguapo/Pocket-DAW/archive/refs/tags/v2.0.0-alpha.5.zip) o ejecuta `git switch --detach v2.0.0-alpha.5` tras descargar las etiquetas.
-
-Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
+Usa el código de la etiqueta v2.0.0-alpha.6 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
 Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

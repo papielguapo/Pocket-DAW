@@ -99,8 +99,9 @@ for j,icon in enumerate([
 [0,16,20,84,84,84,84,0]]):
     for y,v in enumerate(icon):
         t=(96 if j==6 else 59+j)*16+2*y
-        raised[t]=255 if y<7 else 0
-        raised[t+1]=v
+        # Carry the bevel through the icon while keeping its lit pixels.
+        raised[t]=v if y==0 else 255 if y<7 else 0
+        raised[t+1]=255 if y==0 else v
 for i,rows in [(91,["02222220","23333332","23033032","23033032","23333332","23333332","02333320","00222200"]),(93,["00000220","00022000","00333320","03233332","03333332","03333320","02333200","00222000"])]:
     for y,row in enumerate(rows):
         for plane in range(2):

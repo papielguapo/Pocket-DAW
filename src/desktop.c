@@ -339,8 +339,8 @@ static void header(uint8_t color){
         }
         if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?"UP:TEMPO MODE PAT":"UP:NEXT DOWN:ICONS");text(0,17,"A:OK B:BACK");}
     }else{
-        memset(attributes,8,40);attributes[0]=playing?10:9;
-        memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
+        memset(attributes,10,20);memset(attributes+20,8,20);attributes[0]=playing?10:12;
+        memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:nav>=3?15:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
         for(i=0;i<7;i++){
             x=20+3*i;memset(attributes+x-(i!=0),i==(nav?icon:page==1?2:page==2?4:0)?9:8,i?3:2);
         }
@@ -410,7 +410,16 @@ static void popup(uint8_t c){
         memset(attributes+320,6,20);
     }
 }
+// Palette 7 normally shades inactive steps. Modal screens can use it
+// for white transport text on the same grey as BPM and PAT.
+static uint8_t transport_palette;
 void desktop(uint8_t op){
+    if(op==2&&transport_palette!=(nav>=3)){
+        static const uint16_t normal[]={RGB(2,3,5),RGB(7,9,11),RGB(14,9,7),RGB(31,18,6)};
+        static const uint16_t label[]={RGB(2,3,5),RGB(7,9,11),RGB(12,15,17),RGB(28,29,30)};
+        transport_palette=nav>=3;
+        set_bkg_palette(7,1,transport_palette?label:normal);
+    }
     if(!op){input();return;}
     if(op==3){master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&7;PRO_BANK(3);return;}
     if(studio||sound_dialog||tools_open||confirm_action||page==6)return;

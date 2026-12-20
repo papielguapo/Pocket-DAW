@@ -54,7 +54,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  if(process.argv.includes("timedBeat")){
-   const route="dAAAurAArrrrrrrrAdlllllArrrrrrrrAdrllFABBuAAllllllllABuuAArrrruuuArrrrddArrrruuAppBslllAdA";
+   const wavKick=process.argv.includes("wavKick");
+   const route="dAAAurA"+(wavKick?"uArB":"")+"ArrrrrrrrAdlllllArrrrrrrrAdrllFABBuAAllllllllABuuAArrrruuuArrrrddArrrruuAppBslllAdA";
    const holds=process.argv.includes("holds");
    let actions=1;
    for(let i=0;i<route.length;i++){
@@ -70,7 +71,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    frames(6);check("message",1);
    const p=projectAddress,mask=k=>read(p+1119+2*k)+256*read(p+1120+2*k);
-   assert.deepEqual([mask(4),mask(6),mask(7)],[257,4112,17733]);
+   assert.deepEqual([mask(4),mask(6),mask(7)],[257,4112,wavKick?17733:17476]);
    for(const [ch,n] of [[0,4],[2,2]])assert.equal(Array.from({length:16},(_,i)=>read(p+16*ch+i)).filter(Boolean).length,n);
    if(process.argv.includes("arrangeSong")){
      press("B");bar(3);check("page",2);check("song_mode",1);check("track",0);
@@ -144,7 +145,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("right");expectText(3,8,"CLOSED HAT");
    combo(["select","right"]);check("nav",18);expectText(1,2,"FILL 2");snap("fastFill");
    press("A");press("B");check("page",7);check("nav",0);
-   assert.equal(read(projectAddress+1133),69);
+   assert.equal(read(projectAddress+1133),68); // NOI kick owns step 1 alongside the snare on 5.
    press("B");bar(5);snap("projectMenu");press("down");press("A");check("message",1);
    press("down");press("A");check("nav",22);expectText(6,5,"UNTITLED");snap("namedSlots");
    press("up");press("A");check("nav",22);check("save_slot",0);press("B");check("nav",9);
@@ -166,6 +167,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    check("page",7);console.log("PASS sample library and categories");return;
  }
  const selectThenB=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(12)};
+ if(process.argv.includes("helpSettings")){
+   press("down");press("A");press("A");finishSetup();selectThenB();press("A");frames(185);
+   expectText(0,17,"UD:PART LR:VARIANT");snap("pluggHelp");
+   press("B");go("down",4);press("A");frames(185);expectText(0,17,"UD:CHANNEL LR:FX");snap("fxHelp");
+   press("B");go("down",2);press("A");frames(185);expectText(0,17,"UD:PARAM LR:SET");snap("soundHelp");
+   press("B");press("B");press("up");press("right");press("A");selectThenB();frames(185);
+   expectText(0,17,"SEL:ENGINE A:TEST");press("select");frames(185);expectText(0,17,"LR:WAV / NOI");
+   console.log("PASS Create, FX, Sound Lab, drum controls and engine help");return;
+ }
  if(process.argv.includes("helpRows")){
    press("down");press("A");press("A");finishSetup();frames(185);snap("rackHelp");
    expectText(0,16,"SEL:MENU");press("right");press("A");check("page",1);
@@ -778,12 +788,46 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    tool(0);assert.equal(read(0xa100),0);
    console.log("PASS phrase, transpose, undo/redo, drum triplets, retune, return, copy lane and full rack");return;
  }
+ if(process.argv.includes("kickFirst")){
+   const p=projectAddress;
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");check("page",7);
+   press("A");assert.equal(read(p+1127),1);
+   press("up");check("nav",17);snap("fixedKick");press("A");check("nav",28);
+   expectText(14,8,"NOI");press("down");press("right");press("down");press("right");press("down");press("right");press("down");press("right");
+   expectText(14,12,"01");press("B");press("B");check("page",0);
+   press("up");check("track",2);press("right");press("A");check("page",1);
+   if(state("cursor"))press("left");
+   press("A");assert(read(p+32)>0,"Kick cannot block bass in NOI");snap("bassOverKick");
+   let together=false;M._set_joyp_start(e,1);
+   for(let f=0;f<145;f++){frames(1);if(f===10)M._set_joyp_start(e,0);if((read(0xff26)&12)===12)together=true;}
+   assert(together,"NOI and WAV must sound together");
+   console.log("PASS kick first, engine, simultaneous hardware voices");return;
+ }
+ if(process.argv.includes("engines")){
+   const p=projectAddress;
+   press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");
+   expectText(0,2,"ENG:PCM");press("up");check("focus",7);press("left");expectText(0,2,"ENG:WAV");snap("nativeEngine");
+   press("right");expectText(0,2,"ENG:PCM");snap("sampleEngine");press("B");
+   write(p+32,25);write(p+544,8);press("down");press("right");press("A");check("page",7);
+   expectText(1,4,"N");press("A");assert.equal(read(p+1127),1);write(0xa040,153);
+   selectThenB();check("nav",24);press("select");check("nav",28);
+   expectText(14,8,"NOI");snap("kickNoise");press("right");expectText(14,8,"WAV");snap("kickWav");
+   press("left");go("down",4);press("right");expectText(14,12,"01");snap("kickDecay");
+   press("B");check("nav",0);assert.equal(read(0xa040),153);assert.equal(read(p+1127),1);
+   press("down");press("left");check("track",3);selectThenB();press("select");check("nav",28);
+   expectText(1,0,"NOISE OSC");press("right");press("down");press("right");snap("noiseDesign");press("B");
+   bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);press("B");
+   assert.equal(read(p+1127),1);assert.equal(read(0xa040),153);
+   bar(0);go("down",3-state("track"));press("right");press("A");check("page",7);press("up");check("nav",17);press("A");
+   expectText(14,8,"NOI");expectText(14,12,"01");
+   console.log("PASS engines, kick on bass, noise editor, persistence");return;
+ }
  if(process.argv.includes("bassEditor")){
    press("down");press("A");press("A");finishSetup();go("down",2);bar(1);
    expectText(3,2,"808S");snap("bass808");press("A");check("studio",1);check("tab",12);
-   expectText(1,2,"808 PCM");expectText(3,11,"ADSR");snap("edit808");expectText(10,2,"SEL+A:WAVE");
+   expectText(0,2,"ENG:PCM");expectText(3,11,"ADSR");snap("edit808");expectText(10,2,"SEL+A:WAVE");
    if(process.argv.includes("shortcuts")){
-     expectText(0,17,"SEL:FX");frames(185);expectText(0,17,"UD:ROW");snap("oscKeys");
+     expectText(0,17,"UP:ENGINE");frames(185);expectText(0,17,"UD:ROW");snap("oscKeys");
      frames(185);expectText(0,17,"SEL+LR:CHANNEL");snap("oscChannel");frames(185);expectText(0,17,"SEL+A:WAVE");snap("oscWaveKeys");
      press("down");expectText(0,17,"SEL:FX");combo(["select","A"]);expectText(1,1,"WAV DESIGN");
      console.log("PASS shortcuts and WAV design");return;

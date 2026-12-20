@@ -1,5 +1,6 @@
 #pragma bank 16
 #include "studio.h"
+uint8_t is_noise(uint8_t k);
 #include "detail.h"
 #include "lanes.h"
 #include "breaks.h"
@@ -39,9 +40,9 @@ static uint8_t selected_range(void){
 static uint8_t blocked(uint8_t x){
     uint8_t i;
     uint16_t bit=1u<<x;
-    for(i=kind<6?0:6;i<(kind<6?6:10);i++)
+    for(i=0;i<10;i++)if(is_noise(i)==is_noise(kind))
         if(i!=kind&&(project.hits[pattern][i]&bit)&&(!i||!rack_hidden(i)))return 1;
-    if(kind>=6)return project.notes[pattern][3][x]||(project.fx[pattern][0]&bit);
+    if(is_noise(kind))return project.notes[pattern][3][x]||(project.fx[pattern][0]&bit);
     for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
     return 0;
 }

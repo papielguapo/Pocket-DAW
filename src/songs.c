@@ -246,15 +246,24 @@ static const uint8_t panel_art[]={
     0x00,0x3c,0x3f,0x7e,0x27,0x66,0x27,0x66,0x27,0x66,0x3f,0x7e,0x3e,0x00,0x00,0x00, // 252 left grip
     0x00,0x3c,0x3f,0x7e,0x27,0x66,0xa6,0xe6,0xa6,0xe6,0x3f,0x7e,0x3e,0x00,0x00,0x00, // 253 right grip
 };
+uint8_t is_noise(uint8_t k);
+uint8_t noise_env(uint8_t k);
+uint8_t noise_code(uint8_t k,uint8_t note);
 static void render_scope(void){
     uint8_t x,y,k,v,z,top,bottom,last=24,level=project.inst[proarg].volume;
     uint8_t kind=propmode,shape=project.inst[proarg].wave,amount=0;
-    uint16_t noise=0x7fff;
+    uint16_t noise=0x5a31;
+    uint8_t noisy=kind<10&&is_noise(kind),code=0,tail=0,period=1;
+    if(noisy){
+        code=noise_code(kind,25);tail=noise_env(kind)&7;
+        if(!tail)tail=kind==4?1:rack_voice(kind)-5;
+        period=1+((code>>4)*(1+(code&7))>>4);
+    }
     int16_t raw;
     uint8_t mask=128,*column=wave_plot,*dot;
     if(proarg==3){PRO_BANK(4);level=(level*MIX->level[3+kind]+7)/15;PRO_BANK(3);}
     if(nav==7)level=12;
-    if(kind<6)scope_bytes(kind);
+    if(kind<6&&!noisy)scope_bytes(kind);
     if(!kind){PRO_BANK(4);amount=MIX->drive;PRO_BANK(3);}
     memset(wave_plot,0,1856);
     // Fine dotted grid and center reference.
@@ -265,16 +274,16 @@ static void render_scope(void){
     }
     for(x=0;x<144;x++){
         k=(x>>1)&31;
-        if(kind<6){
+        if(kind<6&&!noisy){
             v=wave_plot[1856+x];
             raw=(int16_t)(v>>4)+(v&15)-16;
             if(amount)raw=raw*(amount+2)/2;
         }else if(kind<10){
             // Short LFSR illustration (the NOISE channel has no sample RAM).
-            uint8_t bit=(noise^(noise>>1))&1;
+            if(!(x%period)){uint8_t bit=(noise^(noise>>1))&1;
             noise=(noise>>1)|((uint16_t)bit<<14);
-            if(alt_noise(kind-6))noise=(noise&~64)|(bit<<6);
-            raw=(noise&1?1:-1)*(15-(x>>4));
+            if(code&8)noise=(noise&~64)|(bit<<6);}
+            v=x/(4+tail*3);raw=(noise&1?1:-1)*(v<15?15-v:0);
         }else if(proarg<2){
             v=project.inst[proarg].duty;
             raw=k<(v==3?24:4<<v)?13:-13;
@@ -432,6 +441,7 @@ static void channels(uint8_t op){
         if(e&J_UP)choice=(choice+8)%9;
         if(e&J_DOWN)choice=(choice+1)%9;
         k=order[choice];
+        if((e&J_A)&&!choice){track=2;rack_row=4;nav=28;return;}
         if((e&J_A)&&choice){
             remember_change();mark_changed();PRO_BANK(4);MIX->mute[k+3]^=2;PRO_BANK(3);
         }
@@ -446,12 +456,12 @@ static void channels(uint8_t op){
             k=order[i];PRO_BANK(4);m=MIX->mute[k+3];PRO_BANK(3);
             f=rack_voice(k);
             text(2,4+i,!(m&28)?role[i]:k<6?kit_name(k):f==6?"HI-HAT":f==7?"SNARE":f==8?"CLAP":"CRASH");
-            text(12,4+i,k<6?"W":"N");
+            text(12,4+i,k<6&&(k!=4||!(m&128))?"W":"N");
             text(14,4+i,!i?"FIXED":m&2?"OFF":"ON");
         }
         PRO_BANK(3);tile(0,4+choice,30);
         text(1,14,"ALL PATTERNS");text(1,15,"NOTES KEPT");
-        text(1,17,"A:TOGGLE    B:BACK");
+        text(1,17,choice?"A:TOGGLE    B:BACK":"A:ENGINE    B:BACK");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,9,20);
         for(i=0;i<9;i++){

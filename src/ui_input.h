@@ -157,7 +157,7 @@ void edit(uint8_t keys,uint8_t pressed){
         if((pressed&J_A)||((keys&J_A)&&(pressed&(J_LEFT|J_RIGHT|J_UP|J_DOWN)))){
             if(page==1&&track==2){
                 // The screen mask can still refer to the pattern we just left.
-                full=0;for(level=0;level<6;level++)full|=project.hits[pattern][level];
+                full=0;for(level=0;level<6;level++)if(!is_noise(level)&&!rack_hidden(level))full|=project.hits[pattern][level];
                 if(full&((uint16_t)1<<cursor))return;
             }
             if(page==1&&(!playable(floor_note+11-row)||tail()))return;remember_gesture();if(page==2){clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}

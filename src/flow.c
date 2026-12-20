@@ -169,6 +169,7 @@ static void drum_lab(uint8_t op){
         dirty=1;
         if(e&J_B){nav=0;b_used=1;return;}
         if(e&J_START){transport();return;}
+        if((e&J_SELECT)&&(noise||kind==4)){nav=28;choice=0;return;}
         if(e&J_UP)choice=id?id-1:n-1;
         if(e&J_DOWN)choice=id+1==n?0:id+1;
         if(d){
@@ -215,7 +216,7 @@ static void drum_lab(uint8_t op){
         else text(15,y,a?"ON":"OFF");
     }
     text(1,14,!id?"NEW HITS ONLY":id>=5?"ROW / ALL PATTERNS":id==4?"HATS ONLY":"PATTERN DRUMS");
-    text(1,15,"UD:PICK   LR:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,"B:BACK");
+    text(1,15,"UD:PICK   LR:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,noise||kind==4?"SEL:ENGINE B:BACK":"B:BACK");
 }
 // Melody velocity bits 7:6 hold the roll count, independent of slide and velocity.
 static void melodic_roll(uint8_t edit){

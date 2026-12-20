@@ -140,7 +140,7 @@ static void create(uint8_t n){
         memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
         memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));project.length=1;
         project.bpm=120;strcpy(project.name,"UNTITLED");init_arrangement();
-        {uint8_t i;PRO_BANK(4);for(i=4;i<13;i++)if(i!=7)MIX->mute[i]=2;PRO_BANK(3);}
+        {uint8_t i;PRO_BANK(4);for(i=4;i<13;i++)MIX->mute[i]=i==7?128:2;PRO_BANK(3);}
     }
     }
     lastpage=lastcursor=zone=pattern=barbase=baridx=cursor=track=song_mode=undo_valid=redo_valid=selection_valid=solo=0;

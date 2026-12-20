@@ -17,13 +17,13 @@ uint8_t rack_hidden(uint8_t kind){
     return h;
 }
 void scan_rack(void){
-    uint8_t x,i,count;
+    uint8_t x,i,count,noise=is_noise(rack_row+(track==2?0:6));
     uint16_t bit=1;
     full=0;
-    for(i=track==3?6:0;i<(track==3?10:6);i++)
+    for(i=0;i<10;i++)if(is_noise(i)==noise)
         if(!rack_hidden(i))full|=project.hits[pattern][i];
     for(x=0;x<16;x++,bit<<=1){
-        if(track==3){
+        if(noise){
             if(project.notes[pattern][3][x]||(project.fx[pattern][0]&bit))full|=bit;
 
         }else{
@@ -53,7 +53,7 @@ void rack_input(uint8_t keys,uint8_t pressed){
     }
     if((pressed&J_START)&&(keys&J_B)&&track==2){
         remember_change();mark_changed();
-        project.song[8+rack_row]=(project.song[8+rack_row]+1)%13;
+        if(is_noise(rack_row)){PRO_BANK(4);MIX->mute[track]^=4;PRO_BANK(3);}else project.song[8+rack_row]=(project.song[8+rack_row]+1)%13;
         if(!playing){silence();rack_fire(rack_row);preview_time=clock_read();}
         return;
     }

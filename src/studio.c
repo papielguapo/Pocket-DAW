@@ -405,7 +405,7 @@ static void assign_drum(void){
     }else if((family<6)!=(k<6)){proarg=0;return;}
     remember_change();mark_changed();
     if(rack_plus)rack_rank(list,n);
-    PRO_BANK(4);MIX->mute[k+3]=(MIX->mute[k+3]&225)|((family<6?family:family-5)<<2);PRO_BANK(3);
+    PRO_BANK(4);MIX->mute[k+3]=(MIX->mute[k+3]&(k==4?97:225))|((family<6?family:family-5)<<2);PRO_BANK(3);
     if(k<6)project.song[8+k]=propmode;
     track=k<6?2:3;rack_row=k<6?k:k-6;
     rack_plus=drum_piano=nav=0;page=7;dirty=1;
@@ -450,7 +450,7 @@ static void step_panel(uint8_t color){
         for(i=0;i<4;i++){
             id=i+start;y=9+2*i;
             if(id==choice)tile(1,y,30);
-            text(2,y,nav==11?hits[id]:notes[id]);max=15;
+            text(2,y,nav==11?(id==1&&(track==3||rack_row==4)?(track==3?"NOISE OSC":"KICK ENGINE"):hits[id]):notes[id]);max=15;
             if(id==(nav==11?4:1)){
                 PRO_BANK(4);v=MIX->pat[pattern].velocity[nav==11?k+3:track][cursor];PRO_BANK(3);v=VEL(v);
             }else if(nav==11&&id==6){

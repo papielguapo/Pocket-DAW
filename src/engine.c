@@ -1,5 +1,6 @@
 #pragma bank 10
 #include "studio.h"
+uint8_t is_noise(uint8_t k);
 extern uint8_t guide_off;
 #include "detail.h"
 extern int8_t key_preview,degree_shift[12];
@@ -225,7 +226,7 @@ void play_bank(void) {
         }
         p=source_pat(3);bit=event_bit(p,3);
         if(p<8&&(project.fx[p][0]&bit)&&!(project.muted&8)&&project.inst[3].volume){rack_fire(6);roll_wait=half;}
-        if(p<8)for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[pos];if(live==2)playing_mod|=192;groove_hit(i-1,p,pos);playing_mod=0;break;}
+        if(p<8&&!(noise_choice_live==4))for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[pos];if(live==2)playing_mod|=192;groove_hit(i-1,p,pos);playing_mod=0;break;}
     }
     if(linkmode==2){
         static const uint8_t drums[]={36,38,42,39,35,49,42,38,39,49};
@@ -313,12 +314,12 @@ static uint8_t clashes(uint8_t t,uint8_t x){
     uint8_t i;
     uint16_t bit=1u<<x;
     if(t<2)return 0;
-    if(t>=9){
+    if(t>3&&is_noise(t-3)){
         if(project.fx[pattern][0]&bit||project.notes[pattern][3][x])return 1;
     }else if(t>3){
         for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
     }
-    for(i=t>=9?6:0;i<(t>=9?10:6);i++)if(i+3!=t&&(project.hits[pattern][i]&bit))return 1;
+    for(i=0;i<10;i++)if(is_noise(i)==(t>3&&is_noise(t-3))&&i+3!=t&&(project.hits[pattern][i]&bit))return 1;
     return 0;
 }
 static void erase_range(uint8_t p,uint8_t t,uint8_t start){

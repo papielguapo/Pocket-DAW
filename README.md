@@ -12,6 +12,10 @@ The gray footer shows the controls for the current editor. Leave the cursor stil
 |---|---|---|---|
 | ![Rack keys](previews/guide/rackHelp.png) | ![Roll keys](previews/guide/pianoHelp.png) | ![Playlist keys](previews/guide/playlistHelp.png) | ![Wave keys](previews/guide/oscWaveKeys.png) |
 
+| Variation controls | Step effects | Sound Lab |
+|---|---|---|
+| ![Plugg help](previews/guide/pluggHelp.png) | ![FX help](previews/guide/fxHelp.png) | ![Sound help](previews/guide/soundHelp.png) |
+
 ## From a Plugg Trap beat to a song
 
 Hold **Select first**, then tap **B** in Channel Rack to open **Create**. Use Left/Right to choose the destination pattern. Open Plugg Trap with A, choose one of four variations with Left/Right and a part with Up/Down. Press A twice to replace that part. Your key and BPM stay in place. Start plays the result. Kit settings can affect other patterns.
@@ -41,7 +45,7 @@ In **Live Set**, press Select to arm capture and Start to play. Choose a pattern
 1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Songs → Amen Cuts** and press **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
 3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the full browser instead.
-4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Snare hits take priority over new hats on the same Noise channel.
+4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Fill skips the kicks and snares already using Noise. With a WAV kick it can add hats on steps 1 and 9 as well.
 5. Press **Start** to listen. B returns to the rack. Move up to Bass, press A on the grid and add bass notes. Repeat for Key.
 6. Press **Select**, open **Project**, choose a save slot with ← → and press A on **Save Song**. **Load Song** lists saved names. **Songs** opens the included beats.
 
@@ -57,7 +61,7 @@ Run `node tests/emulate.cjs cgb timedBeat arrangeSong` to check clip placement, 
 
 ### Two-minute beat test
 
-The automated test starts at boot with blank save memory. It creates a 120 BPM loop, places two kicks, two snares, six hats, two bass notes and four Key notes, starts and stops playback, then saves. A chord counts as one gesture. Run `node tests/emulate.cjs cgb timedBeat holds` or replace `cgb` with `dmg`. Omit `holds` to test separate taps. The script checks the drum masks, note counts and save status. Timing is simulated and depends on scripted input delays.
+The automated test starts at boot with blank save memory. It creates a 120 BPM loop, places two kicks, two snares, four hats, two bass notes and four Key notes, starts and stops playback, then saves. A chord counts as one gesture. Run `node tests/emulate.cjs cgb timedBeat holds` or replace `cgb` with `dmg`. Omit `holds` to test separate taps. The script checks the drum masks, note counts and save status. Timing is simulated and depends on scripted input delays.
 
 | Input | Gestures | Emulated CGB | Emulated DMG |
 |---|---:|---:|---:|
@@ -181,6 +185,16 @@ Left and Right cross pattern boundaries at steps 1 and 16 in the Channel Rack gr
 
 ## Drums
 
+### Kick Engine and Noise OSC
+
+**Empty** starts with a Noise kick so you can put an 808 on the same step. In Drum Rack, move to Kick and press Up to open Drum Channels. Press A on **Kick FIXED**, then Left/Right on **Engine** to switch between NOI and WAV. The row stays in place. The engine is shared by all patterns. The original notes, rolls, velocity and pan stay on that row. Check for overlaps after switching. A Noise kick takes priority over other Noise hits on the same step.
+
+On Kick or any Noise row, hold Select, tap B and release both to open **Drum Lab**. Tap Select for the large waveform. You can also hold A on a hit and open the second item. Use Up/Down to choose a parameter, Left/Right to adjust, A to audition while stopped, Start for transport and B to return. The Noise display illustrates the shift register and decay. It reacts to Pitch, Texture, Width and Decay. WAV mode on Kick selects a sample.
+
+| Drum Channels | Kick on Noise | Kick on WAV | Noise design |
+|---|---|---|---|
+| ![Fixed kick](previews/guide/fixedKick.png) | ![Noise kick](previews/guide/kickNoise.png) | ![WAV kick](previews/guide/kickWav.png) | ![Noise editor](previews/guide/noiseDesign.png) |
+
 ### Roll brush and Drum Lab
 
 On a drum row hold **Select** first, then tap **B**. Starting with B instead opens Edit Tools. Choose with ↑ ↓, change with ← →, test the sound with A and use Start to hear the pattern. B returns to the same step.
@@ -217,13 +231,13 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 |---|---|---|
 | ![DRUM MANAGE](previews/guide/drumManage.png) | ![STEP ROLL](previews/guide/stepRoll.png) | ![RESUME](previews/guide/resume.png) |
 
-**+ Add** opens the browser. Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick is fixed. **Delete Channel** removes the selected row and clears its hits and step settings across all eight patterns. Other rows with the same sound are preserved. You can also hold Select and tap A, then choose Delete Channel at the end of Instrument.
+**+ Add** opens the browser. Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick stays first and cannot be deleted. A opens its engine settings. **Delete Channel** removes the selected row and clears its hits and step settings across all eight patterns. Other rows with the same sound are preserved. You can also hold Select and tap A, then choose Delete Channel at the end of Instrument.
 
 ![Delete a drum row](previews/guide/deleteChannel.png)
 
-**Drum Step** contains two kinds of settings. **Change Sound** and **Switch Bank** work on the row or bank. **Pitch, Velocity, Roll X, Pan** and **Delete** address the selected step. **Piano Roll** opens its pitched view. **Edit Tools** starts a selection. Use **↑ ↓** to choose, **← →** to adjust and **B** to leave.
+**Drum Step** contains two kinds of settings. **Change Sound** and **Switch Bank** work on the row or bank. The second item is **Kick Engine** on Kick and **Noise OSC** on Noise rows. **Pitch, Velocity, Roll X, Pan** and **Delete** address the selected step. **Piano Roll** opens its pitched view. **Edit Tools** starts a selection. Use **↑ ↓** to choose, **← →** to adjust and **B** to leave.
 
-**W** rows share WAV with Bass. **N** rows share Noise. The rack has five sample slots including Kick and four Noise slots. An X marks a step occupied by another sound on the same hardware channel. Crosses follow the grid colors, blue-gray on beats 1 and 3 and muted orange on beats 2 and 4. A bright outline marks the cursor. Orange steps are hits on the current row. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
+**W** rows share WAV with Bass. **N** rows share Noise. The rack holds one fixed Kick, four additional sample rows and four additional Noise rows. Only one Noise voice and one WAV voice are available. An X marks a step occupied by another sound on the same hardware channel. Crosses follow the grid colors, blue-gray on beats 1 and 3 and muted orange on beats 2 and 4. A bright outline marks the cursor. Orange steps are hits on the current row. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
 
 | Drum rack | Custom order | Noise rack |
 |---|---|---|
@@ -362,6 +376,12 @@ In **Bass Sound**, switch between **808s** and **Bass WAV** with ← →. Choose
 
 - **↑ ↓** selects a parameter. **← →** edits it. **A** auditions when stopped. **Select** opens effects and presets.
 The bass editor shows all seven controls below the waveform. The bottom slider follows the selected numeric control.
+
+In Bass OSC / ADSR press **Up** from Sample or Shape to highlight **ENG**. Left/Right switches between the native WAV oscillator and PCM sample playback. Down returns to Sample or Shape. Existing notes keep their pitches and timing. Slides use the PCM 808 engine.
+
+| Sample engine | Native oscillator | Bass with Noise kick |
+|---|---|---|
+| ![PCM](previews/guide/sampleEngine.png) | ![WAV](previews/guide/nativeEngine.png) | ![Overlapping bass](previews/guide/bassOverKick.png) |
 
 - **808 PCM** lets you change the sample, level and ADSR. The envelope controls playback volume, including with Drive enabled. The recording still ends at its natural end. When ADSR is off the original 808 decay applies.
 - **Bass WAV** lets you change Shape, Level and ADSR. Press **Select + A** on a native shape to open WAV Design. Pick a waveform and press A to draw it. Drawing replaces the oscillator waveform, not the PCM recording.

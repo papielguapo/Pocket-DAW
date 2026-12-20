@@ -478,8 +478,35 @@ uint8_t schedule_hit(uint8_t v){
     }
     return lag;
 }
+// The fixed kick never uses rank bits. Old saves have them clear.
+// Keep its original sample and all note data intact when routing to NR43.
+uint8_t is_noise(uint8_t k){
+    uint8_t m;
+    if(k!=4||rack_preview)return k>=6;
+    PRO_BANK(4);m=MIX->mute[k+3]&128;PRO_BANK(3);return m!=0;
+}
+uint8_t noise_env(uint8_t k){
+    uint8_t v;
+    if(k!=4)return EX[1280+k-6];
+    PRO_BANK(4);v=(MIX->mute[k-1]>>2)|((MIX->mute[k+3]&96)<<1);PRO_BANK(3);return v;
+}
+uint8_t noise_width(uint8_t k){
+    uint8_t v;
+    if(k!=4)return alt_noise(k-6)!=0;
+    PRO_BANK(4);v=MIX->mute[k-2]&4;PRO_BANK(3);return v!=0;
+}
+uint8_t noise_code(uint8_t k,uint8_t note){
+    static const uint8_t timbre[]={0x28,0x63,0x54,0x16};
+    uint8_t env=noise_env(k),freq=k==4?0x75:timbre[rack_voice(k)-6];
+    int8_t shift=(freq>>4)+((env>>3)&7);
+    if(env&32)shift-=8;
+    freq^=(env>>6)^(noise_width(k)?8:0);
+    shift+=((25-(int8_t)note)>>2);
+    if(shift<0)shift=0;if(shift>13)shift=13;
+    return (shift<<4)|(freq&15);
+}
 void rack_fire(uint8_t kind){
-    uint8_t voice=kind?3:2;
+    uint8_t voice=kind?3:2,noisy=is_noise(kind);
     Instrument *in=&project.inst[3];
     uint8_t vol=playing?levels[3+kind]:in->volume;
     if(!playing&&kind&&(drum_piano||page==7)){
@@ -493,26 +520,18 @@ void rack_fire(uint8_t kind){
     if(kind&&playing){
         uint8_t p=source_pat(3),mode=0,r=playing_mod>>6;
         uint8_t fx=p<8?project.chain[p][3]:0;
-        pitch_drop[kind>=6]=r&&p<8&&(project.chain[p][2]&8);
+        pitch_drop[noisy]=r&&p<8&&(project.chain[p][2]&8);
         if(p<8&&r){PRO_BANK(4);mode=MODE(MIX->pat[p].velocity[3+kind][project.chain[p][1]&128?play_step>>1:play_step]);PRO_BANK(3);}
         if(!mode&&fx&136)mode=fx&8?2:3;
-        roll_slope[kind>=6]=mode==2?2:mode==3?-2:0;
+        roll_slope[noisy]=mode==2?2:mode==3?-2:0;
         if(mode==2)vol=vol>2*r?vol-2*r:1;
     }
-    if(kind>=6){
-        route(3,pan[3+kind]);
-        static const uint8_t timbre[]={0x28,0x63,0x54,0x16};
-        noise_choice_live=kind;
-        {
-        uint8_t family=rack_voice(kind),env=EX[1280+kind-6],freq=timbre[family-6]^(alt_noise(kind-6)?8:0);
-        int8_t shift=(freq>>4)+((env>>3)&7);
-        if(env&32)shift-=8;
-        freq^=env>>6;
-        shift+=((25-(int8_t)mod_note(playing_mod))>>2);
-        if(shift<0)shift=0;if(shift>13)shift=13;
-        NR41_REG=0;NR42_REG=(vol<<4)|((env&7)?env&7:family-5);
-        NR43_REG=(shift<<4)|(freq&15);if(!schedule_hit(4))NR44_REG=0x80;
-        }
+    if(noisy){
+        uint8_t decay=noise_env(kind)&7;
+        if(!decay)decay=kind==4?1:rack_voice(kind)-5;
+        route(3,pan[3+kind]);noise_choice_live=kind;
+        NR41_REG=0;NR42_REG=(vol<<4)|decay;
+        NR43_REG=noise_code(kind,mod_note(playing_mod));if(!schedule_hit(4))NR44_REG=0x80;
         return;
     }
     route(2,pan[3+kind]);
@@ -611,7 +630,7 @@ void draw(void) {
         }
         if(drum_piano||track==2){
             scan_rack();
-            if(!drum_piano){full=0;for(x=0;x<6;x++)full|=project.hits[pattern][x];}
+            if(!drum_piano){full=0;for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];}
         }else full=0;
         /* Keyboard + 12 semitones, high notes at the top. */
         for(y=0;y<12;++y) {

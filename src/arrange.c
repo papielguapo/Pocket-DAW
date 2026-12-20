@@ -40,25 +40,9 @@ static uint8_t drum_index(uint8_t kind){
     for(i=0;i<9;i++)if(order_drum[i]==kind)return i;
     return 0;
 }
+uint8_t is_noise(uint8_t k);
 static uint8_t collision(uint8_t action){
-    uint8_t i,src=16,occupied=0;
-    uint16_t bit=(uint16_t)1<<cursor;
-    if(track!=2||page!=7||project.hits[pattern][rack_row]&bit)return 0;
-    for(i=0;i<6;i++)if(!rack_hidden(i)&&(project.hits[pattern][i]&bit))occupied=1;
-    for(i=0;i<=cursor;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>cursor)src=i;
-    if(!action)return occupied||src<16;
-    if(action==1&&(occupied||src==16||src+project.lengths[pattern][2][src]<=cursor+1))return 0;
-    if(action==2&&(occupied||src>=cursor))return 0;
-    remember_change();
-    if(src<16&&action!=1){
-        if(action==2)project.lengths[pattern][2][src]=cursor-src;
-        else project.notes[pattern][2][src]=0;
-    }
-    for(i=0;i<6;i++)if(!rack_hidden(i)&&(project.hits[pattern][i]&bit)){
-        project.hits[pattern][i]&=~bit;LANE(pattern,i)[cursor]=0;
-    }
-    project.hits[pattern][rack_row]|=bit;LANE(pattern,rack_row)[cursor]=0;
-    mark_changed();return 1;
+    proarg=action;run(20,10);return proarg;
 }
 static void prop(uint8_t e){
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
@@ -141,7 +125,7 @@ static void prop(uint8_t e){
             repeat_mode=LANE(pattern,kind)[cursor]>>6;done();return;
         }
         if(choice==0&&(e&J_A)){nav=7;run(14,3);return;}
-        if(choice==1&&(e&J_A)){cmd=track==2?3:2;done();return;}
+        if(choice==1&&(e&J_A)){if(kind==4||kind>=6){choice=0;nav=28;return;}cmd=track==2?3:2;done();return;}
         if(choice==8&&(e&J_A)){remember_change();PRO_BANK(4);MIX->pat[pattern].velocity[s][cursor]=0;PRO_BANK(3);project.hits[pattern][kind]&=~bit;LANE(pattern,kind)[cursor]=0;mark_changed();done();return;}
         if(choice==5&&(d||(e&J_A))){if(!d)d=1;remember_change();p=LANE(pattern,kind)+cursor;repeat_mode=((*p>>6)+4+d)&3;*p=(*p&63)|(repeat_mode<<6);mark_changed();return;}
     }else{
@@ -155,7 +139,7 @@ static void prop(uint8_t e){
         }
         if(!choice&&d){
             p=&project.lengths[pattern][track][cursor];l=*p;
-            if(track==2&&d>0&&cursor+l<16)for(x=0;x<6;x++)if(!rack_hidden(x)&&(project.hits[pattern][x]&(1u<<(cursor+l))))return;
+            if(track==2&&d>0&&cursor+l<16)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x)&&(project.hits[pattern][x]&(1u<<(cursor+l))))return;
             if((d<0&&l>1)||(d>0&&cursor+l<16&&!project.notes[pattern][track][cursor+l])){remember_change();*p+=d;mark_changed();}return;
         }
     }
@@ -262,8 +246,8 @@ extern uint8_t paint_on;
 static uint8_t clashes_at_start(uint8_t kind){
     uint8_t i;
     uint16_t bit=1u<<cursor;
-    if(track==2||!paint_on)return 0;
-    for(i=6;i<10;i++)if(i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
+    if(!is_noise(kind)||!paint_on)return 0;
+    for(i=4;i<10;i++)if(is_noise(i)&&i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
     return project.notes[pattern][3][cursor]||(project.fx[pattern][0]&bit);
 }
 static uint8_t bass_head(void){
@@ -408,8 +392,7 @@ static void drum_grid(uint8_t color){
         set_bkg_data(128,5,rack_lock);
         memset(screen+80,0,240);
         text(3,3,"1   2   3   4");
-        for(i=0;i<6;i++)if(!rack_hidden(i))wav|=project.hits[pattern][i];
-        for(i=6;i<10;i++)if(!rack_hidden(i))noi|=project.hits[pattern][i];
+        for(i=0;i<10;i++)if(!rack_hidden(i)){if(is_noise(i))noi|=project.hits[pattern][i];else wav|=project.hits[pattern][i];}
         for(x=0;x<16;x++){
             if(project.notes[pattern][3][x])noi|=1u<<x;
             if(project.notes[pattern][2][x])for(j=x;j<16&&j<x+project.lengths[pattern][2][x];j++)wav|=1u<<j;
@@ -426,14 +409,14 @@ static void drum_grid(uint8_t color){
                 attributes[pos+23+x]=v>=130?4:v==128||v==129?(x&4?7:6):k==i&&x==cursor?1:v<=20||v==97?a:v==105?7:6;
             }
         }else{
-            tile(0,y,k==i?30:0);text(1,y,i<6?"W":"N");
+            tile(0,y,k==i?30:0);a=is_noise(i);text(1,y,a?"N":"W");
             PRO_BANK(4);v=MIX->mute[3+i]&28;PRO_BANK(3);
-            if(i>=6&&v){
+            if(i==4&&a)text(3,y,"KICK");else if(i>=6&&v){
                 v=rack_voice(i);
                 text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");
-            }else text(3,y,v?kit_name(i):role[i]);number(16,y,i<6?project.song[8+i]+1:alt_noise(i-6)?2:1);
+            }else text(3,y,v?kit_name(i):role[i]);if(i==4&&a)text(15,y,"NOI");else number(16,y,i<6?project.song[8+i]+1:alt_noise(i-6)?2:1);
             for(x=0,bit=1;x<16;x++,bit<<=1){
-                v=project.hits[pattern][i]&bit?97:(i<6?wav:noi)&bit?128:x&4?105:96;
+                v=project.hits[pattern][i]&bit?97:(a?noi:wav)&bit?128:x&4?105:96;
                 if(v==97&&(LANE(pattern,i)[x]&192))v=(k==i&&x==cursor?129:17)+(LANE(pattern,i)[x]>>6);
                 else if(k==i&&x==cursor)v=v==97?104:v==128?129:98;
                 tile(3+x,y+1,v);

@@ -150,8 +150,12 @@ static void osc_panel(void){
     run(13,4);
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
-    text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
+    if(staff==2&&!sample&&!mod_page){
+        text(0,2,bass?"ENG:PCM":"ENG:WAV");
+        tile(8,2,focus==7?30:28);
+    }else text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
+    if(!mod_page&&staff==2&&focus==7)memset(attributes+40,9,9);
     memset(attributes+50,1,10);memset(attributes+60,2,120);
     for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
     if(mod_page||(!sample&&staff!=2)){
@@ -207,7 +211,7 @@ static void osc_panel(void){
     if(mod_page){
         text(1,17,notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
     }else{
-    text(0,17,"SEL:FX A:TEST B:BACK");
+    text(0,17,staff==2&&!sample&&focus==7?"LR:ENGINE A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENGINE LR:SET B:X":"SEL:FX A:TEST B:BACK");
     }
     memset(attributes+340,8,20);
 }
@@ -229,11 +233,15 @@ static void edit_osc(void){
     }
     if(e==J_SELECT){mod_page^=1;focus=notice=0;return;}
     if(mod_page){mod_edit(dx);return;}
+    if(staff==2&&n==7)n=8;
     if(e&J_DOWN)focus=(focus+1)%n;
     if(e&J_UP)focus=(focus+n-1)%n;
     if(dx){
         if(!gesture){remember_change();gesture=1;}mark_changed();
-        if(!focus){
+        if(staff==2&&focus==7){
+            if(w==3)in->wave=EX[0x1f40];
+            else{EX[0x1f40]=w;in->wave=3;}
+        }else if(!focus){
             if(staff==2&&w==3)project.song[8]=(project.song[8]+13+dx)%13;
             else if(staff<2){in->wave=0;in->duty=(in->duty+4+dx)&3;}
             else{

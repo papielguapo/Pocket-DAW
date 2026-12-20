@@ -190,7 +190,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("slideLane")){
    const p=projectAddress;press("down");press("A");press("A");finishSetup();
    write(p+32,25);write(p+544,4);write(p+36,13);write(p+548,2);write(p+1035,3);
-   go("down",2);press("right");press("A");hold();check("nav",8);press("select");check("nav",18);
+   go("down",2);press("right");press("A");go("right",2);combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");snap("slideRoll");
+   combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE OFF");go("left",2);hold();check("nav",8);press("select");check("nav",18);
    press("select");expectText(1,2,"808 SLIDE");press("up");expectText(13,2,"ON");go("right",2);
    expectText(6,12,"01");expectText(13,12,"04");expectText(6,13,"04");
    press("down");expectText(13,2,"OFF");press("up");expectText(13,2,"ON");
@@ -423,7 +424,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    };
    const song=Buffer.concat([get(0,0,1151),get(1,0,1284),get(5,0,2314)]);
    assert.equal(song.readUInt16LE(4),checksum(song.slice(8,1151))^checksum(song.slice(1151,2435))^checksum(song.slice(2435)));
-   const name=["Mask-Off","Dior","Despacito","NY-State-of-Mind","Montagem-Coral","Gassed-Up","Shine-N-Peace","Amen-Cuts","Choppa-Dark","Bongologie"][index];
+   const name=["Mask-Off","Dior","Despacito","NY-State-of-Mind","Montagem-Coral","Gassed-Up","Shine-N-Peace","Amen-Cuts","Choppa-Dark","Bongologie","Lavanda-RKT"][index];
    fs.writeFileSync(path.join(root,"build",name+".pdaw"),song);
    console.log("PASS extracted",name);return;
  }
@@ -474,13 +475,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("breaks")){
    go("down",4);press("A");snap("covers");
-   for(let i=0;i<3;i++){
+   for(let i=0;i<4;i++){
      if(i){bar(5);go("down",6);press("A");press("up");press("A");}
-     go("down",7+i);expectText(2,15,["JUNGLE","HARD TECHNO","BONGOLOGIE"][i]);snap(["amenPick","technoPick","bongoPick"][i]);
+     go("down",7+i);expectText(2,15,["JUNGLE","HARD TECHNO","BONGOLOGIE","RKT CUMBIA DARK"][i]);snap(["amenPick","technoPick","bongoPick","lavandaPick"][i]);
      press("A");if(state("nav")==13){press("down");press("A");}
      finishSetup();check("song_mode",1);check("nav",0);
      const p=projectAddress;
-     assert.equal(read(p+1057),[174,155,150][i]);
+     assert.equal(read(p+1057),[174,155,150,96][i]);
      for(let pat=0;pat<8;pat++){
        const mask=k=>read(p+1119+20*pat+2*k)|(read(p+1120+20*pat+2*k)<<8);
        assert(mask(4)&&mask(6)&&mask(7));
@@ -500,7 +501,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        frames(5);const pos=state("song_pos");positions.add(pos);wrapped=positions.has(15)&&pos===0;
      }
      assert(wrapped&&positions.size===16);press("start");
-     console.log("PASS full loop",["Amen Cuts","Choppa Dark","Bongologie"][i]);
+     console.log("PASS full loop",["Amen Cuts","Choppa Dark","Bongologie","Lavanda RKT"][i]);
    }
    return;
  }

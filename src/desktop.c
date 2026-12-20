@@ -7,7 +7,7 @@ uint8_t launch_grid;
 static uint8_t memory_view;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait,slot,prevtab;
 static const char * const sections[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","MIXER","PLAYLIST","PROJECT","MONITOR"};
-static const char * const home[]={"CONTINUE","NEW PROJECT","OPEN PROJECT","TEMPLATES","SONGS / COVERS","SETTINGS"};
+static const char * const home[]={"CONTINUE","NEW PROJECT","OPEN PROJECT","TEMPLATES","SONGS","SETTINGS"};
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS"};
 static const char * const projectmenu[]={"SLOT","SAVE / SAVE AS","OPEN SONG","NAME SONG","SONG SETUP","MODE","NEW / TEMPLATE","EDIT TOOLS","SETTINGS","LIVE FX","DJ / LINK"};
 static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK"};
@@ -110,6 +110,7 @@ static void cover(uint8_t g){
     memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
     memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));
     project.length=16;
+    if(g==10){run(11,26);return;}
     if(g==9){run(17,5);return;}
     if(g>=7){run(16,g);return;}
     if(g<5)original_motif(g);

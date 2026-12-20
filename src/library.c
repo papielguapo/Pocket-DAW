@@ -1,8 +1,8 @@
 #pragma bank 17
 #include "studio.h"
 #include "lanes.h"
-static const char * const songs[]={"MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","AMEN CUTS     174","CHOPPA DARK   155","BONGOLOGIE    150"};
-static const char * const styles17[]={"TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","JUNGLE","HARD TECHNO","BONGOLOGIE"};
+static const char * const songs[]={"MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","AMEN CUTS     174","CHOPPA DARK   155","BONGOLOGIE    150","LAVANDA RKT    96"};
+static const char * const styles17[]={"TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","JUNGLE","HARD TECHNO","BONGOLOGIE","RKT CUMBIA DARK"};
 #define RECORD(i) (EX+0x300+(uint16_t)(i)*0x990)
 static uint8_t exists(uint8_t n){
     uint8_t ok;PRO_BANK(15);ok=RECORD(n)[0]=='P';PRO_BANK(3);return ok;
@@ -28,7 +28,7 @@ static void library_input(void){
         nav=4;field=0;return;
     }
     if(e&(J_UP|J_DOWN)){
-        uint8_t count=nav==20?10:5;
+        uint8_t count=nav==20?11:5;
         choice=(choice+count+(e&J_UP?-1:1))%count;field=0;return;
     }
     if(nav==20){if(e&J_A)proarg=choice+1;return;}
@@ -56,12 +56,12 @@ static void library_draw(uint8_t c){
         text(1,16,"A:CONFIRM");text(1,17,"B:CANCEL");return;
     }
     if(nav==20){
-        text(1,1,"SONGS / COVERS");
-        for(i=0;i<10;i++)text(2,4+i,songs[i]);
+        text(1,1,"SONGS");
+        for(i=0;i<11;i++)text(2,4+i,songs[i]);
         tile(1,4+choice,30);text(2,15,styles17[choice]);
         text(1,16,"UD:SONG   A:OPEN");
     }else{
-        text(1,1,"TEMPLATES");text(2,4,"EMPTY");text(2,12,"SONGS / COVERS");tile(17,12,30);
+        text(1,1,"TEMPLATES");text(2,4,"EMPTY");text(2,12,"SONGS");tile(17,12,30);
         for(i=0;i<3;i++){
             y=6+2*i;number(2,y,i+1);
             if(exists(i)){

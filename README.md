@@ -12,7 +12,7 @@
 
 ## First beat
 
-1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Songs / Covers → Amen Cuts** and press **Start**.
+1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Songs → Amen Cuts** and press **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
 3. Move down to **+ Add**, press **A**, find a Noise hat with **← →** and **↑ ↓**, then press **A** to add it. Move to step 1 and tap **A**.
 4. Hold **A** on that hit until **Drum Step** appears. Release A. Press **Select** for **Drum Lanes**. Tap Select until **Fill 2** appears, then **A**. You now have a hat on every other available step.
@@ -29,7 +29,7 @@
 
 | From | Buttons | Result |
 |---|---|---|
-| Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Songs / Covers or Settings |
+| Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Songs or Settings |
 | Rack, piano, drums or playlist | Tap Select | Open the row of seven window icons |
 | Icon row | ← → then A | Channel Rack, Sound Browser, Piano Roll, Mixer, Playlist, Project or Monitor |
 | Icon row | ↑ | Focus tempo, loop/song mode and the active pattern |
@@ -62,7 +62,7 @@
 | Name Song | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
 | Song Setup | A opens key, scale, guide, swing and pitch tools. ← → sets 40–240 BPM. |
 | Mode | A or ← → switches the pattern loop and song arrangement. |
-| New / Template | Start blank, manage three personal templates or open Songs / Covers. Confirm only if you can discard the current edits. |
+| New / Template | Start blank, manage three personal templates or open Songs. Confirm only if you can discard the current edits. |
 | Edit Tools | Undo, redo, copy or move music and name the song. |
 | Settings | Preview, profile, startup menu, link mode and memory. |
 | Live FX | Momentary effects while the song plays. |
@@ -97,13 +97,13 @@ An asterisk in the transport means the project has changes. After Save or Open y
 2. On an occupied row, use Left/Right for **Open Copy**, **Save Current** or **Delete Copy**. Read the action at the bottom before pressing A.
 3. Opening a copy brings up Song Setup. Pick a destination song slot before saving your arrangement.
 
-### Songs and covers
+### Songs
 
 | TEMPLATES | AMEN PICK | TECHNO PICK |
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-Open **Songs / Covers** on the home screen or at the bottom of Templates. These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot or make a personal template.
+Open **Songs** on the home screen or at the bottom of Templates. These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot or make a personal template.
 
 | Song | Style | BPM |
 |---|---|---:|
@@ -117,6 +117,9 @@ Open **Songs / Covers** on the home screen or at the bottom of Templates. These 
 | Amen Cuts | Jungle | 174 |
 | Choppa Dark | Hard techno | 155 |
 | Bongologie | Bongologie | 150 |
+| Lavanda RKT | RKT cumbia dark | 96 |
+
+![Lavanda RKT](previews/guide/lavandaPick.png)
 
 **Bongologie** is an original F minor arrangement with syncopated claps, pitched rim hits, pulse stabs and 808 answers.
 
@@ -169,6 +172,10 @@ Left and Right cross pattern boundaries at steps 1 and 16 in the Channel Rack gr
 
 Hold **A** on a hit, release it, then press **Select**. The top grid shows relative pitch. Each column lines up with its control below. The highlighted column is the current step. **← →** moves, **↑ ↓** edits, **Select** cycles lanes and **B** goes back to the note menu. On a melodic note Select opens Velocity. On Bass, another Select reaches 808 Slide.
 
+In the **808 Piano Roll**, hold Select and tap A anywhere along a note to toggle its slide. The arrow marks its start. The next pitched note is the target.
+
+![Slide in the piano roll](previews/guide/slideRoll.png)
+
 **808 Slide** shows how long each note should sound. Move the cursor anywhere inside a long note to read the programmed start, end and length in steps. Up or Down toggles the slide at that note’s start. The lower line shows the next pitched note in the pattern. With no target, Free Rise keeps the original upward bend. **NOTE** is the programmed length. **EST** and the bar estimate the audible steps from sample size, pitch, tempo and the slide ramp, capped at the note length. Early cuts and silence in the recording can shorten the sound further.
 
 ![Short sample on a long note](previews/guide/sampleEnd.png)
@@ -219,7 +226,7 @@ Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to ope
 | B + ↑ ↓ | Change note length |
 | Select + ← → | Set the brush to 1, 2, 4, 8 or 16 steps |
 | Select + ↑ ↓ | Shift the melodic view by an octave |
-| Select + A | Cycle the pulse effect or 808 variant |
+| Select + A | Cycle the pulse effect. On 808, toggle slide on a note or cycle sounds on an empty step. |
 | B + ← → | Change pattern |
 | B + Start | Open Pattern Bars |
 | B + Select | Open Edit Tools |

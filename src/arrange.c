@@ -264,6 +264,11 @@ static uint8_t clashes_at_start(uint8_t kind){
     for(i=6;i<10;i++)if(i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
     return project.notes[pattern][3][cursor]||(project.fx[pattern][0]&bit);
 }
+static uint8_t bass_head(void){
+    uint8_t x=cursor;
+    while(x&&!project.notes[pattern][2][x])--x;
+    return project.notes[pattern][2][x]&&x+project.lengths[pattern][2][x]>cursor?x:16;
+}
 static void handle(void){
     uint8_t e=proedges,k=prokeys,kind=rack_row+(track==2?0:6);
     if(nav){prop(e);return;}
@@ -300,6 +305,10 @@ static void handle(void){
         }
     }
     if(page==1){
+        if(track==2&&!drum_piano&&project.inst[2].wave==3&&(k&J_SELECT)&&(e&J_A)){
+            uint8_t h=bass_head();
+            if(h<16){remember_gesture();project.fx[pattern][1]^=1u<<h;cmd=255;dirty=1;return;}
+        }
         if((k&J_B)&&(e&(J_LEFT|J_RIGHT))&&!drum_piano)baridx=0;
         if(!(k&(J_B|J_SELECT))&&(e&(J_LEFT|J_RIGHT))){
             held=0;block=0;
@@ -447,7 +456,15 @@ void arrangement(uint8_t op){
         text(0,17,rack_plus?"B:BACK DOWN:MANAGE":"B+UD:MOVE B+A:PIANO");
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
-        text(0,16,"A:NOTE HOLD:EDIT");
+        if(track==2&&project.inst[2].wave==3){
+            uint8_t i,h=bass_head();
+            for(i=0;i<16;i++)if(project.notes[pattern][2][i]&&(project.fx[pattern][1]&(1u<<i))){
+                uint8_t n=project.notes[pattern][2][i];
+                if(n>=floor_note&&n<floor_note+12)tile(4+i,15+floor_note-n,30);
+            }
+            if(h<16)text(0,16,project.fx[pattern][1]&(1u<<h)?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
+            else text(0,16,"A:NOTE SEL+A:SOUND");
+        }else text(0,16,"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
     }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL:MENU");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}

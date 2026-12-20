@@ -30,6 +30,10 @@ Pulsa **↑** en Kick o **Select + ↓** para abrir **+ Drum Channels**. Con **A
 
 ![Timbres y canales](previews/simple-channels.png)
 
+Mantén A sobre un golpe para abrir **Drum Step**. Primero puedes elegir sonido, banco y piano roll. Después ajustas pitch, velocidad y repeticiones. **Roll X 03** activa el tresillo. Edit Tools y Delete quedan al final. Delete borra un golpe individual.
+
+![Drum Step](previews/simple-step.png)
+
 ## Mixer y Monitor
 
 | Faders de las cinco tiras | Osciloscopio y medidores |

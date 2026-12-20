@@ -293,7 +293,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    M._set_joyp_A(e,1);frames(7);M._set_joyp_right(e,1);frames(9);
    M._set_joyp_right(e,0);M._set_joyp_A(e,0);frames(40);
    assert.equal(read(p+1127)&3,3);check("cursor",1);
-   hold();go("down",6);press("right");press("B");assert.equal(read(0xa041)&63,26);
+   hold();go("down",3);expectText(2,9,"PITCH");press("right");press("B");assert.equal(read(0xa041)&63,26);
    combo(["B","A"]);check("row",5);check("floor_note",20);press("B");check("page",7);
    write(p,37);write(p+32,1);write(p+544,4);write(0xa041,154);
    tool(6);combo(["B","right"]);check("pattern",1);tool(7);assert.equal(read(p+64),37);
@@ -312,7 +312,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(p+19),26);assert.equal(read(p+21),30);assert.equal(read(p+531),2);
    tool(0);assert.equal(read(p+19),0);tool(1);assert.equal(read(p+19),26);
    press("B");go("down",2);press("right");press("A");check("page",7);check("rack_row",4);
-   press("A");hold();press("down");go("right",2);snap("triplet");press("B");
+   press("A");hold();go("down",5);go("right",2);expectText(10,11,"TRI");snap("triplet");press("B");
    combo(["B","A"]);check("drum_piano",1);press("up");press("A");snap("percpiano");
    assert.equal(read(0xa040),154);press("B");check("page",7);check("rack_row",4);check("cursor",0);
    tool(3);check("phrase_count",16);go("down",6);check("track",3);check("rack_row",0);

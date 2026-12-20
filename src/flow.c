@@ -1,5 +1,7 @@
 #pragma bank 18
 #include "studio.h"
+#include "lanes.h"
+const char *kit_name(uint8_t kind);
 void ask_confirm(uint8_t action,uint8_t target);
 uint8_t load_project(void);
 
@@ -34,7 +36,7 @@ static void browse(void){
     save_slot=field;
     if(load_project())event_sound();else{save_slot=prev;nav=22;}
 }
-extern uint8_t confirm_yes,confirm_target,name_choice;
+extern uint8_t confirm_yes,confirm_target,name_choice,sel_track;
 static void modal(uint8_t c){
     uint8_t y,sel=confirm_action?(confirm_yes?12:10):4+2*(tool_choice%6);
     if(c){
@@ -61,9 +63,50 @@ static void modal(uint8_t c){
         text(0,16,"A:CHOOSE B:BACK  ");
     }
 }
+static void delete_channel(uint8_t op){
+    static const char * const noise[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
+    uint8_t e=proedges,k=field,i,n,list[9],at=0,v,s;
+    if(page!=7||!k||k==4||k>9||rack_plus){nav=0;dirty=1;return;}
+    if(op==7){
+        memset(attributes+20,0,340);memset(attributes+20,9,20);
+        memset(attributes+80,k<6?1:5,20);memset(attributes+(choice?240:200),9,20);
+        memset(attributes+320,8,40);return;
+    }
+    n=rack_list(list);
+    for(i=1;i<n;i++)if(list[i]==k)at=i;
+    if(!at){nav=0;dirty=1;return;}
+    if(op==6){
+        memset(screen+20,0,340);text(1,1,"DELETE CHANNEL?");
+        text(1,3,"ROW");number(5,3,at+1);
+        v=rack_voice(k);text(1,4,k<6?"W":"N");text(3,4,k<6?kit_name(k):noise[v-6]);
+        text(1,6,"ERASE ALL HITS IN");text(1,7,"ALL 8 PATTERNS");
+        text(3,10,"CANCEL");text(3,12,"DELETE CHANNEL");tile(1,choice?12:10,30);
+        text(1,16,"UD:CHOOSE");text(1,17,"A:OK     B:CANCEL");return;
+    }
+    if(!e)return;dirty=1;
+    if(e&J_B){nav=choice=0;b_used=1;return;}
+    if(e&J_UP)choice=0;
+    if(e&J_DOWN)choice=1;
+    if(!(e&J_A))return;
+    nav=0;if(!choice)return;
+    choice=0;remember_change();
+    for(i=0;i<8;i++){project.hits[i][k]=0;memset(LANE(i,k),0,16);}
+    if(k<6)project.song[8+k]=0;
+    s=k+3;
+    PRO_BANK(4);
+    for(i=0;i<8;i++)memset(MIX->pat[i].velocity[s],0,16);
+    MIX->mute[s]=2;MIX->pan[s]=0;MIX->level[s]=15;
+    PRO_BANK(3);
+    if(selection_valid&&sel_track==s)selection_valid=0;
+    for(i=at;i+1<n;i++)list[i]=list[i+1];
+    rack_rank(list,n-1);
+    k=list[at==n-1?at-1:at];track=k<6?2:3;rack_row=k<6?k:k-6;
+    mark_changed();
+}
 void flow_bank(uint8_t op){
     static const char * const items[]={"SAVE SLOT","SAVE SONG","LOAD SONG","RENAME","SONG SETUP","SONGS","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW PROJECT","DJ / LINK"};
     uint8_t i,start=field>8?8:0,sel=nav==9?choice:row==3?2:1;
+    if(op>=5){delete_channel(op);return;}
     if(op>=3){modal(op==4);return;}
     if(!op){browse();return;}
     if(op==2){

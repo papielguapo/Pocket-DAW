@@ -163,13 +163,16 @@ Left and Right cross pattern boundaries at steps 1 and 16 in the Channel Rack gr
 | B + ← → | Change pattern |
 | B + Start | Cycle a sample variant or toggle Noise width |
 | ↑ on Kick or Select + ↓ | Manage visible drum rows |
+| Select + ↑ on a removable row | Delete Channel. Check the row number, then ↓ and A to confirm. B cancels. |
 | B | Return to the rack |
 
 | DRUM MANAGE | STEP ROLL | RESUME |
 |---|---|---|
 | ![DRUM MANAGE](previews/guide/drumManage.png) | ![STEP ROLL](previews/guide/stepRoll.png) | ![RESUME](previews/guide/resume.png) |
 
-**+ Add** opens the browser. Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick is fixed.
+**+ Add** opens the browser. Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick is fixed. **Delete Channel** removes the selected row and clears its hits and step settings across all eight patterns. Other rows with the same sound are preserved. You can also hold Select and tap A, then choose Delete Channel at the end of Instrument.
+
+![Delete a drum row](previews/guide/deleteChannel.png)
 
 **Drum Step** contains two kinds of settings. **Change Sound** and **Switch Bank** work on the row or bank. **Pitch, Velocity, Roll X, Pan** and **Delete** address the selected step. **Piano Roll** opens its pitched view. **Edit Tools** starts a selection. Use **↑ ↓** to choose, **← →** to adjust and **B** to leave.
 

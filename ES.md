@@ -30,6 +30,8 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 - En **DJ / Link**, pulsa **A + Select** simultáneamente para entrar en Performance. **← →** elige un compás de la playlist como escena. **Select** la pone en cola o la cancela. **↑ ↓** elige un efecto y **A** lo mantiene activo. **B** vuelve al DJ.
 - Usa un cartucho MBC5 compatible con 512 KiB y 128 KiB de SRAM. Guarda una copia de tu .sav antes de actualizar. Las versiones anteriores no interpretan las nuevas articulaciones.
 
+En Drums, sitúate en la fila que quieres eliminar y pulsa **Select + ↑**. Comprueba el número de fila. **↓ y A** borra sus golpes en los ocho patrones y quita la fila. **B** cancela. Kick está protegido. Para ocultar sin borrar, usa **Select + ↓**.
+
 ## Tu primer beat
 
 1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Songs** tienes once canciones editables, entre ellas **Bongologie** a 150 BPM en Fa menor. **Amen Cuts** (174 BPM) combina un break sincopado, cajas fantasma y rolls. **Choppa Dark** (155 BPM) usa bombo a negras, bajo a contratiempo y un parón de dos compases. Son composiciones originales de 16 compases.

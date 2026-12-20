@@ -80,6 +80,21 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    combo(["A","start"]);check("nav",7);check("playing",0);press("B");check("page",7);
    console.log("PASS recall sample favorite, preview and cancel");return;
  }
+ if(process.argv.includes("deleteRow")){
+    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+    press("A");press("down");press("left");press("right");press("A");
+    press("down");press("left");press("right");press("A");
+    const addr=(p,k)=>projectAddress+1119+20*p+2*k;
+    assert.equal(read(addr(0,6)),2);assert.equal(read(addr(0,7)),4);
+    write(addr(7,7),8);
+    combo(["select","up"]);check("nav",23);expectText(3,4,"SNARE");expectText(5,3,"03");snap("deleteChannel");
+    press("B");check("nav",0);assert.equal(read(addr(0,7)),4);
+    combo(["select","A"]);press("up");check("choice",11);press("A");check("nav",23);
+    press("down");press("A");expectText(2,8,"+ ADD");expectText(3,6,"SNARE");
+    assert.equal(read(addr(0,6)),2);assert.equal(read(addr(0,7)),0);assert.equal(read(addr(7,7)),0);assert.equal(read(addr(0,4)),1);
+    press("down");press("left");assert.equal(read(addr(0,7)),0);
+    console.log("PASS delete only selected snare, cancel, kick and reuse");return;
+ }
  if(process.argv.includes("flow")){
    press("down");press("A");press("A");finishSetup();
    press("up");press("right");press("A");press("A");press("down");snap("quickAdd");

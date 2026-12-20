@@ -381,8 +381,8 @@ static void paste_preview(void){
 // Rack-only tiles: recessed lock and focused lock. Keep the centre X
 // visible on monochrome screens as well as on the colour palettes.
 static const uint8_t rack_lock[]={
-    0,0,124,0,108,40,84,16,108,40,124,0,0,0,0,0,
-    254,254,130,130,170,170,146,146,170,170,130,130,254,254,0,0
+    0,0,124,0,68,40,68,16,68,40,124,0,0,0,0,0,
+    254,254,130,130,130,170,130,146,130,170,130,130,254,254,0,0
 };
 static void drum_grid(uint8_t color){
     static const char * const role[]={"808","SNARE","HI-HATS","CLAP","KICK","CRASH","+ HATS","PERC","+ CLAP","+ CRASH"};
@@ -412,7 +412,7 @@ static void drum_grid(uint8_t color){
             attributes[pos]=1;
             for(x=0;x<16;x++){
                 v=screen[pos+23+x];
-                attributes[pos+23+x]=v==128||v==129?4:k==i&&x==cursor?1:v==97?a:v==105?7:6;
+                attributes[pos+23+x]=v==128||v==129?(x&4?7:6):k==i&&x==cursor?1:v==97?a:v==105?7:6;
             }
         }else{
             tile(0,y,k==i?30:0);text(1,y,i<6?"W":"N");

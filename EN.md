@@ -1,6 +1,6 @@
-# Pocket DAW 2.0 Alpha 5
+# Pocket DAW 2.0 Alpha 6
 
-[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.5) · [Gallery](Gallery.md) · [Español](README.md)
+[Download](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.6) · [Gallery](Gallery.md) · [Español](README.md)
 
 ![Screens](previews/overview20.png)
 
@@ -13,6 +13,16 @@ Open in Safari on iPhone or Chrome on Android and choose Add to Home Screen. Tap
 New Project includes five 16-bar instrumental arrangements. Mask Off (Future), Dior (Pop Smoke), Despacito (Luis Fonsi and Daddy Yankee), N.Y. State of Mind (Nas) and Montagem Coral (DJ Holanda and collaborators) use synthesized and sequenced parts. Original artist recordings are not included.
 
 Windows Studio can convert a selected LSDj save slot or .lsdsng file into .pdaw or a fresh .sav. Pick a starting phrase for up to eight phrases per voice. Reverse conversion requires a .pdaw song and your own .lsdsng instrument template. Both directions approximate pitches, timing and instruments. Effects, tables, kits, rolls and tempo changes do not transfer. Check the result in LSDj before use. File format reference and tests use [libLSDJ](https://github.com/stijnfrishert/libLSDJ).
+
+## Bass, percussion and editing
+
+Open Bass Sound and use left/right to switch between the native wave oscillator with ADSR and a pitched 808. Bass Design offers sample selection and Select opens drive, glide and decay. The notes stay in place.
+
+Drums combines five sample lanes (W) and four noise lanes (N). Tap A to paint, hold A to edit pitch, velocity or Roll X. Set it to 3 for a triplet within one step. B + A opens that lane’s piano. Tap at a different height to retune or the same height to delete. B returns to the rack. One W and one N can start together.
+
+Hold A on a blocked sample step. Xfade + Resume blends a playing 808 into the sample over four PCM blocks and brings it back on the next free step if audio and note time remain. Cut + Resume retriggers a native oscillator. Cut Bass shortens a previous note. Replace removes the conflicting event. The crossfade uses a single physical wave output and has no sidechain detector.
+
+Press B + Select in a piano or the drum rack. Select + Copy marks a range. Move horizontally and press A to copy. Open the target lane, press B + Select and choose Paste Here. Move left/right, transpose up/down and confirm with A. Copy Row takes 16 steps. Paste replaces the selected span including rests. Drum lanes retain pitch, rolls and velocity. Copy Drums and Paste Drums transfer the full rack with confirmation. Copy Pattern and Paste Pattern transfer the complete pattern. Undo and Redo cover the last edit.
 
 ## Continuous Piano Roll
 

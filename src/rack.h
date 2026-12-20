@@ -36,7 +36,7 @@ void align_rack(void){
 
 }
 void rack_input(uint8_t keys,uint8_t pressed){
-    uint8_t rows=track==2?6:4,kind;
+    uint8_t kind;
     uint16_t bit,*line;
     if((pressed&J_START)&&(keys&J_B)&&track==3){
         remember_change();mark_changed();
@@ -59,9 +59,11 @@ void rack_input(uint8_t keys,uint8_t pressed){
         if(pressed&J_LEFT)pattern=(pattern+7)%8;
         if(pressed&J_RIGHT)pattern=(pattern+1)%8;
         if(pressed&(J_UP|J_DOWN)){
+            // Move a row within its engine, without changing its hardware voice.
             uint8_t from=rack_row+(track==2?0:6),to;
             remember_gesture();
-            rack_row=(rack_row+((pressed&J_DOWN)?1:rows-1))%rows;
+            if(track==2)rack_row=1+(rack_row-1+((pressed&J_DOWN)?1:4))%5;
+            else rack_row=(rack_row+((pressed&J_DOWN)?1:3))%4;
             to=rack_row+(track==2?0:6);
             memcpy(wave_plot,LANE(pattern,from),16);
             memcpy(LANE(pattern,from),LANE(pattern,to),16);memcpy(LANE(pattern,to),wave_plot,16);
@@ -72,47 +74,31 @@ void rack_input(uint8_t keys,uint8_t pressed){
         }
         if(pressed&J_A){
             drum_kind=rack_row+(track==2?0:6);drum_piano=1;page=1;
-            floor_note=19;row=5;repeat_mode=LANE(pattern,drum_kind)[cursor]>>6;
+            kind=mod_note(LANE(pattern,drum_kind)[cursor]);
+            floor_note=kind<7?1:kind>58?52:kind-6;row=floor_note+11-kind;repeat_mode=LANE(pattern,drum_kind)[cursor]>>6;
         }
         return;
     }
     if(pressed&(J_LEFT|J_RIGHT)){
-        scroll_step(pressed);scan_rack();
+        scroll_step(pressed);
     }
-    if(pressed&J_DOWN)rack_row=(rack_row+1)%rows;
-    if(pressed&J_UP)rack_row=(rack_row+rows-1)%rows;
-    if(pressed&(J_UP|J_DOWN))align_rack();
-    if(!rack_free())return;
+    if(pressed&(J_UP|J_DOWN)){
+        kind=rack_row+(track==2?0:6);
+        kind=1+(kind-1+((pressed&J_DOWN)?1:8))%9;
+        track=kind<6?2:3;rack_row=kind<6?kind:kind-6;
+        align_rack();
+    }
+    scan_rack();if(!rack_free())return;
     kind=rack_row+(track==2?0:6);
     line=&project.hits[pattern][kind];bit=(uint16_t)1<<cursor;
     if(keys&J_A){
         if(pressed&J_A)paint_on=(*line&bit)==0;
         remember_gesture();
-        LANE(pattern,kind)[cursor]=0;
         if(paint_on){
+            if(*line&bit)return;
             *line|=bit;
             if(!playing){rack_fire(kind);preview_time=clock_read();}
-        }else *line&=~bit;
-    }
-}
-void draw_rack(void){
-    uint8_t i,x,kind,y,v;
-    align_rack();
-    text(3,3,"1   2   3   4");
-    
-    for(i=0;i<(track==2?6:4);i++){
-        y=4+i*2;kind=i+(track==2?0:6);
-        if(i==rack_row)tile(0,y,30);
-        text(2,y,track==2?kit_name(i):noise_choices[i]);
-        if(track==2)number(16,y,project.song[8+i]+1);
-        else if(alt_noise(i))text(15,y,"ALT");
-        tile(1,y+1,project.hits[pattern][kind]?97:96);
-        for(x=0;x<16;x++){
-            v=(project.hits[pattern][kind]&((uint16_t)1<<x))?97:((x/4)&1)?105:96;
-            if(v!=97&&(full&((uint16_t)1<<x))){if(x==cursor&&i==rack_row)tile(3+x,y+1,13);continue;}
-            if(x==cursor&&i==rack_row)v=v==97?104:98;
-            tile(3+x,y+1,v);
-        }
+        }else{*line&=~bit;LANE(pattern,kind)[cursor]=0;}
     }
 }
 void fx_input(uint8_t keys,uint8_t pressed){

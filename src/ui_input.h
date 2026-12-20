@@ -9,7 +9,7 @@ void drum_edit(uint8_t keys,uint8_t pressed){
     uint8_t *m=LANE(pattern,drum_kind)+cursor;
     uint16_t bit=(uint16_t)1<<cursor,*line=&project.hits[pattern][drum_kind];
     if(pressed&J_B)b_used=0;
-    if(!(keys&J_B)&&(old_keys&J_B)&&!b_used){page=7;drum_piano=0;dirty=1;return;}
+    if(!(keys&J_B)&&(old_keys&J_B)&&!b_used){page=7;drum_piano=baridx=0;dirty=1;return;}
     if(!pressed)return;
     dirty=1;
     if(keys&J_B){
@@ -43,8 +43,8 @@ void edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_B)b_used=1;prokeys=keys;proedges=pressed;run(9,0);
         if(studio_start){studio_start=0;transport();}return;
     }
-    if(drum_piano){if(!keys)edit_gesture=0;drum_edit(keys,pressed);return;}
     if(!sound_dialog&&edit_tools(keys,pressed))return;
+    if(drum_piano){if(!keys)edit_gesture=0;drum_edit(keys,pressed);return;}
     if(sound_dialog){
         if(pressed&J_START){transport();return;}
         if(pressed&J_B){sound_dialog=0;b_used=1;dirty=1;return;}
@@ -132,7 +132,7 @@ void edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_RIGHT)pattern=(pattern+1)%8;
         if(page==1){
             if(pressed&(J_A|J_UP|J_DOWN))remember_gesture();value=&project.lengths[pattern][track][cursor];
-            if((pressed&J_UP)&&*value<16-cursor&&!project.notes[pattern][track][cursor+*value])++*value;
+            if((pressed&J_UP)&&*value<16-cursor&&!(track==2&&(full&((uint16_t)1<<(cursor+*value))))&&!project.notes[pattern][track][cursor+*value])++*value;
             if((pressed&J_DOWN)&&*value>1)--*value;
             if(pressed&J_A)project.notes[pattern][track][cursor]=0;
         }else if(page==2){

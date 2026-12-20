@@ -56,7 +56,7 @@ static uint8_t point(uint8_t x){
     if(w==1)return x;
     if(w==2)return x<8?15:0;
     if(w==9)return project.user_wave[x]>>4;
-    return ((const uint8_t*)0x6400)[(w-3)*176+16*project.song[w+5]+x];
+    return ((const uint8_t*)0x6400)[(w-3)*208+16*project.song[w+5]+x];
 }
 static void preview(void){
     uint8_t i,x,y,v,h,old=0,choice=0,shape;
@@ -140,7 +140,7 @@ static void mod_edit(int8_t dx){
         PRO_BANK(4);p=MIX->adsr[staff];memset(p,0,5);p[2]=3;p[3]=10;p[4]=3;
         memset(MIX->mod[staff],0,4);PRO_BANK(3);
     }
-    if(!playing&&(e&J_A)){silence();preview_time=clock_read();trigger(staff,staff<2?37:25);}
+    if(!playing&&(e&J_A)){silence();preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
 }
 static void render(void){
     uint8_t i,x,y,v,h,old=0,*p=MIX->adsr[staff];
@@ -158,16 +158,17 @@ static void render(void){
         old=v;
     }
     if(mod_page){mod_draw();return;}
-    for(i=0;i<(sample?2:7);i++){
-        y=7+i;text(4,y,!i&&staff<2?"DUTY":labels[i]);
+    for(i=0;i<(sample?3:7);i++){
+        y=7+i;text(4,y,!i&&staff<2?"DUTY":sample&&i==2?"SAMPLE":labels[i]);
         if(!i)text(12,y,staff==2?waves[in->wave]:duty[in->duty]);
         else if(i==1)number(13,y,in->volume);
+        else if(sample)number(13,y,project.song[in->wave+5]+1);
         else if(i==2)text(12,y,p[0]?"ON":"OFF");
         else number(13,y,p[i-2]);
         if(i==focus){tile(2,y,30);memset(attributes+20*y+2,9,16);}
         else memset(attributes+20*y+2,i>2&&!p[0]?6:0,16);
     }
-    if(sample){text(3,10,"PCM SAMPLE");text(3,12,"LR TO GB WAV");text(3,13,"FOR ADSR");}
+    if(sample){text(3,11,"SELECT FOR FX");text(3,12,"DRIVE GLIDE");text(3,13,"AND DECAY");}
     if(!sample&&p[0]&&_cpu==CGB_TYPE){
         uint8_t a=1+(p[1]>>2),d=1+(p[2]>>2),r=1+(p[4]>>2),s=p[3]>>1;
         for(i=0;i<16;i++){
@@ -185,7 +186,7 @@ static void edit_osc(void){
     uint8_t e=proedges,k=prokeys;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0;
     Instrument *in=project.inst+staff;
-    uint8_t w=in->wave,n=staff==2&&w>=3&&w<=8?2:7,*p;
+    uint8_t w=in->wave,n=staff==2&&w>=3&&w<=8?3:7,*p;
     if((k&J_SELECT)&&dx){staff=(staff+3+dx)%3;focus=0;return;}
     if((k&J_SELECT)&&(e&J_A)&&staff==2&&w==9){studio=drum_piano=0;page=5;return;}
     if(e==J_SELECT){mod_page^=1;focus=notice=0;return;}
@@ -196,8 +197,12 @@ static void edit_osc(void){
         if(!gesture){remember_change();gesture=1;}mark_changed();
         if(!focus){
             if(staff<2){in->wave=0;in->duty=(in->duty+4+dx)&3;}
-            else in->wave=(w+10+dx)%10;
+            else{
+                uint8_t shape=((w==9?4:w>2?3:w)+5+dx)%5;
+                in->wave=shape==4?9:shape;
+            }
         }else if(focus==1)in->volume=(in->volume+16+dx)&15;
+        else if(n==3){p=&project.song[w+5];*p=(*p+13+dx)%13;}
         else{
             PRO_BANK(4);p=MIX->adsr[staff];
             if(focus==2)p[0]^=1;

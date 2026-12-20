@@ -32,7 +32,10 @@ volatile uint8_t pcm_active[4], pcm_kind[4], pcm_gain[4];
 volatile uint16_t pcm_position[4];
 volatile uint16_t pcm_stride[4];
 volatile uint8_t pcm_fraction[4];
-uint8_t pcm_was_active;
+volatile uint8_t pcm_was_active;
+// 0 = bass, 4 = drum. A ramp changes by one quarter per PCM buffer.
+volatile uint8_t cross_mix,cross_target,native_ramp,native_level;
+
 uint8_t pcm_blocks[4][16];
 static const char *sample_names[6]={"808","SNARE","HI-HAT","CLAP","PERC","CRASH"};
 /* Capture transitions during VBlank so rendering cannot swallow short presses. */
@@ -45,11 +48,12 @@ volatile uint8_t bass_env,bass_age,amp[16],tape,porta;
 volatile uint16_t target,prev_pitch;
 #include "link.h"
 /* Both interrupt handlers and this trampoline stay in the fixed 16 KiB. */
+void clipboard(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
     if(bank==9)studio_bank(op);
-    else if(bank==10){if(op)modulate();else play_bank();}
+    else if(bank==10){if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;
@@ -107,16 +111,31 @@ void pcm_tick(void) {
     uint16_t advance,position,stride,size;
     const uint8_t *source,*gain; const Slot *slot;
     volatile uint8_t *ram=(volatile uint8_t *)0xFF30;
+    if(cross_mix<cross_target)++cross_mix;
+    else if(cross_mix>cross_target){
+        if(!--cross_mix)pcm_active[3]=0;
+    }
     for(ch=0;ch<4;++ch) if(pcm_active[ch]) any=1;
     if(!any) { if(pcm_was_active) NR30_REG=0; pcm_was_active=0; return; }
     for(ch=0;ch<4;++ch) {
         if(!pcm_active[ch]) { memset(pcm_blocks[ch],0x88,16); continue; }
         position=pcm_position[ch];fraction=pcm_fraction[ch];stride=pcm_stride[ch];
+        // SDCC may call its multiply helper in the mirrored ROM tail.
+        // Resolve gain before paging in a PCM bank. It has no code mirror.
+        if(cross_mix&&ch>=2){
+            uint8_t level=(pcm_gain[ch]>>4)*(ch==2?4-cross_mix:cross_mix);
+            gain=(const uint8_t *)(pcm_bank[ch]==8?0x5800:0x4080)+((level>>2)<<4);
+        }else gain=(ch==2&&!borrowed[ch]&&pcm_kind[ch]==0&&drive)?amp:(const uint8_t *)(pcm_bank[ch]==8?0x5800:0x4080)+pcm_gain[ch];
         *(volatile uint8_t *)0x2000=pcm_bank[ch];
         slot=(const Slot *)pcm_index[ch];
         source=(const uint8_t *)(0x4000+slot->offset);size=slot->size;
-        gain=(ch==2&&!borrowed[ch]&&pcm_kind[ch]==0&&drive)?amp:(const uint8_t *)(pcm_bank[ch]==8?0x5800:0x4080)+pcm_gain[ch];
-        for(i=0;i<16;++i) {
+        if(ch==2&&cross_mix==4){
+            // Advance 16 packed bytes in one operation while inaudible.
+            position+=(stride>>4)+(((stride&15)+(fraction>>4))>>4);
+            fraction+=stride<<4;
+            *(volatile uint8_t *)0x2000=bus;
+            memset(pcm_blocks[2],0x88,16);
+        }else for(i=0;i<16;++i) {
             a=position<size?source[position]:0x88;
             pcm_blocks[ch][i]=(gain[a>>4]<<4)|gain[a&15];
             advance=fraction+stride;position+=advance>>8;fraction=(uint8_t)advance;
@@ -165,6 +184,7 @@ void timer_tick(void) {
     uint8_t v;
     if(linkmode)link_clock();
     if(playing){
+        if(native_ramp&&!--native_ramp&&!pcm_active[3]&&remaining[2])NR32_REG=native_level;
         if(tape){
             if(!--tape){NR51_REG=0;NR12_REG=NR22_REG=NR30_REG=NR42_REG=0;}
             else if(!(tape&3)){
@@ -213,7 +233,7 @@ void number(uint8_t x, uint8_t y, uint8_t n) {
 }
 void silence(void) {
     uint8_t j;env_active=0;porta=tape=bass_env=0;prev_pitch=0;NR51_REG=255;for(j=0;j<5;j++)reps[j]=0;
-    CRITICAL { pulse_wait[0]=pulse_wait[1]=roll_wait=cut_wait=slide_left=0;pcm_active[0]=pcm_active[1]=pcm_active[2]=pcm_active[3]=0; pcm_was_active=0; }
+    CRITICAL { pulse_wait[0]=pulse_wait[1]=roll_wait=cut_wait=slide_left=0;pcm_active[0]=pcm_active[1]=pcm_active[2]=pcm_active[3]=0; pcm_was_active=cross_mix=cross_target=native_ramp=0; }
     NR12_REG=0; NR22_REG=0; NR30_REG=0; NR42_REG=0;
 }
 void transport(void);
@@ -263,6 +283,10 @@ void route(uint8_t ch,uint8_t pos){
     NR51_REG=(NR51_REG&~mask)|((pos==1?16:pos==2?1:17)<<ch);
 }
 void trigger(uint8_t ch, uint8_t note) {
+    if(ch==2){
+        NR30_REG=0;
+        CRITICAL { pcm_active[2]=pcm_active[3]=0;pcm_was_active=cross_mix=cross_target=native_ramp=0; }
+    }
     if(ch<3)env_active&=~(1<<ch);
     Instrument *in = &project.inst[ch];
     uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
@@ -330,10 +354,10 @@ void schedule_hit(uint8_t v){
     if(playing&&count){delays[v]=reloads[v]=(duration+(count>>1))/(count+1);reps[v]=count;}
 }
 void rack_fire(uint8_t kind){
-    uint8_t i,voice=4,count=0;
+    uint8_t voice=kind?3:2;
     Instrument *in=&project.inst[3];
     uint8_t vol=playing?levels[3+kind]:in->volume;
-    if(!vol||(project.muted&(kind<6?4:8)))return;peaks[3+kind]=vol;
+    if(!vol||(project.muted&(kind?8:4)))return;peaks[3+kind]=peaks[kind?3:2]=vol;
     if(kind>=6){
         route(3,pan[3+kind]);
         static const uint8_t timbre[]={0x28,0x63,0x54,0x16};
@@ -347,20 +371,12 @@ void rack_fire(uint8_t kind){
         }
         return;
     }
-    if(!pcm_active[2]||borrowed[2])route(2,pan[3+kind]);
-    for(i=0;i<4;i++){
-        if(pcm_active[i]){
-            count++;
-            if(borrowed[i]&&pcm_kind[i]==kind)voice=i;
-        }
-    }
-    if(voice==4){
-        if(count>=(_cpu==CGB_TYPE?4:2))return;
-        for(i=0;i<4;i++)if(!pcm_active[i]&&(project.inst[i].wave<3||project.inst[i].wave>8)){voice=i;break;}
-        if(voice==4)for(i=0;i<4;i++)if(!pcm_active[i]){voice=i;break;}
-    }
-    if(voice==4)return;
+    route(2,pan[3+kind]);
     CRITICAL {
+        if(kind&&playing&&pcm_active[2]&&!borrowed[2]&&pcm_kind[2]==0&&remaining[2]){
+            cross_target=4;
+        }else cross_target=cross_mix=0;
+        native_ramp=0;
         borrowed[voice]=1;set_sample(voice,kind);pcm_position[voice]=0;pcm_fraction[voice]=0;
         pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];schedule_hit(voice);pcm_gain[voice]=vol<<4;pcm_active[voice]=1;
     }
@@ -430,7 +446,7 @@ void draw(void) {
             if(y==track)text(0,4+y*3,">");
             text(2,4+y*3,roles[y]);text(10,4+y*3,y==3?"STEP RACK":sound_label(y));
             {uint16_t active=0;
-            if(y>=2)for(k=y==2?0:6;k<(y==2?6:10);k++)active|=project.hits[pattern][k];
+            if(y>=2)for(k=y==2?0:1;k<(y==2?1:10);k++)active|=project.hits[pattern][k];
             for(x=0;x<16;++x){
                 v=(project.notes[pattern][y][x]||(active&((uint16_t)1<<x)))?97:((x/4)&1)?105:96;
                 if(playing&&(source_pat(y))==pattern&&play_step==x)v=v==97?99:98;
@@ -466,6 +482,7 @@ void draw(void) {
                 if(!valid||(!piano_pitch[x]&&(full&((uint16_t)1<<x))))v=0;
                 if(piano_pitch[x]==n) v=107;
                 if(piano_pitch[x]==n&&(drum_piano||project.notes[pattern][track][x])) v=103;
+                if(track==2&&!drum_piano&&(full&((uint16_t)1<<x))&&v==107)v=13;
                 if(v&&valid&&x==cursor&&y==row&&v!=107)v=v==103?104:98;
                 tile(4+x,4+y,v);
             }
@@ -500,7 +517,7 @@ void draw(void) {
         tile(2+bar_cursor,8,30);
         text(1,12,"A:1 / 4 / 8 / 16");text(1,14,"UP/DOWN:PATTERN");
     }
-    if(page==8)draw_fx();if(page==7)draw_rack();
+    if(page==8)draw_fx();if(page==7){scan_rack();run(15,4);}
     if(page==5){
         plot_wave();
         for(y=0;y<8;++y)for(x=0;x<16;++x)tile(x+2,y+4,128+y*16+x);
@@ -518,11 +535,11 @@ void draw(void) {
     else if(page==7){text(0,16,"A:STEP B+A:PIANO");text(0,17,"SEL:BANK B+START:OSC");}
     else {text(0,16,"A:HEAR B:CHANNELS");text(0,17,"SEL:PIANO A+LR:PAINT");}
     if(page==1){
-        for(x=0;x<16;x++)if(phrase_place?(x>=cursor&&x<cursor+phrase_count):(selection_valid&&track==sel_track&&pattern==sel_pattern&&((x>=sel_start&&x<=sel_end)||(x>=sel_end&&x<=sel_start))))tile(4+x,3,97);
+        for(x=0;x<16;x++)if(phrase_place?(x>=cursor&&x<cursor+phrase_count):(selection_valid&&(drum_piano?3+drum_kind:track)==sel_track&&pattern==sel_pattern&&((x>=sel_start&&x<=sel_end)||(x>=sel_end&&x<=sel_start))))tile(4+x,3,97);
         if(phrase_place||selecting){text(0,16,"LR:RANGE A:OK B:EXIT");text(0,17,phrase_place?"UP/DOWN:PITCH       ":"SELECT PHRASE       ");}
     }
     
-    if(drum_piano){
+    if(drum_piano&&!selecting&&!phrase_place){
         uint8_t m=LANE(pattern,drum_kind)[cursor];
         memset(screen+48,0,12);text(8,2,"ROLL X");tile(14,2,17+(m>>6));
         text(16,2,"NEW");tile(19,2,17+repeat_mode);
@@ -559,10 +576,6 @@ paint:
             }
             if(page==8)for(y=0;y<3;y++){memset(attributes+(4+3*y)*20,2+y,40);attributes[(5+3*y)*20+cursor+3]=1;}
             if(page==9){memset(attributes+140,1,20);memset(attributes+180,2,20);}
-            if(page==7)for(y=0;y<(track==2?6:4);y++){
-                memset(attributes+(4+2*y)*20,y==rack_row?1:2+y%4,20);
-                for(x=0;x<16;x++)attributes[(5+2*y)*20+x+3]=!screen[(5+2*y)*20+x+3]?0:x==cursor&&y==rack_row?1:((x/4)&1)?7:2;
-            }
             if(page==1)for(y=4;y<16;y++){
                 if(y==row+4)memset(attributes+y*20,1,4);
                 for(x=4;x<20;x++){

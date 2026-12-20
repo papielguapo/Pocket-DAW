@@ -1,5 +1,6 @@
 #pragma bank 13
 #include "studio.h"
+const char *kit_name(uint8_t kind);
 uint8_t nav,icon,cmd,field,choice,zone,master,solo,strip,mixpage,options,propmode,barbase,baridx;
 uint8_t launch_grid;
 static uint8_t memory_view;
@@ -15,15 +16,15 @@ static const char * const heads[]={"","","","POCKET DAW 2.0","NEW PROJECT","INST
 static const uint8_t counts[]={0,0,0,6,7,11,0,0,0,11,0,0,4,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){nav=n;choice=0;dirty=1;}
-static void rack(void){page=nav=drum_piano=studio=row=0;dirty=1;}
+static void rack(void){if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
 static void synth(uint8_t t){
     nav=0;studio=1;mod_page=focus=gesture=0;staff=track;tab=t;selected=t==12?4:t==10?10:0;dirty=1;
 }
 static void browser(void){enter(7);run(14,3);}
-static void mixer(void){enter(6);strip=track+1;mixpage=field=0;}
+static void mixer(void){enter(6);strip=page==7||drum_piano?4:track+1;mixpage=field=0;}
 static void piano(void){
     if(page==7||drum_piano){
-        drum_kind=rack_row+(track==2?0:6);drum_piano=1;floor_note=19;row=5;page=1;
+        drum_kind=rack_row+(track==2?0:6);drum_piano=1;repeat_mode=LANE(pattern,drum_kind)[cursor]>>6;floor_note=19;row=5;page=1;
     }else if(track==3)cmd=2;
     else if(lastpage&&lasttrack==track){page=1;row=lastrow;floor_note=lastfloor;cursor=lastpage-1;}
     else cmd=1;
@@ -33,6 +34,7 @@ static void action(void){
     nav=0;
     if(!choice)piano();
     else if(choice==1)browser();
+    else if(choice==2&&(page==7||drum_piano)){nav=11;choice=1;run(15,5);}
     else if(choice==2&&track==3)cmd=3;
     else if(choice==3){page=8;drum_piano=fx_row=cursor=0;}
     else if(choice==4)mixer();
@@ -128,7 +130,7 @@ static void open_tab(void){
     if(icon==1)browser();
     if(icon==2)piano();
     if(icon==3)mixer();
-    if(icon==4){if(page!=2)cursor=lastcursor;page=2;drum_piano=0;song_mode=1;}
+    if(icon==4){if(page==7||drum_piano)track=3;if(page!=2)cursor=lastcursor;page=2;drum_piano=0;song_mode=1;}
     if(icon==5)enter(9);
 }
 static void bpm(int8_t dx){
@@ -203,7 +205,7 @@ static uint8_t secret;
 static uint8_t scene,scene_pos;
 static void dj_panel(uint8_t op){
     static const uint8_t code[]={J_UP,J_UP,J_DOWN,J_DOWN,J_LEFT,J_RIGHT,J_LEFT,J_RIGHT};
-    static const char * const titles[]={"HARMONY","MELODY","WAVE","DRUMS"};
+    static const char * const titles[]={"HARMONY","MELODY","BASS","DRUMS"};
     uint8_t x,y,e=proedges;
     if(!op){
         if(!e)return;dirty=1;
@@ -308,12 +310,16 @@ static void header(uint8_t color){
         text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1);
         if(project_dirty)tile(19,0,10);
         for(i=0;i<6;i++){x=1+i*3;tile(x,1,2);tile(x+1,1,_cpu==CGB_TYPE?59+i:17+i);tile(x+2,1,4);}
-        text(0,2,nav==1?sections[icon]:nav==2?"A:NEXT LR:ADJUST":page==7?track==2?"SAMPLES":"NOISE":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
-        if(page==1&&!nav){text(6,2,"L");number(7,2,brush);text(10,2,"BAR");number(13,2,baridx+1);tile(15,2,15);number(16,2,bars());}
+        text(0,2,nav==1?sections[icon]:nav==2?"A:NEXT LR:ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
+        if(page==1&&!nav&&drum_piano){
+            static const char * const perc[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
+            memset(screen+40,0,20);
+            text(0,2,track==2?kit_name(drum_kind):perc[drum_kind-6]);text(12,2,"ROLL X");tile(18,2,17+(LANE(pattern,drum_kind)[cursor]>>6));
+        }else if(page==1&&!nav){text(6,2,"L");number(7,2,brush);text(10,2,"BAR");number(13,2,baridx+1);tile(15,2,15);number(16,2,bars());}
         if(page==0&&!nav){
             for(i=0;i<4;i++){
                 y=4+i*3;
-                text(0,y+1,i==0?"P1":i==1?"P2":i==2?"WV":"NS");
+                text(0,y+1,i==0?"P1":i==1?"P2":i==2?"BS":"DR");
                 tile(2,y+1,2);tile(19,y+1,4);
                 tile(9,y,peaks[i]?7:6);
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
@@ -374,7 +380,9 @@ static void popup(uint8_t c){
             if(n<=6)y=5+2*i;
             s=nav==3?home[i]:nav==4?sets[i]:nav==5?actions[i]:nav==9?projectmenu[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             if(nav==5&&track==3&&i==2)s="NOISE RACK";
-            if(nav==5&&track==3&&!i)s="SAMPLE RACK";
+            if(nav==5&&track==3&&!i&&page!=7&&!drum_piano)s="DRUM RACK";
+            if(nav==5&&track==2&&page!=7&&!drum_piano){if(i==1)s="BASS SOUND";if(i==2)s="BASS DESIGN";}
+            if(nav==5&&(page==7||drum_piano)&&i==2)s="STEP FX";
             text(3,y,s);tile(1,y,i==choice?30:6);
             if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }

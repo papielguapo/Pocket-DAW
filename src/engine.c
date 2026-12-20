@@ -36,7 +36,7 @@ static void mix_step(void){
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
         ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i];
-        v=MIX->mute[i]?0:gain(project.inst[i>=3&&i<9?2:ch].volume,MIX->level[i]);
+        v=MIX->mute[i]?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]);
         if(p<8&&v){
             a=MIX->pat[p].velocity[i][play_step];b=MIX->pat[p].automation[ch][play_step];
             if(a)v=gain(v,a-1);
@@ -44,12 +44,38 @@ static void mix_step(void){
             seed=seed*65+17;h=(seed>>5)&MIX->human;
             if(v>h)v-=h;
         }
-        if(solo&&solo!=(i>=3&&i<9?3:ch+1))v=0;
+        if(solo&&solo!=(i==3?3:ch+1))v=0;
         levels[i]=gain(v,master);
     }
     PRO_BANK(3);
 }
 extern uint8_t launch_grid;
+extern volatile uint8_t cross_mix,cross_target,native_level,native_ramp;
+void route(uint8_t ch,uint8_t pos);
+uint8_t native_hold;
+// A sample can take one or more steps from a sustained bass. Only restore
+// the part that still belongs to the original note.
+static void finish_handoff(void){
+    if(!remaining[2]||!levels[2]||(project.muted&4)){
+        native_hold=cross_target=cross_mix=0;
+        return;
+    }
+    if(hit_count){
+        if(project.inst[2].wave<3||project.inst[2].wave==9){
+            native_hold=1;env_active&=~4;
+        }
+    }else if(native_hold){
+        native_hold=0;
+        trigger(2,arpnote[2]);
+        if(!(env_active&4)){
+            NR32_REG=0x60;native_level=levels[2]>10?32:levels[2]>5?64:96;
+            native_ramp=_cpu==CGB_TYPE?5:2;
+        }
+    }else if(cross_target){
+        route(2,pan[2]);
+        cross_target=0;
+    }
+}
 void play_bank(void) {
     uint8_t i,half=1920/project.bpm;
     if(live==3)return;
@@ -58,6 +84,8 @@ void play_bank(void) {
         else{pattern=dj_next-1;bar=0;baridx=0;song_mode=0;}
         dj_next=0;dirty=1;
     }
+    if(!remaining[2])native_hold=0;
+    if(!pcm_active[2]||remaining[2]<=1)cross_target=cross_mix=0;
     mix_step();if(linkmode==2)link_note(3,0);if(live==4)step_limit<<=1;
     for(i=0;i<13;i++)peaks[i]=peaks[i]>3?peaks[i]-3:0;
     if(_cpu!=CGB_TYPE)half=(half+2)>>2;
@@ -71,6 +99,7 @@ void play_bank(void) {
         if(project.notes[play_pattern][i][play_step]) {
             uint8_t note=project.notes[play_pattern][i][play_step];
             if((degree_preview||key_preview)&&i<3&&(project.inst[i].wave<=3||project.inst[i].wave>8))note=preview_pitch(note);
+            if(i==2)native_hold=0;
             channel_off(i);
             if(i<2&&project.inst[i].wave==0&&note>=13&&!(project.muted&(1<<i))){
                 uint8_t effect=(project.mode[play_pattern]>>(i?4:2))&3;
@@ -98,6 +127,7 @@ void play_bank(void) {
                 playing_mod=(playing_mod&192)|preview_pitch(pitch?pitch:25);
             }
             if(live==2)playing_mod|=192;rack_fire(i);}playing_mod=0;
+        finish_handoff();
         p=source_pat(2);
         if(p<8){
             if(project.fx[p][1]&bit)for(i=0;i<4;i++)if(pcm_active[i]&&pcm_kind[i]==0&&pcm_stride[i]<32000){
@@ -113,7 +143,7 @@ void play_bank(void) {
     if(linkmode==2){
         static const uint8_t drums[]={36,38,42,39,35,49,42,38,39,49};
         uint8_t p=source_pat(3);
-        if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&(1u<<play_step))&&levels[3+i]&&!(project.muted&(i<6?4:8))){link_note(3,drums[i]);break;}
+        if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&(1u<<play_step))&&levels[3+i]&&!(project.muted&(i?8:4))){link_note(3,drums[i]);break;}
     }
     gate_closed=0;
     if(nav){
@@ -142,4 +172,106 @@ void play_bank(void) {
         set_bkg_tile_xy(off+prev,3,screen[60+off+prev]);
         set_bkg_tile_xy(off+play_step,3,97);
     }else dirty=1;
+}
+
+// The phrase and drum clipboards sit after the pattern buffer in SRAM bank 3.
+// Neither touches saved song data or the cached tables at B800.
+extern uint8_t phrase_notes[16],phrase_lengths[16],phrase_count;
+extern uint8_t sel_start,sel_end,sel_track,sel_pattern,paste_error,drums_clipboard;
+extern uint8_t phrase_move,phrase_source_start,phrase_source_track,phrase_source_pattern;
+extern int8_t phrase_transpose;
+#define CLIPVEL (EXCLIP+160)
+#define CLIPROLL (EXCLIP+176)
+#define DRUMBUF (EXCLIP+192)
+static void drum_buffer(uint8_t paste){
+    uint8_t *b=DRUMBUF;
+    if(paste){
+        remember_change();
+        memcpy(project.hits[pattern]+1,b,18);
+        memcpy(LANE(pattern,1),b+18,144);
+        memcpy(project.fx[pattern],b+162,2);
+        memcpy(project.notes[pattern][3],b+164,16);
+        memcpy(project.lengths[pattern][3],b+180,16);
+        memcpy(wave_plot,b+196,144);
+        PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[4],wave_plot,144);PRO_BANK(3);
+        mark_changed();
+    }else{
+        memcpy(b,project.hits[pattern]+1,18);
+        memcpy(b+18,LANE(pattern,1),144);
+        memcpy(b+162,project.fx[pattern],2);
+        memcpy(b+164,project.notes[pattern][3],16);
+        memcpy(b+180,project.lengths[pattern][3],16);
+        PRO_BANK(4);memcpy(wave_plot,MIX->pat[pattern].velocity[4],144);PRO_BANK(3);
+        memcpy(b+196,wave_plot,144);drums_clipboard=1;
+    }
+}
+static void copy_row(uint8_t t){
+    uint8_t a=0,b=15,i,x,m;
+    if(selection_valid&&sel_track==t&&sel_pattern==pattern){
+        a=sel_start<sel_end?sel_start:sel_end;b=sel_start>sel_end?sel_start:sel_end;
+    }
+    phrase_count=b-a+1;phrase_source_start=a;phrase_source_track=t;phrase_source_pattern=pattern;
+    for(i=0;i<phrase_count;++i){
+        x=a+i;CLIPROLL[i]=0;
+        if(t>3){
+            m=LANE(pattern,t-3)[x];CLIPROLL[i]=m&192;
+            phrase_notes[i]=project.hits[pattern][t-3]&(1u<<x)?((m&63)?m&63:25):0;
+            phrase_lengths[i]=1;
+        }else{
+            phrase_notes[i]=project.notes[pattern][t][x];
+            m=project.lengths[pattern][t][x];phrase_lengths[i]=m>b-x+1?b-x+1:m;
+        }
+    }
+    PRO_BANK(4);memcpy(wave_plot,MIX->pat[pattern].velocity[t]+a,phrase_count);PRO_BANK(3);
+    memcpy(CLIPVEL,wave_plot,phrase_count);
+}
+static uint8_t clashes(uint8_t t,uint8_t x){
+    uint8_t i;
+    uint16_t bit=1u<<x;
+    if(t<2)return 0;
+    if(t>=9){
+        if(project.fx[pattern][0]&bit||project.notes[pattern][3][x])return 1;
+    }else if(t>3){
+        for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
+    }
+    for(i=t>=9?6:0;i<(t>=9?10:6);i++)if(i+3!=t&&(project.hits[pattern][i]&bit))return 1;
+    return 0;
+}
+static void erase_range(uint8_t p,uint8_t t,uint8_t start){
+    uint8_t i,x;
+    for(i=0;i<phrase_count;i++){
+        x=start+i;
+        if(t>3){project.hits[p][t-3]&=~(1u<<x);LANE(p,t-3)[x]=0;}
+        else{project.notes[p][t][x]=0;project.lengths[p][t][x]=1;}
+    }
+    PRO_BANK(4);memset(MIX->pat[p].velocity[t]+start,0,phrase_count);PRO_BANK(3);
+}
+void clipboard(uint8_t op){
+    static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
+    uint8_t t=drum_piano?3+drum_kind:page==7?3+rack_row+(track==2?0:6):track;
+    uint8_t i,j,x;
+    int16_t n;
+    if(op>=4){drum_buffer(op==5);return;}
+    if(op==2){copy_row(t);return;}
+    if(!phrase_count||cursor+phrase_count>16)return;
+    for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
+        n=(int16_t)phrase_notes[i]+phrase_transpose;
+        if(n<(t<2?13:1)||n>(t>3?63:96)){paste_error=1;return;}
+        if(t<3&&scale&&scale<7&&!(masks[scale]&(1u<<((n+11-root)%12)))){paste_error=2;return;}
+        x=cursor+i;
+        for(j=0;j<(t>3?1:phrase_lengths[i]);j++)if(clashes(t,x+j)){paste_error=3;return;}
+        if(t<3)for(j=0;j<cursor;j++)if(project.notes[pattern][t][j]&&j+project.lengths[pattern][t][j]>x&&
+            !(phrase_move&&j>=phrase_source_start&&j<phrase_source_start+phrase_count)){paste_error=3;return;}
+    }
+    remember_change();
+    if(phrase_move)erase_range(phrase_source_pattern,phrase_source_track,phrase_source_start);
+    erase_range(pattern,t,cursor);
+    for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
+        x=cursor+i;n=phrase_notes[i]+phrase_transpose;
+        if(t>3){project.hits[pattern][t-3]|=1u<<x;LANE(pattern,t-3)[x]=n|CLIPROLL[i];}
+        else{project.notes[pattern][t][x]=n;project.lengths[pattern][t][x]=phrase_lengths[i];}
+    }
+    memcpy(wave_plot,CLIPVEL,phrase_count);
+    PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[t]+cursor,wave_plot,phrase_count);PRO_BANK(3);
+    phrase_place=selection_valid=paste_error=0;mark_changed();
 }

@@ -68,6 +68,38 @@
 
 ![drums](previews/v2-drums.png)
 
+## Combined
+
+![combined](previews/v2-combined.png)
+
+## Percpiano
+
+![percpiano](previews/v2-percpiano.png)
+
+## Triplet
+
+![triplet](previews/v2-triplet.png)
+
+## Selection
+
+![selection](previews/v2-selection.png)
+
+## Paste
+
+![paste](previews/v2-paste.png)
+
+## Bass808
+
+![bass808](previews/v2-bass808.png)
+
+## Basswav
+
+![basswav](previews/v2-basswav.png)
+
+## Resume
+
+![resume](previews/v2-resume.png)
+
 ## Hits
 
 ![hits](previews/v2-hits.png)

@@ -1,9 +1,9 @@
 #pragma bank 14
 #include "studio.h"
-static const char * const names[]={"MST","PU1","PU2","WAV","NOI"};
+static const char * const names[]={"MST","PU1","PU2","BAS","DRM"};
 static const char * const fields[]={"VOLUME","PAN","MUTE","SOLO","SUBMIX","FX"};
 static const char * const voices[]={"SOFT KEYS","LEAD","PLUCK","SQUARE","BELL","BASS","SHORT","ORGAN","SAW","TRIANGLE","SQUARE","DRAW WAVE"};
-static const char * const cats[]={"PULSE 1","PULSE 2","WAV GB","808","SNARE","HI-HAT","CLAP","PERC","CRASH","NOISE"};
+static const char * const cats[]={"PULSE 1","PULSE 2","BASS WAV","808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","NOISE"};
 static const char * const noise[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
 static uint8_t cat,index,waiting,bookmark;
 static uint16_t since;
@@ -34,7 +34,8 @@ static void apply(uint8_t test){
     if(!playing&&(test||!(options&1))){
         silence();preview_time=clock_read();
         if(cat==9)rack_fire(6+index);
-        else if(cat>=3)rack_fire(kind);
+        else if(cat==3)trigger(2,1);
+        else if(cat>3)rack_fire(kind);
         else trigger(ch,ch==2?25:37);
     }
     if(test){*in=original;if(cat>=3&&cat<9)project.song[kind+8]=prev;}
@@ -60,9 +61,11 @@ static void browser_input(void){
     if(e&(J_LEFT|J_RIGHT)){
         int8_t d=e&J_LEFT?-1:1;
         if(cat<2)cat^=1;
-        else if(page==7||track==3||drum_piano)cat=3+(cat-3+7+d)%7;
-        else cat=2+(cat-2+7+d)%7;
+        else if(page==7||track==3||drum_piano)cat=4+(cat-4+6+d)%6;
+        else cat=5-cat;
         PRO_BANK(15);index=EX[40+cat]?(EX[40+cat]-1)%count():0;PRO_BANK(3);
+        if(cat>=3&&cat<9)index=project.song[cat+5];
+        if(cat==2&&project.inst[2].wave!=3){uint8_t w=project.inst[2].wave;index=w==1?0:w==0?1:w==2?2:3;}
     }
     if(e&J_UP)index=(index+count()-1)%count();
     if(e&J_DOWN)index=(index+1)%count();
@@ -70,7 +73,7 @@ static void browser_input(void){
     if(options&1)apply(1);
 }
 static void browser_draw(uint8_t c){
-    uint8_t x,i,v,y,n=count(),first=index>2?index-2:0,w=shape();
+    uint8_t i,v,y,n=count(),first=index>2?index-2:0,w=shape();
     if(n>=5&&first>n-5)first=n-5;
     if(!c){
         memset(screen+40,0,320);text(1,2,"<");text(3,2,cats[cat]);text(12,2,">");number(15,2,index+1);tile(17,2,15);number(18,2,n);
@@ -97,7 +100,7 @@ static void vumeters(uint8_t update){
     uint8_t i,x,y,v[5],j;
     memset(v,0,5);
     if(playing)for(i=0;i<13;i++){
-        j=i<3?i+1:i<9?3:4;
+        j=i<3?i+1:i==3?3:4;
         if(peaks[i]>v[j])v[j]=peaks[i];
         if(peaks[i]>v[0])v[0]=peaks[i];
     }
@@ -118,7 +121,7 @@ static void mixer_draw(uint8_t c){
             x=4*i;text(x,3,names[i]);v=val(i);
             for(y=0;y<8;y++){tile(x+1,11-y,(v>>1)==y?7:92);tile(x+2,11-y,(v>>1)==y?7:0);}
             number(x+1,12,v);
-            if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j];PRO_BANK(3);
+            if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j==3?4:j];PRO_BANK(3);
                 text(x,13,project.muted&(1<<j)?"M":"-");text(x+1,13,v==1?"L":v==2?"R":"C");text(x+2,13,solo==i?"S":"-");}
         }
         vumeters(0);tile(4*strip+1,14,30);text(0,15,"LR:STRIP UD:VALUE");
@@ -143,13 +146,12 @@ static void mixer_input(void){
     if(!d)return;
     if(!strip){if((d>0&&master<15)||(d<0&&master))master+=d;return;}
     i=strip-1;
-    if(field>=4){nav=0;studio=1;tab=field==4?5:10;selected=tab==5?5:10;staff=i==3?9:i;gesture=0;return;}
+    if(field>=4){nav=0;studio=1;tab=field==4?5:10;selected=tab==5?5:10;staff=i==3?4:i;gesture=0;return;}
     if(field==3){solo=solo==strip?0:strip;return;}
     if(!gesture){remember_change();gesture=1;}mark_changed();
     if(!field){p=&project.inst[i].volume;if((d>0&&*p<15)||(d<0&&*p))*p+=d;}
     if(field==1){PRO_BANK(4);MIX->pan[i]=(MIX->pan[i]+d+3)%3;
-        if(i==2)for(j=3;j<9;j++)MIX->pan[j]=MIX->pan[i];
-        if(i==3)for(j=9;j<13;j++)MIX->pan[j]=MIX->pan[i];
+        if(i==3)for(j=4;j<13;j++)MIX->pan[j]=MIX->pan[i];
         PRO_BANK(3);}
     if(field==2)project.muted^=1<<i;
 }
@@ -164,8 +166,10 @@ void console_ui(uint8_t op){
     if(nav==15){if(op)fruit_draw(op);else fruit_update();return;}
     if(op==4){vumeters(1);return;}
     if(op==3){
-        waiting=0;cat=page==7||drum_piano?track==3?9:3+rack_row:track==3?3:track==2?project.inst[2].wave==3?3:2:track;
-        index=cat>=3&&cat<9?project.song[cat+5]:0;return;
+        waiting=0;cat=page==7||drum_piano?track==3?9:3+rack_row:track==3?7:track==2?project.inst[2].wave==3?3:2:track;
+        index=cat>=3&&cat<9?project.song[cat+5]:cat==9?rack_row:0;
+        if(cat==2){uint8_t w=project.inst[2].wave;index=w==1?0:w==0?1:w==2?2:3;}
+        return;
     }
     if(!op){if(!prokeys)gesture=0;if(nav==6)mixer_input();else browser_input();}
     else if(nav==6)mixer_draw(op==2);else browser_draw(op==2);

@@ -5,10 +5,11 @@ uint8_t undo_valid,redo_valid,undo_was_dirty,redo_was_dirty,edit_gesture;
 static uint16_t pattern_hits[10],pattern_fx[3];
 static uint8_t pattern_mode,pattern_chain[8];
 static uint8_t pattern_notes[64],pattern_lengths[64],pattern_clipboard;
-static uint8_t phrase_notes[16],phrase_lengths[16],phrase_count;
+uint8_t phrase_notes[16],phrase_lengths[16],phrase_count;
 uint8_t selection_valid,selecting,sel_start,sel_end,sel_track,sel_pattern;
 uint8_t phrase_place,phrase_move,phrase_source_start,phrase_source_track,phrase_source_pattern;
-static int8_t phrase_transpose;
+int8_t phrase_transpose;
+uint8_t paste_error,drums_clipboard;
 void silence(void);
 uint8_t clip_get(uint8_t ch,uint8_t position){
     uint8_t index=ch*16+position,value=project.arrangement[index>>1];
@@ -50,27 +51,3 @@ void paste_pattern(uint8_t target){
     proarg=target;run(11,8);memcpy(LANE(target,0),EXCLIP,160);project.mode[target]=pattern_mode;memcpy(project.chain[target],pattern_chain,8);memcpy(project.fx[target],pattern_fx,6);memcpy(project.hits[target],pattern_hits,20);memcpy(project.notes[target],pattern_notes,64);memcpy(project.lengths[target],pattern_lengths,64);
     pattern=target;mark_changed();
 }
-void copy_phrase(void){
-    uint8_t a=0,b=15,i;
-    if(selection_valid&&sel_track==track&&sel_pattern==pattern){a=sel_start<sel_end?sel_start:sel_end;b=sel_start>sel_end?sel_start:sel_end;}
-    phrase_count=b-a+1;phrase_source_start=a;phrase_source_track=track;phrase_source_pattern=pattern;
-    for(i=0;i<phrase_count;++i){phrase_notes[i]=project.notes[pattern][track][a+i];phrase_lengths[i]=project.lengths[pattern][track][a+i];}
-}
-uint8_t phrase_can_transpose(int8_t amount){
-    uint8_t i;int16_t note;
-    for(i=0;i<phrase_count;++i)if(phrase_notes[i]){note=(int16_t)phrase_notes[i]+amount;if(note<1||note>96)return 0;}
-    return 1;
-}
-void place_phrase(void){
-    uint8_t i,n,len;
-    if(!phrase_count||cursor+phrase_count>16)return;remember_change();
-    if(phrase_move)for(i=0;i<phrase_count;++i)project.notes[phrase_source_pattern][phrase_source_track][phrase_source_start+i]=0;
-    for(i=0;i<phrase_count&&cursor+i<16;++i){
-        n=phrase_notes[i];if(n)n+=phrase_transpose;
-        project.notes[pattern][track][cursor+i]=n;
-        len=phrase_lengths[i];if(len>16-cursor-i)len=16-cursor-i;
-        project.lengths[pattern][track][cursor+i]=len;
-    }
-    phrase_place=selection_valid=0;mark_changed();
-}
-

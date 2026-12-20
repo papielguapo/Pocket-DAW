@@ -338,8 +338,8 @@ static void trim(void){
         }
         text(3,3,"1   2   3   4");
     }
-    if(page==7&&track==2&&_cpu==CGB_TYPE){memset(screen+40,0,20);text(0,2,"WAV");run(12,8);}
-    if(page==7)for(y=0;y<(track==2?6:4);y++)tile(1,4+y*2,94);
+
+
 }
 static void finish(void){
     uint8_t y,x;
@@ -364,8 +364,8 @@ static void finish(void){
         }
         return;
     }
-    if(page==7&&track==2)memset(attributes+43,10,16);
-    if(page==0||page==7){
+
+    if(page==0){
         for(y=0;y<(page==0?4:track==2?6:4);y++){
             uint8_t r=4+y*(page==0?3:2);
             memset(attributes+r*20+2,10+y%4,page==0?7:13);

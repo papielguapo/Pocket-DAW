@@ -133,13 +133,70 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(projectAddress+1075)>>4,id);write(projectAddress+64*id,42);assert.equal(read(projectAddress),37);
    console.log("PASS independent clip",id);return;
  }
+ const tool=n=>{combo(["B","select"]);check("tools_open",1);if(n>6)go("up",13-n);else go("down",n);press("A");};
+ if(process.argv.includes("patterncopy")){
+   const p=projectAddress;press("down");press("A");press("A");
+   press("up");press("right");press("A");check("page",7);
+   M._set_joyp_A(e,1);frames(7);M._set_joyp_right(e,1);frames(9);
+   M._set_joyp_right(e,0);M._set_joyp_A(e,0);frames(40);
+   assert.equal(read(p+1127)&3,3);check("cursor",1);
+   hold();go("down",6);press("right");press("B");assert.equal(read(0xa041)&63,26);
+   combo(["B","A"]);check("row",5);check("floor_note",20);press("B");check("page",7);
+   write(p,37);write(p+32,1);write(p+544,4);write(0xa041,154);
+   tool(6);combo(["B","right"]);check("pattern",1);tool(7);assert.equal(read(p+64),37);
+   assert.equal(read(p+96),1);assert.equal(read(p+1147),3);assert.equal(read(0xa0e1),154);
+   tool(0);assert.equal(read(p+64),0);assert.equal(read(0xa0e1),0);
+   combo(["B","left"]);check("pattern",0);tool(3);press("up");tool(4);check("phrase_place",1);
+   press("A");check("paste_error",3);assert.equal(read(p+1125),0);press("B");
+   console.log("PASS rack drag, per-hit pitch, pattern copy, undo, blocked same-voice paste");return;
+ }
+ if(process.argv.includes("clipboard")){
+   press("down");press("A");press("A");bar(2);
+   const p=projectAddress;write(p,25);write(p+512,2);write(p+2,29);
+   tool(2);check("selecting",1);go("right",3);snap("selection");press("A");check("phrase_count",4);
+   press("B");check("page",0);press("down");bar(2);check("track",1);
+   tool(4);check("phrase_place",1);go("right",3);press("up");snap("paste");press("A");
+   assert.equal(read(p+19),26);assert.equal(read(p+21),30);assert.equal(read(p+531),2);
+   tool(0);assert.equal(read(p+19),0);tool(1);assert.equal(read(p+19),26);
+   press("B");go("down",2);press("right");press("A");check("page",7);check("rack_row",4);
+   press("A");hold();press("down");go("right",2);snap("triplet");press("B");
+   combo(["B","A"]);check("drum_piano",1);press("up");press("A");snap("percpiano");
+   assert.equal(read(0xa040),154);press("B");check("page",7);check("rack_row",4);check("cursor",0);
+   tool(3);check("phrase_count",16);go("down",2);check("track",3);check("rack_row",0);
+   tool(4);press("A");assert.equal(read(0xa060),154);assert(read(p+1131)&1);
+   press("B");check("page",7);snap("combined");tool(11);
+   combo(["B","right"]);check("pattern",1);tool(12);check("confirm_action",5);press("down");press("A");
+   assert.equal(read(0xa100),154);assert.equal(read(0xa0e0),154);assert.equal(read(p+96),0);
+   tool(0);assert.equal(read(0xa100),0);
+   console.log("PASS phrase, transpose, undo/redo, drum triplets, retune, return, copy lane and full rack");return;
+ }
+ if(process.argv.includes("bass")){
+   const p=projectAddress;press("down");press("A");press("A");
+   write(p+32,1);write(p+544,8);go("down",2);bar(1);expectText(3,2,"808 BASS");snap("bass808");
+   press("right");expectText(3,2,"BASS WAV");snap("basswav");press("A");assert(read(p+1035)<3);
+   if(!process.argv.includes("native")){bar(1);press("left");press("A");assert.equal(read(p+1035),3);}
+   assert.equal(read(p+32),1);press("down");press("right");press("A");check("rack_row",4);
+   go("right",2);hold();press("down");snap("resume");press("A");assert.equal(read(p+544),8);assert.equal(read(p+1127),4);
+   M._set_joyp_start(e,1);frames(4);M._set_joyp_start(e,0);
+   let dip=false,resumed=false,ended=false,trace=[];
+   for(let j=0;j<110;j++){
+      frames(1);const step=state("play_step"),mix=state("cross_mix"),hold=state("native_hold"),active=read(symbols._pcm_active+2),wave=read(0xff26)&4;
+      if(process.argv.includes("debug"))trace.push([step,mix,hold,active,wave,read(symbols._remaining+2)].join(""));
+      if(step===2&&(process.argv.includes("native")?hold:mix))dip=true;
+      if(dip&&step>=3&&step<7&&!mix&&!hold&&wave&&(process.argv.includes("native")||active))resumed=true;
+      if(step>=9&&!hold&&!mix&&!active&&!wave)ended=true;
+   }
+   if(trace.length)console.log(trace.join(" "));
+   assert(dip&&resumed&&ended,JSON.stringify({dip,resumed,ended}));
+   console.log("PASS bass source, protected notes, drum priority, resume and stop");return;
+ }
  if(process.argv.includes("conflict")){
    press("down");press("A");press("A");write(projectAddress+32,25);write(projectAddress+544,8);
    press("up");press("right");press("A");check("page",7);check("track",2);
    go("right",4);go("up",3);check("cursor",4);press("A");assert.equal(read(projectAddress+1121),0);
-   hold();expectText(2,4,"WAVE CONFLICT");snap("conflict");press("down");press("A");
+   hold();expectText(2,4,"WAVE CONFLICT");snap("conflict");go("down",2);press("A");
    assert.equal(read(projectAddress+544),4);assert.equal(read(projectAddress+1121),16);
-   press("down");hold();go("down",2);press("A");assert.equal(read(projectAddress+1121),0);assert.equal(read(projectAddress+1123),16);
+   press("down");hold();go("down",3);press("A");assert.equal(read(projectAddress+1121),0);assert.equal(read(projectAddress+1123),16);
    console.log("PASS blocked WAV, cut 808, replace hit");return;
  }
  if(process.argv.includes("visual")){

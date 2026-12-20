@@ -2,7 +2,7 @@
 uint8_t sound_choice, b_used, wave_cursor;
 
 static const char * const channel_names[4]={"HAR","MEL","BAS","DRM"};
-static const char * const roles[4]={"HARMONY","MELODY","WAVE","DRUMS"};
+static const char * const roles[4]={"HARMONY","MELODY","BASS","DRUMS"};
 static const char * const pulse_choices[5]={"BASS","LEAD","PLUCK","SOFT","PULSE OSC"};
 static const char * const noise_choices[5]={"CLOSED HAT","SNARE","CLAP","CRASH","PULSE OSC"};
 static const char * const wav_choices[11]={"808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","DRAW WAVE","GB TRIANGLE","GB SAW","GB SQUARE","WAVE LEVEL"};

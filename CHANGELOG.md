@@ -1,5 +1,9 @@
 # Pocket DAW Simple
 
+- Amen Cuts and Choppa Dark, two original 16-bar templates. New lane grid, pan faders, beat LEDs and continuous command bars for DMG and CGB.
+
+- Added graphical drum lanes, per-hit chance or roll contours, protected fills, alternating pan, humanization, melodic ghost notes, targeted PCM bass slides and scene performance controls. Expanded ROM to 512 KiB with unchanged SRAM size. Updated mobile and Windows ROM readers.
+
 - Empty projects start with Kick and + Add. Added per-song drum ordering, repeatable sample families and a hold-to-roll step editor with pitch, velocity and a large waveform.
 
 - Added a seventh toolbar tab for a full-screen scope, four channel meters, source selection and display hold. Updated the grey transport bar, vertical faders, switches and scroll handles.

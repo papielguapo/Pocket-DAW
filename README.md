@@ -1,85 +1,346 @@
 # Pocket DAW Simple
 
-Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y batería, organiza patrones en la Playlist y guarda hasta 17 canciones.
+**A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform a 16-bar arrangement. The same ROM runs in monochrome and color.
 
-**[Descargar la ROM .gb](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb)** · [Abrir el emulador móvil](https://papielguapo.github.io/Pocket-DAW/) · [English](EN.md)
+[Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Changelog](CHANGELOG.md)
 
-| Templates | Mixer | Monitor |
+| EMULATED START | RACK | STRIP |
 |---|---|---|
-| ![Plantillas editables](previews/simple-templates.png) | ![Mezclador de cinco tiras](previews/simple-mixer.png) | ![Onda y cuatro medidores](previews/simple-monitor.png) |
+| ![EMULATED START](previews/guide/emulated-start.png) | ![RACK](previews/guide/rack.png) | ![STRIP](previews/guide/strip.png) |
 
-**Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
+[First beat](#first-beat) · [Navigation](#navigation) · [Projects](#projects) · [Drums](#drums) · [Note lanes](#note-lanes) · [Piano roll](#piano-roll) · [Sound design](#sound-design) · [Playlist](#playlist) · [Mixer](#mixer) · [Performance](#performance) · [Pocket Worm](#pocket-worm) · [Files and builds](#files-and-builds)
 
-## Tu primer beat
+## First beat
 
-1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Templates** también tienes siete canciones editables de trap, drill, reguetón, boom bap, montagem, plugg y jerk.
-2. En **Channel Rack**, baja hasta **Drums**, pulsa **→** para seleccionar la cuadrícula y abre con **A**. Prueba a colocar el kick en los pasos 1 y 9.
-3. Baja a **+ Add** y pulsa **A**. Cambia de banco con **← →**, elige un sonido con **↑ ↓** y confirma con **A**. Puedes añadir varios hi-hats distintos.
-4. Mantén **A** en un paso libre del hi-hat. Se crea el golpe y se abre **Roll X**. Pulsa **A** dos veces para pasar de 1 a 3 y escuchar un tresillo. **B** vuelve al rack.
-5. Pulsa **Start** para escuchar el bucle. Con **Select** abres la barra de ventanas. En **Project → Slot** elige una ranura y usa **Save / Save As**. Para recuperar la canción, selecciona su ranura y pulsa **Open Song**.
+1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. To hear a finished arrangement first, choose **Templates → Amen Cuts** and press **Start**.
+2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
+3. Move down to **+ Add**, press **A**, find a Noise hat with **← →** and **↑ ↓**, then press **A** to add it. Move to step 1 and tap **A**.
+4. Hold **A** on that hit until **Drum Step** appears. Release A. Press **Select** for **Drum Lanes**. Tap Select until **Fill 2** appears, then **A**. You now have a hat on every other available step.
+5. Press **B** twice to return to the grid. Hold **A** on a hat, release it and tap **A** twice on **Roll X** to get three hits. Press **B**, then **Start** to listen.
+6. Stop playback. Press **Select**, choose **Project** with **← →** and press **A**. Pick a **Slot** with **← →**, move down to **Save / Save As** and press **A**. To reopen, return to that slot and choose **Open Song**.
 
-![De Kick y Add al editor de tresillos](previews/simple-rack.png)
+## Navigation
 
-## Controles de Drums
-
-| Acción | Control |
-|---|---|
-| Pintar o quitar un golpe | Pulsa A |
-| Ajustar pitch, velocidad, paneo y repeticiones | Mantén A en el paso |
-| Afinar una fila en el piano roll | B + A |
-| Sustituir el sonido de la fila | Mantén A y elige Change Sound |
-| Mover la fila con sus notas | B + ↑ o ↓ |
-| Quitar o recuperar filas en toda la canción | Pulsa ↑ en Kick o Select + ↓ y cambia cada fila con A |
-
-Kick se queda primero. Las filas que quites conservan sus pasos. El proyecto guarda el orden y los sonidos. Hay cinco filas de samples **W**, incluida Kick, y cuatro de ruido **N**. Comparten dos salidas físicas, WAV y Noise. Los pasos oscuros indican conflictos de voz.
-
-## Piano Roll y Playlist
-
-| Editar una nota | Organizar la canción |
-|---|---|
-| ![Longitud, velocidad y altura](previews/simple-note.png) | ![Patrones por pista](previews/simple-playlist.png) |
-
-- **Piano Roll** · A dibuja una nota. Mantén A para editarla. Cruza el paso 16 con → para continuar en otro patrón. En **Groove / Scale** puedes limitar las notas a una escala.
-- **Copiar frases** · Pulsa B + Select y elige **Select + Copy**. Marca el final con ← → y confirma con A. En el canal de destino abre **Paste Here**, ajusta la posición y altura con la cruceta y confirma con A.
-- **Playlist** · Pulsa A para colocar un patrón o mantén A para abrir sus opciones. **Make Unique** crea una copia independiente si queda una ranura libre.
-
-## Síntesis y mezcla
-
-Selecciona el nombre del instrumento con **A** y abre **OSC / ADSR**. Usa **↑ ↓** para desplazarte, **← →** para ajustar y **A** para escuchar con la canción parada.
-
-![Modulación, presets y diseño de ondas](previews/simple-waves.png)
-
-| Golpe individual | Canales activos | Efectos del bajo |
+| WELCOME | TOOL BAR | TEMPO BAR |
 |---|---|---|
-| ![Drum Note](previews/simple-drum-note.png) | ![Mixer](previews/simple-active-mix.png) | ![Bass FX](previews/simple-bass-fx.png) |
+| ![WELCOME](previews/guide/welcome.png) | ![TOOL BAR](previews/guide/toolBar.png) | ![TEMPO BAR](previews/guide/tempoBar.png) |
 
-- **PU1 y PU2** · Pulsa Select para abrir **MOD / PRESET**. En **Tone** puedes elegir entre 16 timbres y ajustar PWM, afinación, vibrato y arpegio.
-- **WAV Design** · Desde un pulso, Select + A abre doce formas y tu dibujo de 32 puntos. B cancela. A aplica la selección al canal del bajo y abre el editor. Elegir otra forma sustituye el dibujo anterior y cambia el sonido del bajo, incluido el 808.
-- **Drum Note** · En Drums, pulsa B + A para abrir el piano roll. Mantén A en un golpe y ajusta Pitch, Velocity, Roll o Pan con izquierda y derecha. AUTO sigue al mixer. LEFT, MID y RIGHT afectan solo a ese golpe y sus repeticiones dentro del patrón. B vuelve al piano roll.
-- **Pattern** · Cada fila indica qué pistas tienen notas. KIT corresponde a la batería y EMPTY indica un patrón vacío. Usa arriba y abajo para elegir y A para abrir la playlist.
-- **Mixer** · Mantén A sobre PU1, PU2, BAS o DRM para abrir su panel. Ducking y Crossfade controlan la transición entre el 808 y los samples. Ambos ajustes duran hasta que cierres la sesión.
-- **Monitor** · En la última pestaña, ← → alterna entre MIX, PU1, PU2, WAV y NOI. A congela la imagen mientras continúa el audio. Los medidores estiman actividad. APU indica lecturas digitales del chip y SIM una onda aproximada.
+**A** opens or applies. **B** backs out. **Start** plays or stops music in the editors. A tap and a hold have different actions. For a chord such as **B + A**, hold B first and tap A. In the footer, **LR** means left/right, **UD** means up/down and **SEL** means Select.
 
-| Mezclador del 808 | Ajustes de transición |
+| From | Buttons | Result |
+|---|---|---|
+| Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Demo or Settings |
+| Rack, piano, drums or playlist | Tap Select | Open the row of seven window icons |
+| Icon row | ← → then A | Channel Rack, Sound Browser, Piano Roll, Mixer, Playlist, Project or Monitor |
+| Icon row | ↑ | Focus tempo, loop/song mode and the active pattern |
+| Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
+| Channel Rack | ↑ ↓, then ← → | Pick a channel and switch between its name and its grid |
+| Channel name | A | Open Instrument actions for this channel |
+| Channel grid | A | Open the piano roll or drum rack |
+| Main editors | B + Select | Open Edit Tools |
+| Main editors | Select + Start | Open the Windows list |
+
+| INSTRUMENT | WINDOWS | PATTERN HITS |
+|---|---|---|
+| ![INSTRUMENT](previews/guide/instrument.png) | ![WINDOWS](previews/guide/windows.png) | ![PATTERN HITS](previews/guide/patternHits.png) |
+
+**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Bass Design. Drums opens Drum Rack or Noise Rack. Further down are Effects, Mixer, Velocity, Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
+
+**Windows** is a second route to the editors. Move with **↑ ↓**, change the pattern or channel with **← →** where available, then press **A**. **B** from a studio panel returns to this list. **Pattern** shows which of the eight patterns have Key, Pluck, Bass or Kit data. Empty means there are no notes or hits. Pick a row with **↑ ↓** and press **A** to enter the playlist.
+
+## Projects
+
+| PROJECT MENU | SONG NAME | CONFIRM SAVE |
+|---|---|---|
+| ![PROJECT MENU](previews/guide/projectMenu.png) | ![SONG NAME](previews/guide/songName.png) | ![CONFIRM SAVE](previews/guide/confirmSave.png) |
+
+| Project menu | How to use it |
 |---|---|
-| ![Volumen y panorama](previews/simple-808.png) | ![Ducking y crossfade](previews/simple-scroll.png) |
+| Slot | Stop playback. Use ← → to choose one of 17 song slots. |
+| Save / Save As | Save into the selected slot. To keep the original, pick another slot first. An occupied slot asks before overwriting. |
+| Open Song | Stop playback and open the selected slot. Review the discard prompt if the song has changed. |
+| Name Song | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
+| BPM | ← → sets 40–240 BPM. |
+| Mode | A or ← → switches the pattern loop and song arrangement. |
+| New / Template | Start blank, load an editable song or choose Custom BPM. Confirm only if you can discard the current edits. |
+| Edit Tools | Undo, redo, copy or move music and name the song. |
+| Settings | Preview, profile, startup menu, link mode and memory. |
+| Live FX | Momentary effects while the song plays. |
+| DJ / Link | Queue a pattern, mute parts, launch a scene or control sync. |
 
-## Directo y archivos
+An asterisk in the transport means the project has changes. After Save or Open you may land on the compact song screen. Use **↑ ↓** to pick a field, **← →** to adjust it and **B** to return to the rack.
 
-En **Project → DJ / Link**, elige un patrón con ← → y pulsa A para preparar o cancelar el cambio. Baja hasta una pista para silenciarla con A. Select abre la configuración de enlace.
+### Templates
 
-**Pocket DAW Studio para Windows** permite editar samples, extraer e importar canciones y convertir secuencias de LSDj. La conversión requiere revisar los instrumentos de destino. Para compilar la aplicación, ejecuta `editor.ps1`.
+| TEMPLATES | AMEN PICK | TECHNO PICK |
+|---|---|---|
+| ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-## Compilar la ROM
+New Project and Templates share one list. **Empty** starts with Kick and **+ Add**. **Custom BPM** opens the tempo field. Each song below has 16 bars. Change the patterns, sounds or arrangement and save to a slot.
 
-Configura `GBDK_ROOT` con la ruta de GBDK y ejecuta `build.ps1` desde la raíz con Python disponible. El resultado se guarda en `build/pocket-daw.gb`.
+| Template | Style | BPM |
+|---|---|---:|
+| Mask Off | Trap | 150 |
+| Dior | Drill | 142 |
+| Despacito | Reggaeton | 89 |
+| NY State | Boom bap | 84 |
+| MTG Coral | Chiptune montagem | 133 |
+| Gassed Up | Plugg | 149 |
+| Shine N Peace | Jerk | 162 |
+| Amen Cuts | Jungle | 174 |
+| Choppa Dark | Hard techno | 155 |
 
-Para las pruebas, instala Node.js y configura `binjgb` en `tools/local.json` con la carpeta que contiene `binjgb.js` y `binjgb.wasm`.
+**Amen Cuts** uses syncopated kicks, quiet snare hits and chopped rolls. **Choppa Dark** puts a driven bass between kicks and strips back the arrangement before the drop. Both are original patterns programmed on the four Game Boy channels.
+
+## Drums
+
+| EMPTY RACK | PICK KIT | CUSTOM RACK |
+|---|---|---|
+| ![EMPTY RACK](previews/guide/emptyRack.png) | ![PICK KIT](previews/guide/pickKit.png) | ![CUSTOM RACK](previews/guide/customRack.png) |
+
+| Button | Action |
+|---|---|
+| ↑ ↓ | Choose a row or + Add |
+| ← → | Move through the 16 steps |
+| Tap A | Toggle the current hit |
+| A + ← → | Paint or erase across the row |
+| Hold A | Open Drum Step. On a free step this also creates a hit and selects Roll X. |
+| B + A | Open that sound in the drum piano roll |
+| B + ↑ ↓ | Move a row with its hits. Kick stays first. |
+| B + ← → | Change pattern |
+| B + Start | Cycle a sample variant or toggle Noise width |
+| ↑ on Kick or Select + ↓ | Manage visible drum rows |
+| B | Return to the rack |
+
+| DRUM MANAGE | STEP ROLL | RESUME |
+|---|---|---|
+| ![DRUM MANAGE](previews/guide/drumManage.png) | ![STEP ROLL](previews/guide/stepRoll.png) | ![RESUME](previews/guide/resume.png) |
+
+**+ Add** opens the browser. Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick is fixed.
+
+**Drum Step** contains two kinds of settings. **Change Sound** and **Switch Bank** work on the row or bank. **Pitch, Velocity, Roll X, Pan** and **Delete** address the selected step. **Piano Roll** opens its pitched view. **Edit Tools** starts a selection. Use **↑ ↓** to choose, **← →** to adjust and **B** to leave.
+
+**W** rows share WAV with Bass. **N** rows share Noise. The rack has five sample slots including Kick and four Noise slots. A dark step indicates a conflict. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
+
+| Drum rack | Custom order | Noise rack |
+|---|---|---|
+| ![Drum rack](previews/guide/drums.png) | ![Custom order](previews/guide/drumOrder.png) | ![Noise rack](previews/guide/simpleNoise.png) |
+
+## Note lanes
+
+![Game Boy Color, velocity, pan and performance](previews/lanes-cgb.png)
+![Game Boy monochrome views](previews/lanes-dmg.png)
+
+Hold **A** on a hit, release it, then press **Select**. The top grid shows relative pitch. Each column lines up with its control below. The highlighted column is the current step. **← →** moves, **↑ ↓** edits, **Select** cycles lanes and **B** goes back to the note menu. On a melodic note Select opens Velocity. On Bass, another Select reaches 808 Slide.
+
+| LANE VELOCITY | LANE PAN | LANE3 |
+|---|---|---|
+| ![LANE VELOCITY](previews/guide/laneVelocity.png) | ![LANE PAN](previews/guide/lanePan.png) | ![LANE3](previews/guide/lane3.png) |
+
+| Lane | What changes |
+|---|---|
+| Velocity | Intensity from 0 to 15. Use quieter hits for ghosts. |
+| Pan | AUTO follows the channel mixer. LEFT, MID and RIGHT override it on this hit. The three vertical positions are L, C and R. Use headphones for stereo. |
+| Pitch | Step tuning from 1 to 63. 25 is the default. Noise changes in coarser steps than a sample. |
+| Chance | 100% plays every pass. 50% lets the engine skip the hit on some passes. |
+| Roll | 1 plays once, 2 doubles, 3 makes a triplet inside the step and 4 plays four hits. |
+| Contour | FLAT, RISE or FALL shapes repeat volume. Choose a roll above 1 to hear it. |
+
+| LANE4 | LANE5 | QUICK FILL |
+|---|---|---|
+| ![LANE4](previews/guide/lane4.png) | ![LANE5](previews/guide/lane5.png) | ![QUICK FILL](previews/guide/quickFill.png) |
+
+**Storage trade-off.** A 50% chance and a rising or falling contour share the same space. Selecting one replaces the other. These modes have a minimum level of 1. Pan and velocity are stored with the step. Reusing the same pattern repeats its settings. Use **Make Unique** for a single variation in the playlist.
+
+| Batch lane | Press A to apply |
+|---|---|
+| Fill 2, Fill 4, Fill 8 | Add hits every 2, 4 or 8 steps, skipping existing hits and blocked positions. |
+| Alt Pan | Alternate left and right across the hits. |
+| Humanize | Write small changes to velocity and pitch. Use Undo to revert. |
+
+**ALL** targets this row in the current pattern. **RANGE** targets a selection made on that row with Select + Copy. These commands do not change unrelated rows.
+
+| Drum piano roll | Triplet | Per-hit pan |
+|---|---|---|
+| ![Drum piano roll](previews/guide/percpiano.png) | ![Triplet](previews/guide/triplet.png) | ![Per-hit pan](previews/guide/notePan.png) |
+
+## Piano roll
+
+| PIANO | MELODY | PROPERTIES |
+|---|---|---|
+| ![PIANO](previews/guide/piano.png) | ![MELODY](previews/guide/melody.png) | ![PROPERTIES](previews/guide/properties.png) |
+
+Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. Ghost marks show other parts. Dim scale rows cannot be painted.
+
+| Shortcut | Action |
+|---|---|
+| B + ↑ ↓ | Change note length |
+| Select + ← → | Set the brush to 1, 2, 4, 8 or 16 steps |
+| Select + ↑ ↓ | Shift the melodic view by an octave |
+| Select + A | Cycle the pulse effect or 808 variant |
+| B + ← → | Change pattern |
+| B + Start | Open Pattern Bars |
+| B + Select | Open Edit Tools |
+
+| PAT BARS | LONG | BEAT FX |
+|---|---|---|
+| ![PAT BARS](previews/guide/patBars.png) | ![LONG](previews/guide/long.png) | ![BEAT FX](previews/guide/beatFx.png) |
+
+In **Pattern Bars**, A cycles 1, 2, 4, 8 and 16 bars. Use ← → to pick a bar and ↑ ↓ to assign a pattern. Move past step 16 to continue into the linked bar. Two bars pointing to the same pattern share edits. In **Beat FX**, choose a preset with ↑ ↓ and press A to apply it.
+
+### Copy a phrase
+
+| SELECTION | PASTE | EDIT TOOLS |
+|---|---|---|
+| ![SELECTION](previews/guide/selection.png) | ![PASTE](previews/guide/paste.png) | ![EDIT TOOLS](previews/guide/editTools.png) |
+
+1. Open **Edit Tools → Select + Copy**. Extend the range with ← → and press A.
+2. Open the destination channel or pattern and choose **Paste Here**. Move the outline with ← → and transpose with ↑ ↓.
+3. Press **A** to write or **B** to cancel. Use **Move Range** to relocate a phrase or **Copy Row** for the whole line.
+
+The same menu handles undo, redo, pattern copy, paste and duplication, drum rack copy and paste, song naming and Beat FX. Duplicate uses the next pattern, so check the destination first.
+
+### Groove and key
+
+| GROOVE | TRANSPOSE | DEGREES |
+|---|---|---|
+| ![GROOVE](previews/guide/groove.png) | ![TRANSPOSE](previews/guide/transpose.png) | ![DEGREES](previews/guide/degrees.png) |
+
+Use ↑ ↓ to choose Swing, Human, Scale or Key and ← → to adjust. For key or scale changes, open the preview with A. **Transpose All** moves pitched parts by semitones. **Adapt Scale** maps notes by scale degree. Press Start to hear the result, A to apply or B to cancel. These changes cover the pulses and pitched WAV bass, including the 808.
+
+## Sound design
+
+| BROWSER | BASS808 | BASSWAV |
+|---|---|---|
+| ![BROWSER](previews/guide/browser.png) | ![BASS808](previews/guide/bass808.png) | ![BASSWAV](previews/guide/basswav.png) |
+
+In **Change Sound**, switch banks with ← → and sounds with ↑ ↓. Tap A to load, hold A to mark a favorite and press Select to recall it. Use the PCM bank for a sampled 808 or WAV for an oscillator bass.
+
+| OSC | MOD NEW | MOD SAVE |
+|---|---|---|
+| ![OSC](previews/guide/osc.png) | ![MOD NEW](previews/guide/modNew.png) | ![MOD SAVE](previews/guide/modSave.png) |
+
+In **OSC / ADSR**, move with ↑ ↓, change a value with ← → and audition with A. Select switches to modulation and presets. Select + ← → changes the synth. Attack sets how quickly the note rises, decay brings it down to sustain, and release sets the tail.
+
+| PULSE LAB | PULSE TUNE | SIMPLE DRAW |
+|---|---|---|
+| ![PULSE LAB](previews/guide/pulseLab.png) | ![PULSE TUNE](previews/guide/pulseTune.png) | ![SIMPLE DRAW](previews/guide/simpleDraw.png) |
+
+PU1 and PU2 have four pulse widths (12.5%, 25%, 50%, 75%). Try a tone preset, then adjust PWM, detune, vibrato, LFO rate, arpeggio and octave. Random generates settings. Reset restores defaults. Save Preset and Load Preset reuse a sound.
+
+| WAVE SINE | WAVE TRI | WAVE EDIT |
+|---|---|---|
+| ![WAVE SINE](previews/guide/waveSine.png) | ![WAVE TRI](previews/guide/waveTri.png) | ![WAVE EDIT](previews/guide/waveEdit.png) |
+
+**Select + A** on a pulse opens the wave picker. Confirming a sine or triangle replaces the **Bass WAV drawing** and leaves both pulses intact. In WAV Draw, Select + A opens the 32-point editor. Pick a point with ← →, adjust its height with ↑ ↓, hold A while moving to paint and tap A to listen. B returns to channels and Select opens the piano roll.
+
+| Envelope release | Sample settings | Scale guide |
+|---|---|---|
+| ![Envelope release](previews/guide/simpleRelease.png) | ![Sample settings](previews/guide/scopeSample.png) | ![Scale guide](previews/guide/scale20.png) |
+
+## Playlist
+
+| PLAYLIST | CLIPS | UNIQUE |
+|---|---|---|
+| ![PLAYLIST](previews/guide/playlist.png) | ![CLIPS](previews/guide/clips.png) | ![UNIQUE](previews/guide/unique.png) |
+
+Move across bars and down tracks. **A** paints, **B + A** clears a clip and **B + Start** opens it. Change pattern with B + ← → and length with B + ↑ ↓. Select opens the menu.
+
+Hold A for **Clip**. Choose Paint Track for a single part or Paint All for the whole pattern. Split by Channel separates parts. Copy, Move, Paste, Delete and Open Clip operate on the selected clip. Adjust Length, Name (← → changes the letter, A advances) or Color. **Make Unique** gives a repeated clip its own pattern before you change the last bar.
+
+| 808 slide | Fill every two steps | Alternate pan |
+|---|---|---|
+| ![808 slide](previews/guide/slideDetail.png) | ![Fill every two steps](previews/guide/lane6.png) | ![Alternate pan](previews/guide/lane9.png) |
+
+## Mixer
+
+| STRIP | SUBMIX | BASS FX |
+|---|---|---|
+| ![STRIP](previews/guide/strip.png) | ![SUBMIX](previews/guide/submix.png) | ![BASS FX](previews/guide/bassFx.png) |
+
+Move between Master, PU1, PU2, Bass and Drums with ← →. Adjust with ↑ ↓. Tap A to cycle through volume, pan, mute, solo, submix and live effects. Hold A to open a strip. **Submix** shows active rows. Use ← → for level, A for mute and Select + ← → for pan.
+
+| SCOPE808 | SCOPE SCROLL | SCOPE WAV |
+|---|---|---|
+| ![SCOPE808](previews/guide/scope808.png) | ![SCOPE SCROLL](previews/guide/scopeScroll.png) | ![SCOPE WAV](previews/guide/scopeWav.png) |
+
+Bass FX controls drive, glide and decay. Ducking lowers bass around a kick. Crossfade smooths transitions. Both are playback settings and still share the single WAV voice. Use ↑ ↓ to scroll below the waveform, ← → to edit, A to test and B to exit.
+
+| SCOPE PULSE | SCOPE DRUMS | SCOPE NOISE |
+|---|---|---|
+| ![SCOPE PULSE](previews/guide/scopePulse.png) | ![SCOPE DRUMS](previews/guide/scopeDrums.png) | ![SCOPE NOISE](previews/guide/scopeNoise.png) |
+
+The strip follows the sound source. A pulse shows duty, an oscillator bass has its envelope, a sampled drum has a sample selector and Noise has its own controls.
+
+| VELOCITY | AUTOMATION | MONITOR |
+|---|---|---|
+| ![VELOCITY](previews/guide/velocity.png) | ![AUTOMATION](previews/guide/automation.png) | ![MONITOR](previews/guide/monitor.png) |
+
+For **Velocity** and **Automation**, ← → selects a step, ↑ ↓ changes its value and A + ← → draws across steps. Select + ↑ ↓ changes channel and Select + ← → changes pattern. Use the drum note lanes for individual drum hits.
+
+**Monitor** cycles through Mix, PU1, PU2, WAV and NOI with ← →. Press A to freeze. SIM indicates a visual approximation of the synth output. Use your ears to judge clipping and balance.
+
+## Performance
+
+| DJ | SCENE | PERFORMANCE |
+|---|---|---|
+| ![DJ](previews/guide/dj.png) | ![SCENE](previews/guide/scene.png) | ![PERFORMANCE](previews/guide/performance.png) |
+
+Open **DJ / Link** from the project menu. Use ← → to pick a pattern and A to queue or cancel it. Move down to a track and press A to mute it. Select + ↑ changes the cue interval between a bar, half bar, quarter bar and step. Select + ↓ switches to song scenes. Select changes link mode.
+
+Press **A + Select** together for Performance. Pick a scene with ← →, cue it with Select, choose an effect with ↑ ↓ and hold A to perform Stutter, Roll ×4, Tape Stop, Half Time or Cut. Release to return to the groove. B returns to DJ.
+
+| LIVE FX | SETTINGS | MEMORY |
+|---|---|---|
+| ![LIVE FX](previews/guide/liveFx.png) | ![SETTINGS](previews/guide/settings.png) | ![MEMORY](previews/guide/memory.png) |
+
+In **Live FX**, hold A for Stutter, ← for Roll ×4, → for Tape Stop or ↑ for Half Time. **Settings** controls automatic preview, profile, startup menu and link mode. Select opens **Memory** to check used song slots and patterns.
+
+| HOST | MIDI | MONITOR BAR |
+|---|---|---|
+| ![HOST](previews/guide/host.png) | ![MIDI](previews/guide/midi.png) | ![MONITOR BAR](previews/guide/monitorBar.png) |
+
+Use **Off** for standalone playback. GB Host sends clock and GB Follow listens. Pair one host with one follower. MGB In, LSDJ Out and Sync In are separate modes. Check cable direction and adapter firmware before a set. Physical link timing and MIDI interoperability still need hardware testing.
+
+## Pocket Worm
+
+| FRUIT | PAUSE | FRUIT DMG |
+|---|---|---|
+| ![FRUIT](previews/guide/fruit.png) | ![PAUSE](previews/guide/pause.png) | ![FRUIT DMG](previews/guide/fruit-dmg.png) |
+
+In **DJ / Link**, enter **↑ ↑ ↓ ↓ ← → ← →**. With the internal clock, a stopped song starts playing. Steer with the D-pad, eat fruit to grow and avoid the walls and your tail. The worm speeds up as you score. Your best score is saved.
+
+**A** pauses, resumes or retries after a crash. **Start** controls only the music. **Select** toggles automatic steering. **B** returns to DJ and leaves the music running.
+
+## Files and builds
+
+### Pocket DAW Studio for Windows
+
+![Pocket DAW Studio with the sample library and project tools](previews/studio-simple.png)
+
+1. Run **SampleStudio.exe** and select **Abrir ROM** to load a compatible .gb file. Work on a copy and back up your .sav.
+2. Pick a library folder. **808s, Kicks, Snares, Hats, Claps, Percs, Crash, FX, Vocals and Startup** live under Documents/Pocket DAW/Samples. **Carpeta** selects a different root. **+ WAV** or dragging files onto the list copies WAV files into the current folder. Duplicate names get a suffix.
+3. Use **Preescucha** to audition a file and **Stop** to end playback. Choosing a group proposes a destination. **FX and Vocals both default to Crash**. Kicks and Percs share a bank. Select a different ROM bank on the left and a variant above the waveform before applying. Folders organize files on disk and add no hardware voices.
+4. For a pitched sample, enter its root frequency in Hz. Check the duration limit, then choose **Aplicar al banco seleccionado**. Review the destination and trimming prompt. **Escuchar** plays the bank sound. Startup supplies the title, save and open sound.
+5. Choose **Exportar copia** and give the patched ROM a new name. Keep the matching ROM with your song backups because the samples live in the ROM.
+
+For songs, select a slot and use **Extraer .pdaw** or **Restaurar .pdaw** with a save backup. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
+
+### Mobile and hardware
+
+On Android or iPhone, download the ROM above, open the mobile player and use **Proyectos → Abrir ROM .gb** to select the downloaded or patched build. Export a save before changing ROMs or clearing browser data. The bundled player ROM may differ from this branch.
+
+This build uses a **512 KiB MBC5 ROM with 128 KiB battery-backed SRAM**. Use an emulator or cartridge with matching save support. Color and monochrome screenshots come from emulation. Real DMG, CGB and link hardware still need verification.
+
+### Build from source
+
+On Windows, install GBDK-2020, Python with Pillow and Node.js. Set GBDK_ROOT to the directory containing bin/lcc.exe. For the emulator test, set the "binjgb" key in tools/local.json to the GB Studio folder containing binjgb.js and binjgb.wasm. Run these commands from the repository root in PowerShell.
 
 ```powershell
-node tests/emulate.cjs cgb main
-node tests/emulate.cjs cgb freeRack
-node tests/emulate.cjs dmg freeRack
+./build.ps1
+python tools/check_rom.py build/pocket-daw.gb
+./editor.ps1
+node tests/emulate.cjs dmg lanes
 ```
 
-ROM de 256 KiB · MBC5 · SRAM de 128 KiB · [Registro de cambios](CHANGELOG.md)
+The ROM is written to **build/pocket-daw.gb**. The Windows editor uses the .NET Framework compiler and writes **build/SampleStudio.exe**. The public build uses the project's public audio assets.

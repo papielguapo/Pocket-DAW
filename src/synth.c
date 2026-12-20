@@ -77,7 +77,8 @@ static const char * const modnames[]={"VIBRATO","LFO RATE","ARP","OCTAVE","RANDO
 static const char * const tones[]={"CLEAN","SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE"};
 static const char * const arpnames[]={"OFF","MIN","MAJ"};
 static void preset(uint8_t save){
-    uint8_t buf[29],*slot=EX+128+32*staff;
+    // Keep the 29-byte preset off the small DMG interrupt stack.
+    uint8_t *buf=wave_plot+1984,*slot=EX+128+32*staff;
     if(save){
         memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
         PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);PRO_BANK(15);

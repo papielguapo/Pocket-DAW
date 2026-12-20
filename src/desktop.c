@@ -8,7 +8,7 @@ static uint8_t memory_view;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait,slot,prevtab;
 static const char * const sections[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","MIXER","PLAYLIST","PROJECT","MONITOR"};
 static const char * const home[]={"CONTINUE","NEW PROJECT","OPEN PROJECT","TEMPLATES","DEMO","SETTINGS"};
-static const char * const sets[]={"EMPTY         120","MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","CUSTOM BPM"};
+static const char * const sets[]={"EMPTY         120","MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","AMEN CUTS     174","CHOPPA DARK   155","CUSTOM BPM"};
 #define CUSTOM_BPM (sizeof(sets)/sizeof(sets[0])-1)
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS"};
 static const char * const projectmenu[]={"SLOT","SAVE / SAVE AS","OPEN SONG","NAME SONG","BPM","MODE","NEW / TEMPLATE","EDIT TOOLS","SETTINGS","LIVE FX","DJ / LINK"};
@@ -112,6 +112,7 @@ static void cover(uint8_t g){
     memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
     memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));
     project.length=16;
+    if(g>=7){run(16,g);return;}
     if(g<5)original_motif(g);
     else run(11,12+g-5);
     for(i=0;i<16;i++){
@@ -224,6 +225,7 @@ static void dj_panel(uint8_t op){
         if(e==code[secret]){if(++secret==8){secret=0;run(14,5);return;}}
         else secret=e==J_UP?1:0;
         if(e&J_B){nav=0;b_used=1;return;}
+        if((e&J_SELECT)&&(prokeys&J_A)){run(16,4);return;}
         if(e&J_SELECT){prior=9;enter(12);choice=3;return;}
         if(e&J_START){
             if(linkmode==3||linkmode==5){dj_hold^=1;linkticks=0;if(playing)transport();}
@@ -260,7 +262,7 @@ static void dj_panel(uint8_t op){
             text(13,y,project.muted&(1<<x)?"MUTE":"ON");
         }
         tile(0,dj_track?6+dj_track*2:4,30);
-        text(0,16,dj_track?"A:MUTE LR:PATTERN":"LR:PAT A:QUEUE");
+        text(1,15,"A+SEL:PERFORM");text(0,16,dj_track?"A:MUTE LR:PATTERN":"LR:PAT A:QUEUE");
         text(0,17,scene?"D+SEL:PAT B:EXIT":"D+SEL:BAR B:EXIT");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
@@ -269,6 +271,7 @@ static void dj_panel(uint8_t op){
         memset(attributes+122,2,16);
     }
 }
+extern uint8_t conflict;
 static void input(void){
     uint8_t e=proedges,k=prokeys;
     if(!k)edit_gesture=0;
@@ -277,6 +280,10 @@ static void input(void){
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
     if(nav){
+        if(nav==18){run(16,0);return;}
+        if(((nav==8||(nav==11&&!conflict))&&(e&J_SELECT))||(nav==14&&(k&J_SELECT)&&(e&J_A))){
+            run(16,4);return;
+        }
         if(nav==17)run(11,22);else if(nav==16)run(10,6);else if(nav==15)run(14,0);else if(nav==14)dj_panel(0);else if(nav==6||nav==7)run(14,0);
         else if(nav==8||nav==10||nav==11)run(15,0);
         else menus();
@@ -379,7 +386,7 @@ static void show_memory(uint8_t color){
     }
     text(1,9,"PATTERNS");number(12,9,n);text(14,9,"/08");
     text(1,12,"78 PCM + START");
-    text(1,14,"128K SAVE 256K ROM");
+    text(1,14,"128K SAVE 512K ROM");
     text(1,17,"B:SETTINGS");
 }
 static void instrument_list(uint8_t color){
@@ -426,14 +433,14 @@ static void popup(uint8_t c){
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
             if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
-        if(nav==4){static const char * const genres[]={"BLANK","TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","CUSTOM"};text(2,14,genres[choice]);}
+        if(nav==4){static const char * const genres[]={"BLANK","TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","JUNGLE","HARD TECHNO","CUSTOM"};text(2,15,genres[choice]);}
         if(nav==9){text(3,4,project.name);number(15,5,save_slot+1);text(13,10,song_mode?"SONG":"PAT");}
-        if(nav==12)text(2,14,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
+        if(nav==12)text(2,15,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
         tile(0,3,2);tile(19,3,4);
         
     }else{
         memset(attributes+60,0,300);memset(attributes+60,8,20);
-        if(nav==4)memset(attributes+282,2,16);
+        if(nav==4)memset(attributes+302,2,16);
         y=n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
         memset(attributes+320,6,20);memset(attributes+340,8,20);
     }
@@ -454,9 +461,12 @@ void desktop(uint8_t op){
     if(studio||sound_dialog||tools_open||confirm_action||page==6)return;
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav>=3){
-        if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(14,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
+        if(nav==18)run(16,op);else if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(14,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
         else if(nav==8||nav==10||nav==11)run(15,op);
         else popup(op==2);
-    }else if(!nav&&(page==1||page==2||page==7))run(15,op);
+    }else if(!nav&&(page==1||page==2||page==7)){
+        run(15,op);if(page==1&&!selecting&&!phrase_place)run(16,op+4);
+    }
+    if((nav==8||(nav==11&&!conflict))&&op==1)text(0,17,"SEL:LANES  B:BACK   ");
 }
 

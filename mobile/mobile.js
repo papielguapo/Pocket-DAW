@@ -34,7 +34,7 @@ function persist(){
  catch{statusText('Sin almacenamiento local · Descarga tu .sav')}
 }
 function boot(bytes,data){
- check(bytes.length===262144&&String.fromCharCode(...bytes.slice(0x21ff0,0x21ff8))==='PDWAVE11','Elige la ROM de Pocket DAW 2.0');
+ check([262144,524288].includes(bytes.length)&&String.fromCharCode(...bytes.slice(0x21ff0,0x21ff8))==='PDWAVE11','Elige la ROM de Pocket DAW 2.0');
  const ptr=M._malloc(bytes.length);M.HEAPU8.set(bytes,ptr);
  const next=M._emulator_new_simple(ptr,bytes.length,44100,1024);
  check(next,'Error de ROM');

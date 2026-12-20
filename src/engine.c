@@ -1,5 +1,6 @@
 #pragma bank 10
 #include "studio.h"
+#include "detail.h"
 extern int8_t key_preview,degree_shift[12];
 extern uint8_t degree_preview;
 static uint8_t preview_pitch(uint8_t n){
@@ -54,9 +55,14 @@ static void mix_step(void){
         if(p<8&&v){
             a=MIX->pat[p].velocity[i][play_step];b=MIX->pat[p].automation[ch][play_step];
             // Drum velocity bits 7:6 = follow mixer / left / right / centre.
-            if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;
-            a&=31;
-            if(a)v=gain(v,a-1);
+            if(a){
+                if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;
+                a&=63;
+                if(a>16){
+                    if(a<32&&(seed&64))v=0;
+                    else v=gain(v,a&15);
+                }else if(a)v=gain(v,a-1);
+            }
             if(b)v=gain(v,b-1);
             seed=seed*65+17;h=(seed>>5)&MIX->human;
             if(v>h)v-=h;
@@ -67,6 +73,7 @@ static void mix_step(void){
     PRO_BANK(3);
 }
 extern uint8_t launch_grid;
+extern volatile uint8_t input_read,input_write;
 extern volatile uint8_t cross_mix,cross_target,native_level,native_ramp;
 extern uint8_t instant_duck;
 void route(uint8_t ch,uint8_t pos);
@@ -100,6 +107,7 @@ static void finish_handoff(void){
 void play_bank(void) {
     uint8_t i,half=1920/project.bpm;
     if(live==3)return;
+    if(live==5){silence();step_limit=15360;return;}
     if(dj_next&&launch_grid&&(launch_grid==3||!(play_step&(launch_grid==1?7:3)))){
         if(dj_next>8){song_pos=(dj_next-9)%project.length;song_mode=1;play_pattern=project.song[song_pos];}
         else{pattern=dj_next-1;bar=0;baridx=0;song_mode=0;}
@@ -153,7 +161,20 @@ void play_bank(void) {
         if(p<8){
             if(project.fx[p][1]&bit)for(i=0;i<4;i++)if(pcm_active[i]&&pcm_kind[i]==0&&pcm_stride[i]<32000){
                 slide_voice=i;slide_delta=pcm_stride[i]>>(_cpu==CGB_TYPE?5:3);
-                slide_left=_cpu==CGB_TYPE?16:4;break;
+                slide_left=_cpu==CGB_TYPE?16:4;
+                // Aim at the next pitched bass head. Old isolated bends retain their rise.
+                if(i==2){
+                    uint8_t x;
+                    for(x=play_step+1;x<16;x++){
+                        uint8_t target=project.notes[p][2][x];
+                        if(target&&target<=96){
+                            int16_t gap=(int16_t)(pcm_tuning[target-1]-pcm_stride[i]);
+                            slide_delta=gap/(int16_t)slide_left;
+                            break;
+                        }
+                    }
+                }
+                break;
             }
             if(project.fx[p][2]&bit)cut_wait=half;
         }
@@ -168,16 +189,12 @@ void play_bank(void) {
     }
     gate_closed=0;
     if(nav){
-        if(nav==15&&!dirty&&!(play_step&1)){
-            set_bkg_tile_xy(11+(((play_step>>1)+7)&7),17,8);
-            set_bkg_tile_xy(11+(play_step>>1),17,7);
-            if(!play_step){number(16,0,song_pos+1);set_bkg_tiles(16,0,2,1,screen+16);}
-        }
+        if(nav==18)run(16,9);
         if(nav==14&&!dirty){
             uint8_t prev=(play_step+15)&15;
             set_bkg_tile_xy(2+prev,6,screen[122+prev]);set_bkg_tile_xy(2+play_step,6,97);
         }
-        if(nav==6&&!dirty&&(options&2)&&(_cpu==CGB_TYPE||!(play_step&1)))run(14,4);return;}
+        if(nav==6&&!dirty&&(options&2)&&input_read==input_write&&(_cpu==CGB_TYPE||!(play_step&3)))run(14,4);return;}
     if(!studio&&!dirty&&!tools_open&&!sound_dialog&&!confirm_action&&page==0){
         if(options&2){
             uint8_t prev=(play_step+15)&15;

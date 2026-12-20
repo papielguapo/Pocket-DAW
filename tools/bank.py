@@ -6,7 +6,7 @@ symbols=P("build/pocket-daw.noi").read_text()
 assert int(re.search(r"DEF _timer_tick (0x[0-9A-Fa-f]+)",symbols)[1],16)<0x4000
 rom=P("build/pocket-daw.gb")
 data=bytearray(rom.read_bytes())
-assert len(data)==262144 and data[32768:49152].count(255)+data[32768:49152].count(0)==16384
+assert len(data)==524288 and data[32768:49152].count(255)+data[32768:49152].count(0)==16384
 bank=bytearray([136])*16384
 bank[:8]=b"PDAW0301"
 bank[128:384]=bytes(8+round((i-8)*v/15) for v in range(16) for i in range(16))
@@ -135,9 +135,9 @@ def sym(name):
     return int(re.search(r'^DEF '+name+r' (0x[0-9A-Fa-f]+)',symbols,re.M)[1],16)
 # Keep GBDK interrupt and arithmetic routines visible while a UI or audio bank is active.
 start=sym('_main')
-assert sym('s__HEAP')<0xdf50, 'Insufficient WRAM for stack'
+assert sym('s__HEAP')<=0xdf38, 'Insufficient WRAM for stack'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
-for b in (9,10,11,12,13,14,15):
+for b in (9,10,11,12,13,14,15,16):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]

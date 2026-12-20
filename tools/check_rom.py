@@ -3,7 +3,7 @@ from pathlib import Path
 
 def check(path):
     rom=Path(path).read_bytes()
-    assert len(rom)==262144, f'Expected 256 KiB ROM, got {len(rom)}'
+    assert len(rom)==524288, f'Expected 512 KiB ROM, got {len(rom)}'
     assert rom[0x143]==0x80, 'Dual DMG/CGB flag missing'
     assert rom[0x147]==0x1b and rom[0x149]==4, 'Expected MBC5 battery + 128K SRAM'
     value=0
@@ -11,6 +11,6 @@ def check(path):
     assert value==rom[0x14d], 'Header checksum mismatch'
     value=(sum(rom)-rom[0x14e]-rom[0x14f])&65535
     assert value==int.from_bytes(rom[0x14e:0x150],'big'), 'Global checksum mismatch'
-    print('PASS: 256 KiB, DMG/CGB, MBC5, 128 KiB SRAM, both checksums')
+    print('PASS: 512 KiB, DMG/CGB, MBC5, 128 KiB SRAM, both checksums')
 
 if __name__=='__main__': check(sys.argv[1])

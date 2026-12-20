@@ -51,10 +51,12 @@ volatile uint16_t target,prev_pitch;
 /* Both interrupt handlers and this trampoline stay in the fixed 16 KiB. */
 void clipboard(uint8_t op);
 void monitor(uint8_t op);
+#include "detail.h"
+volatile int8_t roll_slope[2];
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==9)studio_bank(op);
+    if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -94,8 +96,15 @@ void read_boot(void){
     unpack_boot(p,attributes,360);
     *(volatile uint8_t *)0x2000=1;
 }
+// DMG uses a scanline palette switch because it has no tile attributes.
+volatile uint8_t footer_line=127;
+void band_lcd(void){
+    if(LYC_REG==15){BGP_REG=0xe4;LYC_REG=footer_line;}
+    else BGP_REG=0xe5;
+}
 void sample_input(void){
     uint8_t keys=joypad(),edges=keys&~input_previous,next;
+    if(_cpu!=CGB_TYPE){BGP_REG=0xe5;LYC_REG=15;}
     if(keys==input_previous&&(keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT))){
         if(++input_repeat>18&&(input_repeat%4)==0)edges|=keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT);
     }else input_repeat=0;
@@ -177,6 +186,11 @@ const char * const styles[]={"TRAP 140","DRILL 144","REGGAETON 96"};
 /* Schedule subdivisions independently of the display loop. */
 void retrigger(uint8_t v){
     if(!--delays[v]){
+        if(v>=3&&roll_slope[v-3]){
+            int8_t next=(v==4?NR42_REG:pcm_gain[3])>>4;
+            next+=roll_slope[v-3];if(next<1)next=1;if(next>15)next=15;
+            if(v==4)NR42_REG=(next<<4)|(NR42_REG&15);else pcm_gain[3]=next<<4;
+        }
         if(v==4)NR44_REG=0x80;
         else{pcm_position[v]=0;pcm_fraction[v]=0;pcm_active[v]=1;}
         --reps[v];delays[v]=reloads[v];roll_triggered++;
@@ -424,9 +438,15 @@ void rack_fire(uint8_t kind){
         PRO_BANK(4);a=MIX->pat[pattern].velocity[3+kind][cursor];
         pan[3+kind]=(a>>6)==3?0:(a>>6)?(a>>6):MIX->pan[3+kind];
         PRO_BANK(3);
-        if(a&31)vol=(vol*((a&31)-1)+7)/15;
+        vol=(vol*VEL(a)+7)/15;
     }
     if(!vol||(project.muted&(kind?8:4)))return;peaks[3+kind]=peaks[kind?3:2]=vol;
+    if(kind&&playing){
+        uint8_t p=source_pat(3),mode=0,r=playing_mod>>6;
+        if(p<8&&r){PRO_BANK(4);mode=MODE(MIX->pat[p].velocity[3+kind][play_step]);PRO_BANK(3);}
+        roll_slope[kind>=6]=mode==2?2:mode==3?-2:0;
+        if(mode==2)vol=vol>2*r?vol-2*r:1;
+    }
     if(kind>=6){
         route(3,pan[3+kind]);
         static const uint8_t timbre[]={0x28,0x63,0x54,0x16};
@@ -584,7 +604,7 @@ void draw(void) {
         for(x=0;x<16;x++)tile(2+x,7,x<bars()?(x==bar_cursor?97:(x&4)?105:96):0);
         for(x=0;x<bars();x++){tile(2+x,9,17+part(x));if(playing&&bar==x)tile(2+x,10,97);}
         tile(2+bar_cursor,8,30);
-        text(1,12,"A:1 / 4 / 8 / 16");text(1,14,"UP/DOWN:PATTERN");
+        text(1,14,"A:1/2/4/8/16");text(1,15,"UP/DOWN:PATTERN");
     }
     if(page==8)draw_fx();if(page==7){scan_rack();run(15,4);}
     if(page==5){
@@ -623,7 +643,7 @@ void draw(void) {
     if(tools_open)draw_tools();
     if(confirm_action)draw_confirm();
 paint:
-    if(nav<3)run(9,4);run(13,1);
+    if(nav<3)run(9,4);run(13,1);run(16,10);
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE) {
         if(!studio&&nav<3){
@@ -654,7 +674,7 @@ paint:
             }
         }
         }
-        if(nav<3)run(9,5);run(13,2);VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
+        if(nav<3)run(9,5);run(13,2);run(16,11);VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
     }
     dirty=0;
 }
@@ -691,7 +711,9 @@ void main(void) {
     NR52_REG=0x80; NR50_REG=0x77; NR51_REG=0xFF;
     fresh_project();run(13,3);load_project();message=0;nav=(options&4)?3:0;
     TMA_REG=_cpu==CGB_TYPE?224:192; TIMA_REG=TMA_REG; TAC_REG=0x04;
-    add_VBL(sample_input);add_TIM(timer_tick);add_SIO(link_irq);set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG); enable_interrupts();
+    add_VBL(sample_input);add_TIM(timer_tick);add_SIO(link_irq);
+    if(_cpu!=CGB_TYPE){add_LCD(band_lcd);LYC_REG=15;STAT_REG=0x40;}
+    set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
     event_sound();
     input_read=input_write=0;input_previous=joypad();input_repeat=0;
     draw();SHOW_BKG; DISPLAY_ON;

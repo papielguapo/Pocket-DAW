@@ -1,5 +1,6 @@
 #pragma bank 15
 #include "studio.h"
+#include "detail.h"
 #include "lanes.h"
 uint8_t pattern_used(uint8_t target);
 static uint8_t held,clipmode,fromx,fromy,clipid,block,letter;
@@ -7,7 +8,7 @@ static uint16_t stamp;
 static const char * const clips[]={"PAINT TRACK","PAINT ALL","SPLIT BY CHANNEL","COPY","MOVE","PASTE","DELETE","OPEN CLIP","LENGTH","NAME","COLOR","MAKE UNIQUE"};
 uint8_t plot_step;
 static void done(void){nav=0;dirty=1;held=0;}
-static uint8_t conflict;
+uint8_t conflict;
 static uint8_t freepat(uint8_t p);
 static void unique_clip(uint8_t src){
     uint8_t dest;
@@ -118,7 +119,7 @@ static void prop(uint8_t e){
         s=3+kind;
         if(choice==6){
             remember_change();PRO_BANK(4);p=MIX->pat[pattern].velocity[s]+cursor;
-            *p=(*p&31)|((((*p>>6)+(d<0?3:1))&3)<<6);
+            *p=(*p&63)|((((*p>>6)+(d<0?3:1))&3)<<6);
             PRO_BANK(3);mark_changed();
             if(!playing&&drum_piano){silence();playing_mod=LANE(pattern,kind)[cursor];rack_fire(kind);playing_mod=0;preview_time=clock_read();}
             return;
@@ -127,7 +128,7 @@ static void prop(uint8_t e){
         if(choice==3&&d&&(project.hits[pattern][kind]&bit)){
             p=LANE(pattern,kind)+cursor;v=(*p&63)?*p&63:25;
             if((d<0&&v>1)||(d>0&&v<63)){
-                remember_change();*p=(*p&192)|(v+d);mark_changed();
+                remember_change();*p=PACK(*p,v+d-1);mark_changed();
                 if(!playing){silence();playing_mod=*p;rack_fire(kind);playing_mod=0;preview_time=clock_read();}
             }
             return;
@@ -157,8 +158,8 @@ static void prop(uint8_t e){
         }
     }
     if(choice==(nav==8?1:4)&&d){
-        remember_change();PRO_BANK(4);p=MIX->pat[pattern].velocity[s]+cursor;v=*p&31;if(!v)v=16;
-        if((v<16&&d>0)||(v>1&&d<0))*p=(*p&192)|(v+d);PRO_BANK(3);mark_changed();
+        remember_change();PRO_BANK(4);p=MIX->pat[pattern].velocity[s]+cursor;v=VEL(*p)+1;
+        if((v<16&&d>0)||(v>1&&d<0))*p=PACK(*p,v+d-1);PRO_BANK(3);mark_changed();
     }
 }
 static void panel(uint8_t color){

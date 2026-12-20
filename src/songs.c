@@ -460,6 +460,7 @@ uint8_t song_bank(uint8_t op){
     if(op>=22&&op<=24){channels(op);return 0;}
     if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
+    if(op==25){set_bkg_data(236,5,panel_art);return 0;}
     if(op==14){render_scope();return 0;}
     if(op==18){set_bkg_data(245,5,panel_art+9*16);return 0;}
     if(op==15){set_bkg_data(128,12,mixer_art);return 0;}

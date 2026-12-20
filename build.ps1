@@ -12,21 +12,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs') {$deps+=Get-Item src/lanes.h}
+    if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
+    if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/breaks.h,src/lane_art.h}
     if ($unit -eq 'engine') {$deps+=Get-Item src/monitor.h}
     if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         & $cc -Wf--opt-code-size -Wf--max-allocs-per-node -Wf1000 -c -o $obj "src/$unit.c"
         if ($LASTEXITCODE) {throw "Compile failed for $unit"}
     }
     $objs+=$obj
 }
-& $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo16 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs
+& $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo32 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs
 if ($LASTEXITCODE -ne 0) { throw 'ROM compilation failed' }
 python tools/bank.py @args
 if ($LASTEXITCODE) {throw "Bank failed"}

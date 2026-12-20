@@ -1,5 +1,6 @@
 #pragma bank 9
 #include "studio.h"
+#include "detail.h"
 #include "lanes.h"
 static const char * const channel_names[]={"KEY","PLK","BAS","DRM"};
 void draw_playlist(void){
@@ -52,7 +53,9 @@ static uint8_t *lane(void){
 }
 static void tint(uint8_t y,uint8_t color){memset(attributes+20*y+2,color,16);}
 const char *kit_name(uint8_t kind);
-static uint8_t strips[12],count,first;
+// The channel mixer and scope are mutually exclusive.
+#define strips (wave_plot+2020)
+static uint8_t count,first;
 static void channels(int8_t dy){
     uint8_t i,j=0;
     strips[0]=0;strips[1]=1;strips[2]=2;
@@ -188,7 +191,7 @@ static void panel(void){
         }
         text(3,9,"PU1 PU2 WAV 808");
         text(3,11,limit?"OUT OF RANGE":"START:PREVIEW");tint(11,limit?1:2);
-        text(3,13,"LR:ADJUST");
+        text(3,16,"LR:ADJUST");
         memset(screen+340,0,20);text(1,17,limit?"B:CANCEL":"A:APPLY B:CANCEL");
         return;
     }
@@ -248,15 +251,15 @@ static void panel(void){
             j=i;y=4+i*3;v=*param(j);
             tile(2,y,i==focus?30:0);text(3,y,params[j]);
             if(j==2)text(11,y,modes[v]);else if(j==3)text(11,y,keys[v]);else number(13,y,v);
-            for(x=0;x<=caps[j];x++)tile(3+x,y+1,x==v?7:8);
+            if(j>=2)for(x=0;x<=caps[j];x++)tile(3+x,y+1,x==v?7:8);
             tint(y,i==focus?1:0);tint(y+1,i==focus?2:3);
         }
         text(2,16,focus==2?"A:ADAPT SCALE":focus==3?"A:TRANSPOSE":"UD:ROW LR:EDIT");
     }else if(tab==8||tab==9){
         line=lane();text(3,4,voices[tab==9&&staff==3?13:staff]);number(11,4,cursor+1);
-        number(15,4,(line[cursor]&31)?(line[cursor]&31)-1:15);
+        number(15,4,VEL(line[cursor]));
         for(x=0;x<16;x++){
-            v=line[x]&31;v=v?v-1:15;
+            v=VEL(line[x]);
             for(y=0;y<8;y++){
                 h=v>2*y?v-2*y:0;
                 tile(x+2,13-y,h?bars8[h>1?7:3]:8);attributes[262-20*y+x]=x==cursor?1:2;
@@ -344,8 +347,8 @@ static void input(void){
         }else{
             old=cursor;cursor=(cursor+dx+16)&15;
             if(dy||(dx&&(k&J_A))){
-                change();p=lane();v=p[old]&31;v=v?v-1:15;
-                p[cursor]=(p[cursor]&192)|(1+(dy?inc(v,15,-dy):v));
+                change();p=lane();v=VEL(p[old]);
+                if(dy)v=inc(v,15,-dy);p[cursor]=PACK(p[cursor],v);
             }
         }
     }
@@ -475,7 +478,7 @@ static void step_panel(uint8_t color){
             if(id==choice)tile(1,y,30);
             text(2,y,nav==11?hits[id]:notes[id]);max=15;
             if(id==(nav==11?4:1)){
-                PRO_BANK(4);v=MIX->pat[pattern].velocity[nav==11?k+3:track][cursor]&31;PRO_BANK(3);v=v?v-1:15;
+                PRO_BANK(4);v=MIX->pat[pattern].velocity[nav==11?k+3:track][cursor];PRO_BANK(3);v=VEL(v);
             }else if(nav==11&&id==6){
                 PRO_BANK(4);v=MIX->pat[pattern].velocity[k+3][cursor]>>6;PRO_BANK(3);
                 text(13,y,v==1?"LEFT":v==2?"RIGHT":v==3?"MID":"AUTO");continue;

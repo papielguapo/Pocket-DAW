@@ -27,7 +27,7 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 
 | Input | Gestures | Emulated CGB | Emulated DMG |
 |---|---:|---:|---:|
-| Individual taps | 90 | 52.7 s | 52.7 s |
+| Individual taps | 91 | 53.2 s | 53.2 s |
 | Held directions, including four extra seconds of playback | 50 | 39.7 s | 39.7 s |
 
 **Physical hardware is unverified.** Use a backed-up test cartridge with a free save slot. On each model, time three runs from power-on to SAVED, including listening time. Use steps 1 and 9 for Kick, 5 and 13 for Snare, Fill 2 for hats, 3 and 11 for Bass and 3, 7, 11 and 15 for Key. Listen for two complete loops, then save. Power-cycle, reload by name and check all five parts. Record model, cartridge, median time, missed inputs, audio gaps and reload result. The target is under 120 seconds without missing hits.
@@ -43,9 +43,9 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 | From | Buttons | Result |
 |---|---|---|
 | Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Songs or Settings |
-| Rack, piano, drums or playlist | Tap Select | Open the row of seven window icons |
-| Icon row | ← → then A | Channel Rack, Sound Browser, Piano Roll, Mixer, Playlist, Project or Monitor |
-| Icon row | ↑ | Focus tempo, loop/song mode and the active pattern |
+| Rack, piano, drums or playlist | Tap Select | Show all eight windows by name |
+| Windows | ↑ ↓ or ← → then A | Channel Rack, Sound Browser, Piano Roll, Playlist, Mixer, Project, Monitor or Settings |
+| Windows | ↑ from Channel Rack | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
 | Channel Rack | ↑ ↓, then ← → | Pick a channel. Right enters step 1 and Left enters step 16. B returns to the channel name. Press B again to return Home. |
 | Channel name | A | Open Instrument actions for this channel |
@@ -57,7 +57,7 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 |---|---|---|
 | ![INSTRUMENT](previews/guide/instrument.png) | ![WINDOWS](previews/guide/windows.png) | ![PATTERN HITS](previews/guide/patternHits.png) |
 
-**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Bass Design. Drums opens Drum Rack or Noise Rack. Further down are Effects, Mixer, Velocity, Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
+**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Wave / ADSR. Drums opens Drum Rack or Noise Rack. Further down are Effects, Mixer, Velocity, Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
 
 **Windows** is a second route to the editors. Move with **↑ ↓**, change the pattern or channel with **← →** where available, then press **A**. **B** from a studio panel returns to this list. **Pattern** shows which of the eight patterns have Key, Pluck, Bass or Kit data. Empty means there are no notes or hits. Pick a row with **↑ ↓** and press **A** to enter the playlist.
 
@@ -292,7 +292,20 @@ In **Change Sound**, switch banks with ← → and sounds with ↑ ↓. Tap A to
 |---|---|---|
 | ![Library](previews/guide/sampleLibrary.png) | ![FX](previews/guide/fxGroup.png) | ![Vocals](previews/guide/vocals.png) |
 
- Use the PCM bank for a sampled 808 or WAV for an oscillator bass.
+### Editing bass
+
+In **Bass Sound**, switch between **808s** and **Bass WAV** with ← →. Choose a sound with ↑ ↓. Tap **A** to load it and open its editor. **B** returns to the rack or editor you came from. For the current sound, use **Instrument → Wave / ADSR**.
+
+| 808 sample | Envelope | WAV oscillator |
+|---|---|---|
+| ![808](previews/guide/edit808.png) | ![ADSR](previews/guide/env808.png) | ![Bass WAV](previews/guide/editBassWav.png) |
+
+- **↑ ↓** selects a parameter. **← →** edits it. **A** auditions when stopped. **Select** opens effects and presets.
+The bass editor shows all seven controls below the waveform. The bottom slider follows the selected numeric control.
+
+- **808 PCM** lets you change the sample, level and ADSR. The envelope controls playback volume, including with Drive enabled. The recording still ends at its natural end. When ADSR is off the original 808 decay applies.
+- **Bass WAV** lets you change Shape, Level and ADSR. Press **Select + A** on a native shape to open WAV Design. Pick a waveform and press A to draw it. Drawing replaces the oscillator waveform, not the PCM recording.
+- Adjusting Attack, Decay, Sustain or Release automatically enables ADSR. The two bass modes share one envelope.
 
 | OSC | MOD NEW | MOD SAVE |
 |---|---|---|
@@ -357,6 +370,8 @@ The strip follows the sound source. A pulse shows duty, an oscillator bass has i
 | ![VELOCITY](previews/guide/velocity.png) | ![AUTOMATION](previews/guide/automation.png) | ![MONITOR](previews/guide/monitor.png) |
 
 For **Velocity** and **Automation**, ← → selects a step, ↑ ↓ changes its value and A + ← → draws across steps. Select + ↑ ↓ changes channel and Select + ← → changes pattern. Use the drum note lanes for individual drum hits.
+
+![All eight windows](previews/guide/windowList.png)
 
 **Monitor** cycles through Mix, PU1, PU2, WAV and NOI with ← →. Press A to freeze. SIM indicates a visual approximation of the synth output. Use your ears to judge clipping and balance.
 

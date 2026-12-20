@@ -32,6 +32,12 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 En Drums, sitúate en la fila que quieres eliminar y pulsa **Select + ↑**. Comprueba el número de fila. **↓ y A** borra sus golpes en los ocho patrones y quita la fila. **B** cancela. Kick está protegido. Para ocultar sin borrar, usa **Select + ↓**.
 
+## Editar el bajo
+
+Pulsa **Select** en el rack para ver las ocho ventanas. Playlist va antes de Mixer y Settings está al final.
+
+En **Bass Sound**, ← → cambia entre 808 y WAV. Elige un sonido con ↑ ↓ y pulsa **A** para cargarlo y editarlo. Para el bajo actual, abre **Wave / ADSR**. Usa ↑ ↓ para elegir el ajuste, ← → para modificarlo, A para escuchar y Select para efectos. En WAV, Select + A abre las formas de onda. En 808, ADSR controla el volumen hasta el final de la grabación. Ambos modos comparten la envolvente.
+
 ## Tu primer beat
 
 1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Songs** tienes once canciones editables, entre ellas **Bongologie** a 150 BPM en Fa menor. **Amen Cuts** (174 BPM) combina un break sincopado, cajas fantasma y rolls. **Choppa Dark** (155 BPM) usa bombo a negras, bajo a contratiempo y un parón de dos compases. Son composiciones originales de 16 compases.
@@ -80,7 +86,7 @@ Selecciona el nombre del instrumento con **A** y abre **OSC / ADSR**. Usa **↑ 
 - **Drum Note** · En Drums, pulsa B + A para abrir el piano roll. Mantén A en un golpe y ajusta Pitch, Velocity, Roll o Pan con izquierda y derecha. AUTO sigue al mixer. LEFT, MID y RIGHT afectan solo a ese golpe y sus repeticiones dentro del patrón. B vuelve al piano roll.
 - **Pattern** · Cada fila indica qué pistas tienen notas. KIT corresponde a la batería y EMPTY indica un patrón vacío. Usa arriba y abajo para elegir y A para abrir la playlist.
 - **Mixer** · Mantén A sobre PU1, PU2, BAS o DRM para abrir su panel. Ducking y Crossfade controlan la transición entre el 808 y los samples. Ambos ajustes duran hasta que cierres la sesión.
-- **Monitor** · En la última pestaña, ← → alterna entre MIX, PU1, PU2, WAV y NOI. A congela la imagen mientras continúa el audio. Los medidores estiman actividad. APU indica lecturas digitales del chip y SIM una onda aproximada.
+- **Monitor** · En la penúltima pestaña, ← → alterna entre MIX, PU1, PU2, WAV y NOI. A congela la imagen mientras continúa el audio. Los medidores estiman actividad. APU indica lecturas digitales del chip y SIM una onda aproximada.
 
 | Mezclador del 808 | Ajustes de transición |
 |---|---|

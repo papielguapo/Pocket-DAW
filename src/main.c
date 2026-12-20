@@ -379,6 +379,16 @@ void route(uint8_t ch,uint8_t pos){
     uint8_t mask=0x11<<ch;
     NR51_REG=(NR51_REG&~mask)|((pos==1?16:pos==2?1:17)<<ch);
 }
+// Update the 808 gain table without changing the PCM playhead.
+void bass_gain(uint8_t vol){
+    uint8_t i;
+    pcm_gain[2]=vol<<4;
+    if(drive)for(i=0;i<16;i++){
+        int16_t n=((int16_t)i-8)*(drive+2);
+        if(n>14)n=14;if(n< -16)n=-16;
+        amp[i]=8+((n*vol)>>5);
+    }
+}
 void trigger(uint8_t ch, uint8_t note) {
     if(ch==2){
         NR30_REG=0;
@@ -404,16 +414,12 @@ void trigger(uint8_t ch, uint8_t note) {
         }
         CRITICAL { borrowed[ch]=0;set_sample(ch,in->wave-3); pcm_position[ch]=0; pcm_fraction[ch]=0; pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1]; pcm_gain[ch]=vol<<4; pcm_active[ch]=1; }
         if(ch==2&&in->wave==3){
-            uint8_t i;
+            osc_note=note;run(12,12);
             CRITICAL {
                 target=pcm_stride[2];
                 if(glide&&prev_pitch&&target!=prev_pitch){pcm_stride[2]=prev_pitch;porta=glide<<2;}
-                prev_pitch=target;bass_env=bass_age=decay;
-                if(drive)for(i=0;i<16;i++){
-                    int16_t n=((int16_t)i-8)*(drive+2);
-                    if(n>14)n=14;if(n< -16)n=-16;
-                    amp[i]=8+((n*vol)>>5);
-                }
+                prev_pitch=target;bass_env=bass_age=(env_active&4)?0:decay;
+                bass_gain((env_active&4)?0:vol);
             }
         }
         return;

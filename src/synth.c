@@ -1,5 +1,6 @@
 #pragma bank 12
 #include "studio.h"
+void bass_gain(uint8_t vol);
 uint8_t env_active,peaks[13],osc_note;
 typedef struct {uint8_t a,d,s,r,top,hi,now,stage,base;uint16_t time;} Envelope;
 static Envelope env[3];
@@ -39,6 +40,11 @@ static void tick(void){
         q->now=v;
         if(!ch){NR12_REG=v<<4;if(v)NR14_REG=q->hi;}
         if(ch==1){NR22_REG=v<<4;if(v)NR24_REG=q->hi;}
+        if(ch==2&&project.inst[2].wave==3){
+            if(pcm_active[2]&&!borrowed[2]&&!pcm_kind[2])bass_gain(v);
+            else if(!pcm_active[2])env_active&=~4;
+            continue;
+        }
         if(ch==2&&!pcm_active[0]&&!pcm_active[1]&&!pcm_active[2]&&!pcm_active[3])
             NR32_REG=v>10?32:v>5?64:v?96:0;
     }
@@ -112,6 +118,7 @@ static void mod_edit(int8_t dx){
         if(staff==2&&in->wave==3&&id<3){
             p=id==0?&MIX->drive:id==1?&MIX->glide:&MIX->decay;
             n=id==0?8:id==1?9:13;
+            if(id==2&&MIX->adsr[staff][0]){p=MIX->adsr[staff]+2;n=16;}
         }
         *p=(*p&240)|(((*p&15)+n+dx)%n);PRO_BANK(3);
     }
@@ -127,8 +134,8 @@ static void mod_edit(int8_t dx){
 static void osc_panel(void){
     static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
-    uint8_t w=in->wave,sample=staff==2&&w>=3&&w<=8;
-    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w,bank=sample?project.song[w+5]:0;
+    uint8_t w=in->wave,sample=staff==2&&w>=4&&w<=8;
+    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w,bank=staff==2&&w>=3&&w<=8?project.song[w+5]:0;
     uint8_t i,x,y,id,v,t=128,first=focus>2?focus-2:0,thumb=9+focus,fill;
     uint8_t *m=MIX->mod[staff],bass=staff==2&&w==3;
     if(mod_page){
@@ -138,23 +145,24 @@ static void osc_panel(void){
     if(screen[21]!=(mod_page?45:47)||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
        last_level!=in->volume||last_sample!=bank||last_drive!=MIX->drive){
         last_staff=staff;last_shape=shape;last_level=in->volume;last_sample=bank;last_drive=MIX->drive;
-        proarg=staff;propmode=sample?w-3:10;run(11,14);PRO_BANK(4);
+        proarg=staff;propmode=sample||bass?w-3:10;run(11,14);PRO_BANK(4);
     }
     run(13,4);
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
-    text(1,2,names[staff]);text(11,2,"SEL LR");
+    text(1,2,bass?"808 PCM":names[staff]);text(11,2,staff==2?"SEL:FX":"SEL LR");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     memset(attributes+51,1,7);memset(attributes+60,2,120);
     for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
-    if(mod_page||!sample){
+    if(mod_page||(!sample&&staff!=2)){
         for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
         tile(19,thumb,246);tile(19,thumb+1,247);
     }
     if(!mod_page&&first>3)first=3;
-    for(i=0;i<(mod_page?4:sample?3:4);i++){
-        id=first+i;if(mod_page&&staff<2)id=(id+8)%11;y=9+2*i;
-        text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&staff<2?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
+    if(!mod_page&&staff==2)first=0;
+    for(i=0;i<(mod_page?4:sample?3:staff==2?7:4);i++){
+        id=first+i;if(mod_page&&staff<2)id=(id+8)%11;y=9+(!mod_page&&staff==2?i:2*i);
+        text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&bass?"SAMPLE":!id&&staff<2?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
         if(first+i==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
         else memset(attributes+20*y+13,3,5);
         if(mod_page){
@@ -171,10 +179,12 @@ static void osc_panel(void){
             }else if(!bass&&id==2){
                 text(15,y,arpnames[(m[2]&3)%3]);fill=(m[2]&3)==2?15:(m[2]&1)*8;
             }else{
-                v=bass?(id==0?MIX->drive:id==1?MIX->glide:MIX->decay):m[id]&7;
+                v=bass?(id==0?MIX->drive:id==1?MIX->glide:env[0]?env[2]:MIX->decay):m[id]&7;
                 number(15,y,v);
-                fill=(15*v+3)/(bass&&id?(id==1?8:12):7);
+                fill=(15*v+3)/(bass&&id?(id==1?8:env[0]?15:12):7);
             }
+        }else if(!id&&bass){
+            number(15,y,bank+1);fill=(bank*15+6)/12;
         }else if(!id){
             text(13,y,staff<2?duty[shape]:waves[w]);
             fill=staff<2?widths[shape]:w==9?15:w>=3?11:w*4;
@@ -185,6 +195,7 @@ static void osc_panel(void){
             v=id==1?in->volume:sample?bank:env[id-2];
             number(15,y,v+(sample&&id==2));fill=sample&&id==2?(v*15+6)/12:v;
         }
+        if(!mod_page&&staff==2){if(i!=focus)continue;y=15;}
         for(x=0;x<16;x++){
             uint16_t pos=20*y+22+x;
             t=!x?250:x==15?251:(x%4==0?238:236)+(x<fill);
@@ -197,7 +208,8 @@ static void osc_panel(void){
         text(1,17,notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
     }else{
     if(sample)text(2,15,"SELECT:FX");
-    text(1,17,staff==2&&w==9?"SEL+A:DRAW  B:BACK":!focus?"SEL+A:WAV  SEL:MOD":"A:TEST SELECT:MOD");
+    if(staff==2&&!sample&&w!=9)text(0,17,!bass&&!focus?"SEL+A:WAV  B:BACK":"LR:SET A:TEST B:BACK");
+    else text(1,17,staff==2&&w==9?"SEL+A:DRAW  B:BACK":!focus?"SEL+A:WAV  SEL:MOD":"A:TEST SELECT:MOD");
     }
     memset(attributes+340,8,20);
 }
@@ -205,7 +217,7 @@ static void edit_osc(void){
     uint8_t e=proedges,k=prokeys;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0;
     Instrument *in=project.inst+staff;
-    uint8_t w=in->wave,n=staff==2&&w>=3&&w<=8?3:7,*p;
+    uint8_t w=in->wave,n=staff==2&&w>=4&&w<=8?3:7,*p;
     if(mod_page==2){
         if(dx)focus=(focus+13+dx)%13;
         if(e&J_A)run(11,20);
@@ -224,10 +236,11 @@ static void edit_osc(void){
     if(dx){
         if(!gesture){remember_change();gesture=1;}mark_changed();
         if(!focus){
-            if(staff<2){in->wave=0;in->duty=(in->duty+4+dx)&3;}
+            if(staff==2&&w==3)project.song[8]=(project.song[8]+13+dx)%13;
+            else if(staff<2){in->wave=0;in->duty=(in->duty+4+dx)&3;}
             else{
-                uint8_t shape=((w==9?4:w>2?3:w)+5+dx)%5;
-                in->wave=shape==4?9:shape;
+                uint8_t shape=((w>=3?3:w)+4+dx)%4;
+                in->wave=shape==3?9:shape;
             }
         }else if(focus==1)in->volume=(in->volume+16+dx)&15;
         else if(n==3){p=&project.song[w+5];*p=(*p+13+dx)%13;}

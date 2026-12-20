@@ -137,7 +137,7 @@ def sym(name):
 # main runs only in bank 1. Mirror its trailing SDCC helpers in UI banks.
 start=sym('__divsuchar')
 assert sym('_main') < start
-assert sym('_bass_sample_size')<0x4000
+assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
 assert sym('s__HEAP')<=0xdf38, 'Insufficient WRAM for stack'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
 for b in (9,10,11,12,13,14,15,16,17,18):

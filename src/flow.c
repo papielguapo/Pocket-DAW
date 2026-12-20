@@ -103,7 +103,30 @@ static void delete_channel(uint8_t op){
     k=list[at==n-1?at-1:at];track=k<6?2:3;rack_row=k<6?k:k-6;
     mark_changed();
 }
+static void windows(uint8_t op){
+    static const char * const names[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","PLAYLIST","MIXER","PROJECT","MONITOR","SETTINGS"};
+    static const uint8_t glyph[]={59,60,61,63,62,64,96,10};
+    uint8_t i,x,active=nav?icon:page==1?2:page==2?3:0;
+    if(op<10){
+        for(i=0;i<8;i++){
+            x=i*2+(i>>1);
+            if(op==8){tile(x,1,_cpu==CGB_TYPE?glyph[i]:17+i);tile(x+1,1,4);}
+            else if(i==active)memset(attributes+20+x,9,2);
+        }
+    }else if(op==10){
+        memset(screen+60,0,300);
+        for(i=0;i<8;i++){
+            tile(2,i+4,17+i);
+            text(4,i+4,names[i]);
+        }
+        tile(0,4+icon,30);
+        text(1,14,"UD/LR:CHOOSE");text(1,15,"UP FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");
+    }else{
+        memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+280,8,80);
+    }
+}
 void flow_bank(uint8_t op){
+    if(op>=8){windows(op);return;}
     static const char * const items[]={"SAVE SLOT","SAVE SONG","LOAD SONG","RENAME","SONG SETUP","SONGS","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW PROJECT","DJ / LINK"};
     uint8_t i,start=field>8?8:0,sel=nav==9?choice:row==3?2:1;
     if(op>=5){delete_channel(op);return;}

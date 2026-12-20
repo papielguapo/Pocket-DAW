@@ -1,18 +1,30 @@
-# Pocket DAW 2.0 · Alpha 6
+# Pocket DAW 2.0 · Alpha 7
 
-**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-20-alpha6.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-20-alpha6.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.6/Pocket-DAW-Studio-20-A6.exe)**
+**[▶ Tocar en el móvil](https://papielguapo.github.io/Pocket-DAW/) · [Descargar el pack](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-20-alpha7.zip) · [ROM para Game Boy](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-20-alpha7.gb) · [Studio para Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.7/Pocket-DAW-Studio-20-A7.exe)**
 
 Crea beats en Game Boy Color con dos pulsos, un canal de onda y uno de ruido. Dibuja notas, monta la canción en la Playlist y lánzala desde DJ Live. Puedes probar la misma ROM en el navegador sin preparar un cartucho.
 
-[English](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.6/EN.md) · [Galería](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.6/Gallery.md) · [Cambios](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.6/CHANGELOG.md) · [Código de la Alpha 6](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.6) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
+[English](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.7/EN.md) · [Galería](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.7/Gallery.md) · [Cambios](https://github.com/papielguapo/Pocket-DAW/blob/v2.0.0-alpha.7/CHANGELOG.md) · [Código de la Alpha 7](https://github.com/papielguapo/Pocket-DAW/tree/v2.0.0-alpha.7) · [Versión 0.3](https://github.com/papielguapo/Pocket-DAW/releases/tag/v0.3.0)
 
 La rama principal conserva el código de la versión 0.3. Para compilar esta alpha, usa la etiqueta enlazada arriba.
+
+## Nuevas plantillas de plugg y jerk
+
+Pulsa **Start → Templates** y elige **Gassed Up** o **Shine N Peace**. Pulsa **A** para abrir la plantilla y **Start** para escucharla. Guarda tu proyecto actual antes de cambiar. Elige otra ranura para conservar ambas canciones.
+
+| Plugg · Nebu Kiniza | Jerk · Nettspend |
+|---|---|
+| ![Gassed Up](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-plugg.png) | ![Shine N Peace](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-jerk.png) |
+| [Gassed Up · 149 BPM](https://music.apple.com/us/song/1146967489) | [Shine N Peace · 162 BPM](https://music.apple.com/us/song/1699840556) |
+| Sol menor, bajo Chip Sub, caja y hats con swing | Do menor, bajo GB Grit, clap y deslizamientos de 808 |
+
+Los dos arreglos adaptan los motivos instrumentales a las cuatro voces de Game Boy. Puedes editar ocho patrones y reutilizarlos en los 16 compases de la Playlist. Los archivos **Gassed-Up.pdaw** y **Shine-N-Peace.pdaw** están en la carpeta **Songs** del pack. El nombre del segundo guardado se abrevia a **SHINE N PCE** para que quepa en los 11 caracteres disponibles.
 
 ## Graba un bajo y una batería
 
 | BASS | DRUMS | Piano de percusión |
 |---|---|---|
-| ![Oscilador](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-basswav.png) | ![Rack](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-combined.png) | ![Afinar el kick](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-percpiano.png) |
+| ![Oscilador](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-basswav.png) | ![Rack](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-combined.png) | ![Afinar el kick](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-percpiano.png) |
 
 1. En **BASS** abre **Bass Sound** y usa ← → para elegir **Bass WAV** o **808 Bass**. Cambiar de sonido conserva el piano. En **Bass Design** ajusta la onda y ADSR del sintetizador. Para un 808 cambia el sample, pulsa Select y ajusta Drive, Glide o Decay.
 2. En **DRUMS** enfoca la secuencia con → y pulsa A. Hay cinco filas de samples **W** y cuatro de ruido **N**. Puedes combinar un W y un N en el mismo paso. Los huecos oscuros señalan la voz ocupada.
@@ -25,7 +37,7 @@ El fundido de samples se calcula por software en cuatro bloques de audio por tra
 
 | Selección | Destino | Tresillo |
 |---|---|---|
-| ![Rango de notas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-selection.png) | ![Pegar y transportar](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-paste.png) | ![Roll X3](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/v2-triplet.png) |
+| ![Rango de notas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-selection.png) | ![Pegar y transportar](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-paste.png) | ![Roll X3](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/v2-triplet.png) |
 
 Abre **B + Select** desde un piano o DRUMS. Para duplicar una melodía en otro canal, elige **Select + Copy**, marca el final con ← → y confirma con A. En el piano de destino elige **B + Select → Paste Here**. Sitúa la frase con ← →, cambia semitonos con ↑ ↓ y pulsa A. B cancela. Si hay una voz ocupada o una nota fuera de rango o escala, corrige el destino o la altura. Las notas de los pulsos empiezan una octava por encima del mínimo de BASS.
 
@@ -42,7 +54,7 @@ Al pegar se sustituye el tramo elegido, incluidos sus silencios. **Undo** y **Re
 
 Mantén **A** y pulsa **→** en el paso 16. El cursor pasa al paso 1 del siguiente patrón y pinta ahí mismo. Con **A + ←** en el paso 1 vuelves al final del anterior. El número **PAT** de la barra superior indica qué patrón estás editando.
 
-![Paso 16 de PAT01 y paso 1 de PAT02 con A pulsado](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/paint20.png)
+![Paso 16 de PAT01 y paso 1 de PAT02 con A pulsado](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/paint20.png)
 
 | Gesto | Resultado |
 |---|---|
@@ -55,7 +67,7 @@ Si ya existe una cadena, la cruceta sigue su orden. En un proyecto nuevo, **NEW 
 
 ## Del primer beat al directo
 
-![Rack, piano, escalas, mixer, conflictos WAV, clips, directo, Pocket Worm y memoria](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/overview20.png)
+![Rack, piano, escalas, mixer, conflictos WAV, clips, directo, Pocket Worm y memoria](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/overview20.png)
 
 ## [Abrir en Android o iPhone](https://papielguapo.github.io/Pocket-DAW/)
 
@@ -63,9 +75,9 @@ En Safari pulsa Compartir → Añadir a pantalla de inicio. En Chrome usa el men
 
 La app móvil usa [binjgb](https://github.com/binji/binjgb) compilado para GB Studio. Abre .gb y .sav, intercambia proyectos .pdaw, importa las primeras ocho frases de LSDj, exporta MIDI y cambia los seis samples base y el inicio. Descarga la ROM modificada para conservar los cambios de audio. Los archivos que abras se procesan en tu dispositivo.
 
-## Cinco versiones instrumentales
+## Siete versiones instrumentales
 
-![Plantillas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/songs20.png)
+![Plantillas](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/songs20.png)
 
 New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask Off. Cada versión se ha secuenciado para cuatro voces, con intro, variaciones y cierre. Los BPM indicados corresponden a estos arreglos. No incluyen grabaciones de los artistas.
 
@@ -76,6 +88,8 @@ New Project y Templates abren arreglos editables de 16 compases. Demo abre Mask 
 | Reguetón | Despacito | Luis Fonsi y Daddy Yankee | 89 |
 | Boom bap | N.Y. State of Mind | Nas | 84 |
 | Chiptune | Montagem Coral | DJ Holanda, MC GW, MC TH y MC Cyclope | 133 |
+| Plugg | Gassed Up | Nebu Kiniza | 149 |
+| Jerk | Shine N Peace | Nettspend | 162 |
 
 ## Conversor de canciones para Windows
 
@@ -111,7 +125,7 @@ En DJ Live pulsa ↑ ↑ ↓ ↓ ← → ← →. A pausa o reintenta. Select re
 
 ## Pocket DAW Studio · Windows
 
-![Editor](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.6/previews/studio20.png)
+![Editor](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/v2.0.0-alpha.7/previews/studio20.png)
 
 Abre una ROM y elige una categoría y variante. Importa WAV, escucha y exporta una copia. El sonido Start también se usa al guardar y abrir. El paquete público contiene un kit sintetizado y una señal de arranque alternativa.
 
@@ -121,6 +135,6 @@ La importación toma una ranura v9 válida como plantilla. Usa MIDI 0 o 1 con PP
 
 ## Compilar y comprobar
 
-Usa el código de la etiqueta v2.0.0-alpha.6 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
+Usa el código de la etiqueta v2.0.0-alpha.7 para reproducir esta versión. Windows con PowerShell, GBDK-2020, Python 3 con numpy y soundfile y .NET Framework 4.x. Define GBDK_ROOT con la ruta de GBDK y ejecuta build.ps1 y editor.ps1 desde la raíz. Los resultados se escriben en build. Para pruebas instala Node.js y crea tools/local.json con la propiedad binjgb apuntando a la carpeta local de binjgb.js y binjgb.wasm. Ejecuta node tests/emulate.cjs cgb main y repite con covers, clipboard, patterncopy, bass, bass native, paint, repeatpaint, drumpaint, degrees, scales, transpose, conflict, unique, memory, dj, pair, link, fruit y visual. El caso slots fixture crea un guardado de prueba. Compila tests/Projects.cs con los cuatro archivos C# de la aplicación y /main:VerifyProjects. Ejecuta el verificador antes del caso import.
 
 Esta alpha conserva 256 KiB de ROM. Las pruebas de hardware, la precarga de otra canción, la automatización de parámetros distintos del volumen y los bancos ampliados siguen pendientes.

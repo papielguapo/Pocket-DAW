@@ -1,15 +1,22 @@
 #pragma bank 11
 #include "studio.h"
+extern uint8_t guide_off;
 #include "lanes.h"
 uint16_t checksum(const uint8_t *bytes,uint16_t size);
 static void defaults(void){
     PRO_BANK(4);memset(MIX,0,sizeof(Mix));memset(MIX->level,15,13);run(12,0);PRO_BANK(3);
-    master=15;solo=root=scale=drive=glide=decay=0;
+    master=15;solo=root=guide_off=scale=drive=glide=decay=0;
 }
 /* The first seven slots keep the v8 layout. Each new save shares
    one 8 KiB bank with a legacy mix, without overlapping it. */
-#define MIXBANK (save_slot<7?save_slot+5:save_slot-2)
-#define MIXDATA (save_slot<7?(uint8_t*)MIX:(uint8_t*)0xA980)
+// Three independent template records after the settings and high score.
+// Their mixer blocks occupy the unused lower halves of banks 12..14.
+#undef SLOTBANK
+#undef SLOTPTR
+#define SLOTBANK (save_slot>=17?15:save_slot<7?0:save_slot-2)
+#define SLOTPTR (save_slot>=17?0xA300+(uint16_t)(save_slot-17)*0x990:save_slot<7?0xA000+(uint16_t)save_slot*1152:0xB300)
+#define MIXBANK (save_slot>=17?save_slot-5:save_slot<7?save_slot+5:save_slot-2)
+#define MIXDATA (save_slot>=17||save_slot<7?(uint8_t*)MIX:(uint8_t*)0xA980)
 static uint16_t mix_sum(uint8_t bank,uint8_t version){
     uint16_t result;
     PRO_BANK(bank);result=checksum(MIXDATA,version==8?OLD_MIX:sizeof(Mix));PRO_BANK(SLOTBANK);return result;
@@ -77,7 +84,7 @@ uint8_t valid_project(const Project *candidate,uint8_t version){
 uint16_t side_data(uint8_t write){
     uint8_t *dest=(uint8_t *)(0xA000+((uint16_t)(save_slot&3)<<11));
     uint16_t sum;
-    if(save_slot>=7){dest=(uint8_t*)0xB780;PRO_BANK(SLOTBANK);}else SWITCH_RAM_MBC5(1+(save_slot>>2));
+    if(save_slot>=17){dest=(uint8_t*)(SLOTPTR+1152);PRO_BANK(15);}else if(save_slot>=7){dest=(uint8_t*)0xB780;PRO_BANK(SLOTBANK);}else SWITCH_RAM_MBC5(1+(save_slot>>2));
     if(write)memcpy(dest,wave_plot,EXTRA);else memcpy(wave_plot,dest,EXTRA);
     sum=checksum(wave_plot,EXTRA);SWITCH_RAM_MBC5(SLOTBANK);return sum;
 }
@@ -99,7 +106,7 @@ void store_song(void) {
     ram[4]=(uint8_t)sum; ram[5]=sum>>8;
     ram[6]=(1143&255);ram[7]=1143>>8;
     ram[0]='P'; SWITCH_RAM_MBC5(3);
-    PRO_BANK(15);EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);project_dirty=0;undo_was_dirty=redo_was_dirty=1;event_sound();message=1; message_time=clock_read();
+    PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);project_dirty=0;undo_was_dirty=redo_was_dirty=1;event_sound();message=1; message_time=clock_read();
 }
 uint8_t read_song(void) {
     uint16_t i, sum, size;
@@ -132,12 +139,12 @@ uint8_t read_song(void) {
     }
     SWITCH_RAM_MBC5(3);
     if(ok){
-        PRO_BANK(15);EX[1]=save_slot;master=EX[60+save_slot]&&EX[60+save_slot]<=16?EX[60+save_slot]-1:15;solo=0;PRO_BANK(3);barbase=baridx=pattern=0;memcpy(EX,wave_plot,EXTRA);if(version>=8){
+        PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;master=EX[60+save_slot]&&EX[60+save_slot]<=16?EX[60+save_slot]-1:15;solo=0;PRO_BANK(3);barbase=baridx=pattern=0;memcpy(EX,wave_plot,EXTRA);if(version>=8){
             transfer(0);PRO_BANK(4);
             if(version==8){memset((uint8_t*)MIX+OLD_MIX,0,77);MIX->masterVol=15;}
             master=MIX->masterVol&15;PRO_BANK(3);
         }else defaults();
-        PRO_BANK(4);scale=MIX->scale;root=MIX->root;PRO_BANK(3);
+        PRO_BANK(4);guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;PRO_BANK(3);
     }message=ok?2:3; message_time=clock_read(); return ok;
 }
 
@@ -480,7 +487,7 @@ uint8_t song_bank(uint8_t op){
         if(op==6)memcpy(MIX,MIX+2,sizeof(Mix));
         if(op==7)memcpy(MIX+3,MIX->pat+pattern,sizeof(Changes));
         if(op==8)memcpy(MIX->pat+proarg,MIX+3,sizeof(Changes));
-        scale=MIX->scale;root=MIX->root;
+        guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;
         PRO_BANK(3);
     }
     return 0;

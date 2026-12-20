@@ -4,6 +4,15 @@ using System.Linq;
 partial class Kit {
  static void Verify(string file){
  var s=File.ReadAllBytes(file);
+ var scratch=(byte[])s.Clone();
+ for(int t=17;t<20;t++){
+   var source=TransferSong(s,t-17,null);
+   TransferSong(scratch,t,source);
+ }
+ File.WriteAllBytes("build/template-fixture.sav",scratch);
+ for(int t=0;t<20;t++){
+   if(!TransferSong(scratch,t,null).SequenceEqual(TransferSong(s,t<17?t:t-17,null)))throw new Exception("Template overlap");
+ }
  for(int i=0;i<17;i++){
  var p=TransferSong(s,i,null);
  if(p[1065]!=140+i)throw new Exception("Tempo");

@@ -1,36 +1,10 @@
 #pragma bank 9
 #include "studio.h"
+extern uint8_t guide_off;
 #include "detail.h"
 #include "lanes.h"
 static const char * const channel_names[]={"KEY","PLK","BAS","DRM"};
-void draw_playlist(void){
-    uint8_t x,y,b,j,p,pos,xx,yy,mask;
-    uint16_t beats;
-    for(x=0;x<4;x++){
-        pos=(cursor&12)+x;xx=4+4*x;
-        number(xx+1,3,pos+1);
-        if(pos==cursor)tile(xx,3,30);
-        if(playing&&song_mode&&song_pos==pos)tile(xx+3,3,97);
-        for(y=0;y<4;y++){
-            yy=5+y*2;p=clip_get(y,pos);
-            if(!x)text(0,yy,channel_names[y]);
-            if(pos==cursor&&y==track)tile(xx,yy,30);
-            if(p>=8){tile(xx+2,yy,13);continue;}
-            tile(xx+1,yy,48);number(xx+2,yy,p+1);
-            beats=0;
-            if(y==3)for(j=0;j<10;j++)beats|=project.hits[p][j];
-            for(b=0;b<4;b++){
-                mask=beats&15;beats>>=4;
-                for(j=0;j<4;j++)if(project.notes[p][y][4*b+j])mask|=1<<j;
-                tile(xx+b,yy+1,112+mask);
-            }
-        }
-    }
-    text(0,13,"LEN");number(4,13,project.length);
-    text(8,13,cursor<project.length?"IN SONG":"OUTSIDE");
-    text(0,14,"B+A:CLEAR CLIP");
-    text(0,15,"B+START:OPEN CLIP");
-}
+void draw_playlist(void){run(17,10);}
 
 static const char * const titles[]={"WINDOWS","PATTERN","CHANNEL","PIANO ROLL","PLAYLIST","MIXER","GROOVE","BASS FX","VELOCITY","AUTOMATION","LIVE FX","BEAT FX","OSC / ADSR"};
 static const uint8_t order[]={1,2,3,4,12,5,6,7,8,9,10,11};
@@ -141,7 +115,7 @@ static void shift_input(uint8_t e,int8_t dx){
         if((e&J_A)&&!limit){
             if(target_mode!=scale&&shift_project(0,0)){
                 remember_change();shift_project(0,1);scale=target_mode;
-                PRO_BANK(4);MIX->scale=scale;PRO_BANK(3);mark_changed();
+                PRO_BANK(4);MIX->scale=scale|guide_off;PRO_BANK(3);mark_changed();
             }
             degree_preview=shifting=0;
         }
@@ -248,7 +222,7 @@ static void panel(void){
         text(2,16,"UD:ROW LR:EDIT");
     }else if(tab==6){
         for(i=0;i<4;i++){
-            j=i;y=4+i*3;v=*param(j);
+            j=i;y=4+i*3;v=j==2?scale:*param(j);
             tile(2,y,i==focus?30:0);text(3,y,params[j]);
             if(j==2)text(11,y,modes[v]);else if(j==3)text(11,y,keys[v]);else number(13,y,v);
             if(j>=2)for(x=0;x<=caps[j];x++)tile(3+x,y+1,x==v?7:8);
@@ -294,7 +268,7 @@ static void input(void){
         }
     }
     if(!e)return;dirty=1;
-    if(shifting){shift_input(e,dx);return;}
+    if(shifting){shift_input(e,dx);if(!shifting&&selected==254){selected=studio=0;nav=19;b_used=1;}return;}
     if(tab==6&&focus==2&&(e&J_A)){
         shifting=2;target_mode=scale;key_preview=delta=limit=degree_preview=0;degrees();return;
     }
@@ -340,7 +314,7 @@ static void input(void){
         }
     }else if(tab==6||tab==7){
         n=tab==6?4:3;focus=(focus+n+dy)%n;
-        if(dx){change();i=tab==6?focus:focus+4;p=param(i);*p=inc(*p,caps[i],dx);scale=MIX->scale;root=MIX->root;}
+        if(dx){change();i=tab==6?focus:focus+4;p=param(i);if(i==2)*p=inc(scale,caps[i],dx)|guide_off;else *p=inc(*p,caps[i],dx);scale=MIX->scale&7;root=MIX->root;}
     }else if(tab==8||tab==9){
         if(k&J_SELECT){
             n=tab==8?13:4;staff=(staff+n+dy)%n;pattern=(pattern+8+dx)&7;

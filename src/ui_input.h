@@ -67,7 +67,7 @@ void edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_A){uint8_t b=bars();remember_gesture();project.mode[pattern]|=128;project.chain[pattern][0]=(project.chain[pattern][0]&240)|(b==1?1:b<=2?3:b<=4?7:b<=8?15:0);bar_cursor=0;}
         if((pressed&(J_UP|J_DOWN))&&(bar_cursor||!(project.mode[pattern]&128))){
             remember_gesture();level=(part(bar_cursor)-pattern+((pressed&J_UP)?1:7))&7;
-            if(bar_cursor&1)*link=(*link&15)|(level<<4);else *link=(*link&240)|level;
+            if(bar_cursor&1)*link=(*link&143)|(level<<4);else *link=(*link&248)|level;
         }
         if(pressed)dirty=1;return;
     }

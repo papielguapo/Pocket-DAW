@@ -12,7 +12,7 @@
 
 ## First beat
 
-1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. To hear a finished arrangement first, choose **Templates → Amen Cuts** and press **Start**.
+1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Songs / Covers → Amen Cuts** and press **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
 3. Move down to **+ Add**, press **A**, find a Noise hat with **← →** and **↑ ↓**, then press **A** to add it. Move to step 1 and tap **A**.
 4. Hold **A** on that hit until **Drum Step** appears. Release A. Press **Select** for **Drum Lanes**. Tap Select until **Fill 2** appears, then **A**. You now have a hat on every other available step.
@@ -29,12 +29,12 @@
 
 | From | Buttons | Result |
 |---|---|---|
-| Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Demo or Settings |
+| Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Songs / Covers or Settings |
 | Rack, piano, drums or playlist | Tap Select | Open the row of seven window icons |
 | Icon row | ← → then A | Channel Rack, Sound Browser, Piano Roll, Mixer, Playlist, Project or Monitor |
 | Icon row | ↑ | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
-| Channel Rack | ↑ ↓, then ← → | Pick a channel and switch between its name and its grid |
+| Channel Rack | ↑ ↓, then ← → | Pick a channel. Right enters step 1 and Left enters step 16. B returns to the channel name. |
 | Channel name | A | Open Instrument actions for this channel |
 | Channel grid | A | Open the piano roll or drum rack |
 | Main editors | B + Select | Open Edit Tools |
@@ -60,9 +60,9 @@
 | Save / Save As | Save into the selected slot. To keep the original, pick another slot first. An occupied slot asks before overwriting. |
 | Open Song | Stop playback and open the selected slot. Review the discard prompt if the song has changed. |
 | Name Song | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
-| BPM | ← → sets 40–240 BPM. |
+| Song Setup | A opens key, scale, guide, swing and pitch tools. ← → sets 40–240 BPM. |
 | Mode | A or ← → switches the pattern loop and song arrangement. |
-| New / Template | Start blank, load an editable song or choose Custom BPM. Confirm only if you can discard the current edits. |
+| New / Template | Start blank, manage three personal templates or open Songs / Covers. Confirm only if you can discard the current edits. |
 | Edit Tools | Undo, redo, copy or move music and name the song. |
 | Settings | Preview, profile, startup menu, link mode and memory. |
 | Live FX | Momentary effects while the song plays. |
@@ -70,15 +70,42 @@
 
 An asterisk in the transport means the project has changes. After Save or Open you may land on the compact song screen. Use **↑ ↓** to pick a field, **← →** to adjust it and **B** to return to the rack.
 
+### Song Setup
+
+| New song | Scale guide enabled | Chromatic editing |
+|---|---|---|
+| ![New song](previews/guide/newSetup.png) | ![Guide on](previews/guide/guideOn.png) | ![Guide off](previews/guide/guideOff.png) |
+
+**New Project** and **Templates** open this panel after creating the song. For an existing song, go to **Project > Song Setup**. Use Up/Down to select a row, Left/Right to adjust it, Start to listen and B to finish. Changes take effect as you edit.
+
+- **BPM** sets tempo from 40 to 240. **Swing** adjusts the groove.
+- **Key** and **Scale** set the piano roll guide. Neither rewrites existing notes. **Guide** toggles with A. ON dims and blocks pitches outside the scale. OFF allows chromatic entry and retains the key and scale.
+- **Free** has no scale lock. When there are pitched notes but no stored scale, **Guess** suggests a major or minor key from the pitch classes across the patterns, giving bass notes extra weight. Turning Guide on from Free uses that suggestion or defaults to minor when there are no notes. Relative keys can be ambiguous.
+- **Transpose** moves pitched parts by semitones. **Adapt Scale** changes scale degrees. Select either with A, adjust with Left/Right, preview with Start and confirm with A or cancel with B. To transpose an existing song, open Transpose directly while its original key is still selected.
+
 ### Templates
+
+**Back up your .sav before updating.** Older versions do not show personal templates or the Guide switch. Use the current ROM and Studio together.
+
+**Empty** is the only factory template. It starts with Kick and **+ Add**. Three custom slots live in the 128 KiB save alongside 17 song slots. A template is a snapshot, so editing the original or deleting the template leaves the other copy intact. Samples still come from the matching ROM.
+
+| Personal templates | Save a copy | Remove a copy |
+|---|---|---|
+| ![Template slots](previews/guide/personalTemplates.png) | ![Confirm save](previews/guide/saveTemplate.png) | ![Confirm deletion](previews/guide/deleteTemplate.png) |
+
+1. From your song, open **Project → New / Template**. Pick a **+ Add** row, press A and confirm with A. B cancels.
+2. On an occupied row, use Left/Right for **Open Copy**, **Save Current** or **Delete Copy**. Read the action at the bottom before pressing A.
+3. Opening a copy brings up Song Setup. Pick a destination song slot before saving your arrangement.
+
+### Songs and covers
 
 | TEMPLATES | AMEN PICK | TECHNO PICK |
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-New Project and Templates share one list. **Empty** starts with Kick and **+ Add**. **Custom BPM** opens the tempo field. Each song below has 16 bars. Change the patterns, sounds or arrangement and save to a slot.
+Open **Songs / Covers** on the home screen or at the bottom of Templates. These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot or make a personal template.
 
-| Template | Style | BPM |
+| Song | Style | BPM |
 |---|---|---:|
 | Mask Off | Trap | 150 |
 | Dior | Drill | 142 |
@@ -89,6 +116,15 @@ New Project and Templates share one list. **Empty** starts with Kick and **+ Add
 | Shine N Peace | Jerk | 162 |
 | Amen Cuts | Jungle | 174 |
 | Choppa Dark | Hard techno | 155 |
+| Bongologie | Bongologie | 150 |
+
+**Bongologie** is an original F minor arrangement with syncopated claps, pitched rim hits, pulse stabs and 808 answers.
+
+| Song list | Estimated key | Step 16 | Next pattern |
+|---|---|---|---|
+| ![Bongologie](previews/guide/bongoPick.png) | ![Guess](previews/guide/keyGuess.png) | ![Last step](previews/guide/rack16.png) | ![Next pattern](previews/guide/rackNext.png) |
+
+Left and Right cross pattern boundaries at steps 1 and 16 in the Channel Rack grid, Drum Rack and piano rolls. A on the Channel Rack grid opens that step in its editor. The piano roll follows linked bars first. Holding A to paint skips the body of sustained notes.
 
 **Amen Cuts** uses syncopated kicks, quiet snare hits and chopped rolls. **Choppa Dark** puts a driven bass between kicks and strips back the arrangement before the drop. Both are original patterns programmed on the four Game Boy channels.
 
@@ -132,6 +168,12 @@ New Project and Templates share one list. **Empty** starts with Kick and **+ Add
 ![Game Boy monochrome views](previews/lanes-dmg.png)
 
 Hold **A** on a hit, release it, then press **Select**. The top grid shows relative pitch. Each column lines up with its control below. The highlighted column is the current step. **← →** moves, **↑ ↓** edits, **Select** cycles lanes and **B** goes back to the note menu. On a melodic note Select opens Velocity. On Bass, another Select reaches 808 Slide.
+
+**808 Slide** shows how long each note should sound. Move the cursor anywhere inside a long note to read the programmed start, end and length in steps. Up or Down toggles the slide at that note’s start. The lower line shows the next pitched note in the pattern. With no target, Free Rise keeps the original upward bend. **NOTE** is the programmed length. **EST** and the bar estimate the audible steps from sample size, pitch, tempo and the slide ramp, capped at the note length. Early cuts and silence in the recording can shorten the sound further.
+
+![Short sample on a long note](previews/guide/sampleEnd.png)
+
+**Fill** and **Alt Pan** show the current row above the proposed result. A applies it. On Fill, an X marks a conflicting step. On Alt Pan, A means automatic pan, C means center and L/R mean left/right.
 
 | LANE VELOCITY | LANE PAN | LANE3 |
 |---|---|---|
@@ -186,7 +228,13 @@ Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to ope
 |---|---|---|
 | ![PAT BARS](previews/guide/patBars.png) | ![LONG](previews/guide/long.png) | ![BEAT FX](previews/guide/beatFx.png) |
 
-In **Pattern Bars**, A cycles 1, 2, 4, 8 and 16 bars. Use ← → to pick a bar and ↑ ↓ to assign a pattern. Move past step 16 to continue into the linked bar. Two bars pointing to the same pattern share edits. In **Beat FX**, choose a preset with ↑ ↓ and press A to apply it.
+In **Pattern Bars**, A cycles 1, 2, 4, 8 and 16 bars. Use ← → to pick a bar and ↑ ↓ to assign a pattern. Move past step 16 to continue into the linked bar. Two bars pointing to the same pattern share edits.
+
+**Select** cycles the **Half Time** targets for the highlighted pattern everywhere it plays. **K+P** groups Key and Pluck, **BAS** is Bass and **DRM** is Drums. You can combine all three groups or choose **OFF**. Each selected group stretches steps 1–8 across the full bar. Key and Pluck drop an octave where possible. Bass and Drums keep their pitch. Unselected groups keep the original rhythm. Steps 9–16 are preserved. Duplicate the pattern first for a one-off variation. The live Half Time effect still acts on the whole beat.
+
+![Four bars](previews/guide/chainFour.png) ![Playlist arrangement](previews/guide/arrangement.png)
+
+In **Beat FX**, choose a preset with ↑ ↓ and press A to apply it.
 
 ### Copy a phrase
 
@@ -214,7 +262,13 @@ Use ↑ ↓ to choose Swing, Human, Scale or Key and ← → to adjust. For key 
 |---|---|---|
 | ![BROWSER](previews/guide/browser.png) | ![BASS808](previews/guide/bass808.png) | ![BASSWAV](previews/guide/basswav.png) |
 
-In **Change Sound**, switch banks with ← → and sounds with ↑ ↓. Tap A to load, hold A to mark a favorite and press Select to recall it. Use the PCM bank for a sampled 808 or WAV for an oscillator bass.
+In **Change Sound**, switch banks with ← → and sounds with ↑ ↓. Tap A to load. On pulse and WAV oscillator banks, hold A to mark a favorite and press Select to recall it. On samples and Noise, press Select to open **Sample Library**. Use the D-pad and A to open a group. Startup previews the system sound when playback is stopped.
+
+| Sample groups | Effects | Vocal slots |
+|---|---|---|
+| ![Library](previews/guide/sampleLibrary.png) | ![FX](previews/guide/fxGroup.png) | ![Vocals](previews/guide/vocals.png) |
+
+ Use the PCM bank for a sampled 808 or WAV for an oscillator bass.
 
 | OSC | MOD NEW | MOD SAVE |
 |---|---|---|
@@ -244,6 +298,8 @@ PU1 and PU2 have four pulse widths (12.5%, 25%, 50%, 75%). Try a tone preset, th
 |---|---|---|
 | ![PLAYLIST](previews/guide/playlist.png) | ![CLIPS](previews/guide/clips.png) | ![UNIQUE](previews/guide/unique.png) |
 
+**Map** shows all 16 bars. The orange square locates the cursor. The four columns below it are the current page. Each clip has a pattern number and a miniature step preview. Empty cells have an outline. **Bar** shows the current position and **Len** shows the song length. **Out** marks a position beyond that length.
+
 Move across bars and down tracks. **A** paints, **B + A** clears a clip and **B + Start** opens it. Change pattern with B + ← → and length with B + ↑ ↓. Select opens the menu.
 
 Hold A for **Clip**. Choose Paint Track for a single part or Paint All for the whole pattern. Split by Channel separates parts. Copy, Move, Paste, Delete and Open Clip operate on the selected clip. Adjust Length, Name (← → changes the letter, A advances) or Color. **Make Unique** gives a repeated clip its own pattern before you change the last bar.
@@ -258,7 +314,7 @@ Hold A for **Clip**. Choose Paint Track for a single part or Paint All for the w
 |---|---|---|
 | ![STRIP](previews/guide/strip.png) | ![SUBMIX](previews/guide/submix.png) | ![BASS FX](previews/guide/bassFx.png) |
 
-Move between Master, PU1, PU2, Bass and Drums with ← →. Adjust with ↑ ↓. Tap A to cycle through volume, pan, mute, solo, submix and live effects. Hold A to open a strip. **Submix** shows active rows. Use ← → for level, A for mute and Select + ← → for pan.
+Move between Master, PU1, PU2, Bass and Drums with ← →. Adjust with ↑ ↓. Tap A to cycle through volume, pan, mute, solo, submix and live effects. Hold A to open a strip. **Submix** shows active rows. Use ↑ ↓ to pick a row, ← → for level, A for mute and Select + ← → for pan. These are song-wide settings. **15 C** means maximum volume and center pan. Per-hit pan overrides the row for that hit.
 
 | SCOPE808 | SCOPE SCROLL | SCOPE WAV |
 |---|---|---|
@@ -308,9 +364,9 @@ Use **Off** for standalone playback. GB Host sends clock and GB Follow listens. 
 |---|---|---|
 | ![FRUIT](previews/guide/fruit.png) | ![PAUSE](previews/guide/pause.png) | ![FRUIT DMG](previews/guide/fruit-dmg.png) |
 
-In **DJ / Link**, enter **↑ ↑ ↓ ↓ ← → ← →**. With the internal clock, a stopped song starts playing. Steer with the D-pad, eat fruit to grow and avoid the walls and your tail. The worm speeds up as you score. Your best score is saved.
+From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. With the internal clock, a stopped song starts playing. Steer with the D-pad, eat fruit to grow and avoid the walls and your tail. The worm speeds up as you score. Your best score is saved.
 
-**A** pauses, resumes or retries after a crash. **Start** controls only the music. **Select** toggles automatic steering. **B** returns to DJ and leaves the music running.
+**A** pauses, resumes or retries after a crash. **Start** controls only the music. **Select** toggles automatic steering. **B** returns to the previous window and leaves the music running. From the title it returns to the normal startup menu or rack. The normal arrow sequence can also navigate the current editor. To keep it from editing values, press Select + B + Up together for the first Up, release B, hold Select through the remaining seven directions, then release Select.
 
 ## Files and builds
 
@@ -320,11 +376,17 @@ In **DJ / Link**, enter **↑ ↑ ↓ ↓ ← → ← →**. With the internal c
 
 1. Run **SampleStudio.exe** and select **Abrir ROM** to load a compatible .gb file. Work on a copy and back up your .sav.
 2. Pick a library folder. **808s, Kicks, Snares, Hats, Claps, Percs, Crash, FX, Vocals and Startup** live under Documents/Pocket DAW/Samples. **Carpeta** selects a different root. **+ WAV** or dragging files onto the list copies WAV files into the current folder. Duplicate names get a suffix.
-3. Use **Preescucha** to audition a file and **Stop** to end playback. Choosing a group proposes a destination. **FX and Vocals both default to Crash**. Kicks and Percs share a bank. Select a different ROM bank on the left and a variant above the waveform before applying. Folders organize files on disk and add no hardware voices.
-4. For a pitched sample, enter its root frequency in Hz. Check the duration limit, then choose **Aplicar al banco seleccionado**. Review the destination and trimming prompt. **Escuchar** plays the bank sound. Startup supplies the title, save and open sound.
+3. Use **Preescucha** to audition a file and **Stop** to end playback. Choosing a group proposes a destination. The two selectors and the ROM library use the same groups. Kicks and Percs divide one bank. Crash, FX and Vocals use separate ranges of another bank. The stock Vocal slots contain chip sounds until you import your own one-shots. Select a different ROM bank on the left and a variant above the waveform before applying. Folders organize files on disk and add no hardware voices.
+4. For a pitched sample, enter its root frequency in Hz. Check the duration limit, then choose **Aplicar WAV a la ROM**. Review the destination and trimming prompt. **Escuchar** plays the bank sound. Startup supplies the title, save and open sound.
 5. Choose **Exportar copia** and give the patched ROM a new name. Keep the matching ROM with your song backups because the samples live in the ROM.
 
-For songs, select a slot and use **Extraer .pdaw** or **Restaurar .pdaw** with a save backup. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
+![Songs and templates](previews/studio-1.png)
+
+In **Canciones y plantillas**, choose **Abrir .sav** or **Nuevo**. Select a row on each side to copy in either direction. Each list has its own **Importar .pdaw** and **Extraer .pdaw**. **Eliminar plantilla seleccionada** removes only that template in memory. Click **Exportar copia .sav** to write a new save. Keep the original as a backup.
+
+![MIDI and LSDj](previews/studio-2.png)
+
+**MIDI / LSDj** opens its own source files. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
 
 ### Mobile and hardware
 

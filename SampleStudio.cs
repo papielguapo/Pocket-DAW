@@ -19,17 +19,28 @@ partial class Kit : Form {
     static readonly int[] bonusCaps={1280,288,144,224,320,432};
     static readonly string[] bonus={"DUST SUB|SUB HIT","POP|BOX","CHIP HAT|RATTLE","CLICK|GHOST","KNOCK|TAP","BLIP|SPARK"};
     static bool Extended(byte[] b){return b!=null&&(b.Length==262144||b.Length==524288)&&Encoding.ASCII.GetString(b,0x21ff0,8)=="PDWAVE11";}
-    int Slot(){return variants.SelectedIndex<=0?selected:7+(variants.SelectedIndex-1)*6+selected;}
+    Label bankLabel;
+    int destination;
+    readonly int[] firstId={0,0,0,0,0,6,0,4,10,0},sizes={13,6,13,13,13,7,4,6,3,1};
+    int Slot(){
+        int v=firstId[destination]+Math.Max(0,variants.SelectedIndex);
+        return v==0?selected:7+(v-1)*6+selected;
+    }
+    void Destination(int j){destination=j;selected=defaultBank[j];Options();UpdateView();}
     static int Base(int n){return n<7?Bank:49152+16384*((n-7)/12);}
     static int E(int n,int d){return n<7?Entry(n+7*d):Base(n)+(n>=67?0x1900:384)+6*((n-7)%12+12*d);}
     static int Cap(int n){return n<7?caps[n]:n>=67?bonusCaps[(n-7)%6]:extra[(n-7)%6];}
     void Options(){
-        variants.Items.Clear();variants.Items.Add("Original");
-        if(selected<6&&rom!=null&&rom.Length>=131072)variants.Items.AddRange(presets[selected].Split('|'));
-        if(selected<6&&Extended(rom))variants.Items.AddRange(bonus[selected].Split('|'));
+        var items=new System.Collections.Generic.List<string>{"Original"};
+        if(selected<6&&rom!=null&&rom.Length>=131072)items.AddRange(presets[selected].Split('|'));
+        if(selected<6&&Extended(rom))items.AddRange(bonus[selected].Split('|'));
+        variants.Items.Clear();
+        for(int i=firstId[destination];i<Math.Min(items.Count,firstId[destination]+sizes[destination]);i++)
+            variants.Items.Add((i+1).ToString("00")+"    "+items[i]);
+        if(variants.Items.Count==0)variants.Items.Add("Abre una ROM compatible");
         variants.SelectedIndex=0;
     }
-    Button[] pads=new Button[7];
+    Button[] pads=new Button[10];
     Color dark=Color.FromArgb(15,24,39),slate=Color.FromArgb(46,64,80),lime=Color.FromArgb(158,241,86),orange=Color.FromArgb(255,152,36);
     Label status,title,detail;
     Panel scope=new Panel();
@@ -151,17 +162,23 @@ partial class Kit : Form {
     void Export(string path){using(var stream=File.Open(path,FileMode.CreateNew))stream.Write(rom,0,rom.Length);}
     void LoadFile(string path){rom=ReadRom(path);file=path;changed=false;Options();UpdateView();}
     void UpdateView(){
-        title.Text=names[selected];root.Enabled=selected==0;
-        for(int i=0;i<7;i++){pads[i].BackColor=i==selected?lime:slate;pads[i].ForeColor=i==selected?dark:Color.White;}
-        status.Text=rom==null?"Abre una ROM de Pocket DAW para editar los sonidos":Path.GetFileName(file)+(changed?"   •   Cambios sin exportar":"");
+        title.Text=folders[destination];bankLabel.Text=names[selected];root.Enabled=selected==0;
+        for(int i=0;i<10;i++){pads[i].BackColor=i==destination?lime:slate;pads[i].ForeColor=i==destination?dark:Color.White;}
+        status.Text=rom==null?"Selecciona tu archivo .gb para empezar":Path.GetFileName(file)+(changed?"   •   Cambios sin exportar":"");
         detail.Text=String.Format("CGB   4096 Hz      /      DMG   2048 Hz      /      Máx. {0:F2} s",Cap(Slot())/2048.0);scope.Invalidate();
     }
     protected override void OnPaintBackground(PaintEventArgs e){
         base.OnPaintBackground(e);
         using(var rail=new SolidBrush(Color.FromArgb(58,78,94))){
             e.Graphics.FillRectangle(rail,0,0,Width,66);
-            e.Graphics.FillRectangle(rail,0,418,774,32);
-            e.Graphics.FillRectangle(rail,774,66,2,607);
+            if(currentView==0){
+                e.Graphics.FillRectangle(rail,775,88,1,562);
+                e.Graphics.FillRectangle(rail,24,148,730,1);
+                e.Graphics.FillRectangle(rail,24,554,730,1);
+            }else{
+                e.Graphics.FillRectangle(rail,24,148,1032,1);
+                e.Graphics.FillRectangle(rail,537,174,1,445);
+            }
         }
     }
     readonly string[] folders={"808s","Kicks","Snares","Hats","Claps","Percs","Crash","FX","Vocals","Startup"};
@@ -228,14 +245,14 @@ partial class Kit : Form {
             PrepareLibrary();
         }catch(Exception ex){MessageBox.Show(ex.Message);}
         #endif
-        L("SAMPLE LIBRARY",795,22,260,14,Color.White);
+        L("BIBLIOTECA WAV",795,94,260,14,Color.White);
         for(int i=0;i<folders.Length;i++){
-            int j=i;var b=B(folders[i],795+(i%2)*134,84+(i/2)*37,126,delegate{
-                group=j;selected=defaultBank[j];Options();UpdateView();RefreshGroup();
+            int j=i;var b=B(folders[i],795+(i%2)*134,140+(i/2)*36,126,delegate{
+                group=j;Destination(j);RefreshGroup();
             });b.Height=31;groups[i]=b;
         }
-        targetInfo=L("",795,277,262,11,lime);
-        sounds.SetBounds(795,305,260,172);sounds.BackColor=Color.FromArgb(9,17,28);sounds.ForeColor=Color.White;
+        targetInfo=L("",795,330,262,11,lime);
+        sounds.SetBounds(795,363,260,115);sounds.BackColor=Color.FromArgb(9,17,28);sounds.ForeColor=Color.White;
         sounds.Font=new Font("Consolas",10);sounds.BorderStyle=BorderStyle.None;sounds.IntegralHeight=false;sounds.HorizontalScrollbar=true;
         Controls.Add(sounds);sounds.AllowDrop=true;
         sounds.DragEnter+=delegate(object o,DragEventArgs e){if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
@@ -249,7 +266,7 @@ partial class Kit : Form {
         });
         B("Preescucha",795,539,126,ListenFile);
         B("Stop",929,539,126,player.Stop);
-        var put=B("Aplicar al banco seleccionado",795,586,260,ApplyFile);put.BackColor=lime;put.ForeColor=dark;
+        var put=B("Aplicar WAV a la ROM",795,586,260,ApplyFile);put.BackColor=lime;put.ForeColor=dark;
         L("Arrastra WAV a la lista",795,636,264,10,Color.LightGray);
         RefreshGroup();
     }
@@ -258,15 +275,22 @@ partial class Kit : Form {
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var logo=new PictureBox{Bounds=new Rectangle(14,3,68,66),Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};Controls.Add(logo);
         L("POCKET DAW",91,10,242,20,orange);L("STUDIO   /   SIMPLE",94,42,270,10,Color.White);
-        L("01  ROM BANK",24,68,180,9,lime).Height=15;
-        L("02  SAMPLE EDITOR",240,68,220,9,lime).Height=15;
-        L("03  PROJECTS    /    SAVE   +   MIDI   +   LSDj",24,467,720,11,Color.White);
+        int sampleStart=Controls.Count;
         Library();
-        B("Abrir ROM",614,18,140,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.gb"})if(Discard()&&f.ShowDialog()==DialogResult.OK)LoadFile(f.FileName);});
-        for(int i=0;i<7;i++){int j=i;pads[i]=B(names[i],24,83+i*46,188,delegate{selected=j;Options();UpdateView();});}
+        var open=B("Abrir ROM .gb",24,90,188,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.gb"})if(Discard()&&f.ShowDialog()==DialogResult.OK)LoadFile(f.FileName);});
+        open.BackColor=Color.FromArgb(52,82,103);
+        status=L("",238,99,515,11,Color.White);
+        L("BANCO DE DESTINO",24,172,202,12,lime);
+        L("SONIDO DE LA ROM",240,172,430,12,lime);
+        int shift=Controls.Count;
+        for(int i=0;i<10;i++){
+            int j=i;pads[i]=B(folders[i],24+98*(i%2),83+(i/2)*45,92,delegate{Destination(j);});
+        }
+        L("Cada grupo usa sus",24,322,205,10,Color.LightGray);
+        L("propias variantes.",24,343,205,10,Color.LightGray);
         title=L("",238,82,500,15,lime);detail=L("",238,120,520,10,Color.LightGray);
         variants.SetBounds(488,82,265,36);variants.BackColor=slate;variants.ForeColor=Color.White;variants.FlatStyle=FlatStyle.Flat;variants.DropDownStyle=ComboBoxStyle.DropDownList;
-        Controls.Add(variants);variants.BringToFront();variants.SelectedIndexChanged+=delegate{UpdateView();};title.Width=244;
+        Controls.Add(variants);variants.SelectedIndexChanged+=delegate{UpdateView();};title.Width=244;
         scope.Bounds=new Rectangle(240,156,514,136);scope.BackColor=Color.FromArgb(15,23,29);Controls.Add(scope);
         scope.Paint+=delegate(object o,PaintEventArgs e){
             var g=e.Graphics;
@@ -289,7 +313,7 @@ partial class Kit : Form {
             }
         };
         L("Raíz del WAV 808 (Hz)",238,310,180,10,Color.White);root.SetBounds(422,308,95,28);root.BackColor=slate;root.ForeColor=Color.White;root.DecimalPlaces=2;root.Maximum=500;root.Minimum=15;root.Value=32.70M;Controls.Add(root);
-        L("Recorte automático",550,310,205,10,lime);
+        bankLabel=L("",531,310,228,10,lime);
         B("Escuchar",240,359,146,delegate{if(rom!=null)Hear();});
         B("Importar WAV",398,359,165,delegate{
             if(rom==null)throw new Exception("Abre una ROM primero.");
@@ -307,7 +331,12 @@ partial class Kit : Form {
                 LoadFile(f.FileName);
             }
         });save.BackColor=orange;save.ForeColor=dark;
-        ProjectTools();status=L("",24,425,720,11,Color.White);UpdateView();FormClosing+=delegate(object o,FormClosingEventArgs e){e.Cancel=!Discard();};
+        for(int i=shift;i<Controls.Count;i++)Controls[i].Top+=122;
+        L("CÓMO CAMBIAR UN SONIDO",24,575,730,11,orange);
+        L("Elige el banco y la variante. Importa un WAV o aplica uno de la biblioteca.",24,605,745,11,Color.White);
+        L("Exporta una copia .gb para conservar los cambios.",24,635,740,11,Color.LightGray);
+        CapturePage(0,sampleStart);ProjectTools();UpdateView();
+        FormClosing+=delegate(object o,FormClosingEventArgs e){e.Cancel=!Discard()||!CloseArchive();};
     }
     [STAThread] static int Main(string[] args){
         Application.EnableVisualStyles();
@@ -317,14 +346,28 @@ partial class Kit : Form {
             if(args.Length==3){
                 kit.library=Path.GetFullPath(Path.Combine("build", Guid.NewGuid().ToString("N")));kit.PrepareLibrary();
                 kit.Show();Application.DoEvents();
+                var mapped=new System.Collections.Generic.HashSet<int>();
                 for(int j=9;j>=0;j--){
                     kit.groups[j].PerformClick();
-                    if(kit.selected!=kit.defaultBank[j]||kit.group!=j)return 4;
+                    if(kit.selected!=kit.defaultBank[j]||kit.group!=j||kit.variants.Items.Count!=kit.sizes[j])return 4;
+                    kit.pads[j].PerformClick();
+                    for(int i=0;i<kit.sizes[j];i++){
+                        kit.variants.SelectedIndex=i;
+                        if(!mapped.Add(kit.Slot()))return 6;
+                    }
                     kit.AddFiles(new[]{args[1],args[1]});if(kit.sounds.Items.Count!=2)return 5;
                 }
                 kit.variants.SelectedIndex=1;kit.UpdateView();Application.DoEvents();
                 using(var bmp=new Bitmap(kit.Width,kit.Height)){kit.DrawToBitmap(bmp,new Rectangle(Point.Empty,kit.Size));bmp.Save("previews/studio-simple.png",System.Drawing.Imaging.ImageFormat.Png);}
                 for(int i=0;i<(Extended(kit.rom)?79:67);i++)Replace(kit.rom,i,args[1],32.70);
+                kit.OpenArchive(null);
+                foreach(int tab in new[]{1,2,0}){
+                    kit.View(tab);Application.DoEvents();
+                    if(tab>0)using(var shot=new Bitmap(kit.Width,kit.Height)){
+                        kit.DrawToBitmap(shot,new Rectangle(Point.Empty,kit.Size));
+                        shot.Save("previews/studio-"+tab+".png",System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                }
                 var testPath=kit.library+".gb";kit.Export(testPath);kit.LoadFile(testPath);
                 kit.selected=0;kit.Options();kit.variants.SelectedIndex=1;kit.UpdateView();kit.Show();Application.DoEvents();
                 using(var bmp=new Bitmap(kit.Width,kit.Height)){kit.DrawToBitmap(bmp,new Rectangle(Point.Empty,kit.Size));bmp.Save(args[2],System.Drawing.Imaging.ImageFormat.Png);}

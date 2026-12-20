@@ -12,10 +12,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
-    if ($unit -in 'studio','desktop','console','arrange','songs') {$deps+=Get-Item src/lanes.h}
+    if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
     if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/breaks.h,src/lane_art.h}
     if ($unit -eq 'engine') {$deps+=Get-Item src/monitor.h}
@@ -23,7 +23,9 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
     if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
-        & $cc -Wf--opt-code-size -Wf--max-allocs-per-node -Wf1000 -c -o $obj "src/$unit.c"
+        $extraFlags=@()
+        if($unit -eq 'width'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}
+        & $cc @extraFlags -Wf--opt-code-size -Wf--max-allocs-per-node -Wf1000 -c -o $obj "src/$unit.c"
         if ($LASTEXITCODE) {throw "Compile failed for $unit"}
     }
     $objs+=$obj

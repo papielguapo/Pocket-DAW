@@ -1,12 +1,19 @@
 # Pocket DAW Simple
 
+Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
+
+- En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en **Songs / Covers**.
+- **Project → Song Setup** permite cambiar BPM, tonalidad, escala, guía y swing. Solo Transpose y Adapt Scale cambian las notas al confirmar.
+- En la rejilla, derecha desde el paso 16 salta al paso 1 del patrón siguiente. B devuelve el foco al canal. En el selector de samples, Select abre las diez categorías.
+- Abre Pocket Worm con ↑ ↑ ↓ ↓ ← → ← →. Para proteger los ajustes, pulsa Select + B + ↑ a la vez en la primera flecha. Suelta B y mantén Select durante las demás flechas.
+
 Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y batería, organiza patrones en la Playlist y guarda hasta 17 canciones.
 
 **[Descargar la ROM .gb](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb)** · [Abrir el emulador móvil](https://papielguapo.github.io/Pocket-DAW/) · [English](README.md)
 
 | Templates | Mixer | Monitor |
 |---|---|---|
-| ![Plantillas editables](previews/simple-templates.png) | ![Mezclador de cinco tiras](previews/simple-mixer.png) | ![Onda y cuatro medidores](previews/simple-monitor.png) |
+| ![Plantillas editables](previews/guide/templates.png) | ![Mezclador de cinco tiras](previews/simple-mixer.png) | ![Onda y cuatro medidores](previews/simple-monitor.png) |
 
 **Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
 
@@ -25,7 +32,7 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 ## Tu primer beat
 
-1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Templates** también tienes nueve canciones editables. **Amen Cuts** (174 BPM) combina un break sincopado, cajas fantasma y rolls. **Choppa Dark** (155 BPM) usa bombo a negras, bajo a contratiempo y un parón de dos compases. Son composiciones originales de 16 compases.
+1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Songs / Covers** tienes diez canciones editables, entre ellas **Bongologie** a 150 BPM en Fa menor. **Amen Cuts** (174 BPM) combina un break sincopado, cajas fantasma y rolls. **Choppa Dark** (155 BPM) usa bombo a negras, bajo a contratiempo y un parón de dos compases. Son composiciones originales de 16 compases.
 2. En **Channel Rack**, baja hasta **Drums**, pulsa **→** para seleccionar la cuadrícula y abre con **A**. Prueba a colocar el kick en los pasos 1 y 9.
 3. Baja a **+ Add** y pulsa **A**. Cambia de banco con **← →**, elige un sonido con **↑ ↓** y confirma con **A**. Puedes añadir varios hi-hats distintos.
 4. Mantén **A** en un paso libre del hi-hat. Se crea el golpe y se abre **Roll X**. Pulsa **A** dos veces para pasar de 1 a 3 y escuchar un tresillo. **B** vuelve al rack.

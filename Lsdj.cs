@@ -178,7 +178,7 @@ partial class Kit {
     return output;
  }
  void LSDJButton(NumericUpDown slot){
-    B("LSDj → Pocket DAW",24,609,220,delegate{
+    B("LSDj → Pocket DAW",566,340,462,delegate{
         using(var fileDialog=new OpenFileDialog{Filter="LSDj|*.lsdsng;*.sav"}){
             if(fileDialog.ShowDialog()!=DialogResult.OK)return;
             if(new FileInfo(fileDialog.FileName).Length>131072)throw new Exception("Archivo demasiado grande.");
@@ -206,7 +206,7 @@ partial class Kit {
             }
         }
     });
-    B("Pocket DAW → LSDj",256,609,220,delegate{
+    B("Pocket DAW → LSDj",566,524,462,delegate{
         using(var f=new OpenFileDialog{Title="Proyecto de Pocket DAW",Filter="Pocket DAW|*.pdaw"})
         using(var t=new OpenFileDialog{Title="Instrumentos de destino LSDj",Filter="Plantilla LSDj|*.lsdsng"}){
             if(f.ShowDialog()!=DialogResult.OK||t.ShowDialog()!=DialogResult.OK)return;
@@ -215,6 +215,6 @@ partial class Kit {
                 SaveNew(song,"LSDj|*.lsdsng",Path.GetFileNameWithoutExtension(f.FileName)+".lsdsng");
         }
     });
-    L("Conversión experimental",490,617,255,10,lime);
+    L("Conversión experimental",566,596,475,10,lime);
  }
 }

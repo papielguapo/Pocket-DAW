@@ -73,8 +73,17 @@ static void batch(void){
     if(changed)mark_changed();
     if(!notice)notice=changed?1:3;
 }
+static uint8_t head_at(uint8_t step){
+    uint8_t i=step;
+    while(!active(i)&&i)--i;
+    return active(i)&&i+project.lengths[pattern][2][i]>step?i:step;
+}
 static void adjust(int8_t d){
     uint8_t a,v,m,p,*b;
+    if(tool==11){
+        p=head_at(cursor);if(!active(p))return;
+        remember_change();project.fx[pattern][1]^=1u<<p;mark_changed();return;
+    }
     if(!active(cursor)){notice=3;return;}
     a=read_level(cursor);v=VEL(a);m=MODE(a);
     remember_change();
@@ -91,7 +100,7 @@ static void adjust(int8_t d){
         else m=d>0?(m<2?2:m==2?3:0):(m<2?3:m==3?2:0);
         write_level(cursor,(a&192)|(m?((m<<4)|(v?v:1)):v+1));break;
     case 4:*b=(*b&63)|((((*b>>6)+4+d)&3)<<6);break;
-    case 11:project.fx[pattern][1]^=1u<<cursor;break;
+
     }
     mark_changed();
     if(kind&&!playing){silence();playing_mod=*b;rack_fire(kind);playing_mod=0;preview_time=clock_read();}
@@ -101,6 +110,7 @@ static void controls(void){
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(!e)return;dirty=1;notice=0;
     if(e&J_B){
+        if(!kind&&track==2)cursor=head_at(cursor);
         if(page==1&&active(cursor)){
             uint8_t n=kind?pitch(cursor):project.notes[pattern][track][cursor];
             floor_note=n<=6?1:n-6;
@@ -119,6 +129,8 @@ static void controls(void){
 }
 static void lanes(uint8_t color){
     uint8_t x,y,a,h,v,m,p;
+    if(tool==11){wave_plot[34]=head_at(cursor);run(14,8+color);return;}
+    if(color&&tool>=6&&tool<=9){run(14,7);return;}
     if(color){
         memset(attributes+20,0,340);memset(attributes+20,9,20);
         memset(attributes+40,3,20);memset(attributes+180,8,20);
@@ -145,6 +157,21 @@ static void lanes(uint8_t color){
         if(tool==4)number(15,2,1+(LANE(pattern,kind)[cursor]>>6));
         if(tool==5)text(13,2,shapes[m]);
         if(tool==11)text(13,2,project.fx[pattern][1]&(1u<<cursor)?"ON":"OFF");
+    }
+    if(tool>=6&&tool<=9){
+        uint8_t lo=0,hi=15,n=0;
+        if(selected_range()){lo=sel_start<sel_end?sel_start:sel_end;hi=sel_start>sel_end?sel_start:sel_end;}
+        wave_plot[32]=tool;wave_plot[33]=notice;
+        for(x=0;x<16;x++){
+            v=active(x)?(tool==9?"ALRC"[read_level(x)>>6]-32:97):0;
+            wave_plot[x]=v;
+            if(x>=lo&&x<=hi){
+                if(tool==9){if(v)v=(n++&1)?50:44;}
+                else if(!v&&!((x-lo)&((2u<<(tool-6))-1)))v=blocked(x)?255:97;
+            }
+            wave_plot[16+x]=v;
+        }
+        run(14,6);return;
     }
     for(x=0;x<16;x++){
         tile(x+2,9,x==cursor?30:x%4?140:17+(x>>2));
@@ -254,7 +281,7 @@ static void chrome(uint8_t color){
     // A colon separates each shortcut from its action in the help rows.
     for(at=280;at<340;at++)if(screen[at]==26)break;
     footer_line=8*(at/20)-1;
-    if(studio&&tab==6&&screen[82]!=0xff&&screen[83]==51){
+    if(nav!=15&&studio&&tab==6&&screen[82]!=0xff&&screen[83]==51){
         run(11,25);PRO_BANK(4);fader(5,MIX->swing,12);fader(8,MIX->human,3);PRO_BANK(3);
     }else if(!studio&&!tools_open&&!sound_dialog&&!confirm_action){
         if(nav==2&&!field){run(11,25);fader(15,project.bpm-40,200);}
@@ -266,7 +293,83 @@ static void chrome(uint8_t color){
         }
     }
 }
+extern uint8_t guide_off;
+// Only suggest a key for music without a declared scale. Count pitch
+// classes across the melodic channels, with a bias for bass roots.
+static uint8_t estimate(void){
+    uint8_t p,t,x,n,k,m,best=255;
+    uint16_t hist[12],score,high=0,mask;
+    memset(hist,0,sizeof(hist));
+    for(p=0;p<8;p++)for(t=0;t<3;t++)for(x=0;x<16;x++){
+        n=project.notes[p][t][x];
+        if(n)hist[(n-1)%12]+=t==2?2:1;
+    }
+    for(m=1;m<=2;m++)for(k=0;k<12;k++){
+        mask=m==1?0x5ad:0xab5;score=hist[k]*2+hist[(k+7)%12];
+        for(x=0;x<12;x++,mask>>=1)if(mask&1)score+=hist[(k+x)%12]*4;
+        if(score>high){high=score;best=k+12*m;}
+    }
+    return best;
+}
+static void setup(uint8_t op){
+    static const char * const keys[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+    static const char * const modes[]={"FREE","MINOR","MAJOR","PENTA","H.MIN","PHRYG","PH.DOM"};
+    static const char * const rows[]={"BPM","KEY","SCALE","GUIDE","SWING","TRANSPOSE","ADAPT SCALE"};
+    static const uint8_t ys[]={3,5,7,9,11,13,14};
+    uint8_t e=proedges,y=ys[choice],i,v;
+    int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
+    if(op==15){tool=scale?255:estimate();return;}
+    if(op==12){
+        if(!e)return;
+        dirty=1;
+        if(e&J_B){nav=0;b_used=1;return;}
+        if(e&J_START){transport();return;}
+        if(e&(J_UP|J_DOWN)){choice=(choice+(e&J_UP?6:1))%7;return;}
+        if(e&J_A){
+            if(choice>=5){
+                studio=1;tab=6;focus=choice==5?3:2;selected=254;nav=0;run(9,0);return;
+            }
+            if(choice==3)d=1;
+            else {nav=0;return;}
+        }
+        if(!d||choice>=5)return;
+        if(!choice){
+            if((d>0&&project.bpm<240)||(d<0&&project.bpm>40)){project.bpm+=d;mark_changed();}
+            return;
+        }
+        PRO_BANK(4);
+        if(choice==1)root=MIX->root=(root+12+d)%12;
+        if(choice==2){scale=(scale+7+d)%7;if(!scale)guide_off=0;}
+        if(choice==3){
+            if(!scale){scale=tool==255?1:tool/12;if(tool!=255)MIX->root=root=tool%12;guide_off=0;}
+            else guide_off^=128;
+        }
+        MIX->scale=scale|guide_off;
+        if(choice==4){
+            v=MIX->swing;
+            if((d>0&&v<12)||(d<0&&v))MIX->swing+=d;
+        }
+        PRO_BANK(3);mark_changed();return;
+    }
+    if(op==14){
+        memset(attributes+20,0,340);memset(attributes+20,9,20);
+        for(i=0;i<5;i++)memset(attributes+20*ys[i]+12,3,6);
+        memset(attributes+80,choice?3:1,20);memset(attributes+240,choice==4?1:3,20);
+        memset(attributes+20*y+1,9,18);memset(attributes+300,2,20);return;
+    }
+    memset(screen+20,0,340);text(1,1,"SONG SETUP");tile(19,1,5);
+    for(i=0;i<7;i++)text(3,ys[i],rows[i]);
+    tile(1,y,30);tile(14,3,16+project.bpm/100);number(15,3,project.bpm%100);
+    text(12,5,keys[root]);text(12,7,modes[scale]);text(12,9,guide_off||!scale?"OFF":"ON");
+    PRO_BANK(4);v=MIX->swing;PRO_BANK(3);number(15,11,v);
+    run(11,25);fader(4,project.bpm-40,200);fader(12,v,12);
+    tile(17,13,30);tile(17,14,30);
+    if(!scale&&tool!=255){text(2,15,"GUESS");text(9,15,keys[tool%12]);text(12,15,modes[tool/12]);}
+    else text(2,15,choice>=5?"PITCH PREVIEW":"NOTES UNCHANGED");
+    text(1,16,"UD:ROW   LR:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
+}
 void detail(uint8_t op){
+    if(op>=12){setup(op);return;}
     if(op==10||op==11){chrome(op==11);return;}
     if(op==7||op==8){breaks(op==8);return;}
     if(op==9){if(origin==14&&!dirty){uint8_t old=(play_step+15)&15;set_bkg_tile_xy(2+old,7,screen[142+old]);set_bkg_tile_xy(2+play_step,7,141);}return;}

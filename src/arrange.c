@@ -21,7 +21,7 @@ static void unique_clip(uint8_t src){
     memcpy(project.fx[dest],project.fx[src],6);
     memcpy(LANE(dest,0),LANE(src,0),160);
     project.mode[dest]=project.mode[src]&127;
-    memset(project.chain[dest],0,8);
+    memset(project.chain[dest],0,8);project.chain[dest][1]=project.chain[src][1]&136;
     PRO_BANK(4);
     memcpy(&MIX->pat[dest],&MIX->pat[src],sizeof(Changes));
     memcpy(MIX->names[dest],MIX->names[src],7);
@@ -231,29 +231,17 @@ static uint8_t note_here(void){
     if(drum_piano)return (project.hits[pattern][drum_kind]&((uint16_t)1<<cursor))!=0;
     return project.notes[pattern][track][cursor]!=0;
 }
-// Stop at a note head when going back, not on the last tick of a sustained note.
+// Navigation visits every step. Painting skips a sustained note as a unit.
 static void horizontal(uint8_t right){
-    uint8_t next=cursor+1,i;
+    uint8_t next=cursor+1;
     dirty=1;cmd=255;
     if(right){
-        if(!drum_piano&&note_here()&&project.lengths[pattern][track][cursor]>1)
+        if((prokeys&J_A)&&!drum_piano&&note_here()&&project.lengths[pattern][track][cursor]>1)
             next=cursor+project.lengths[pattern][track][cursor];
         if(next<16)cursor=next;
         else if(!cross(1))return;
-    }else{
-        if(cursor)--cursor;
-        else if(!cross(0))return;
-        if(!drum_piano&&!note_here()){
-            i=cursor;
-            while(i){
-                --i;
-                if(project.notes[pattern][track][i]){
-                    if(i+project.lengths[pattern][track][i]>cursor)cursor=i;
-                    break;
-                }
-            }
-        }
-    }
+    }else if(cursor)--cursor;
+    else if(!cross(0))return;
     // Consume the horizontal edge exactly once. Reuse normal pitch, scale,
     // voice-occupancy and undo checks at the destination, including step 1.
     proedges&=J_UP|J_DOWN;
@@ -264,7 +252,7 @@ static void extend(void){
     uint8_t *p,d;
     if(!baridx||baridx<bars())return;
     remember_gesture();p=project.chain[barbase]+(baridx>>1);d=(pattern+8-barbase)&7;
-    if(baridx&1)*p=(*p&15)|(d<<4);else *p=(*p&240)|d;
+    if(baridx&1)*p=(*p&143)|(d<<4);else *p=(*p&248)|d;
     project.mode[barbase]|=128;
     project.chain[barbase][0]=(project.chain[barbase][0]&240)|baridx;
 }
@@ -441,14 +429,8 @@ void arrangement(uint8_t op){
     if(nav){panel(op==2);return;}
     if(op==2){
         if(page==7)drum_grid(1);
-        if(page==2){
-            uint8_t x,y,id,c;
-            PRO_BANK(4);
-            for(x=0;x<4;x++)for(y=0;y<4;y++){
-                id=clip_get(y,(cursor&12)+x);
-                if(id<8){c=MIX->colors[id];if(c&&(!(cursor%4==x&&track==y)))memset(attributes+104+40*y+4*x,9+c,4);}
-            }PRO_BANK(3);
-        }return;
+        if(page==2)run(17,11);
+        return;
     }
     memset(screen+320,0,40);
     if(selecting||phrase_place){
@@ -467,7 +449,7 @@ void arrangement(uint8_t op){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
         text(0,16,"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
-    }else if(page==2){PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL:MENU");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL:MENU");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

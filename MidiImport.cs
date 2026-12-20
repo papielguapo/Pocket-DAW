@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Collections.Generic;
@@ -95,7 +95,7 @@ partial class Kit {
         CheckSong(p);return p;
     }
     void MidiButton(NumericUpDown slot){
-        B("Importar MIDI",24,555,185,delegate{
+        B("Importar MIDI",32,340,462,delegate{
             using(var f=new OpenFileDialog{Filter="Plantilla de Pocket DAW v9|*.sav"})
             using(var g=new OpenFileDialog{Filter="MIDI|*.mid;*.midi"}){
                 if(f.ShowDialog()!=DialogResult.OK||g.ShowDialog()!=DialogResult.OK)return;
@@ -107,6 +107,6 @@ partial class Kit {
                 SaveNew(sav,"Game Boy|*.sav",Path.GetFileNameWithoutExtension(g.FileName)+"-midi.sav");
             }
         });
-        L("MIDI 0/1  ·  8 compases  ·  canales 1–5 y 10",230,562,530,10,lime);
+        L("MIDI 0/1  ·  8 compases  ·  canales 1–5 y 10",32,596,496,10,lime);
     }
 }

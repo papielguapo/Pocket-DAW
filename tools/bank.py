@@ -135,9 +135,10 @@ def sym(name):
     return int(re.search(r'^DEF '+name+r' (0x[0-9A-Fa-f]+)',symbols,re.M)[1],16)
 # Keep GBDK interrupt and arithmetic routines visible while a UI or audio bank is active.
 start=sym('_main')
+assert sym('_bass_sample_size')<0x4000
 assert sym('s__HEAP')<=0xdf38, 'Insufficient WRAM for stack'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
-for b in (9,10,11,12,13,14,15,16):
+for b in (9,10,11,12,13,14,15,16,17):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]

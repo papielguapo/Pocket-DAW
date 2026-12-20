@@ -43,6 +43,7 @@ static const char *sample_names[6]={"808","SNARE","HI-HAT","CLAP","PERC","CRASH"
 volatile uint8_t input_keys[16],input_edges[16],input_read,input_write;
 uint8_t input_previous,input_repeat;
 volatile uint8_t bus=1;uint8_t studio,tab,selected,focus,staff,prokeys,proedges,proarg,live,gesture;
+uint8_t guide_off;
 uint8_t levels[13],swing,scale,root,drive,decay,glide,pan[13],slide,studio_start;
 uint16_t step_limit=15360;
 volatile uint8_t bass_env,bass_age,amp[16],tape,porta;
@@ -53,10 +54,11 @@ void clipboard(uint8_t op);
 void monitor(uint8_t op);
 #include "detail.h"
 volatile int8_t roll_slope[2];
+void library_bank(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -104,7 +106,11 @@ void band_lcd(void){
 }
 void sample_input(void){
     uint8_t keys=joypad(),edges=keys&~input_previous,next;
-    if(_cpu!=CGB_TYPE){BGP_REG=0xe5;LYC_REG=15;}
+    if(_cpu!=CGB_TYPE){
+        // Keep the game board white even if PCM playback delays the top split.
+        if(nav==15){BGP_REG=0xe4;LYC_REG=127;}
+        else{BGP_REG=0xe5;LYC_REG=15;}
+    }
     if(keys==input_previous&&(keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT))){
         if(++input_repeat>18&&(input_repeat%4)==0)edges|=keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT);
     }else input_repeat=0;
@@ -299,6 +305,21 @@ void set_sample(uint8_t voice,uint8_t kind){
         pcm_index[voice]=(variant>=10?0x5900:0x4180)+6*(kind+(variant&1?6:0)+(_cpu==CGB_TYPE?0:12));
     }
 }
+// This reader must stay in fixed ROM while a sample bank is visible.
+uint16_t bass_sample_size(void){
+    uint8_t v=project.song[8],bank=2;
+    uint16_t address=0x4008+(_cpu==CGB_TYPE?0:42),length;
+    if(v){
+        --v;bank=3+(v>>1);
+        address=(v>=10?0x5900:0x4180)+(v&1?36:0)+(_cpu==CGB_TYPE?0:72);
+    }
+    CRITICAL {
+        *(volatile uint8_t*)0x2000=bank;
+        length=((const volatile Slot*)address)->size;
+        *(volatile uint8_t*)0x2000=bus;
+    }
+    return length;
+}
 // Read the actual kit in short bursts. Restore the code bank before
 // enabling timer interrupts, since the ISR also needs the library mirror.
 void scope_bytes(uint8_t kind){
@@ -443,7 +464,7 @@ void rack_fire(uint8_t kind){
     if(!vol||(project.muted&(kind?8:4)))return;peaks[3+kind]=peaks[kind?3:2]=vol;
     if(kind&&playing){
         uint8_t p=source_pat(3),mode=0,r=playing_mod>>6;
-        if(p<8&&r){PRO_BANK(4);mode=MODE(MIX->pat[p].velocity[3+kind][play_step]);PRO_BANK(3);}
+        if(p<8&&r){PRO_BANK(4);mode=MODE(MIX->pat[p].velocity[3+kind][project.chain[p][1]&128?play_step>>1:play_step]);PRO_BANK(3);}
         roll_slope[kind>=6]=mode==2?2:mode==3?-2:0;
         if(mode==2)vol=vol>2*r?vol-2*r:1;
     }
@@ -496,7 +517,7 @@ uint8_t load_project(void){return run(11,2);}
 // Pitch IDs start at C=1. Keep the first four indices compatible with v9.
 static uint8_t playable(uint8_t pitch){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
-    if(!scale||scale>6||drum_piano||track>=3)return 1;
+    if(guide_off||!scale||scale>6||drum_piano||track>=3)return 1;
     return (masks[scale] & (1u<<((pitch+11-root)%12)))!=0;
 }
 static void move_pitch(int8_t direction){
@@ -512,7 +533,7 @@ static void move_pitch(int8_t direction){
 void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
     static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","BEAT FX","PATTERN BARS"};
-    if(studio){run(9,1);goto paint;}if(nav>=3){memset(screen,0,360);goto paint;}
+    if(nav==15)goto paint;if(studio){run(9,1);goto paint;}if(nav>=3){memset(screen,0,360);goto paint;}
     for(y=0;y<18;++y) for(x=0;x<20;++x) tile(x,y,0);
     text(0,0,"POCKET DAW"); text(15,0,playing?"PLAY":"STOP");
     if(project_dirty)text(12,0,"*");text(0,1,names[page]);
@@ -693,7 +714,12 @@ void startup_image(void){
         VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;
     }else BGP_REG=0x1B;
     enable_interrupts();SHOW_BKG;DISPLAY_ON;
-    do{wait_vbl_done();}while(!(joypad()&(J_START|J_A)));
+    input_previous=cmd=0;
+    do{
+        wait_vbl_done();prokeys=joypad();proedges=prokeys&~input_previous;input_previous=prokeys;
+        if(proedges)run(13,6);
+    }while(!cmd&&!(prokeys&(J_START|J_A)));
+    input_previous=cmd;
     DISPLAY_OFF;
 }
 
@@ -714,7 +740,7 @@ void main(void) {
     add_VBL(sample_input);add_TIM(timer_tick);add_SIO(link_irq);
     if(_cpu!=CGB_TYPE){add_LCD(band_lcd);LYC_REG=15;STAT_REG=0x40;}
     set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
-    event_sound();
+    cmd=input_previous;run(13,7);if(nav!=15)event_sound();
     input_read=input_write=0;input_previous=joypad();input_repeat=0;
     draw();SHOW_BKG; DISPLAY_ON;
     consumed=clock_read();

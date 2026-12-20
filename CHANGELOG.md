@@ -1,6 +1,13 @@
 # Pocket DAW Simple
 
-- Amen Cuts and Choppa Dark, two original 16-bar templates. New lane grid, pan faders, beat LEDs and continuous command bars for DMG and CGB.
+- Pattern Bars previews the chain. Select cycles Half Time by pattern for Key + Pluck, Bass and Drums, alone or combined.
+- The 808 Slide lane estimates sample duration. Fill and Alternate Pan show a preview before applying edits.
+- Song Setup opens for new songs and templates. Key, scale, chromatic override, swing and BPM are separate from confirmed pitch transforms.
+- Empty is the factory template. Three independent custom template records coexist with all 17 songs. Songs / Covers includes the new 16-bar Bongologie beat.
+- The rack grid and note editors support step-by-step horizontal navigation. The ROM and desktop sample selectors share ten groups.
+- Studio now has separate Samples, Songs and Templates, and MIDI / LSDj views. Pocket Worm has directional eyes and a global shortcut.
+
+- Amen Cuts and Choppa Dark, two original 16-bar songs. New lane grid, pan faders, beat LEDs and continuous command bars for DMG and CGB.
 
 - Added graphical drum lanes, per-hit chance or roll contours, protected fills, alternating pan, humanization, melodic ghost notes, targeted PCM bass slides and scene performance controls. Expanded ROM to 512 KiB with unchanged SRAM size. Updated mobile and Windows ROM readers.
 

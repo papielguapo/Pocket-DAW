@@ -1,5 +1,6 @@
 #pragma bank 10
 #include "studio.h"
+extern uint8_t guide_off;
 #include "detail.h"
 extern int8_t key_preview,degree_shift[12];
 extern uint8_t degree_preview;
@@ -43,6 +44,16 @@ void modulate(void){
     }
 }
 static uint8_t gain(uint8_t v,uint8_t g){return g>=15?v:(v*g+7)/15;}
+// The high bit of each three-bit pattern offset in chain byte 1 is free.
+static uint8_t slowed(uint8_t p,uint8_t ch){
+    if(p>=8)return 0;
+    if(ch<2)return project.mode[p]&64;
+    return project.chain[p][1]&(ch==2?8:128);
+}
+static uint16_t event_bit(uint8_t p,uint8_t ch){
+    if(slowed(p,ch))return (play_step&1)?0:1u<<(play_step>>1);
+    return 1u<<play_step;
+}
 static void mix_step(void){
     uint8_t i,ch,p,v,a,b,h,src[4];
     for(i=0;i<4;i++)src[i]=source_pat(i);
@@ -53,7 +64,8 @@ static void mix_step(void){
         ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i];
         v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]);
         if(p<8&&v){
-            a=MIX->pat[p].velocity[i][play_step];b=MIX->pat[p].automation[ch][play_step];
+            uint8_t at=slowed(p,ch)?play_step>>1:play_step;
+            a=MIX->pat[p].velocity[i][at];b=MIX->pat[p].automation[ch][at];
             // Drum velocity bits 7:6 = follow mixer / left / right / centre.
             if(a){
                 if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;
@@ -105,7 +117,7 @@ static void finish_handoff(void){
     }
 }
 void play_bank(void) {
-    uint8_t i,half=1920/project.bpm;
+    uint8_t i,slow,pos,half=1920/project.bpm;
     if(live==3)return;
     if(live==5){silence();step_limit=15360;return;}
     if(dj_next&&launch_grid&&(launch_grid==3||!(play_step&(launch_grid==1?7:3)))){
@@ -125,14 +137,18 @@ void play_bank(void) {
         if(remaining[i]) { --remaining[i]; if(!remaining[i]){link_note(i,0);if(env_active&(1<<i))run(12,i+5);else channel_off(i);} }
         play_pattern=source_pat(i);
         if(play_pattern==15){link_note(i,0);env_active&=~(1<<i);channel_off(i);remaining[i]=0;continue;}
-        if(project.notes[play_pattern][i][play_step]) {
-            uint8_t note=project.notes[play_pattern][i][play_step];
+        slow=slowed(play_pattern,i);
+        if(slow&&(play_step&1))continue;
+        pos=slow?play_step>>1:play_step;
+        if(project.notes[play_pattern][i][pos]) {
+            uint8_t note=project.notes[play_pattern][i][pos];
+            if(slow&&i<2&&note>12)note-=12;
             if((degree_preview||key_preview)&&i<3&&(project.inst[i].wave<=3||project.inst[i].wave>8))note=preview_pitch(note);
             if(i==2)native_hold=0;
             channel_off(i);
             if(i<2&&project.inst[i].wave==0&&note>=13&&!(project.muted&(1<<i))){
                 uint8_t effect=(project.mode[play_pattern]>>(i?4:2))&3;
-                if(effect==3&&note<=84&&(play_step&1))note+=12;
+                if(effect==3&&note<=84&&(pos&1))note+=12;
                 if(effect==1||effect==2){
                     pulse_action[i]=effect;pulse_hi[i]=0x80|(frequencies[note-1]>>8);pulse_wait[i]=half;
                 }
@@ -143,21 +159,22 @@ void play_bank(void) {
                 arpnote[i]=note;
             }
             trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
-            remaining[i]=project.lengths[play_pattern][i][play_step];
+            remaining[i]=project.lengths[play_pattern][i][pos];if(slow)remaining[i]*=2;
         }
     }
     {
-        uint16_t bit=(uint16_t)1<<play_step;
         uint8_t p=source_pat(3);
+        uint16_t bit=event_bit(p,3);
+        pos=slowed(p,3)?play_step>>1:play_step;
         hit_count=noise_choice_live=0;
-        if(p<8)for(i=0;i<6;i++)if(project.hits[p][i]&bit){playing_mod=LANE(p,i)[play_step];
+        if(p<8)for(i=0;i<6;i++)if(project.hits[p][i]&bit){playing_mod=LANE(p,i)[pos];
             if(!i&&(degree_preview||key_preview)){
                 uint8_t pitch=playing_mod&63;
                 playing_mod=(playing_mod&192)|preview_pitch(pitch?pitch:25);
             }
             if(live==2)playing_mod|=192;rack_fire(i);}playing_mod=0;
         finish_handoff();
-        p=source_pat(2);
+        p=source_pat(2);bit=event_bit(p,2);
         if(p<8){
             if(project.fx[p][1]&bit)for(i=0;i<4;i++)if(pcm_active[i]&&pcm_kind[i]==0&&pcm_stride[i]<32000){
                 slide_voice=i;slide_delta=pcm_stride[i]>>(_cpu==CGB_TYPE?5:3);
@@ -165,7 +182,7 @@ void play_bank(void) {
                 // Aim at the next pitched bass head. Old isolated bends retain their rise.
                 if(i==2){
                     uint8_t x;
-                    for(x=play_step+1;x<16;x++){
+                    for(x=(slowed(p,2)?play_step>>1:play_step)+1;x<(slowed(p,2)?8:16);x++){
                         uint8_t target=project.notes[p][2][x];
                         if(target&&target<=96){
                             int16_t gap=(int16_t)(pcm_tuning[target-1]-pcm_stride[i]);
@@ -178,14 +195,14 @@ void play_bank(void) {
             }
             if(project.fx[p][2]&bit)cut_wait=half;
         }
-        p=source_pat(3);
+        p=source_pat(3);bit=event_bit(p,3);
         if(p<8&&(project.fx[p][0]&bit)&&!(project.muted&8)&&project.inst[3].volume){rack_fire(6);roll_wait=half;}
-        if(p<8)for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[play_step];if(live==2)playing_mod|=192;rack_fire(i-1);playing_mod=0;break;}
+        if(p<8)for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[pos];if(live==2)playing_mod|=192;rack_fire(i-1);playing_mod=0;break;}
     }
     if(linkmode==2){
         static const uint8_t drums[]={36,38,42,39,35,49,42,38,39,49};
         uint8_t p=source_pat(3);
-        if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&(1u<<play_step))&&levels[3+i]&&!(project.muted&(i?8:4))){link_note(3,drums[i]);break;}
+        if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&event_bit(p,3))&&levels[3+i]&&!(project.muted&(i?8:4))){link_note(3,drums[i]);break;}
     }
     gate_closed=0;
     if(nav){
@@ -296,7 +313,7 @@ void clipboard(uint8_t op){
     for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
         n=(int16_t)phrase_notes[i]+phrase_transpose;
         if(n<(t<2?13:1)||n>(t>3?63:96)){paste_error=1;return;}
-        if(t<3&&scale&&scale<7&&!(masks[scale]&(1u<<((n+11-root)%12)))){paste_error=2;return;}
+        if(t<3&&!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((n+11-root)%12)))){paste_error=2;return;}
         x=cursor+i;
         for(j=0;j<(t>3?1:phrase_lengths[i]);j++)if(clashes(t,x+j)){paste_error=3;return;}
         if(t<3)for(j=0;j<cursor;j++)if(project.notes[pattern][t][j]&&j+project.lengths[pattern][t][j]>x&&

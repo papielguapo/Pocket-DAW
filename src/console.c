@@ -302,7 +302,7 @@ static void mixer_draw(uint8_t c){
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         for(i=0;i<5;i++){
-            x=4*i;memset(attributes+60+x,i==strip?9:8,3);
+            x=4*i;memset(attributes+60+x,i==strip?1:0,3);
             for(y=4;y<12;y++){attributes[20*y+x]=y==4?5:y<7?1:2;attributes[20*y+x+1]=attributes[20*y+x+2]=i==strip?1:6;}
         }
         memset(attributes+320,8,20);

@@ -309,6 +309,7 @@ static void input(void){
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
+    if(nav>=25){run(nav==25?19:20,0);return;}
     if(nav==24){run(18,12);return;}
     if(nav==23){run(18,5);return;}
     if(nav==22){if(e&J_B){enter(prior);choice=2;b_used=1;}else run(18,0);return;}
@@ -342,6 +343,7 @@ static void input(void){
     if(e&J_START&&(linkmode==3||linkmode==5)&&!(k&J_B)){
         dj_hold^=1;linkticks=0;if(playing)transport();dirty=1;return;
     }
+    if((!page||page==2)&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){b_used=1;enter(!page?25:26);run(!page?19:20,3);return;}
     if(page==2)lastcursor=cursor;
     if(page==0){
         if(!e)return;
@@ -399,7 +401,7 @@ static void header(uint8_t color){
                 tile(2,y+1,2);tile(19,y+1,4);
                 tile(9,y,peaks[i]?7:6);
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
-            memset(screen+320,0,40);text(0,16,zone?track==3?"A:STEP RACK":"A:PIANO ROLL":"A:INSTRUMENT");
+            memset(screen+320,0,40);text(0,16,zone?track==3?"A:STEP RACK":"A:PIANO ROLL":"A:INST SEL+B:CREATE");
             text(0,17,zone?"LR:STEP B:CHANNEL":"LR:GRID B:HOME");
             if(zone){
                 uint16_t pos=103+60*track+cursor;
@@ -530,6 +532,7 @@ void desktop(uint8_t op){
         uint8_t keep=nav;nav=9;header(op==2);nav=keep;
         run(18,op+2);return;
     }
+    if(nav>=25){run(nav==25?19:20,op);return;}
     if(nav==24){header(op==2);run(18,12+op);return;}
     if(nav==23){header(op==2);run(18,5+op);return;}
     if(nav==9||nav==22||(!nav&&page==4)){header(op==2);run(18,op);return;}

@@ -165,6 +165,22 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("left");expectText(3,2,"PERCS");press("A");check("nav",0);
    check("page",7);console.log("PASS sample library and categories");return;
  }
+ const selectThenB=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(12)};
+ if(process.argv.includes("creator")){
+   press("down");press("A");press("A");finishSetup();selectThenB();check("nav",25);snap("createMenu");
+   press("A");snap("pluggLab");press("A");press("A");expectText(0,13,"APPLIED");
+   const p=projectAddress;assert(read(p)>0);assert(read(p+16)>0);assert(read(p+33)>0);assert(read(p+1127)>0);
+   press("B");go("down",6);press("A");press("right");go("down",2);press("right");snap("graphAdsr");
+   press("B");go("down",3);press("A");press("right");snap("quickGuide");press("B");press("B");check("nav",0);
+   bar(3);selectThenB();check("nav",26);press("down");press("right");press("down");go("right",3);
+   expectText(17,0,"04");expectText(13,4,"INTRO");snap("songForm");
+   if(process.argv.includes("maxForm")){go("down",2);go("A",15);expectText(17,0,"64");snap("song64");console.log("PASS 64 bars");return;}
+   go("down",2);press("A");check("nav",26);expectText(17,0,"08");press("B");assert.equal(read(p+1056),2);
+   bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);press("B");
+   bar(3);selectThenB();expectText(17,0,"08");press("start");frames(260);check("song_pos",0);frames(270);check("song_pos",1);press("start");
+   go("down",7);press("A");check("nav",27);press("select");M._set_joyp_start(e,1);frames(10);M._set_joyp_start(e,0);frames(10);press("right");press("A");frames(88);snap("liveSet");press("start");press("select");press("down");press("A");press("A");check("nav",0);
+   assert.equal(read(p+1075),1);console.log("PASS create, ADSR, guide, repeats, copy, reload, live cue and arrangement");return;
+ }
  if(process.argv.includes("melRoll")){
    const ch=Number(process.argv[4]),p=projectAddress,w=Number(process.argv[5]||0);
    press("down");press("A");press("A");finishSetup();

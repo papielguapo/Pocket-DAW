@@ -58,10 +58,12 @@ volatile uint8_t pitch_drop[2];
 uint8_t drum_brush,hat_lag;
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
+void create_bank(uint8_t op);
+void perform_bank(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -91,6 +93,7 @@ void read_cache(void){
     }
     while(d<(uint8_t *)0xBE60)*d++=*s++;
     *(volatile uint8_t *)0x2000=1;
+    memset(d,0,320);
 }
 void read_boot(void){
     const uint8_t *p=(const uint8_t *)0x7600;
@@ -534,7 +537,7 @@ void transport(void) {
         for(c=0;c<4;c++)link_note(c,0);
         link_send(playing?125:126);clockphase=0;
     }
-    silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=clock_read(); play_step=0; song_pos=bar=0;
+    silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=clock_read(); play_step=0; song_pos=bar=0;EX[0x1e60]=0;
     play_pattern=song_mode?project.song[0]:pattern;
     if(playing) step_play();
     dirty=1;
@@ -765,7 +768,7 @@ void main(void) {
     add_VBL(sample_input);add_TIM(timer_tick);add_SIO(link_irq);
     if(_cpu!=CGB_TYPE){add_LCD(band_lcd);LYC_REG=15;STAT_REG=0x40;}
     set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
-    cmd=input_previous;run(13,7);if(nav!=15)event_sound();
+    cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
     input_read=input_write=0;input_previous=joypad();input_repeat=0;
     draw();SHOW_BKG; DISPLAY_ON;
     consumed=clock_read();
@@ -783,10 +786,11 @@ void main(void) {
                     if(play_step==16) {
                         play_step=0;
                         if(dj_next){
+                            EX[0x1e60]=0;
                             if(dj_next>8){song_pos=(dj_next-9)%project.length;song_mode=1;play_pattern=project.song[song_pos];}
                             else{pattern=dj_next-1;song_mode=0;}
                             dj_next=baridx=bar=0;dirty=1;
-                        }else if(song_mode) { song_pos=(song_pos+1)%project.length; play_pattern=project.song[song_pos]; }
+                        }else if(song_mode) { run(20,4);play_pattern=project.song[song_pos]; }
                         else if(++bar>=bars())bar=0;
                     }
                     step_play();

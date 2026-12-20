@@ -1,8 +1,26 @@
 # Pocket DAW Simple
 
-**A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform a 16-bar arrangement. The same ROM runs in monochrome and color.
+**A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform up to 64 bars from 16 playlist positions. The same ROM runs in monochrome and color.
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Changelog](CHANGELOG.md)
+
+## From a Plugg Trap beat to a song
+
+Hold **Select first**, then tap **B** in Channel Rack to open **Create**. Use Left/Right to choose the destination pattern. Open Plugg Trap with A, choose one of four variations with Left/Right and a part with Up/Down. Press A twice to replace that part. Your key and BPM stay in place. Start plays the result. Kit settings can affect other patterns.
+
+| Create | Plugg Trap | Sound Lab | Guide |
+|---|---|---|---|
+| ![Create](previews/guide/createMenu.png) | ![Plugg](previews/guide/pluggLab.png) | ![ADSR](previews/guide/graphAdsr.png) | ![Guide](previews/guide/quickGuide.png) |
+
+Chord Stamp and Strum use both pulse channels. Use Variation, Step FX and Groove to change the rhythm. Sound Lab edits the envelope. Use Undo if needed. Pattern automation affects every clip that shares the pattern.
+
+Hold **Select**, then tap **B** in Playlist for **Song Form**. Pick a position, label the section and set Repeat to 1-4. Choose Copy Range and Append Copy to extend the arrangement. A project holds eight patterns and 16 playlist positions. Four passes per position give up to 64 bars. Studio and mobile MIDI exports expand the repeats.
+
+| Sections | Maximum length | Live Set |
+|---|---|---|
+| ![Sections](previews/guide/songForm.png) | ![64 bars](previews/guide/song64.png) | ![Live](previews/guide/liveSet.png) |
+
+In **Live Set**, press Select to arm capture and Start to play. Choose a pattern with Left/Right, then press A on Queue Pat to switch at the next bar. A on a track toggles mute. Press Select to end capture. Confirm Use Take twice to replace the playlist with up to 16 bars of clip choices. Save the project to keep it.
 
 | EMULATED START | RACK | STRIP |
 |---|---|---|
@@ -457,7 +475,7 @@ From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. Wit
 1. Run **SampleStudio.exe** and select **Abrir ROM** to load a compatible .gb file. Work on a copy and back up your .sav.
 2. Pick a library folder. **808s, Kicks, Snares, Hats, Claps, Percs, Crash, FX, Vocals and Startup** live under Documents/Pocket DAW/Samples. **Carpeta** selects a different root. **+ WAV** or dragging files onto the list copies WAV files into the current folder. Duplicate names get a suffix.
 3. Use **Preescucha** to audition a file and **Stop** to end playback. Choosing a group proposes a destination. The two selectors and the ROM library use the same groups. Kicks and Percs divide one bank. Crash, FX and Vocals use separate ranges of another bank. The stock Vocal slots contain chip sounds until you import your own one-shots. Select a different ROM bank on the left and a variant above the waveform before applying. Folders organize files on disk and add no hardware voices.
-4. For a pitched sample, enter its root frequency in Hz. Check the duration limit, then choose **Aplicar WAV a la ROM**. Review the destination and trimming prompt. **Escuchar** plays the bank sound. Startup supplies the title, save and open sound.
+4. For a pitched sample, enter its root frequency in Hz. Check the duration limit, then choose **Aplicar WAV a la ROM**. Review the destination and trimming prompt. **Escuchar** plays the bank sound. Startup replaces one shared sound for Start on the title screen, successful saves and opening a saved project. The default is an original 0.36-second pulse chime. One WAV updates both CGB and DMG playback when you export a ROM copy.
 5. Choose **Exportar copia** and give the patched ROM a new name. Keep the matching ROM with your song backups because the samples live in the ROM.
 
 ![Songs and templates](previews/studio-1.png)

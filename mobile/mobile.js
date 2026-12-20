@@ -146,10 +146,13 @@ file('wav',async b=>{
 })();
 action('mid',()=>{
  const p=extract(ram(),$('slot').selectedIndex),events=[];
- for(let bar=0;bar<p[1064];bar++)for(let ch=0;ch<4;ch++){
+ const form=[];
+ for(let i=0;i<p[1064];i++)for(let r=0;r<=(p[2483+i]>>6);r++)form.push(i);
+ for(let pos=0;pos<form.length;pos++)for(let ch=0;ch<4;ch++){
+ const bar=form[pos];
  const pair=p[1083+8*ch+(bar>>1)],id=bar%2?pair&15:pair>>4;if(id>7)continue;
  for(let t=0;t<16;t++){
- const tick=(bar*16+t)*120,i=id*64+ch*16+t;
+ const tick=(pos*16+t)*120,i=id*64+ch*16+t;
  const note=(start,chan,pitch,len)=>events.push([start,144+chan,pitch,100],[start+len,128+chan,pitch,0]);
  if(p[8+i])note(tick,ch,p[8+i]+23,120*Math.min(16-t,1+(p[520+i]&15)));
  if(ch!==3)continue;
@@ -162,8 +165,8 @@ action('mid',()=>{
  const tempo=Math.round(6e7/p[1065]),body=[0,255,81,3,tempo>>16,tempo>>8,tempo];let last=0;
  function delta(v){let seq=[v&127];while(v>>=7)seq.unshift(128|(v&127));body.push(...seq)}
  for(const [t,b,c,d] of events.sort((x,y)=>x[0]-y[0]||x[1]-y[1])){delta(t-last);last=t;body.push(b,c,d)}
- delta(p[1064]*1920-last);body.push(255,47,0);
- download(projectName(p)+'.mid',new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,0,0,body.length>>8,body.length,...body]));
+ delta(form.length*1920-last);body.push(255,47,0);
+ download(projectName(p)+'.mid',new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,0,body.length>>16,body.length>>8,body.length,...body]));
 });
 function lName(b,pos){return String.fromCharCode(...b.slice(pos,pos+8)).replace(/[^A-Z0-9 ]/gi,'').trim()||'LSDJ'}
 file('lsd',b=>{

@@ -526,7 +526,11 @@ uint8_t song_bank(uint8_t op){
         if(op==5)memcpy(MIX,MIX+1,sizeof(Mix));
         if(op==6)memcpy(MIX,MIX+2,sizeof(Mix));
         if(op==7)memcpy(MIX+3,MIX->pat+pattern,sizeof(Changes));
-        if(op==8)memcpy(MIX->pat+proarg,MIX+3,sizeof(Changes));
+        if(op==8){
+            uint8_t x,*lane=MIX->pat[proarg].velocity[3];memcpy(wave_plot,lane,16);
+            memcpy(MIX->pat+proarg,MIX+3,sizeof(Changes));
+            for(x=0;x<16;x++)lane[x]=(lane[x]&63)|(wave_plot[x]&192);
+        }
         guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;
         PRO_BANK(3);
     }

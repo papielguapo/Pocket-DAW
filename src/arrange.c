@@ -23,7 +23,9 @@ static void unique_clip(uint8_t src){
     project.mode[dest]=project.mode[src]&127;
     memset(project.chain[dest],0,8);for(i=1;i<=4;i++)project.chain[dest][i]=project.chain[src][i]&136;
     PRO_BANK(4);
+    memcpy(wave_plot,MIX->pat[dest].velocity[3],16);
     memcpy(&MIX->pat[dest],&MIX->pat[src],sizeof(Changes));
+    for(i=0;i<16;i++)MIX->pat[dest].velocity[3][i]=(MIX->pat[dest].velocity[3][i]&63)|(wave_plot[i]&192);
     memcpy(MIX->names[dest],MIX->names[src],7);
     MIX->colors[dest]=MIX->colors[src];
     PRO_BANK(3);
@@ -493,7 +495,7 @@ void arrangement(uint8_t op){
         }else text(0,16,"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){set_bkg_data(130,3,rack_lock+32);run(18,17);}
-    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL:MENU");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

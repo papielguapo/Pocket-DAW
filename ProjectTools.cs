@@ -56,11 +56,14 @@ partial class Kit {
     static byte[] Midi(byte[] p){
         CheckSong(p);
         var notes=new List<int[]>();
-        for(int bar=0;bar<p[1064];bar++)for(int ch=0;ch<4;ch++){
+        var form=new List<int>();
+        for(int i=0;i<p[1064];i++)for(int r=0;r<=(p[2483+i]>>6);r++)form.Add(i);
+        for(int pos=0;pos<form.Count;pos++)for(int ch=0;ch<4;ch++){
+            int bar=form[pos];
             int packed=p[1083+8*ch+bar/2],id=(bar%2==0?packed>>4:packed&15);
             if(id>=8)continue;
             for(int t=0;t<16;t++){
-                int tick=(bar*16+t)*120,i=id*64+ch*16+t;
+                int tick=(pos*16+t)*120,i=id*64+ch*16+t;
                 if(p[8+i]>0){
                     int len=Math.Min(16-t,1+(p[520+i]&15));
                     notes.Add(new[]{tick,144+ch,p[8+i]+23,100});
@@ -85,7 +88,7 @@ partial class Kit {
         foreach(var n in notes.OrderBy(n=>n[0]).ThenBy(n=>n[1])){
             Var(body,n[0]-last);last=n[0];body.Add((byte)n[1]);body.Add((byte)n[2]);body.Add((byte)n[3]);
         }
-        Var(body,p[1064]*1920-last);body.AddRange(new byte[]{255,47,0});
+        Var(body,form.Count*1920-last);body.AddRange(new byte[]{255,47,0});
         var result=new List<byte>{77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107};
         for(int j=24;j>=0;j-=8)result.Add((byte)(body.Count>>j));
         result.AddRange(body);return result.ToArray();

@@ -165,7 +165,7 @@ partial class Kit : Form {
         title.Text=folders[destination];bankLabel.Text=names[selected];root.Enabled=selected==0;
         for(int i=0;i<10;i++){pads[i].BackColor=i==destination?lime:slate;pads[i].ForeColor=i==destination?dark:Color.White;}
         status.Text=rom==null?"Selecciona tu archivo .gb para empezar":Path.GetFileName(file)+(changed?"   •   Cambios sin exportar":"");
-        detail.Text=String.Format("CGB   4096 Hz      /      DMG   2048 Hz      /      Máx. {0:F2} s",Cap(Slot())/2048.0);scope.Invalidate();
+        detail.Text=Slot()==6?"START + GUARDAR + ABRIR    /    GBC + DMG":String.Format("CGB   4096 Hz      /      DMG   2048 Hz      /      Máx. {0:F2} s",Cap(Slot())/2048.0);scope.Invalidate();
     }
     protected override void OnPaintBackground(PaintEventArgs e){
         base.OnPaintBackground(e);

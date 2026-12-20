@@ -17,9 +17,17 @@ for d,rate in enumerate([4096,2048]):
     if i<6: raw=P('assets/kit/'+name+('.dmgpcm' if d else '.gbpcm')).read_bytes()
     elif len(sys.argv)>1:raw=convert(sys.argv[1],1.5,rate)
     else:
+        # Original three-note cartridge cue, with a short pulse-like attack.
         def tone(t):
-            return 8+round(6*math.sin(2*math.pi*(523 if t<.125 else 784)*t)*math.exp(-6*(t if t<.125 else t-.125)))
-        raw=bytes(tone(i/rate)*16+tone((i+1)/rate) for i in range(0,rate//2,2))
+            k=min(2,int(t/.06))
+            u=t-.06*k
+            f=(329.63,493.88,659.26)[k]
+            a=min(1,u*800)*math.exp(-u*(14 if k==2 else 11))
+            if k<2:a*=min(1,(.06-u)*400)
+            wave=math.sin(math.tau*f*u)
+            if 3*f<rate*.48:wave+=.25*math.sin(3*math.tau*f*u)
+            return 8+round(7*a*math.tanh(1.7*wave))
+        raw=bytes(tone(j/rate)*16+tone((j+1)/rate) for j in range(0,int(rate*.36)&~1,2))
     raw=raw[:cap]
     struct.pack_into('<HHH',bank,8+6*(7*d+i),pos,len(raw),cap)
     bank[pos:pos+len(raw)]=raw
@@ -140,7 +148,7 @@ assert sym('_main') < start
 assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
 assert sym('s__HEAP')<=0xdf38, 'Insufficient WRAM for stack'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
-for b in (9,10,11,12,13,14,15,16,17,18):
+for b in (9,10,11,12,13,14,15,16,17,18,19,20):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]

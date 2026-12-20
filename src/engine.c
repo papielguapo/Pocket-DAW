@@ -143,6 +143,7 @@ void play_bank(void) {
         else{pattern=dj_next-1;bar=0;baridx=0;song_mode=0;}
         dj_next=0;dirty=1;
     }
+    if(nav==27)run(20,5);
     if(!remaining[2])native_hold=0;
     if(!pcm_active[2]||remaining[2]<=1)cross_target=cross_mix=0;
     mix_step();if(linkmode==2)link_note(3,0);if(live==4)step_limit<<=1;

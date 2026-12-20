@@ -120,7 +120,7 @@ New Project and Templates share one list. **Empty** starts with Kick and **+ Add
 
 **Drum Step** contains two kinds of settings. **Change Sound** and **Switch Bank** work on the row or bank. **Pitch, Velocity, Roll X, Pan** and **Delete** address the selected step. **Piano Roll** opens its pitched view. **Edit Tools** starts a selection. Use **↑ ↓** to choose, **← →** to adjust and **B** to leave.
 
-**W** rows share WAV with Bass. **N** rows share Noise. The rack has five sample slots including Kick and four Noise slots. A dim X marks a step occupied by another sound on the same hardware channel. The X turns orange under the cursor. Solid orange or purple steps are hits on the current row. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
+**W** rows share WAV with Bass. **N** rows share Noise. The rack has five sample slots including Kick and four Noise slots. An orange X marks a step occupied by another sound on the same hardware channel. A bright outline marks the cursor. Solid orange or purple steps are hits on the current row. In **Wave Conflict**, choose Cancel, a temporary interruption with resume, Cut Bass or Replace. Resume needs a sustained bass note with time left. Replace can remove the previous event. Moving the hit is the safest way to keep both.
 
 | Drum rack | Custom order | Noise rack |
 |---|---|---|

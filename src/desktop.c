@@ -16,7 +16,7 @@ static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST"
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW PROJECT","INSTRUMENT","","","","PROJECT","","","SETTINGS","DISCARD SONG?"};
 static const uint8_t counts[]={0,0,0,6,CUSTOM_BPM+1,11,0,0,0,11,0,0,4,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
-static void enter(uint8_t n){nav=n;choice=0;dirty=1;}
+static void enter(uint8_t n){if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
 static void rack(void){if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
 static void synth(uint8_t t){
     nav=0;studio=1;mod_page=focus=gesture=0;staff=track;tab=t;selected=t==12?4:t==10?10:0;dirty=1;
@@ -379,9 +379,39 @@ static void show_memory(uint8_t color){
     text(1,14,"128K SAVE 256K ROM");
     text(1,17,"B:SETTINGS");
 }
+static void instrument_list(uint8_t color){
+    uint8_t first=choice>2?choice-2:0,i,y,j,thumb=4+(choice*9+5)/10;
+    if(first>5)first=5;
+    if(color){
+        memset(attributes+60,0,300);memset(attributes+60,8,20);
+        memset(attributes+73,11,5);memset(attributes+340,8,20);
+        for(y=4;y<15;y++)attributes[20*y+19]=1;
+        for(i=0;i<6;i++){
+            y=4+2*i;
+            if(first+i==choice)memset(attributes+20*y+1,9,17);
+            else attributes[20*y+17]=3;
+        }
+        return;
+    }
+    memset(screen+60,0,300);text(1,3,"INSTRUMENT");number(13,3,choice+1);
+    tile(15,3,15);number(16,3,11);tile(19,3,5);
+    for(y=4;y<=14;y++)tile(19,y,y==4?248:y==14?249:245);
+    tile(19,thumb,246);tile(19,thumb+1,247);
+    for(i=0;i<6;i++){
+        const char *s;
+        j=first+i;y=4+2*i;s=actions[j];
+        if(track==3&&!j&&page!=7&&!drum_piano)s="DRUM RACK";
+        if(track==2&&page!=7&&!drum_piano&&j==1)s="BASS SOUND";
+        if(j==2)s=page==7||drum_piano?"STEP FX":track==3?"NOISE RACK":track==2?"BASS DESIGN":s;
+        if(j==choice)tile(1,y,30);
+        text(3,y,s);tile(17,y,30);
+    }
+    text(1,17,"A:OPEN      B:BACK");
+}
 static void popup(uint8_t c){
     uint8_t i,y,n=counts[nav],start=nav==5||nav==4?4:5;
     const char *s;
+    if(nav==5){instrument_list(c);return;}
     if(nav==12&&memory_view){show_memory(c);return;}
     if(!c){
         memset(screen+60,0,300);text(2,3,heads[nav]);tile(18,3,5);
@@ -389,11 +419,7 @@ static void popup(uint8_t c){
         for(i=0;i<n;i++){
             y=start+i;
             if(n<=6)y=5+2*i;
-            s=nav==3?home[i]:nav==4?sets[i]:nav==5?actions[i]:nav==9?projectmenu[i]:nav==12?settings[i]:i?"YES":"CANCEL";
-            if(nav==5&&track==3&&i==2)s="NOISE RACK";
-            if(nav==5&&track==3&&!i&&page!=7&&!drum_piano)s="DRUM RACK";
-            if(nav==5&&track==2&&page!=7&&!drum_piano){if(i==1)s="BASS SOUND";if(i==2)s="BASS DESIGN";}
-            if(nav==5&&(page==7||drum_piano)&&i==2)s="STEP FX";
+            s=nav==3?home[i]:nav==4?sets[i]:nav==9?projectmenu[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:6);
             if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
@@ -414,6 +440,7 @@ static void popup(uint8_t c){
 // for white transport text on the same grey as BPM and PAT.
 static uint8_t transport_palette;
 void desktop(uint8_t op){
+    if(op==4){header(0);header(1);return;}
     if(op==2&&transport_palette!=(nav>=3)){
         static const uint16_t normal[]={RGB(2,3,5),RGB(7,9,11),RGB(14,9,7),RGB(31,18,6)};
         static const uint16_t label[]={RGB(2,3,5),RGB(7,9,11),RGB(12,15,17),RGB(28,29,30)};

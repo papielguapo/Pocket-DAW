@@ -356,6 +356,7 @@ static const uint8_t sweep_art[]={
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
     if(op==14){render_scope();return 0;}
+    if(op==18){set_bkg_data(245,5,panel_art+9*16);return 0;}
     if(op==15){set_bkg_data(128,12,mixer_art);return 0;}
     if(op==16){set_bkg_data(128,34,sweep_art);return 0;}
     if(op==17){set_bkg_data(236,9,mixer_art+12*16);return 0;}

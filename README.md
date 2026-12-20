@@ -4,6 +4,12 @@
 
 La rama principal es `simple`. Conservamos el código anterior en `pocket-2-alpha7` y la versión histórica en `main`. Puedes probar Simple desde [Pocket DAW Mobile](https://papielguapo.github.io/Pocket-DAW/) con **Proyectos → Abrir ROM .gb**. Haz una copia de tu .sav antes de cambiar de ROM.
 
+## Instrument y OSC / ADSR
+
+En el rack pulsa **A** sobre el nombre del canal. Usa **↑ ↓** para recorrer las once opciones de Instrument y **A** para abrir la seleccionada. En OSC / ADSR ajusta con **← →**, escucha con **A** y pulsa **Select** para abrir la modulación. Si eliges DRAW en el oscilador WAV, **Select + A** abre el editor de onda.
+
+![Instrument y oscilador](previews/simple-instruments.png)
+
 ## Mixer y Monitor
 
 | Faders de las cinco tiras | Osciloscopio y medidores |

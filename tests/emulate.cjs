@@ -38,6 +38,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const hold=()=>press('A',42);
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ if(process.argv.includes("instruments")){
+   press("A");go("down",3);press("A");go("down",2);expectText(3,8,"NOISE RACK");snap("simpleNoise");
+   go("down",8);expectText(3,14,"PATTERN BARS");snap("simpleBottom");
+   press("B");press("up");press("A");go("down",2);press("A");
+   expectText(1,1,"OSC / ADSR");snap("simpleBass");
+   press("right");expectText(13,9,"DRAW");snap("simpleDraw");assert.equal(read(symbols._screen+199),246);assert.equal(read(symbols._screen+60),0);
+   go("down",6);expectText(3,15,"RELEASE");snap("simpleRelease");
+   press("right");check("focus",6);press("select");check("mod_page",1);
+   press("B");expectText(1,1,"OSC / ADSR");combo(["select","A"]);check("page",5);
+   console.log("PASS instrument scrolling, oscillator, ADSR, modulation and wave drawing");return;
+ }
  if(process.argv.includes("monitor")){
    press("A");press("select");press("left");check("icon",6);snap("monitorBar");press("A");
    check("nav",16);expectText(1,1,"SCOPE");expectText(10,1,"MIX");snap("monitorOff");

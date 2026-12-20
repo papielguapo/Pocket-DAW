@@ -142,10 +142,59 @@ static void mod_edit(int8_t dx){
     }
     if(!playing&&(e&J_A)){silence();preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
 }
-static void render(void){
-    uint8_t i,x,y,v,h,old=0,*p=MIX->adsr[staff];
+static void osc_panel(void){
+    static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
-    uint8_t sample=staff==2&&in->wave>=3&&in->wave<=8;
+    uint8_t w=in->wave,sample=staff==2&&w>=3&&w<=8;
+    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w,bank=sample?project.song[w+5]:0;
+    uint8_t i,x,y,id,v,t=128,first=focus>2?focus-2:0,thumb=9+focus,fill;
+    if(screen[21]!=47||screen[61]!=128||last_staff!=staff||last_shape!=shape||
+       last_level!=in->volume||last_sample!=bank||last_drive!=MIX->drive){
+        last_staff=staff;last_shape=shape;last_level=in->volume;last_sample=bank;last_drive=MIX->drive;
+        proarg=staff;propmode=sample?w-3:10;run(11,14);PRO_BANK(4);
+    }
+    run(13,4);
+    memset(screen+20,0,340);memset(attributes+20,0,340);
+    text(1,1,"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,sample?3:7);tile(19,1,5);
+    text(1,2,names[staff]);text(11,2,"SEL LR");
+    memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
+    memset(attributes+51,1,7);memset(attributes+60,2,120);
+    for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+    if(!sample){
+        for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
+        tile(19,thumb,246);tile(19,thumb+1,247);
+    }
+    if(first>3)first=3;
+    for(i=0;i<(sample?3:4);i++){
+        id=first+i;y=9+2*i;
+        text(3,y,!id&&staff<2?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
+        if(id==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
+        else memset(attributes+20*y+13,3,5);
+        if(!id){
+            text(13,y,staff<2?duty[shape]:waves[w]);
+            fill=staff<2?widths[shape]:w==9?15:w>=3?11:w*4;
+        }else if(id==2&&!sample){
+            tile(12,y,env[0]?243:241);tile(13,y,env[0]?244:242);
+            text(15,y,env[0]?"ON":"OFF");continue;
+        }else{
+            v=id==1?in->volume:sample?bank:env[id-2];
+            number(15,y,v+(sample&&id==2));fill=sample&&id==2?(v*15+6)/12:v;
+        }
+        for(x=0;x<16;x++){
+            uint16_t pos=20*y+22+x;
+            t=!x?250:x==15?251:(x%4==0?238:236)+(x<fill);
+            if(x==fill)t=!x?252:x==15?253:240;
+            screen[pos]=t;
+            attributes[pos]=x==fill?(id==focus?1:3):x<fill&&id==focus?1:6;
+        }
+    }
+    if(sample)text(2,15,"SELECT:FX");
+    text(1,17,staff==2&&w==9?"SEL+A:DRAW  B:BACK":"A:TEST SELECT:MOD");
+    memset(attributes+340,8,20);
+}
+static void render(void){
+    uint8_t i,x,y,v,h,old=0;
+    if(!mod_page){osc_panel();return;}
     memset(screen+42,0,16);text(3,2,names[staff]);text(11,2,"SEL LR");
     for(i=0;i<16;i++){
         v=15-point(i);x=i+2;y=4+(v>>3);
@@ -157,30 +206,7 @@ static void render(void){
         }
         old=v;
     }
-    if(mod_page){mod_draw();return;}
-    for(i=0;i<(sample?3:7);i++){
-        y=7+i;text(4,y,!i&&staff<2?"DUTY":sample&&i==2?"SAMPLE":labels[i]);
-        if(!i)text(12,y,staff==2?waves[in->wave]:duty[in->duty]);
-        else if(i==1)number(13,y,in->volume);
-        else if(sample)number(13,y,project.song[in->wave+5]+1);
-        else if(i==2)text(12,y,p[0]?"ON":"OFF");
-        else number(13,y,p[i-2]);
-        if(i==focus){tile(2,y,30);memset(attributes+20*y+2,9,16);}
-        else memset(attributes+20*y+2,i>2&&!p[0]?6:0,16);
-    }
-    if(sample){text(3,11,"SELECT FOR FX");text(3,12,"DRIVE GLIDE");text(3,13,"AND DECAY");}
-    if(!sample&&p[0]&&_cpu==CGB_TYPE){
-        uint8_t a=1+(p[1]>>2),d=1+(p[2]>>2),r=1+(p[4]>>2),s=p[3]>>1;
-        for(i=0;i<16;i++){
-            if(i<a)v=7*i/a;
-            else if(i<a+d)v=7-(7-s)*(i-a)/d;
-            else if(i<16-r)v=s;
-            else v=s*(15-i)/r;
-            tile(2+i,14,119-v);attributes[282+i]=11;
-        }
-    }
-    if(staff==2&&in->wave==9)text(3,14,"SEL+A:DRAW");
-    text(1,16,"A:TEST SELECT:MOD");
+    mod_draw();
 }
 static void edit_osc(void){
     uint8_t e=proedges,k=prokeys;

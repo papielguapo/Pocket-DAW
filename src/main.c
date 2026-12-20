@@ -563,7 +563,7 @@ void draw(void) {
     else if(page==4){text(0,16,"A:OK SEL:CHANNELS");text(0,17,"B+SEL:EDIT / NAME");}
     else if(page==9){text(0,16,"LR:BAR B:PIANO");text(0,17,"START:PLAY CHAIN");}
     else if(page==8){text(0,16,"A:STEP B:BACK");text(0,17,"B+LR:PAT START:PLAY");}
-    else if(page==7){text(0,16,"A:STEP B+A:PIANO");text(0,17,"SEL:BANK B+START:OSC");}
+    else if(page==7){text(0,16,"A:STEP B+A:PIANO");text(0,17,"SEL+DOWN:+ CHANNEL");}
     else {text(0,16,"A:HEAR B:CHANNELS");text(0,17,"SEL:PIANO A+LR:PAINT");}
     if(page==1){
         for(x=0;x<16;x++)if(phrase_place?(x>=cursor&&x<cursor+phrase_count):(selection_valid&&(drum_piano?3+drum_kind:track)==sel_track&&pattern==sel_pattern&&((x>=sel_start&&x<=sel_end)||(x>=sel_end&&x<=sel_start))))tile(4+x,3,97);

@@ -38,10 +38,43 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const hold=()=>press('A',42);
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ if(process.argv.includes("channels")){
+   press("A");go("down",3);press("right");press("A");check("page",7);
+   const names=["KICK","SNARE","CLAP","PERC","CRASH","HI-HATS"];
+   names.forEach((v,i)=>expectText(3,4+2*i,v));snap("drumOrder");
+   press("up");check("nav",17);press("A");expectText(14,4,"FIXED");
+   for(let i=1;i<9;i++){press("down");press("A");expectText(14,4+i,"OFF");}
+   snap("drumManage");press("B");check("rack_row",4);expectText(3,4,"KICK");snap("onlyKick");
+   press("down");check("nav",17);press("down");press("A");press("B");check("rack_row",1);
+   expectText(3,6,"SNARE");combo(["select","down"]);check("nav",17);
+   press("B");press("B");check("page",0);
+   bar(5);press("down");press("A");check("message",1);
+   write(0x4000,4);const mute=0xa000+272*8+26;
+   assert.equal(read(mute+4),0);assert.equal(read(mute+5),2);write(mute+5,0);write(0x4000,3);
+   press("down");press("A");check("message",2);write(0x4000,4);assert.equal(read(mute+5),2);write(0x4000,3);
+   console.log("PASS protected kick, remove eight channels and restore snare");return;
+ }
+ if(process.argv.includes("tones")){
+   press("A");press("A");go("down",2);press("A");press("select");expectText(3,9,"TONE");
+   const inst=()=>Array.from({length:12},(_,i)=>read(projectAddress+1028+i));
+   const initial=inst();
+   for(let name of ["SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE","CLEAN"]){
+     press("right");expectText(11,9,name);assert.deepEqual(inst(),initial);
+     if(name==="LEAD")snap("pulseLab");
+   }
+   press("down");go("right",7);expectText(15,11,"07");press("down");press("left");expectText(14,13,"-01");
+   M._set_joyp_A(e,1);let duty=new Set();for(let i=0;i<60;i++){if(i===10)M._set_joyp_A(e,0);frames(1);duty.add(read(0xff11)>>6)}assert(duty.size>1);
+   snap("pulseTune");
+   press("B");press("B");press("B");bar(5);press("down");press("A");check("message",1);
+   write(0x4000,4);const mod=0xa000+272*8+39+7+15;
+   assert.equal(read(mod)>>4,7);assert.equal(read(mod+1)>>4,14);write(mod,0);write(0x4000,3);
+   press("down");press("A");check("message",2);write(0x4000,4);assert.equal(read(mod)>>4,7);write(0x4000,3);
+   console.log("PASS 16 tones, PWM and detune");return;
+ }
  if(process.argv.includes("wavebank")){
    press("A");press("A");go("down",2);press("A");expectText(1,1,"OSC / ADSR");
    press("select");expectText(1,1,"MOD / PRESET");snap("modNew");
-   go("down",6);expectText(3,13,"SAVE PRESET");snap("modSave");press("A");expectText(1,17,"SAVED");
+   go("down",9);expectText(3,13,"SAVE PRESET");snap("modSave");press("A");expectText(1,17,"SAVED");
    press("down");press("A");expectText(1,17,"LOADED");press("B");
    const inst=()=>Array.from({length:16},(_,i)=>read(projectAddress+1024+i));
    const initial=inst();
@@ -119,7 +152,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");press("B");check("nav",0);
    write(projectAddress+1035,0);bar(3);hold();expectText(1,1,"WAV MIXER");
    snap("scopeWav");press("B");press("B");
-   press("down");press("right");press("A");go("down",2);check("track",3);
+   press("down");press("right");press("A");go("down",6);check("track",3);
    bar(3);hold();expectText(16,2,"NOI");snap("scopeNoise");
    console.log("PASS mixer scope, scroll, settings, automation, playback, recall, pulse and drums");return;
  }
@@ -266,7 +299,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    tool(6);combo(["B","right"]);check("pattern",1);tool(7);assert.equal(read(p+64),37);
    assert.equal(read(p+96),1);assert.equal(read(p+1147),3);assert.equal(read(0xa0e1),154);
    tool(0);assert.equal(read(p+64),0);assert.equal(read(0xa0e1),0);
-   combo(["B","left"]);check("pattern",0);tool(3);press("up");tool(4);check("phrase_place",1);
+   combo(["B","left"]);check("pattern",0);tool(3);go("down",2);check("rack_row",3);tool(4);check("phrase_place",1);
    press("A");check("paste_error",3);assert.equal(read(p+1125),0);press("B");
    console.log("PASS rack drag, per-hit pitch, pattern copy, undo, blocked same-voice paste");return;
  }
@@ -282,7 +315,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");hold();press("down");go("right",2);snap("triplet");press("B");
    combo(["B","A"]);check("drum_piano",1);press("up");press("A");snap("percpiano");
    assert.equal(read(0xa040),154);press("B");check("page",7);check("rack_row",4);check("cursor",0);
-   tool(3);check("phrase_count",16);go("down",2);check("track",3);check("rack_row",0);
+   tool(3);check("phrase_count",16);go("down",6);check("track",3);check("rack_row",0);
    tool(4);press("A");assert.equal(read(0xa060),154);assert(read(p+1131)&1);
    press("B");check("page",7);snap("combined");tool(11);
    combo(["B","right"]);check("pattern",1);tool(12);check("confirm_action",5);press("down");press("A");
@@ -313,10 +346,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("conflict")){
    press("down");press("A");press("A");write(projectAddress+32,25);write(projectAddress+544,8);
    press("up");press("right");press("A");check("page",7);check("track",2);
-   go("right",4);go("up",3);check("cursor",4);press("A");assert.equal(read(projectAddress+1121),0);
+   go("right",4);press("down");check("rack_row",1);check("cursor",4);press("A");assert.equal(read(projectAddress+1121),0);
    hold();expectText(2,4,"WAVE CONFLICT");snap("conflict");go("down",2);press("A");
    assert.equal(read(projectAddress+544),4);assert.equal(read(projectAddress+1121),16);
-   press("down");hold();go("down",3);press("A");assert.equal(read(projectAddress+1121),0);assert.equal(read(projectAddress+1123),16);
+   go("down",4);check("rack_row",2);hold();go("down",3);press("A");assert.equal(read(projectAddress+1121),0);assert.equal(read(projectAddress+1123),16);
    console.log("PASS blocked WAV, cut 808, replace hit");return;
  }
  if(process.argv.includes("visual")){

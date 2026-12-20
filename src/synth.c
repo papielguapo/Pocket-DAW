@@ -73,45 +73,55 @@ static void preview(void){
 }
 uint8_t mod_page;
 static uint8_t notice;
-static const char * const modnames[]={"VIBRATO","LFO RATE","ARP","OCTAVE","RANDOM","RESET","SAVE PRESET","LOAD PRESET"};
+static const char * const modnames[]={"VIBRATO","LFO RATE","ARP","OCTAVE","RANDOM","RESET","SAVE PRESET","LOAD PRESET","TONE","PWM","DETUNE"};
+static const char * const tones[]={"CLEAN","SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE"};
 static const char * const arpnames[]={"OFF","MIN","MAJ"};
 static void preset(uint8_t save){
-    uint8_t buf[28],*slot=EX+128+32*staff;
+    uint8_t buf[29],*slot=EX+128+32*staff;
     if(save){
         memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
-        PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);PRO_BANK(15);
-        memcpy(slot+1,buf,25);slot[0]=181;PRO_BANK(3);notice=1;
+        PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);PRO_BANK(15);
+        memcpy(slot+1,buf,29);slot[0]=182;PRO_BANK(3);notice=1;
     }else{
-        PRO_BANK(15);if(slot[0]!=181){PRO_BANK(3);notice=3;return;}
-        memcpy(buf,slot+1,25);PRO_BANK(3);remember_change();mark_changed();
+        PRO_BANK(15);if(slot[0]!=181&&slot[0]!=182){PRO_BANK(3);notice=3;return;}
+        memset(buf+25,0,4);memcpy(buf,slot+1,slot[0]==181?25:29);PRO_BANK(3);remember_change();mark_changed();
         memcpy(project.inst+staff,buf,4);if(staff==2)memcpy(project.user_wave,buf+4,16);
-        PRO_BANK(4);memcpy(MIX->adsr[staff],buf+20,5);PRO_BANK(3);notice=2;
+        PRO_BANK(4);memcpy(MIX->adsr[staff],buf+20,5);memcpy(MIX->mod[staff],buf+25,4);PRO_BANK(3);notice=2;
     }
 }
 static void mod_edit(int8_t dx){
     uint8_t e=proedges,*p,n,v;
     Instrument *in=project.inst+staff;
     notice=0;
-    if(e&J_DOWN)focus=(focus+1)&7;
-    if(e&J_UP)focus=(focus+7)&7;
-    if(focus>=6&&(e&J_A)){preset(focus==6);return;}
-    if(focus<4&&dx){
+    uint8_t count=staff<2?11:8,id;
+    if(e&J_DOWN)focus=(focus+1)%count;
+    if(e&J_UP)focus=(focus+count-1)%count;
+    id=staff<2?(focus+8)%11:focus;
+    if(id>=6&&id<8&&(e&J_A)){preset(id==6);return;}
+    if(id>=8&&dx){
         if(!gesture){remember_change();gesture=1;}mark_changed();
-        PRO_BANK(4);p=MIX->mod[staff]+focus;n=focus<2?8:3;
-        if(staff==2&&in->wave==3&&focus<3){
-            p=focus==0?&MIX->drive:focus==1?&MIX->glide:&MIX->decay;
-            n=focus==0?8:focus==1?9:13;
-        }
-        *p=(*p+n+dx)%n;PRO_BANK(3);
+        PRO_BANK(4);p=MIX->mod[staff]+(id==8?2:id-9);
+        v=((*p>>4)+dx+(id==10?15:16))%(id==10?15:16);
+        if(id==8){proarg=v;run(11,21);}else *p=(*p&15)|(v<<4);
+        PRO_BANK(3);
     }
-    if((e&J_A)&&(focus==4||focus==5)){
+    if(id<4&&dx){
+        if(!gesture){remember_change();gesture=1;}mark_changed();
+        PRO_BANK(4);p=MIX->mod[staff]+id;n=id<2?8:3;
+        if(staff==2&&in->wave==3&&id<3){
+            p=id==0?&MIX->drive:id==1?&MIX->glide:&MIX->decay;
+            n=id==0?8:id==1?9:13;
+        }
+        *p=(*p&240)|(((*p&15)+n+dx)%n);PRO_BANK(3);
+    }
+    if((e&J_A)&&(id==4||id==5)){
         remember_change();mark_changed();v=clock_read();
-        in->duty=focus==4?v&3:2;in->decay=focus==4?(v>>2)&7:3;in->volume=12;
-        in->wave=staff==2&&focus==4?v%3:0;
+        in->duty=id==4?v&3:2;in->decay=id==4?(v>>2)&7:3;in->volume=12;
+        in->wave=staff==2&&id==4?v%3:0;
         PRO_BANK(4);p=MIX->adsr[staff];memset(p,0,5);p[2]=3;p[3]=10;p[4]=3;
         memset(MIX->mod[staff],0,4);PRO_BANK(3);
     }
-    if(!playing&&(e&J_A)){silence();preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
+    if(!playing&&((e&J_A)||(dx&&staff<2))){silence();preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
 }
 static void osc_panel(void){
     static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
@@ -121,8 +131,8 @@ static void osc_panel(void){
     uint8_t i,x,y,id,v,t=128,first=focus>2?focus-2:0,thumb=9+focus,fill;
     uint8_t *m=MIX->mod[staff],bass=staff==2&&w==3;
     if(mod_page){
-        if(first>4)first=4;
-        thumb=9+(focus*6+3)/7;
+        if(staff<2){if(first>7)first=7;thumb=9+(focus*6+5)/10;}
+        else{if(first>4)first=4;thumb=9+(focus*6+3)/7;}
     }
     if(screen[21]!=(mod_page?45:47)||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
        last_level!=in->volume||last_sample!=bank||last_drive!=MIX->drive){
@@ -131,7 +141,7 @@ static void osc_panel(void){
     }
     run(13,4);
     memset(screen+20,0,340);memset(attributes+20,0,340);
-    text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?8:sample?3:7);tile(19,1,5);
+    text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
     text(1,2,names[staff]);text(11,2,"SEL LR");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     memset(attributes+51,1,7);memset(attributes+60,2,120);
@@ -142,19 +152,25 @@ static void osc_panel(void){
     }
     if(!mod_page&&first>3)first=3;
     for(i=0;i<(mod_page?4:sample?3:4);i++){
-        id=first+i;y=9+2*i;
+        id=first+i;if(mod_page&&staff<2)id=(id+8)%11;y=9+2*i;
         text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&staff<2?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
-        if(id==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
+        if(first+i==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
         else memset(attributes+20*y+13,3,5);
         if(mod_page){
-            if(id>=4){tile(17,y,30);continue;}
-            if(id==3){
+            if(id==8){
+                fill=m[2]>>4;text(11,y,tones[fill]);
+            }else if(id>=9){
+                v=m[id-9]>>4;fill=v;
+                if(id==10){fill=v>7?v-8:v+7;text(14,y,v>7?"-":v?"+":" ");if(v>7)v=15-v;}
+                number(15,y,v);
+            }else if(id>=4){tile(17,y,30);continue;}
+            else if(id==3){
                 text(15,y,m[3]==1?"+1":m[3]==2?"-1":" 0");
                 fill=m[3]==1?15:m[3]==2?0:8;
             }else if(!bass&&id==2){
-                text(15,y,arpnames[m[2]%3]);fill=m[2]==2?15:m[2]*8;
+                text(15,y,arpnames[(m[2]&3)%3]);fill=(m[2]&3)==2?15:(m[2]&1)*8;
             }else{
-                v=bass?(id==0?MIX->drive:id==1?MIX->glide:MIX->decay):m[id];
+                v=bass?(id==0?MIX->drive:id==1?MIX->glide:MIX->decay):m[id]&7;
                 number(15,y,v);
                 fill=(15*v+3)/(bass&&id?(id==1?8:12):7);
             }
@@ -173,11 +189,11 @@ static void osc_panel(void){
             t=!x?250:x==15?251:(x%4==0?238:236)+(x<fill);
             if(x==fill)t=!x?252:x==15?253:240;
             screen[pos]=t;
-            attributes[pos]=x==fill?(id==focus?1:3):x<fill&&id==focus?1:6;
+            attributes[pos]=x==fill?(first+i==focus?1:3):x<fill&&first+i==focus?1:6;
         }
     }
     if(mod_page){
-        text(1,17,notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=4?"A:USE       B:OSC":"LR:EDIT     B:OSC");
+        text(1,17,notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
     }else{
     if(sample)text(2,15,"SELECT:FX");
     text(1,17,staff==2&&w==9?"SEL+A:DRAW  B:BACK":!focus?"SEL+A:WAV  SEL:MOD":"A:TEST SELECT:MOD");

@@ -11,16 +11,23 @@ void scroll_step(uint8_t pressed){
 }
 /* A filled lane stays editable. Only empty conflicting pads are locked. */
 static uint16_t full;
+uint8_t rack_hidden(uint8_t kind){
+    uint8_t h;
+    PRO_BANK(4);h=MIX->mute[3+kind]&2;PRO_BANK(3);
+    return h;
+}
 void scan_rack(void){
     uint8_t x,i,count;
     uint16_t bit=1;
     full=0;
+    for(i=track==3?6:0;i<(track==3?10:6);i++)
+        if(!rack_hidden(i))full|=project.hits[pattern][i];
     for(x=0;x<16;x++,bit<<=1){
         if(track==3){
             if(project.notes[pattern][3][x]||(project.fx[pattern][0]&bit))full|=bit;
-            for(i=6;i<10;i++)full|=project.hits[pattern][i];
+
         }else{
-            for(i=0;i<6;i++)full|=project.hits[pattern][i];
+
             if(project.notes[pattern][2][x]){
                 for(count=x;count<16&&count<x+project.lengths[pattern][2][x];count++)
                     full|=(uint16_t)1<<count;

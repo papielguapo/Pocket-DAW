@@ -18,6 +18,18 @@ Los pulsos PU1 y PU2 tienen cuatro anchuras nativas. Desde un pulso pulsa **Sele
 
 ![Modulación y diseño WAV](previews/simple-waves.png)
 
+## Timbres de PU1 y PU2
+
+En **OSC / ADSR** pulsa **Select**. En **Tone** usa ← → para probar Clean, Soft, Hollow, Pluck, Bell, Organ, Lead, Pad, Sub, Tick, Acid, Min Arp, Maj Arp, Glass, Brass y Wobble. Cada selección sustituye los ajustes del pulso activo. PWM cambia el ancho del pulso durante la nota. Detune afina en pasos del registro de frecuencia de Game Boy. Puedes ajustar vibrato, velocidad del LFO, arpegio y octava. **Save Preset** guarda también la modulación. El sonido sigue saliendo por PU1 o PU2.
+
+## Drums
+
+El rack empieza por **Kick, Snare, Clap, Perc, Crash y Hi-Hats**. W identifica muestras y N identifica ruido. Perc usa la caja de ruido como percusión alternativa. Las otras tres filas de ruido aparecen al bajar. **B + Start** cambia el sonido de la fila.
+
+Pulsa **↑** en Kick o **Select + ↓** para abrir **+ Drum Channels**. Con **A** quitas o recuperas una fila en todos los patrones de la canción. Con **B** vuelves al rack. Kick siempre permanece disponible. Las filas desactivadas conservan sus pasos en el proyecto.
+
+![Timbres y canales](previews/simple-channels.png)
+
 ## Mixer y Monitor
 
 | Faders de las cinco tiras | Osciloscopio y medidores |

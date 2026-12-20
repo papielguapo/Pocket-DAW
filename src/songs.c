@@ -394,8 +394,66 @@ static void wave_picker(uint8_t apply){
     memset(attributes+60,2,120);memset(attributes+181,9,17);memset(attributes+220,1,20);
     memset(attributes+300,3,20);memset(attributes+340,8,20);
 }
+// duty, attack, decay, sustain, release, PWM, tuning, vibrato, rate, arp, octave
+static const uint8_t pulse_patch[][11]={
+ {2,0,3,10,3,0,0,0,0,0,0},{0,2,6,9,6,2,0,1,1,0,0},
+ {1,1,7,10,5,7,0,0,2,0,0},{1,0,4,0,2,0,0,0,0,0,0},
+ {0,0,10,1,7,1,2,2,5,0,1},{2,2,2,14,4,4,0,1,2,0,0},
+ {2,0,3,12,2,3,1,2,3,0,0},{3,6,7,11,9,8,14,1,1,0,0},
+ {2,0,3,12,2,0,0,0,0,0,2},{0,0,2,0,1,0,0,0,0,0,1},
+ {1,0,4,7,3,12,0,0,4,0,0},{2,0,6,9,5,5,0,1,2,1,0},
+ {1,0,6,9,5,6,0,1,2,2,0},{0,0,6,5,4,2,13,3,6,0,1},
+ {3,3,9,13,8,11,1,2,1,0,0},{2,0,2,8,1,9,0,5,7,0,2}
+};
+static void set_pulse(void){
+    const uint8_t *r=pulse_patch[proarg&15];
+    uint8_t *m=MIX->mod[staff];
+    project.inst[staff].wave=0;project.inst[staff].duty=r[0];project.inst[staff].decay=0;
+    MIX->adsr[staff][0]=1;memcpy(MIX->adsr[staff]+1,r+1,4);
+    m[0]=(r[5]<<4)|r[7];m[1]=(r[6]<<4)|r[8];m[2]=(proarg<<4)|r[9];m[3]=r[10];
+}
+// Removing a strip sets the second mute bit. Its notes remain recoverable.
+static void channels(uint8_t op){
+    static const char * const role[]={"KICK","SNARE","CLAP","PERC","CRASH","HI-HATS","+ HATS","+ CLAP","+ CRASH"};
+    static const uint8_t order[]={4,1,3,7,5,2,6,8,9};
+    uint8_t i,k,e=proedges;
+    if(op==22){
+        if(!e)return;dirty=1;
+        if(e&J_START){transport();return;}
+        if(e&J_UP)choice=(choice+8)%9;
+        if(e&J_DOWN)choice=(choice+1)%9;
+        k=order[choice];
+        if((e&J_A)&&choice){
+            remember_change();mark_changed();PRO_BANK(4);MIX->mute[k+3]^=2;PRO_BANK(3);
+        }
+        if(e&J_B){
+            b_used=1;nav=0;PRO_BANK(4);if(MIX->mute[k+3]&2)k=4;PRO_BANK(3);
+            track=k<6?2:3;rack_row=k<6?k:k-6;
+        }
+    }else if(op==23){
+        memset(screen+40,0,320);text(1,2,"+ DRUM CHANNELS");tile(19,2,5);
+        PRO_BANK(4);
+        for(i=0;i<9;i++){
+            k=order[i];text(2,4+i,role[i]);text(11,4+i,k<6?"W":"N");
+            text(14,4+i,!i?"FIXED":MIX->mute[k+3]&2?"OFF":"ON");
+        }
+        PRO_BANK(3);tile(0,4+choice,30);
+        text(1,14,"ALL PATTERNS");text(1,15,"NOTES KEPT");
+        text(1,17,"A:TOGGLE    B:BACK");
+    }else{
+        memset(attributes+40,0,320);memset(attributes+40,9,20);
+        for(i=0;i<9;i++){
+            attributes[91+20*i]=order[i]<6?4:5;
+            memset(attributes+94+20*i,i?(screen[95+20*i]==46?2:6):3,5);
+        }
+        memset(attributes+80+20*choice,9,19);memset(attributes+280,3,40);
+        memset(attributes+340,8,20);
+    }
+}
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
+    if(op>=22&&op<=24){channels(op);return 0;}
+    if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
     if(op==14){render_scope();return 0;}
     if(op==18){set_bkg_data(245,5,panel_art+9*16);return 0;}

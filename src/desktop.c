@@ -274,7 +274,7 @@ static void input(void){
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
     if(nav){
-        if(nav==16)run(10,6);else if(nav==15)run(14,0);else if(nav==14)dj_panel(0);else if(nav==6||nav==7)run(14,0);
+        if(nav==17)run(11,22);else if(nav==16)run(10,6);else if(nav==15)run(14,0);else if(nav==14)dj_panel(0);else if(nav==6||nav==7)run(14,0);
         else if(nav==8||nav==10||nav==11)run(15,0);
         else menus();
         return;
@@ -452,7 +452,7 @@ void desktop(uint8_t op){
     if(studio||sound_dialog||tools_open||confirm_action||page==6)return;
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav>=3){
-        if(nav==16)run(10,op+6);else if(nav==15)run(14,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
+        if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(14,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
         else if(nav==8||nav==10||nav==11)run(15,op);
         else popup(op==2);
     }else if(!nav&&(page==1||page==2||page==7))run(15,op);

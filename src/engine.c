@@ -7,20 +7,34 @@ static uint8_t preview_pitch(uint8_t n){
 }
 static uint8_t seed,mods[3][4],cycle,arpnote[3];
 void modulate(void){
-    uint8_t i,n,t;int16_t f;
+    uint8_t i,n,t,pwm,arp,tune;int16_t f;
+    if(!playing){
+        if(staff>=2||!studio||tab!=12||mod_page!=1||(uint16_t)(clock_read()-preview_time)>180)return;
+        PRO_BANK(4);memcpy(mods[staff],MIX->mod[staff],4);PRO_BANK(3);
+    }
     cycle++;
     for(i=0;i<3;i++){
-        if(!remaining[i]||(!mods[i][0]&&!mods[i][2]))continue;
+        if(playing?!remaining[i]:i!=staff)continue;
+        // Upper nibbles store pulse extensions. Existing songs have zeros.
+        pwm=mods[i][0]>>4;tune=mods[i][1]>>4;arp=mods[i][2]&3;
+        if(!mods[i][0]&&!arp&&!tune)continue;
+        if(i<2&&project.inst[i].wave)continue;
         if(i==2&&(project.inst[2].wave>=3&&project.inst[2].wave<=8))continue;
-        n=arpnote[i];if(!n||n>96)continue;
-        if(mods[i][2]&&n<90){
+        n=playing?arpnote[i]:mods[i][3]==1?49:mods[i][3]==2?25:37;if(!n||n>96)continue;
+        if(arp&&n<90){
             t=(cycle>>2)%3;
-            if(t)n+=t==2?7:mods[i][2]==1?3:4;
+            if(t)n+=t==2?7:arp==1?3:4;
         }
         f=i==2?wave_frequencies[n-1]:frequencies[n-1];
-        t=(cycle*(1+mods[i][1]))&31;
+        t=(cycle*(1+(mods[i][1]&7)))&31;
         if(t>15)t=31-t;
-        f+=((int16_t)(t-8)*mods[i][0])>>2;
+        if(i<2&&pwm){
+            uint8_t d=project.inst[i].duty;
+            if(t<pwm)d=(d+(pwm>10?2:1))&3;
+            if(!i)NR11_REG=d<<6;else NR21_REG=d<<6;
+        }
+        if(tune)f+=tune<=7?(int16_t)tune:(int16_t)tune-15;
+        f+=((int16_t)(t-8)*(mods[i][0]&7))>>2;
         if(f<0)f=0;if(f>2047)f=2047;
         if(!i){NR13_REG=f;NR14_REG=f>>8;}
         else if(i==1){NR23_REG=f;NR24_REG=f>>8;}
@@ -142,7 +156,7 @@ void play_bank(void) {
         }
         p=source_pat(3);
         if(p<8&&(project.fx[p][0]&bit)&&!(project.muted&8)&&project.inst[3].volume){rack_fire(6);roll_wait=half;}
-        if(p<8)for(i=10;i>6;i--)if(project.hits[p][i-1]&bit){playing_mod=LANE(p,i-1)[play_step];if(live==2)playing_mod|=192;rack_fire(i-1);playing_mod=0;break;}
+        if(p<8)for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[play_step];if(live==2)playing_mod|=192;rack_fire(i-1);playing_mod=0;break;}
     }
     if(linkmode==2){
         static const uint8_t drums[]={36,38,42,39,35,49,42,38,39,49};

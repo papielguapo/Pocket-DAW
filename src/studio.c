@@ -241,6 +241,7 @@ static void input(void){
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
     if(!studio){studio=1;selected=tab=gesture=0;dirty=1;return;}
     if(!k)gesture=0;
+    if(!playing&&tab==12&&mod_page==1&&staff<2)run(10,1);
     if(tab==10){
         n=(e&(J_B|J_START))?0:(k&J_A)?1:(k&J_LEFT)?2:(k&J_RIGHT)?3:(k&J_UP)?4:0;
         if(live!=n){

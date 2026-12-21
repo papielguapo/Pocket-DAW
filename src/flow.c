@@ -20,15 +20,19 @@ static uint8_t slot_label(uint8_t n,uint8_t y){
     PRO_BANK(3);
     return ok;
 }
+static const char * const songs[]={"MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","AMEN CUTS     174","CHOPPA DARK   155","BONGOLOGIE    150","LAVANDA RKT    96"};
+static const char * const styles17[]={"TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","JUNGLE","HARD TECHNO","BONGOLOGIE","RKT CUMBIA DARK"};
 static void browse(void){
     uint8_t e=proedges,prev=save_slot;
     if(!e)return;
     dirty=1;message=0;
-    if(e&J_UP)field=(field+16)%17;
-    if(e&J_DOWN)field=(field+1)%17;
+    if(e&J_SELECT){field=field<17?17:save_slot;return;}
+    if(e&J_UP)field=(field+27)%28;
+    if(e&J_DOWN)field=(field+1)%28;
     if(e&J_LEFT)field=field>8?field-9:0;
-    if(e&J_RIGHT)field=field<8?field+9:16;
+    if(e&J_RIGHT)field=field<19?field+9:27;
     if(!(e&J_A))return;
+    if(field>=17){proarg=field-16;return;}
     if(!slot_label(field,0)){message=3;message_time=clock_read();return;}
     if(playing)transport();
     page=4;nav=drum_piano=0;row=3;choice=2;
@@ -129,7 +133,7 @@ static const uint8_t toolbar_art[]={
     0,255,255,128,255,128,255,192,255,128,255,128,255,0,0,0,
 };
 static void windows(uint8_t op){
-    static const char * const names[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","PLAYLIST","MIXER","PROJECT","MONITOR","SETTINGS"};
+    static const char * const names[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","PLAYLIST","MIXER","SONGS","MONITOR","SETTINGS"};
 
     uint8_t i,x,active=nav?icon:page==1?2:page==2?3:0;
     if(op<10){
@@ -246,8 +250,8 @@ void flow_bank(uint8_t op){
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
     if(op>=12){drum_lab(op);return;}
     if(op>=8){windows(op);return;}
-    static const char * const items[]={"SAVE SLOT","SAVE SONG","LOAD SONG","RENAME","SONG SETUP","SONGS","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW PROJECT","DJ / LINK"};
-    uint8_t i,start=field>8?8:0,sel=nav==9?choice:row==3?2:1;
+    static const char * const items[]={"SAVE SLOT","SAVE SONG","OPEN SONG","RENAME","SONG SETUP","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW SONG","DJ / LINK"};
+    uint8_t i,start=field>=17?(field<26?17:19):field>=9?8:0,sel=nav==9?choice:row==3?2:1;
     if(op>=5){delete_channel(op);return;}
     if(op>=3){modal(op==4);return;}
     if(!op){browse();return;}
@@ -262,23 +266,31 @@ void flow_bank(uint8_t op){
     }
     memset(screen+20,0,340);
     if(nav==22){
-        text(1,1,"LOAD SONG");number(14,1,field+1);text(16,1,"/17");
+        text(1,1,"OPEN SONG");number(14,1,field+1);text(16,1,"/28");
         text(1,2,"NOW");text(6,2,project.name);
-        text(2,4,"#   SAVED SONG");
+        text(2,4,field<17?"#   MY SONGS":"# BUILT IN     BPM");
         for(i=0;i<9;i++){
-            number(2,5+i,start+i+1);
-            if(!slot_label(start+i,5+i))text(6,5+i,"- EMPTY -");
-            if(start+i==field)tile(0,5+i,30);
+            uint8_t id=start+i;
+            number(2,5+i,id+1);
+            if(id<17){if(!slot_label(id,5+i))text(6,5+i,"- EMPTY -");}
+            else{
+                uint8_t j;const char *name=songs[id-17];
+                for(j=0;j<13;j++)tile(4+j,5+i,name[j]-32);
+                text(17,5+i,name+14);
+            }
+            if(id==field)tile(0,5+i,30);
         }
-        text(1,15,message==3?"EMPTY OR INVALID":"UD:PICK  LR:PAGE");
-        text(1,16,"A:LOAD    B:BACK");text(1,17,"SAVED SLOTS ONLY");
+        text(1,14,field>=17?styles17[field-17]:message==3?"EMPTY OR INVALID":"SAVED SONG");
+        text(1,15,"UD:PICK LR:PAGE");
+        text(1,16,field>=17?"SEL:MY SONGS":"SEL:BUILT IN");
+        text(1,17,field>=17?"A:COPY    B:BACK":"A:OPEN    B:BACK");
     }else{
-        text(1,1,"PROJECT");text(11,1,song_mode?"SONG":"LOOP");
+        text(1,1,"SONGS");text(11,1,song_mode?"SONG":"LOOP");
         text(1,2,project.name);
         if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
-        for(i=0;i<12;i++)text(2,4+i,items[i]);
+        for(i=0;i<11;i++)text(2,4+i,items[i]);
         number(16,4,save_slot+1);tile(0,4+sel,30);
         text(1,16,sel==0?"LR:SLOT A:LIST":sel==4?"LR:BPM  A:SETUP":"A:OPEN    B:BACK");
-        text(1,17,sel==2?"YOUR SAVES":sel==5?"BUILT-IN SONGS":sel==0||sel==4?"UD:CHOOSE B:BACK":"UD:CHOOSE");
+        text(1,17,sel==2?"SAVES AND BUILT IN":sel==0||sel==4?"UD:CHOOSE B:BACK":"UD:CHOOSE");
     }
 }

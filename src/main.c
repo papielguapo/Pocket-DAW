@@ -1,4 +1,6 @@
 #include "studio.h"
+#include "bass.h"
+#include "bass_tables.h"
 static const uint16_t ui_palette[]={RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(28,29,30),RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(31,18,4)};
 uint8_t wave_plot[2048];
 uint8_t drum_piano,drum_kind,repeat_mode,playing_mod;
@@ -375,7 +377,7 @@ void event_sound(void){
 }
 void channel_off(uint8_t ch) {
     if(!borrowed[ch])pcm_active[ch]=0;
-    if(ch==0) NR12_REG=0;
+    if(ch==0||(ch==2&&PU_LOCK)) NR12_REG=0;
     else if(ch==1) NR22_REG=0;
     else if(ch==2){if(!pcm_was_active)NR30_REG=0;}
     else NR42_REG=0;
@@ -385,6 +387,7 @@ void wave_load(uint8_t kind) {
     volatile uint8_t *ram = (volatile uint8_t *)0xFF30;
     NR30_REG=0;
     for(i=0;i<16;++i) {
+        if(kind>=FIRST_BASS&&kind<BASS_END){ram[i]=bass_cycles[kind-FIRST_BASS][i];continue;}
         if(kind==9){ram[i]=project.user_wave[i];continue;}
         if(kind==0) { a = i<8 ? i*2 : 30-i*2; b=a; }
         else if(kind==1) { a=i; b=i; }
@@ -407,14 +410,17 @@ void bass_gain(uint8_t vol){
     }
 }
 void trigger(uint8_t ch, uint8_t note) {
-    if(ch==2){
+    uint8_t pulse=ch==2&&PU_LOCK;
+    if(ch==0&&PU_LOCK)return;
+    if(pulse&&note&&note<13)note+=12;
+    if(ch==2&&!pulse){
         NR30_REG=0;
         CRITICAL { pcm_active[2]=pcm_active[3]=0;pcm_was_active=cross_mix=cross_target=native_ramp=0; }
     }
     if(ch<3)env_active&=~(1<<ch);
     Instrument *in = &project.inst[ch];
     uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
-    route(ch,pan[ch]);
+    route(pulse?0:ch,pan[ch]);
     if(!note || note>96 || (project.muted & (1<<ch)) || !vol) return;
     if(in->wave>=3 && in->wave<=8) {
         /* DMG budget: one bass sample plus one drum sample. Snare/clap outrank hats. */
@@ -443,11 +449,11 @@ void trigger(uint8_t ch, uint8_t note) {
     }
     if(ch<3&&(ch==2||note>=13)){osc_note=note;run(12,10+ch);}
     f = frequencies[note-1];
-    switch(ch) {
+    switch(pulse?0:ch) {
     case 0:
         if(note<13)return;
         NR10_REG=0; NR11_REG=in->duty<<6;
-        NR12_REG=(env_active&1)?8:(vol<<4)|in->decay;
+        NR12_REG=(env_active&(pulse?4:1))?8:(vol<<4)|in->decay;
         NR13_REG=(uint8_t)f; NR14_REG=0x80|(f>>8); break;
     case 1:
         if(note<13)return;
@@ -564,6 +570,12 @@ void transport(void) {
 void fresh_project(void){run(11,0);}
 void save_project(void){run(11,1);}
 uint8_t load_project(void){return run(11,2);}
+// Called by multiple switchable banks, so keep this in the fixed area.
+uint8_t rack_hidden(uint8_t kind){
+    uint8_t h;
+    PRO_BANK(4);h=MIX->mute[3+kind]&2;PRO_BANK(3);
+    return h;
+}
 #include "ui_sound.h"
 #include "ui_tools.h"
 #include "rack.h"
@@ -630,7 +642,7 @@ void draw(void) {
         }
         if(drum_piano||track==2){
             scan_rack();
-            if(!drum_piano){full=0;for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];}
+            if(!drum_piano){full=0;if(!PU_LOCK)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];}
         }else full=0;
         /* Keyboard + 12 semitones, high notes at the top. */
         for(y=0;y<12;++y) {
@@ -650,7 +662,7 @@ void draw(void) {
                 tile(4+x,4+y,v);
             }
         }
-        for(k=0;k<3;k++)if(k!=track)for(x=0;x<16;x++){
+        for(k=0;k<3;k++)if(k!=track&&(k||!PU_LOCK))for(x=0;x<16;x++){
             n=project.notes[pattern][k][x];
             if(n>=floor_note&&n<floor_note+12){
                 y=15-(n-floor_note);

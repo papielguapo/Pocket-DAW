@@ -50,7 +50,8 @@ static uint8_t model_point(uint8_t i){
             s+=v<24?-8:v>39?7:(int16_t)v-32;
         }else{
             v=k>>1;
-            if(wave==9){a=project.user_wave[v];v=k&1?a&15:a>>4;}
+            if(wave==PU_BASS)v=k<widths[project.inst[2].duty]?15:0;
+            else if(wave>=9){a=wave==9?project.user_wave[v]:bass_cycles[wave-FIRST_BASS][v];v=k&1?a&15:a>>4;}
             else if(!wave)v=v<8?2*v:30-2*v;
             else if(wave==2)v=v<8?15:0;
             s+=(((int16_t)v-8)*strength[2])>>3;

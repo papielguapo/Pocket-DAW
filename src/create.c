@@ -23,7 +23,7 @@ static const char * const styles[]={"PLUGG","TRAP","DRILL","JERSEY","REGGAETON",
 static const char * const tones[]={"MINOR","MAJOR","MIN 7","MAJ 7","SUS 2","SUS 4"};
 static const char * const modes[]={"FULL","DRUMS","BASS","KEYS"};
 static const char * const names[]={"HARMONY","MELODY","BASS","DRUMS"};
-static const char * const problems[]={"","A AGAIN:REPLACE","APPLIED","CHOOSE KEY OR PLK","PICK A MELODY","DRUM ROWS ONLY","NO FREE STEPS","NEEDS BASS","A AGAIN:ALL TRACKS"};
+static const char * const problems[]={"","A AGAIN:REPLACE","APPLIED","CHOOSE KEY OR PLK","PICK A MELODY","DRUM ROWS ONLY","NO FREE STEPS","NEEDS BASS","A AGAIN:ALL TRACKS","PU1 USED BY BASS"};
 static const uint8_t offsets[][4]={{0,3,7,12},{0,4,7,12},{0,3,7,10},{0,4,7,11},{0,2,7,12},{0,5,7,12}};
 static uint8_t wrap(uint8_t a,int8_t d,uint8_t n){return (a+n+d)%n;}
 static uint8_t toss(void){seed=seed*73+19;return seed;}
@@ -178,6 +178,7 @@ static void act(void){
     if(choice==3&&channel==3){alert=4;return;}
     if(choice==4&&channel==3&&(fxPick<3||fxPick==4||fxPick==5||fxPick==10)){alert=4;return;}
     if(choice==4&&(fxPick==6||fxPick==11)&&channel!=3){alert=5;return;}
+    if(project.inst[2].wave==30&&((!choice&&(!lead||lead==3))||choice==1||choice==2||((choice==3||choice==4)&&!channel))){alert=9;return;}
     remember_change();
     if(!choice)plugg();
     if(choice==1||choice==2)chord(choice==2);

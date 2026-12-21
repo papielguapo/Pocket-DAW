@@ -38,16 +38,16 @@ In **Live Set**, press Select to arm capture and Start to play. Choose a pattern
 |---|---|---|
 | ![EMULATED START](previews/guide/emulated-start.png) | ![RACK](previews/guide/rack.png) | ![STRIP](previews/guide/strip.png) |
 
-[First beat](#first-beat) · [Navigation](#navigation) · [Projects](#projects) · [Drums](#drums) · [Note lanes](#note-lanes) · [Piano roll](#piano-roll) · [Sound design](#sound-design) · [Playlist](#playlist) · [Mixer](#mixer) · [Performance](#performance) · [Pocket Worm](#pocket-worm) · [Files and builds](#files-and-builds)
+[First beat](#first-beat) · [Navigation](#navigation) · [Song files](#song-files) · [Drums](#drums) · [Note lanes](#note-lanes) · [Piano roll](#piano-roll) · [Sound design](#sound-design) · [Playlist](#playlist) · [Mixer](#mixer) · [Performance](#performance) · [Pocket Worm](#pocket-worm) · [Files and builds](#files-and-builds)
 
 ## First beat
 
-1. Press **Start** at the title. Choose **New Project → Empty** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Songs → Amen Cuts** and press **Start**.
+1. Press **Start** at the title. Choose **New Song** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Open Song → Select → Amen Cuts** and press **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
 3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the full browser instead.
 4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Fill skips the kicks and snares already using Noise. With a WAV kick it can add hats on steps 1 and 9 as well.
 5. Press **Start** to listen. B returns to the rack. Move up to Bass, press A on the grid and add bass notes. Repeat for Key.
-6. Press **Select**, open **Project**, choose a save slot with ← → and press A on **Save Song**. **Load Song** lists saved names. **Songs** opens the included beats.
+6. Press **Select**, open **Songs**, choose a save slot with ← → and press A on **Save Song**. **Open Song** lists saved names. Press **Select** there to jump to the included beats.
 
 ![Quick add](previews/guide/quickAdd.png) ![Fill preview](previews/guide/fastFill.png) ![Saved songs](previews/guide/namedSlots.png)
 
@@ -80,9 +80,9 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 
 | From | Buttons | Result |
 |---|---|---|
-| Home | ↑ ↓ then A | Continue, New Project, Open Project, Templates, Songs or Settings |
+| Home | ↑ ↓ then A | Continue, New Song, Open Song, Templates or Settings |
 | Rack, piano, drums or playlist | Tap Select | Show all eight windows by name |
-| Windows | ↑ ↓ or ← → then A | Channel Rack, Sound Browser, Piano Roll, Playlist, Mixer, Project, Monitor or Settings |
+| Windows | ↑ ↓ or ← → then A | Channel Rack, Sound Browser, Piano Roll, Playlist, Mixer, Songs, Monitor or Settings |
 | Windows | ↑ from Channel Rack | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
 | Channel Rack | ↑ ↓, then ← → | Pick a channel. Right enters step 1 and Left enters step 16. B returns to the channel name. Press B again to return Home. |
@@ -99,21 +99,20 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 
 **Windows** is a second route to the editors. Move with **↑ ↓**, change the pattern or channel with **← →** where available, then press **A**. **B** from a studio panel returns to this list. **Pattern** shows which of the eight patterns have Key, Pluck, Bass or Kit data. Empty means there are no notes or hits. Pick a row with **↑ ↓** and press **A** to enter the playlist.
 
-## Projects
+## Song files
 
-| PROJECT MENU | SONG NAME | CONFIRM SAVE |
+| SONGS MENU | SONG NAME | CONFIRM SAVE |
 |---|---|---|
-| ![PROJECT MENU](previews/guide/projectMenu.png) | ![SONG NAME](previews/guide/songName.png) | ![CONFIRM SAVE](previews/guide/confirmSave.png) |
+| ![SONGS MENU](previews/guide/projectMenu.png) | ![SONG NAME](previews/guide/songName.png) | ![CONFIRM SAVE](previews/guide/confirmSave.png) |
 
-| Project menu | How to use it |
+| Songs menu | How to use it |
 |---|---|
 | Slot | Stop playback. Use ← → to choose one of 17 song slots. |
 | Save Song | Save into the selected slot. To keep the original, pick another slot first. An occupied slot asks before overwriting. |
-| Load Song | Browse 17 numbered saves with ↑ ↓, jump pages with ← → and open with A. Empty slots cannot replace a song. B cancels. |
+| Open Song | Browse 17 numbered saves with ↑ ↓, jump pages with ← → and open with A. Empty slots cannot replace a song. B cancels. |
 | Rename | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
 | Song Setup | A opens key, scale, guide, swing and pitch tools. ← → sets 40–240 BPM. |
-| Songs | Open a built-in arrangement. Use the toolbar for Loop / Song mode. |
-| New Project | Start empty in Song Setup. |
+| New Song | Start empty in Song Setup. |
 | Templates | Start blank, manage three personal templates or open Songs. Confirm only if you can discard the current edits. |
 | Edit Tools | Undo, redo, copy or move music and name the song. |
 | Settings | Preview, profile, startup menu, link mode and memory. |
@@ -128,7 +127,7 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![New song](previews/guide/newSetup.png) | ![Guide on](previews/guide/guideOn.png) | ![Guide off](previews/guide/guideOff.png) |
 
-**New Project** and **Templates** open this panel after creating the song. For an existing song, go to **Project > Song Setup**. Use Up/Down to select a row, Left/Right to adjust it, Start to listen and B to finish. Changes take effect as you edit.
+**New Song** and **Templates** open this panel after creating the song. For an existing song, go to **Songs > Song Setup**. Use Up/Down to select a row, Left/Right to adjust it, Start to listen and B to finish. Changes take effect as you edit.
 
 - **BPM** sets tempo from 40 to 240. **Swing** adjusts the groove.
 - **Key** and **Scale** set the piano roll guide. Neither rewrites existing notes. **Guide** toggles with A. ON dims and blocks pitches outside the scale. OFF allows chromatic entry and retains the key and scale.
@@ -145,7 +144,7 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![Template slots](previews/guide/personalTemplates.png) | ![Confirm save](previews/guide/saveTemplate.png) | ![Confirm deletion](previews/guide/deleteTemplate.png) |
 
-1. From your song, open **Project → Templates**. Pick a **+ Add** row, press A and confirm with A. B cancels.
+1. From your song, open **Songs → Templates**. Pick a **+ Add** row, press A and confirm with A. B cancels.
 2. On an occupied row, use Left/Right for **Open Copy**, **Save Current** or **Delete Copy**. Read the action at the bottom before pressing A.
 3. Opening a copy brings up Song Setup. Pick a destination song slot before saving your arrangement.
 
@@ -155,7 +154,15 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-Open **Songs** on the home screen or at the bottom of Templates. These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot or make a personal template.
+Choose **Open Song** from Home or **Songs → Open Song** while editing. **Select** switches between 17 writable slots and 11 included songs. **A** on a built-in opens a working copy. Choose **Save Song** to keep it in a personal slot.
+
+| Home | Your songs | Included songs |
+|---|---|---|
+| ![Home](previews/guide/newHome.png) | ![Slots](previews/guide/mySongs.png) | ![Built-in](previews/guide/includedSongs.png) |
+
+**Amen Cuts** uses PU1 for bass and the current drum kit for the break.
+
+These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot or make a personal template.
 
 | Song | Style | BPM |
 |---|---|---:|
@@ -377,7 +384,15 @@ In **Bass Sound**, switch between **808s** and **Bass WAV** with ← →. Choose
 - **↑ ↓** selects a parameter. **← →** edits it. **A** auditions when stopped. **Select** opens effects and presets.
 The bass editor shows all seven controls below the waveform. The bottom slider follows the selected numeric control.
 
-In Bass OSC / ADSR press **Up** from Sample or Shape to highlight **ENG**. Left/Right switches between the native WAV oscillator and PCM sample playback. Down returns to Sample or Shape. Existing notes keep their pitches and timing. Slides use the PCM 808 engine.
+In Bass OSC / ADSR press **Up** from Sample or Shape to highlight **ENG**. Use **← →** to choose PCM, WAV or PU1. Press **A** to audition the selected engine. Changing the sample on the Sample row previews it automatically. **↓** returns to Sample, Shape or Duty. PU1 gives Bass the first pulse channel and frees WAV for drums. The rack skips Harmony while its notes are stored. Choose WAV or PCM to hear Harmony again.
+
+| Sine in Bass WAV | Pulse duty | Harmony reserved |
+|---|---|---|
+| ![Sine](previews/guide/bassSine.png) | ![Pulse](previews/guide/pulseDuty.png) | ![Lock](previews/guide/harmonyLock.png) |
+
+**Bass WAV** has 24 choices. Try Sine (04) or Deep Sub for a smooth low end, Acid or Growl for sharper harmonics, or Draw Wave (24) for your own waveform. Back up your save before upgrading. Older ROMs may reject songs using the new waveform IDs or PU1 bass.
+
+Existing notes keep their pitches and timing. Slides use the PCM 808 engine.
 
 | Sample engine | Native oscillator | Bass with Noise kick |
 |---|---|---|

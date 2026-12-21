@@ -1,5 +1,6 @@
 #pragma bank 11
 #include "studio.h"
+#include "bass.h"
 extern uint8_t guide_off;
 #include "lanes.h"
 uint16_t checksum(const uint8_t *bytes,uint16_t size);
@@ -73,7 +74,7 @@ uint8_t valid_project(const Project *candidate,uint8_t version){
     if(candidate->bpm<40||candidate->bpm>240||!candidate->length||candidate->length>16)return 0;
     for(p=0;p<16;++p)if(candidate->song[p]>((version>=6&&p>=8&&p<14)?12:7))return 0;
     for(ch=0;ch<4;++ch){
-        if(candidate->inst[ch].volume>15||candidate->inst[ch].duty>3||candidate->inst[ch].decay>7||candidate->inst[ch].wave>9)return 0;
+        if(candidate->inst[ch].volume>15||candidate->inst[ch].duty>3||candidate->inst[ch].decay>7||candidate->inst[ch].wave>=(ch==2?PU_BASS+1:10))return 0;
         for(p=0;p<PATTERNS;++p)for(step=0;step<STEPS;++step){
             if(candidate->notes[p][ch][step]>96||(version<5&&(candidate->lengths[p][ch][step]<1||candidate->lengths[p][ch][step]>16)))return 0;
         }
@@ -289,7 +290,8 @@ static void render_scope(void){
             raw=k<(v==3?24:4<<v)?13:-13;
         }else{
             v=k>>1;
-            if(shape==9){z=project.user_wave[v];v=k&1?z&15:z>>4;}
+            if(shape==PU_BASS){v=project.inst[2].duty;v=k<(v==3?24:4<<v)?15:0;}
+            else if(shape>=9){z=shape==9?project.user_wave[v]:bass_cycles[shape-FIRST_BASS][v];v=k&1?z&15:z>>4;}
             else if(!shape)v=v<8?2*v:30-2*v;
             else if(shape==2)v=v<8?15:0;
             raw=(int16_t)v*2-15;

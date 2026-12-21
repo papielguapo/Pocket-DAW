@@ -1,5 +1,6 @@
 #pragma bank 15
 #include "studio.h"
+#include "bass.h"
 #include "detail.h"
 #include "lanes.h"
 uint8_t pattern_used(uint8_t target);
@@ -139,7 +140,7 @@ static void prop(uint8_t e){
         }
         if(!choice&&d){
             p=&project.lengths[pattern][track][cursor];l=*p;
-            if(track==2&&d>0&&cursor+l<16)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x)&&(project.hits[pattern][x]&(1u<<(cursor+l))))return;
+            if(track==2&&!PU_LOCK&&d>0&&cursor+l<16)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x)&&(project.hits[pattern][x]&(1u<<(cursor+l))))return;
             if((d<0&&l>1)||(d>0&&cursor+l<16&&!project.notes[pattern][track][cursor+l])){remember_change();*p+=d;mark_changed();}return;
         }
     }
@@ -395,7 +396,7 @@ static void drum_grid(uint8_t color){
         for(i=0;i<10;i++)if(!rack_hidden(i)){if(is_noise(i))noi|=project.hits[pattern][i];else wav|=project.hits[pattern][i];}
         for(x=0;x<16;x++){
             if(project.notes[pattern][3][x])noi|=1u<<x;
-            if(project.notes[pattern][2][x])for(j=x;j<16&&j<x+project.lengths[pattern][2][x];j++)wav|=1u<<j;
+            if(!PU_LOCK&&project.notes[pattern][2][x])for(j=x;j<16&&j<x+project.lengths[pattern][2][x];j++)wav|=1u<<j;
         }
     }
     for(idx=sel<6?0:sel-5;y<16&&idx<n;idx++,y+=2){

@@ -1,5 +1,6 @@
 #pragma bank 16
 #include "studio.h"
+#include "bass.h"
 uint8_t is_noise(uint8_t k);
 #include "detail.h"
 #include "lanes.h"
@@ -43,7 +44,7 @@ static uint8_t blocked(uint8_t x){
     for(i=0;i<10;i++)if(is_noise(i)==is_noise(kind))
         if(i!=kind&&(project.hits[pattern][i]&bit)&&(!i||!rack_hidden(i)))return 1;
     if(is_noise(kind))return project.notes[pattern][3][x]||(project.fx[pattern][0]&bit);
-    for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
+    if(!PU_LOCK)for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
     return 0;
 }
 static void batch(void){
@@ -257,7 +258,7 @@ static void overlay(uint8_t color){
         }
         PRO_BANK(3);return;
     }
-    for(t=0;t<3;t++)if(t!=track)for(x=0;x<16;x++){
+    for(t=0;t<3;t++)if(t!=track&&(t||!PU_LOCK))for(x=0;x<16;x++){
         n=project.notes[pattern][t][x];
         if(!n||n<floor_note||n>=floor_note+12)continue;
         pos=20*(15+floor_note-n)+4+x;

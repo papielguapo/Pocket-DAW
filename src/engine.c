@@ -1,5 +1,6 @@
 #pragma bank 10
 #include "studio.h"
+#include "bass.h"
 uint8_t is_noise(uint8_t k);
 extern uint8_t guide_off;
 #include "detail.h"
@@ -45,7 +46,7 @@ void modulate(void){
             t=(cycle>>2)%3;
             if(t)n+=t==2?7:arp==1?3:4;
         }
-        f=i==2?wave_frequencies[n-1]:frequencies[n-1];
+        f=i==2&&!PU_LOCK?wave_frequencies[n-1]:frequencies[n-1];
         t=(cycle*(1+(mods[i][1]&7)))&31;
         if(t>15)t=31-t;
         if(i<2&&pwm){
@@ -56,7 +57,7 @@ void modulate(void){
         if(tune)f+=tune<=7?(int16_t)tune:(int16_t)tune-15;
         f+=((int16_t)(t-8)*(mods[i][0]&7))>>2;
         if(f<0)f=0;if(f>2047)f=2047;
-        if(!i){NR13_REG=f;NR14_REG=f>>8;}
+        if(!i||(i==2&&PU_LOCK)){NR13_REG=f;NR14_REG=f>>8;}
         else if(i==1){NR23_REG=f;NR24_REG=f>>8;}
         else if(!pcm_active[0]&&!pcm_active[1]&&!pcm_active[2]&&!pcm_active[3]){NR33_REG=f;NR34_REG=f>>8;}
     }
@@ -112,12 +113,12 @@ uint8_t native_hold;
 // A sample can take one or more steps from a sustained bass. Only restore
 // the part that still belongs to the original note.
 static void finish_handoff(void){
-    if(!remaining[2]||!levels[2]||(project.muted&4)){
+    if(PU_LOCK||!remaining[2]||!levels[2]||(project.muted&4)){
         native_hold=cross_target=cross_mix=0;
         return;
     }
     if(hit_count){
-        if(project.inst[2].wave<3||project.inst[2].wave==9){
+        if(project.inst[2].wave<3||project.inst[2].wave>=9){
             native_hold=1;env_active&=~4;
         }
     }else if(native_hold){
@@ -154,6 +155,7 @@ void play_bank(void) {
     for(i=0;i<5;i++)reps[i]=0;
     pulse_wait[0]=pulse_wait[1]=roll_wait=cut_wait=slide_left=0;
     for(i=0;i<4;++i) {
+        if(!i&&PU_LOCK){remaining[0]=0;env_active&=254;continue;}
         if(remaining[i]) { --remaining[i]; if(!remaining[i]){link_note(i,0);if(env_active&(1<<i))run(12,i+5);else channel_off(i);} }
         play_pattern=source_pat(i);
         if(play_pattern==15){link_note(i,0);env_active&=~(1<<i);channel_off(i);remaining[i]=0;continue;}
@@ -176,6 +178,7 @@ void play_bank(void) {
             if(i<3){
                 if((mods[i][2]>>2)==1&&note<=84)note+=12;
                 if((mods[i][2]>>2)==2&&note>(i==2?12:24))note-=12;
+                if(i==2&&PU_LOCK&&note<13)note+=12;
                 arpnote[i]=note;
             }
             trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
@@ -185,7 +188,8 @@ void play_bank(void) {
                 if(repeats){
                     uint8_t gap=duration/(repeats+1);
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
-                    delays[i]=reloads[i]=gap?gap:1;reps[i]=repeats;
+                    if(i==2&&PU_LOCK){pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=reloads[0]=gap?gap:1;reps[0]=repeats;}
+                    else{delays[i]=reloads[i]=gap?gap:1;reps[i]=repeats;}
                 }
             }
             remaining[i]=project.lengths[play_pattern][i][pos];if(slow)remaining[i]*=2;
@@ -313,10 +317,10 @@ static void copy_row(uint8_t t){
 static uint8_t clashes(uint8_t t,uint8_t x){
     uint8_t i;
     uint16_t bit=1u<<x;
-    if(t<2)return 0;
+    if(t<2||(t==2&&PU_LOCK))return 0;
     if(t>3&&is_noise(t-3)){
         if(project.fx[pattern][0]&bit||project.notes[pattern][3][x])return 1;
-    }else if(t>3){
+    }else if(t>3&&!PU_LOCK){
         for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
     }
     for(i=0;i<10;i++)if(is_noise(i)==(t>3&&is_noise(t-3))&&i+3!=t&&(project.hits[pattern][i]&bit))return 1;

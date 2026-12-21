@@ -1,5 +1,6 @@
 #pragma bank 14
 #include "studio.h"
+#include "bass.h"
 #include "lanes.h"
 static const char * const names[]={"MST","PU1","PU2","BAS","DRM"};
 static const char * const fields[]={"VOLUME","PAN","MUTE","SOLO","SUBMIX","FX"};
@@ -97,7 +98,7 @@ static void panel_draw(uint8_t color){
         tile(0,1,2);text(1,1,strip==1?"PU1 MIXER":strip==2?"PU2 MIXER":strip==4?"DRUM MIXER":scope_kind?"WAV MIXER":"808 MIXER");
         number(13,1,sel+1);tile(15,1,15);number(16,1,total);tile(19,1,5);
         text(1,2,scope_kind<6?kit_name(scope_kind):scope_kind<10?noise[scope_kind-6]:
-             strip<3?strip==1?"HARMONY":"MELODY":waves[shape>2?3:shape]);
+             strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
         text(16,2,scope_kind<6?"PCM":scope_kind<10?"NOI":"OSC");
         if(replot){proarg=ch;propmode=scope_kind;run(11,14);replot=0;}
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);

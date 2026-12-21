@@ -1,8 +1,7 @@
 #pragma bank 17
 #include "studio.h"
+#include "bass.h"
 #include "lanes.h"
-static const char * const songs[]={"MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","AMEN CUTS     174","CHOPPA DARK   155","BONGOLOGIE    150","LAVANDA RKT    96"};
-static const char * const styles17[]={"TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","JUNGLE","HARD TECHNO","BONGOLOGIE","RKT CUMBIA DARK"};
 #define RECORD(i) (EX+0x300+(uint16_t)(i)*0x990)
 static uint8_t exists(uint8_t n){
     uint8_t ok;PRO_BANK(15);ok=RECORD(n)[0]=='P';PRO_BANK(3);return ok;
@@ -28,11 +27,10 @@ static void library_input(void){
         nav=4;field=0;return;
     }
     if(e&(J_UP|J_DOWN)){
-        uint8_t count=nav==20?11:5;
+        uint8_t count=5;
         choice=(choice+count+(e&J_UP?-1:1))%count;field=0;return;
     }
-    if(nav==20){if(e&J_A)proarg=choice+1;return;}
-    if(choice==4){if(e&J_A){nav=20;choice=0;}return;}
+    if(choice==4){if(e&J_A){nav=22;choice=0;field=17;}return;}
     if(!choice){if(e&J_A)proarg=0;return;}
     if(!exists(n))field=1;
     else if(e&(J_LEFT|J_RIGHT))field=(field+(e&J_LEFT?2:1))%3;
@@ -45,7 +43,7 @@ static void library_draw(uint8_t c){
     if(c){
         memset(attributes+20,0,340);memset(attributes+20,9,20);
         memset(attributes+300,2,20);memset(attributes+320,8,40);
-        if(nav!=21)memset(attributes+1+20*(nav==20?4+choice:4+2*choice),9,18);
+        if(nav!=21)memset(attributes+1+20*(4+2*choice),9,18);
         return;
     }
     memset(screen+20,0,340);
@@ -55,12 +53,7 @@ static void library_draw(uint8_t c){
         if(field==1){text(2,9,project.name);if(exists(choice-1))text(2,11,"OVERWRITE SLOT");}
         text(1,16,"A:CONFIRM");text(1,17,"B:CANCEL");return;
     }
-    if(nav==20){
-        text(1,1,"SONGS");
-        for(i=0;i<11;i++)text(2,4+i,songs[i]);
-        tile(1,4+choice,30);text(2,15,styles17[choice]);
-        text(1,16,"UD:SONG   A:OPEN");
-    }else{
+    {
         text(1,1,"TEMPLATES");text(2,4,"EMPTY");text(2,12,"SONGS");tile(17,12,30);
         for(i=0;i<3;i++){
             y=6+2*i;number(2,y,i+1);
@@ -181,16 +174,19 @@ static void library_grid(uint8_t op){
         memset(attributes+280,3,20);
     }
 }
-static uint8_t count(void){return cat<2?8:cat==2||cat==9?4:13;}
+static uint8_t bass_row(uint8_t w){
+    return w==1?0:w==0?1:w==2?2:w==9?BASS_ROWS-1:w>=FIRST_BASS&&w<BASS_END?w-FIRST_BASS+3:0;
+}
+static uint8_t count(void){return cat<2?8:cat==2?BASS_ROWS:cat==9?4:13;}
 static const char *label(uint8_t v){
     if(cat<2)return voices[v];
-    if(cat==2)return voices[v+8];
+    if(cat==2)return v<3?voices[v+8]:v==BASS_ROWS-1?"DRAW WAVE":bass_names[v-3];
     if(cat==9)return noise[v];
     if(!v)return cat==7?"KICK":cats[cat];
     return (const char*)(0xBB00+144u*(cat-3)+12u*(v-1));
 }
 static uint8_t shape(void){
-    if(cat==2)return index==0?1:index==1?0:index==2?2:9;
+    if(cat==2)return index==0?1:index==1?0:index==2?2:index==BASS_ROWS-1?9:index+FIRST_BASS-3;
     if(cat<2)return index==0?0:index==1||index==2?1:index==6?3:2;
     return cat;
 }
@@ -228,6 +224,11 @@ static void apply(uint8_t test){
         nav=0;dirty=1;
     }
 }
+// Keep the original drawn-wave favorite (4) when extending the list.
+static uint8_t favorite_number(void){
+    if(cat!=2||index<3)return index+1;
+    return index==BASS_ROWS-1?4:index+2;
+}
 static void browser_input(void){
     uint8_t e=proedges,k=prokeys;
     if(waiting==3){
@@ -249,14 +250,14 @@ static void browser_input(void){
         return;
     }
     if(waiting==1&&(uint16_t)(clock_read()-since)>100){
-        waiting=2;PRO_BANK(15);EX[favorite_id()]=EX[favorite_id()]==index+1?0:index+1;PRO_BANK(3);dirty=1;return;
+        waiting=2;PRO_BANK(15);EX[favorite_id()]=EX[favorite_id()]==favorite_number()?0:favorite_number();PRO_BANK(3);dirty=1;return;
     }
     if(waiting==2&&!(k&J_A))waiting=0;
     if(!e)return;dirty=1;
     no_room=0;
 
     if(e&J_START){transport();return;}
-    if(e&J_SELECT){PRO_BANK(15);if(EX[favorite_id()])index=(EX[favorite_id()]-1)%count();PRO_BANK(3);}
+    if(e&J_SELECT){PRO_BANK(15);bookmark=EX[favorite_id()];if(bookmark)index=cat==2&&bookmark>=4?(bookmark==4?BASS_ROWS-1:(bookmark-2)%BASS_ROWS):(bookmark-1)%count();PRO_BANK(3);}
     if(cat>=4&&(e&15)){
         uint8_t g=folder(),j;
         static const uint8_t order[]={1,2,3,4,5,6,7,8,9};
@@ -280,7 +281,7 @@ static void browser_input(void){
         else cat=5-cat;
         PRO_BANK(15);index=EX[40+cat]?(EX[40+cat]-1)%count():0;PRO_BANK(3);
         if(cat>=3&&cat<9)index=project.song[cat+5];
-        if(cat==2&&project.inst[2].wave!=3){uint8_t w=project.inst[2].wave;index=w==1?0:w==0?1:w==2?2:3;}
+        if(cat==2)index=bass_row(project.inst[2].wave);
     }
     if(e&J_UP)index=(index+count()-1)%count();
     if(e&J_DOWN)index=(index+1)%count();
@@ -320,6 +321,7 @@ static void browser_draw(uint8_t c){
     if(!c){
         memset(screen+40,0,320);text(1,2,"<");text(3,2,grouped?folders[g]:cats[cat]);text(12,2,">");number(15,2,index-base+1);tile(17,2,15);number(18,2,n);
         PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
+        if(cat==2&&bookmark>=4)bookmark=bookmark==4?BASS_ROWS:bookmark-1;
         browser_scope();
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         if(n>4)scroll_rail(7,index-base,n);
@@ -344,7 +346,7 @@ static void samples(uint8_t op){
             cat=f<6?3+f:9;index=f<6?project.song[8+rack_row]:f-6;
             if(rack_plus){cat=4;index=0;}
         }
-        if(cat==2){uint8_t w=project.inst[2].wave;index=w==1?0:w==0?1:w==2?2:3;}
+        if(cat==2){index=bass_row(project.inst[2].wave);}
         return;
     }
     if(!op)browser_input();else browser_draw(op==2);

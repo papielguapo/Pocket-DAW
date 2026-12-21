@@ -16,9 +16,11 @@ static void breaks(uint8_t dark){
     project.bpm=dark?155:174;
     project.inst[0].duty=dark?1:2;project.inst[0].volume=dark?7:6;
     project.inst[1].duty=dark?0:1;project.inst[1].decay=dark?1:2;
+    if(!dark){project.inst[2].wave=PU_BASS;project.inst[2].duty=2;}
     project.inst[2].volume=13;project.inst[3].volume=14;
     project.song[8]=dark?6:1;
     PRO_BANK(4);MIX->drive=dark?6:2;MIX->swing=dark?0:2;
+    if(!dark)for(i=9;i<=12;i++)if(i!=11)MIX->mute[i]=i==9?36:i==10?8:80;
     MIX->scale=scale=1;MIX->root=root=dark?5:7;
     for(i=4;i<13;i++)if(i!=7&&i!=9&&i!=10&&i!=12)MIX->mute[i]=2;
     PRO_BANK(3);
@@ -32,7 +34,7 @@ static void breaks(uint8_t dark){
         project.hits[i][6]=hat;
         for(t=0;t<16;t++){
             bit=1u<<t;
-            if((t&3)==(dark?2:0)){
+            if(dark&&(t&3)==2){
                 project.notes[i][0][t]=b+24+((t&4)?7:0);
                 project.lengths[i][0][t]=dark?1:3;
             }

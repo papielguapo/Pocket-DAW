@@ -1,5 +1,6 @@
 #pragma bank 20
 #include "studio.h"
+#include "bass.h"
 #include "lanes.h"
 uint8_t is_noise(uint8_t k);
 uint8_t noise_env(uint8_t k);
@@ -10,7 +11,7 @@ static uint8_t collision(uint8_t action){
     uint16_t bit=(uint16_t)1<<cursor;
     if(track!=2||page!=7||is_noise(rack_row)||project.hits[pattern][rack_row]&bit)return 0;
     for(i=0;i<6;i++)if(!is_noise(i)&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))occupied=1;
-    for(i=0;i<=cursor;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>cursor)src=i;
+    if(!PU_LOCK)for(i=0;i<=cursor;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>cursor)src=i;
     if(!action)return occupied||src<16;
     if(action==1&&(occupied||src==16||src+project.lengths[pattern][2][src]<=cursor+1))return 0;
     if(action==2&&(occupied||src>=cursor))return 0;
@@ -220,7 +221,7 @@ static const char * const tips[][9]={
     {"A:USE TAKE TWICE","SEL:END RECORDING"},
     {"LR:WAV / NOI","UD:ROW B:BACK"},
     {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:FX","A:TEST START:PLAY"},
-    {"LR:PCM / WAV","DOWN:SHAPE OR SAMPLE","SEL+A:WAVE SEL:FX","A:TEST START:PLAY"},
+    {"LR:PCM WAV PU1","PU1 LOCKS HARMONY","SEL+A:WAVE SEL:FX","A:TEST START:PLAY"},
     {"A:TOGGLE B:DONE","START:PLAY"},
     {"UD:ROW LR:SET","START:PLAY B:DONE"},
     {"SEL:SETTINGS B:BACK"},
@@ -254,7 +255,7 @@ static uint8_t tip_set(void){
     if(nav==8||(nav==11&&!conflict))return 12;
     if(nav==11||nav==13)return 34;
     if(nav==4)return 41;
-    if(nav==20)return 33;
+    if(nav==22)return 0;
     if(nav==12)return screen[62]==45?63:choice==3?40:35;
     if(nav==19)return choice>=5?37:choice==3?61:62;
     if(nav==21)return 67;
@@ -394,7 +395,25 @@ static void noise_panel(uint8_t op){
     text(1,14,noise?"SHARES NOISE":"SHARES BASS WAV");
     text(1,15,"UD:ROW LR:CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
 }
+static void bass_control(int8_t d){
+    Instrument *in=project.inst+2;
+    uint8_t w=in->wave,x;
+    if(focus==7){
+        if(w!=3&&w!=PU_BASS)EX[0x1f40]=w;
+        x=w==3?0:w==PU_BASS?2:1;
+        x=(x+3+d)%3;
+        silence();remaining[0]=remaining[2]=0;
+        in->wave=x==0?3:x==2?PU_BASS:EX[0x1f40];
+    }else if(w==3)project.song[8]=(project.song[8]+13+d)%13;
+    else if(w==PU_BASS)in->duty=(in->duty+4+d)&3;
+    else{
+        x=w==9?BASS_ROWS-1:w>=FIRST_BASS?w-FIRST_BASS+3:w==1?0:w==0?1:2;
+        x=(x+BASS_ROWS+d)%BASS_ROWS;
+        in->wave=x==0?1:x==1?0:x==2?2:x==BASS_ROWS-1?9:x+FIRST_BASS-3;
+    }
+}
 void perform_bank(uint8_t op){
+    if(op==11||op==12){bass_control(op==11?1:-1);return;}
     if(nav==28&&op<=2){noise_panel(op);return;}
     if(op==10){proarg=collision(proarg);return;}
     if(op>=8){footer(op==8);return;}

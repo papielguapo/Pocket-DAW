@@ -1,5 +1,6 @@
 #pragma bank 12
 #include "studio.h"
+#include "bass.h"
 void bass_gain(uint8_t vol);
 uint8_t env_active,peaks[13],osc_note;
 typedef struct {uint8_t a,d,s,r,top,hi,now,stage,base;uint16_t time;} Envelope;
@@ -38,7 +39,7 @@ static void tick(void){
         else v=q->s;
         if(v==q->now)continue;
         q->now=v;
-        if(!ch){NR12_REG=v<<4;if(v)NR14_REG=q->hi;}
+        if(!ch||(ch==2&&PU_LOCK)){NR12_REG=v<<4;if(v)NR14_REG=q->hi;continue;}
         if(ch==1){NR22_REG=v<<4;if(v)NR24_REG=q->hi;}
         if(ch==2&&project.inst[2].wave==3){
             if(pcm_active[2]&&!borrowed[2]&&!pcm_kind[2])bass_gain(v);
@@ -129,13 +130,13 @@ static void mod_edit(int8_t dx){
         PRO_BANK(4);p=MIX->adsr[staff];memset(p,0,5);p[2]=3;p[3]=10;p[4]=3;
         memset(MIX->mod[staff],0,4);PRO_BANK(3);
     }
-    if(!playing&&((e&J_A)||(dx&&staff<2))){silence();preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
+    if(!playing&&((e&J_A)||(dx&&staff<2))){silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
 }
 static void osc_panel(void){
     static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,sample=staff==2&&w>=4&&w<=8;
-    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w,bank=staff==2&&w>=3&&w<=8?project.song[w+5]:0;
+    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w==PU_BASS?PU_BASS+in->duty:w,bank=staff==2&&w>=3&&w<=8?project.song[w+5]:0;
     uint8_t i,x,y,id,v,t=128,first=focus>2?focus-2:0,thumb=9+focus,fill;
     uint8_t *m=MIX->mod[staff],bass=staff==2&&w==3;
     if(mod_page){
@@ -151,7 +152,7 @@ static void osc_panel(void){
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
     if(staff==2&&!sample&&!mod_page){
-        text(0,2,bass?"ENG:PCM":"ENG:WAV");
+        text(0,2,bass?"ENG:PCM":PU_LOCK?"ENG:PU1":"ENG:WAV");
         tile(8,2,focus==7?30:28);
     }else text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
@@ -166,7 +167,7 @@ static void osc_panel(void){
     if(!mod_page&&staff==2)first=0;
     for(i=0;i<(mod_page?4:sample?3:staff==2?7:4);i++){
         id=first+i;if(mod_page&&staff<2)id=(id+8)%11;y=9+(!mod_page&&staff==2?i:2*i);
-        text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&bass?"SAMPLE":!id&&staff<2?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
+        text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&bass?"SAMPLE":!id&&(staff<2||PU_LOCK)?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
         if(first+i==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
         else memset(attributes+20*y+13,3,5);
         if(mod_page){
@@ -190,8 +191,8 @@ static void osc_panel(void){
         }else if(!id&&bass){
             number(15,y,bank+1);fill=(bank*15+6)/12;
         }else if(!id){
-            text(13,y,staff<2?duty[shape]:waves[w]);
-            fill=staff<2?widths[shape]:w==9?15:w>=3?11:w*4;
+            if(staff==2&&w>=FIRST_BASS&&w!=PU_BASS)text(10,y,bass_names[w-FIRST_BASS]);else text(13,y,staff<2||w==PU_BASS?duty[in->duty]:waves[w]);
+            fill=staff<2||w==PU_BASS?widths[in->duty]:w==9?15:w>=FIRST_BASS?((w-FIRST_BASS+3)*15)/(BASS_ROWS-1):w>=3?11:w*4;
         }else if(id==2&&!sample){
             tile(12,y,env[0]?243:241);tile(13,y,env[0]?244:242);
             text(15,y,env[0]?"ON":"OFF");continue;
@@ -214,6 +215,10 @@ static void osc_panel(void){
     text(0,17,staff==2&&!sample&&focus==7?"LR:ENGINE A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENGINE LR:SET B:X":"SEL:FX A:TEST B:BACK");
     }
     memset(attributes+340,8,20);
+    // Finish copying the waveform to VRAM before starting the PCM timer workload.
+    if(notice==4){
+        notice=0;PRO_BANK(3);preview_time=clock_read();trigger(2,1);PRO_BANK(4);
+    }
 }
 static void edit_osc(void){
     uint8_t e=proedges,k=prokeys;
@@ -238,16 +243,9 @@ static void edit_osc(void){
     if(e&J_UP)focus=(focus+n-1)%n;
     if(dx){
         if(!gesture){remember_change();gesture=1;}mark_changed();
-        if(staff==2&&focus==7){
-            if(w==3)in->wave=EX[0x1f40];
-            else{EX[0x1f40]=w;in->wave=3;}
-        }else if(!focus){
-            if(staff==2&&w==3)project.song[8]=(project.song[8]+13+dx)%13;
-            else if(staff<2){in->wave=0;in->duty=(in->duty+4+dx)&3;}
-            else{
-                uint8_t shape=((w>=3?3:w)+4+dx)%4;
-                in->wave=shape==3?9:shape;
-            }
+        if(staff==2&&(focus==7||!focus)){run(20,dx>0?11:12);if(focus==7)return;}
+        else if(!focus){
+            in->wave=0;in->duty=(in->duty+4+dx)&3;
         }else if(focus==1)in->volume=(in->volume+16+dx)&15;
         else if(n==3){p=&project.song[w+5];*p=(*p+13+dx)%13;}
         else{
@@ -258,7 +256,7 @@ static void edit_osc(void){
         }
     }
     if(!playing&&(dx||(e&J_A))){
-        silence();preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);
+        silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);
     }
 }
 void synth_bank(uint8_t op){

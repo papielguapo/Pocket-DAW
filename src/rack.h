@@ -11,11 +11,6 @@ void scroll_step(uint8_t pressed){
 }
 /* A filled lane stays editable. Only empty conflicting pads are locked. */
 static uint16_t full;
-uint8_t rack_hidden(uint8_t kind){
-    uint8_t h;
-    PRO_BANK(4);h=MIX->mute[3+kind]&2;PRO_BANK(3);
-    return h;
-}
 void scan_rack(void){
     uint8_t x,i,count,noise=is_noise(rack_row+(track==2?0:6));
     uint16_t bit=1;
@@ -28,7 +23,7 @@ void scan_rack(void){
 
         }else{
 
-            if(project.notes[pattern][2][x]){
+            if(!PU_LOCK&&project.notes[pattern][2][x]){
                 for(count=x;count<16&&count<x+project.lengths[pattern][2][x];count++)
                     full|=(uint16_t)1<<count;
             }

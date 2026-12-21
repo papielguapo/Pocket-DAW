@@ -452,6 +452,15 @@ static void popup(uint8_t c){
 // Palette 7 normally shades inactive steps. Modal screens can use it
 // for white transport text on the same grey as BPM and PAT.
 static uint8_t transport_palette;
+// Isolate palette pointer selection from the bank dispatch argument.
+static void sync_transport_palette(void){
+    if(transport_palette!=(nav>=3)){
+        static const uint16_t normal[]={RGB(2,3,5),RGB(7,9,11),RGB(14,9,7),RGB(31,18,6)};
+        static const uint16_t label[]={RGB(2,3,5),RGB(7,9,11),RGB(12,15,17),RGB(28,29,30)};
+        transport_palette=nav>=3;
+        set_bkg_palette(7,1,transport_palette?label:normal);
+    }
+}
 void desktop(uint8_t op){
     if(op==8){
         lastpage=lastcursor=zone=barbase=baridx=cursor=track=bar=play_step=song_pos=0;
@@ -460,12 +469,7 @@ void desktop(uint8_t op){
     if(op==6){cmd=worm_code(proedges);return;}
     if(op==7){if(cmd==1)run(14,5);secret=0;return;}
     if(op==4){header(0);header(1);return;}
-    if(op==2&&transport_palette!=(nav>=3)){
-        static const uint16_t normal[]={RGB(2,3,5),RGB(7,9,11),RGB(14,9,7),RGB(31,18,6)};
-        static const uint16_t label[]={RGB(2,3,5),RGB(7,9,11),RGB(12,15,17),RGB(28,29,30)};
-        transport_palette=nav>=3;
-        set_bkg_palette(7,1,transport_palette?label:normal);
-    }
+    if(op==2)sync_transport_palette();
     if(!op){input();return;}
     if(op==3){EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&119;if((options&96)==96)options&=31;PRO_BANK(3);return;}
     if(nav==15){run(14,op);return;}

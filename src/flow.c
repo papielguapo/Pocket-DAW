@@ -247,7 +247,6 @@ static void melodic_roll(uint8_t edit){
         n=project.notes[pattern][track][x];r=vel[x]>>6;
         if(!r||n<floor_note||n>=floor_note+12)continue;
         tile(4+x,15+floor_note-n,(x==cursor&&n==floor_note+11-row?17:129)+r);
-        if(track==2&&project.inst[2].wave==3&&(project.fx[pattern][1]&(1u<<x)))tile(4+x,3,30);
     }
     if(h<16){
         if(track==2&&project.inst[2].wave==3)text(0,17,"HOLD A>SEL X2:SLIDE ");

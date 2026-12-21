@@ -334,11 +334,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   cycle();cycle();expectText(0,17,"SEL+B:X3");
+   const checkRoll=n=>{if(w===3)expectText(0,17,"HOLD A>SEL X2:SLIDE");else expectText(0,17,"SEL+B:X"+n);};
+   cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}
+   if(w===3)assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),162);
    snap("melRoll"+ch+w);
    const count=state("roll_triggered");press("start");assert.equal(state("roll_triggered")-count,2);press("start");
-   cycle();expectText(0,17,"SEL+B:X4");cycle();expectText(0,17,"SEL+B:X1");
+   cycle();checkRoll(4);cycle();checkRoll(1);
    console.log("PASS melodic rolls",ch,w);return;
  }
  if(process.argv.includes("rollNumbers")){
@@ -496,6 +498,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const p=projectAddress;press("down");press("A");press("A");finishSetup();
    write(p+32,25);write(p+544,4);write(p+36,13);write(p+548,2);write(p+1035,3);
    go("down",2);press("right");press("A");go("right",2);combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");snap("slideRoll");
+   const cell=symbols._screen+20*(15+state("floor_note")-25)+4;
+   assert.equal(read(cell),160);
+   for(let j=84;j<320;j++)assert(![164,165,166].includes(read(symbols._screen+j)),"stray slide line");
+   go("left",2);snap("slideSelected");assert.equal(read(cell),160);go("right",2);
    combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE OFF");go("left",2);hold();check("nav",8);press("select");check("nav",18);
    press("select");expectText(1,2,"808 SLIDE");press("up");expectText(13,2,"ON");go("right",2);
    expectText(6,12,"01");expectText(13,12,"04");expectText(6,13,"04");
@@ -1268,6 +1274,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let j=0;j<9;j++){
      combo(["B","A"]);check("drum_piano",1);const step=state("cursor"),id=state("drum_kind");
      selectThenB();check("nav",18);expectText(1,2,"VELOCITY");if(!j)snap("directVel");
+     if(!dmg)for(let x=2;x<18;x++){
+       assert(!(read(symbols._attributes+60+x)&8),"drum grid using toolbar graphics");
+       assert.equal(read(symbols._screen+60+x),read(0x9860+x));
+     }
      press("select");expectText(1,2,"PAN");press("B");check("nav",0);check("drum_piano",1);check("cursor",step);check("drum_kind",id);
      press("B");check("page",7);if(j<8)press("down");
    }

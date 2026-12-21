@@ -493,11 +493,7 @@ void arrangement(uint8_t op){
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
         if(track==2&&project.inst[2].wave==3){
-            uint8_t i,h=bass_head();
-            for(i=0;i<16;i++)if(project.notes[pattern][2][i]&&(project.fx[pattern][1]&(1u<<i))){
-                uint8_t n=project.notes[pattern][2][i];
-                if(n>=floor_note&&n<floor_note+12)tile(4+i,15+floor_note-n,30);
-            }
+            uint8_t h=bass_head();
             if(h<16)text(0,16,project.fx[pattern][1]&(1u<<h)?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
             else text(0,16,"A:NOTE SEL+A:SOUND");
         }else text(0,16,"A:NOTE HOLD:EDIT");

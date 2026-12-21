@@ -289,7 +289,9 @@ In any drum Piano Roll, hold **Select** and tap **B** for Velocity. Tap **Select
 
 In the **808 Piano Roll**, hold Select and tap A anywhere along a note to toggle its slide. The arrow marks its start. The next pitched note is the target.
 
-![Slide in the piano roll](previews/guide/slideRoll.png)
+| Drum velocity | 808 slide | Selected slide |
+| --- | --- | --- |
+| ![Drum velocity](previews/guide/directVel.png) | ![Slide in the piano roll](previews/guide/slideRoll.png) | ![Selected slide](previews/guide/slideSelected.png) |
 
 **808 Slide** shows how long each note should sound. Move the cursor anywhere inside a long note to read the programmed start, end and length in steps. Up or Down toggles the slide at that note’s start. The lower line shows the next pitched note in the pattern. With no target, Free Rise keeps the original upward bend. **NOTE** is the programmed length. **EST** and the bar estimate the audible steps from sample size, pitch, tempo and the slide ramp, capped at the note length. Early cuts and silence in the recording can shorten the sound further.
 
@@ -353,7 +355,7 @@ Move over any part of a melodic note to read its pitch, programmed length in ste
 
 ### Rolls on pitched notes
 
-On Harmony, Melody or Bass, put the cursor within a note. **Hold Select first, then tap B** to cycle ×1, ×2, ×3 and ×4. ×1 removes the roll. The number at the start marks the total strikes in the first step. The last strike continues for the remaining note length. On 808, Select + A still toggles slide independently. When both are enabled, the slide arrow moves to the ruler above the note.
+On Harmony, Melody or Bass, put the cursor within a note. **Hold Select first, then tap B** to cycle ×1, ×2, ×3 and ×4. ×1 removes the roll. The number at the start marks the total strikes in the first step. The last strike continues for the remaining note length. On 808, Select + A still toggles slide independently. When both are enabled, the roll number stays inside the block alongside the slide triangle.
 
 | Harmony triplet | Bass WAV triplet | 808 triplet and slide |
 |---|---|---|
@@ -366,7 +368,7 @@ Drum Piano Rolls keep Select + left/right for rolls. On pitched tracks these dir
 |---|---|---|
 | ![PIANO](previews/guide/piano.png) | ![MELODY](previews/guide/melody.png) | ![PROPERTIES](previews/guide/properties.png) |
 
-Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. The diagonal marks show its direction toward the next note.
+Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. A triangle in the upper-right corner of the starting block marks an active slide. The following note sets the target.
 
 **Repeat brush**. On a free melodic step, hold Select and tap B to cycle ×1–×4 for new notes on that track. Set ×3 to paint triplets. Over an existing note the same command only changes that note. On drums use Select + Left/Right.
 

@@ -71,10 +71,12 @@ static void home_view(uint8_t color){
         memset(attributes+320,8,40);
     }
 }
+// Slide onset with a separated upper-right triangle, also for rolls x2..x4.
 static const uint8_t slide_art[]={
-    0,0,0,0,7,7,14,14,28,28,56,56,112,112,0,0,
-    0,0,112,112,56,56,28,28,14,14,7,7,0,0,0,0,
-    0,0,63,0,63,0,255,255,255,255,63,0,63,0,0,0
+    15,15,231,231,243,243,249,249,252,252,254,254,254,254,254,254,
+    15,15,231,231,131,131,233,233,140,140,190,190,142,142,254,254,
+    15,15,231,231,131,131,233,233,140,140,238,238,142,142,254,254,
+    15,15,231,231,163,163,169,169,140,140,238,238,238,238,254,254
 };
 // Keep locked pitch slots muted, with a thin guide to the active key and step.
 static const uint8_t roll_guides[]={
@@ -107,7 +109,7 @@ static void note_info(void){
     text(16,2,"X");tile(17,2,17+(v>>6));
 }
 static void roll(uint8_t color){
-    uint8_t i,x,y,n,next,shape,c=drum_piano?4:colors[track];
+    uint8_t i,x,y,n,c=drum_piano?4:colors[track];
     if(!color){
         // Carry ghost notes through their actual lengths, under the active take.
         for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){
@@ -158,6 +160,7 @@ static void roll(uint8_t color){
                 if(t==98||t==104)attributes[pos+x]=0;
                 if(t>=171&&t<=174)attributes[pos+x]=c;
                 if(t==175)attributes[pos+x]=1;
+                if(t>=160&&t<=163)attributes[pos+x]=(x==cursor+4&&i==row)?1:c;
                 if(t==176||t==110||t==169)attributes[pos+x]=6;
                 if(t==167||t==168)attributes[pos+x]=6;
                 if(t==170)attributes[pos+x]=c;
@@ -167,22 +170,14 @@ static void roll(uint8_t color){
         return;
     }
     if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
-    set_bkg_data(164,3,slide_art);
+    set_bkg_data(160,4,slide_art);
     for(i=0;i<16;i++){
+        uint8_t t;
         n=project.notes[pattern][2][i];
-        if(!n||!(project.fx[pattern][1]&(1u<<i)))continue;
-        for(x=i+1;x<16&&!project.notes[pattern][2][x];x++);
-        next=x==16?96:project.notes[pattern][2][x];
-        shape=next>n?164:next<n?165:166;
-        tile(i+4,3,shape);
-        if(n<floor_note||n>=floor_note+12||x==16)continue;
-        for(y=i+1;y<x;y++){
-            uint8_t pitch=n+((int16_t)(next-n)*(y-i))/(x-i);
-            uint16_t k;
-            if(pitch<floor_note||pitch>=floor_note+12)continue;
-            k=(15+floor_note-pitch)*20u+4+y;
-            if((screen[k]>=108&&screen[k]<=111)||screen[k]==167||screen[k]==168||screen[k]==170||screen[k]==176||screen[k]==169)screen[k]=shape;
-        }
+        if(!n||!(project.fx[pattern][1]&(1u<<i))||n<floor_note||n>=floor_note+12)continue;
+        y=15+floor_note-n;
+        t=screen[20u*y+4+i];
+        tile(4+i,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:160);
     }
 }
 // Each bar has four 8x8 tiles. Draw two pixels per step, with pitch on

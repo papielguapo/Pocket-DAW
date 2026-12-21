@@ -6,6 +6,7 @@ Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de
 - **Piano Roll**. En un paso vacío, mantén Select y pulsa B para elegir el pincel de repetición. En una nota cambia solo esa nota. Al seleccionar un rango, ↑ prepara una copia y ↓ un movimiento. A confirma y B cancela.
 - **Sound Designer → FX** incluye Acid Bass, Plugg Key y Trap Sub para pulsos y WAV nativo. En Automation, A + ↑ o ↓ dibuja una rampa hasta el final del patrón.
 - **Songs → Open Song** muestra solo los proyectos del SAV. A abre Song Setup y luego el Channel Rack en modo Song. [Descarga el SAV con las 11 canciones](Pocket-DAW-Playlist.sav).
+- En el Piano Roll del 808, Select + A activa o desactiva el slide. El triángulo de la esquina superior derecha identifica la nota de origen.
 - En el Piano Roll de cualquier percusión, mantén Select y pulsa B para abrir Velocity. Select cambia a Pan y B vuelve al mismo paso.
 - **Shortcuts → Pocket Worm** muestra el código `U/U/D/D/L/R/L/R`. Pulsa las direcciones en orden. Start controla la música y B sale del juego.
 - En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en el SAV.

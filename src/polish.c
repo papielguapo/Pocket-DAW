@@ -26,7 +26,14 @@ static void put(uint8_t x,uint8_t v){
 static uint8_t shape_at(uint8_t x){
     uint8_t phase=(x<<(RATE&3))&15;
     if(TARGET<2)phase=(x*(RATE+1))&15;
-    if(TARGET>=2&&SHAPE)return SHAPE==1?(phase<8?15:0):phase;
+    if(TARGET>=2&&SHAPE){
+        static const uint8_t sine[16]={8,10,13,14,15,14,13,10,7,5,2,1,0,1,2,5};
+        static const uint8_t hold[8]={4,13,7,15,2,10,0,9};
+        if(SHAPE==3)return sine[phase];
+        if(SHAPE==4)return 15-phase;
+        if(SHAPE==5)return hold[phase>>1];
+        return SHAPE==1?(phase<8?15:0):phase;
+    }
     return phase<8?phase*2:30-phase*2;
 }
 static void commit_lfo(void){
@@ -112,7 +119,7 @@ static void graph(void){
         for(j=1;j<=8;j++){
             x=i*8+j-4;
             if(x>127)continue;
-            if(!i||(!POINTS&&(TARGET==3||(TARGET>=2&&SHAPE==1))))step=j<4?last:y;
+            if(!i||(!POINTS&&(TARGET==3||(TARGET>=2&&(SHAPE==1||SHAPE==5)))))step=j<4?last:y;
             else step=(origin*(8-j)+y*j+4)>>3;
             while(last!=step){
                 dot(x,last,3);
@@ -252,11 +259,11 @@ static void controls(void){
             RATE&=3;
         }else if(ROW==1)DEP=(DEP+d)&7;
         else if(ROW==2)RATE=(RATE+d)&(TARGET<2?7:3);
-        else if(TARGET>=2)SHAPE=(SHAPE+(d==1?1:2))%3;
+        else if(TARGET>=2)SHAPE=(SHAPE+(d==1?1:5))%6;
     }
 }
 static const char * const names[]={"PITCH","DUTY","VOLUME","PAN"};
-static const char * const forms[]={"TRIANGLE","SQUARE","SAW"};
+static const char * const forms[]={"TRIANGLE","SQUARE","SAW","SINE","SAW DOWN","S+H"};
 static const char * const curves[]={"LINEAR","EASE IN","EASE OUT"};
 static void draw(uint8_t color){
     uint8_t x,y,v;
@@ -301,7 +308,20 @@ static void browser_guide(void){
     else text(0,16,rack_plus?"A:ADD   HOLD A:FAV":c==9?"A:EDIT  HOLD A:FAV":page==7||drum_piano?"A:SWAP  HOLD A:FAV":c<=3?"A:EDIT  HOLD A:FAV":"A:LOAD  HOLD A:FAV");
     text(0,17,proarg==1?PAD_LR ":BANK      B:BACK":c>=3?"A+" PAD_UP ":FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
 }
+extern uint8_t phrase_count,drums_clipboard;
+void panel(void);
+static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
+static void draw_tools(void){
+    uint8_t i,n,first=(tool_choice/6)*6;panel();
+    for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
+    text(0,16,"A:CHOOSE B:CANCEL");
+    if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08  PAUSED":PAD_LR ":ZOOM 16  PAUSED");return;}
+    if((tool_choice==4&&!phrase_count)||(tool_choice==12&&!drums_clipboard))text(0,17,"COPY FIRST");
+    else if(phrase_count&&tool_choice<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
+    else text(0,17,PAD_UD ":EDIT TOOLS");
+}
 void polish(uint8_t op){
+    if(op==33){draw_tools();return;}
     if(op==30){browser_guide();return;}
     if(op==31||op==32){window_hint(op==32);return;}
     if(op==25){cursor=STEP_CURSOR;POINTS=2;return;}

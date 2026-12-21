@@ -200,7 +200,20 @@ void pcm_tick(void) {
                 }else for(i=0;i<16;i++)pcm_blocks[3][i]=0x44+((pcm_blocks[3][i]>>1)&0x77);
             }
         }
-        if(position>=size) pcm_active[ch]=0;
+        // Taper only the outer four samples, after trim, reverse and
+        // gain. Do not touch the interior or add work to the sample loop.
+        if(!position_start){
+            pcm_blocks[ch][0]=0x66+((pcm_blocks[ch][0]>>2)&0x33);
+            pcm_blocks[ch][1]=0x44+((pcm_blocks[ch][1]>>1)&0x77);
+        }
+        if(position>=size){
+            uint8_t *tail=pcm_blocks[ch];
+            i=15;
+            while(i&&tail[i]==0x88)--i;
+            tail[i]=0x66+((tail[i]>>2)&0x33);
+            if(i){--i;tail[i]=0x44+((tail[i]>>1)&0x77);}
+            pcm_active[ch]=0;
+        }
     }
     NR30_REG=0;
     // A single active voice is already centred. Mixing three silent voices

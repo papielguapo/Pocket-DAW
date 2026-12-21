@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = """
 identity
 workflow
+extraLfo
+panShapes
 rackHistory
 viewRecall
 duplicateNote

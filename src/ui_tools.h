@@ -2,7 +2,6 @@
 uint8_t tool_choice,confirm_yes,confirm_target,name_choice;
 char name_buffer[12];
 static const char name_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -<+";
-static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
 uint8_t slot_occupied(void){
     uint8_t yes;volatile uint8_t *ram=(volatile uint8_t *)SLOTPTR;
     ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(SLOTBANK);yes=ram[0]=='P'&&ram[1]=='D'&&ram[2]=='A';SWITCH_RAM_MBC5(3);return yes;
@@ -47,15 +46,7 @@ void panel(void){
     uint8_t x,y;for(y=3;y<=15;++y)for(x=1;x<19;++x)tile(x,y,0);
     text(1,3,"+----------------+");text(1,15,"+----------------+");for(y=4;y<15;++y){text(1,y,"|");text(18,y,"|");}
 }
-void draw_tools(void){
-    uint8_t i,n,first=(tool_choice/6)*6;panel();
-    for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
-    text(0,16,"A:CHOOSE B:CANCEL");
-    if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08  PAUSED":PAD_LR ":ZOOM 16  PAUSED");return;}
-    if((tool_choice==4&&!phrase_count)||(tool_choice==12&&!drums_clipboard))text(0,17,"COPY FIRST");
-    else if(phrase_count&&tool_choice<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
-    else text(0,17,PAD_UD ":EDIT TOOLS");
-}
+void draw_tools(void){run(24,33);}
 void draw_confirm(void){run(13,29);}
 uint8_t edit_tools(uint8_t keys,uint8_t pressed){
     uint8_t action,len;

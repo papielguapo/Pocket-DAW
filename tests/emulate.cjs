@@ -1232,6 +1232,30 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let j=0;j<2;j++){press("select",65);press("left");check("project_dirty",1);}
    assert.equal(read(projectAddress),0);console.log("PASS rack history and saved-state guard");return;
  }
+ if(process.argv.includes("panShapes")){
+ press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");check("page",7);
+ press("A");combo(["select","A"]);go("down",2);press("right");check("nav",31);
+ press("right");expectText(10,10,"PAN");go("down",3);go("right",3);
+ for(let j=0;j<3;j++){
+   snap("newPan"+j);press("A");expectText(1,2,"APPLIED");
+   write(0x4000,4);let pans=Array.from({length:16},(_,i)=>read(0xa000+7*16+i)>>6);write(0x4000,3);
+   assert(new Set(pans).size===3);press("right");
+ }
+ console.log("PASS pan on drum row for three waveforms");return;
+ }
+ if(process.argv.includes("extraLfo")){
+   press("down");press("A");press("A");finishSetup();press("A");go("down",2);press("right");check("nav",31);
+   go("down",3);go("right",3);
+   const shapes=[[8,10,13,14,15,14,13,10,7,5,2,1,0,1,2,5],Array.from({length:16},(_,i)=>15-i),[4,13,7,15,2,10,0,9].flatMap(x=>[x,x])];
+   for(let j=0;j<3;j++){
+     expectText(10,13,["SINE","SAW DOWN","S+H"][j]);snap("extraLfo"+j);press("A");
+     write(0x4000,4);
+     for(let i=0;i<16;i++)assert.equal(read(0xa000+208+i)&31,16-Math.floor(((15-shapes[j][i])*4+3)/7));
+     write(0x4000,3);press("right");
+   }
+   expectText(10,13,"TRIANGLE");press("left");expectText(10,13,"S+H");
+   console.log("PASS stepped LFO shapes, 48 automation values and wrap");return;
+ }
  if(process.argv.includes("workflow")){
    press("down");press("A");press("A");finishSetup();press("left");check("tab",12);press("B");check("page",0);
    press("A");go("down",2);press("right");check("nav",31);snap("modLFO");

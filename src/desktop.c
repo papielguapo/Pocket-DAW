@@ -412,6 +412,7 @@ static void header(uint8_t color){
                 tile(2,y+1,2);tile(19,y+1,4);
                 tile(9,y,peaks[i]?7:6);
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
+            if(!studio)run(24,35);
             if(PU_LOCK){memset(screen+80,0,40);text(2,4,"HARMONY LOCKED");text(2,5,"PU1 USED BY BASS");}
             memset(screen+320,0,40);
             text(0,16,zone?track==3?"A:DRUMS SEL+A:INST":"A:PIANO SEL+A:INST":track==3?"A:INST   SEL+A:DRUMS":"A:INST   SEL+A:PIANO");

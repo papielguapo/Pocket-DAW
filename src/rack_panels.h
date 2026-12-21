@@ -57,13 +57,20 @@ static void save_noise(uint8_t kind,uint8_t env,uint8_t width){
         EX[1280+lane]=env;*p=(*p&~mask)|(width?mask:0);
     }
 }
+#define audition_after_plot EX[0x1f3b]
+static void audition_noise(uint8_t kind){
+    silence();playing_mod=LANE(pattern,kind)[cursor]&63;
+    rack_fire(kind);playing_mod=0;preview_time=clock_read();
+}
 static void noise_panel(uint8_t op){
-    static const char * const labels[]={"ENGINE","PITCH","TEXTURE","WIDTH","DECAY"};
+    static const char * const labels[]={"ENGINE","PITCH","TEXTURE","WIDTH","DECAY","AIR"};
     uint8_t kind=track==3?rack_row+6:rack_row,noise=is_noise(kind),env=noise?noise_env(kind):0,width=noise?noise_width(kind):0;
-    uint8_t start=0,n=noise?5-start:2,x,y,t,i,e=proedges,id=choice+start;
+    uint8_t start=0,n=noise?6-start:2,x,y,t,i,e=proedges,id=choice+start;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(!op){
-        if(!e)return;dirty=1;EX[0x1f3e]=0;
+        if(!e)return;
+        if(e==J_A){if(!playing)audition_noise(kind);return;}
+        dirty=1;EX[0x1f3e]=0;
         if(e&J_B){b_used=1;nav=0;choice=0;return;}
         if(e&J_START){transport();return;}
         if(e&J_UP)choice=choice?choice-1:n-1;
@@ -81,13 +88,15 @@ static void noise_panel(uint8_t op){
                 if(id==2)env+=d*64;
                 if(id==3)width^=1;
                 if(id==4)env=(env&248)|((env+d)&7);
+                if(id==5){
+                    uint8_t mode=texture(kind,d);
+                    if(mode){env=mode==1?0x45:0xc7;width=(noise_code(kind,25)&8)?!width:width;}
+                }
                 save_noise(kind,env,width);
             }
             mark_changed();
         }
-        if(!playing&&(d||(e&J_A))){
-            silence();playing_mod=LANE(pattern,kind)[cursor]&63;rack_fire(kind);playing_mod=0;preview_time=clock_read();
-        }
+        audition_after_plot=!playing&&d;
         return;
     }
     if(op==2){
@@ -99,6 +108,7 @@ static void noise_panel(uint8_t op){
     text(1,0,kind==4?"KICK ENGINE":noise?"NOISE OSC":"DRUM SAMPLE");text(16,0,noise?"NOI":"WAV");
     text(1,1,noise?"NOISE / PREVIEW":"SAMPLE / PREVIEW");
     proarg=3;propmode=kind;run(11,14);
+    if(audition_after_plot){audition_after_plot=0;if(!playing)audition_noise(kind);}
     t=128;for(y=2;y<8;y++)for(x=1;x<19;x++)tile(x,y,t++);
     for(i=0;i<n;i++){
         id=i+start;y=i+8;
@@ -109,14 +119,15 @@ static void noise_panel(uint8_t op){
         else if(id==1){t=(env>>3)&7;text(14,y,t>=4?"+":"-");tile(15,y,16+(t>=4?8-t:t));}
         else if(id==2)number(14,y,1+(env>>6));
         else if(id==3)text(14,y,(noise_code(kind,25)&8)?"7BIT":"15BIT");
+        else if(id==5){t=texture(kind,0);text(6,y,t==1?"VINYL CRACKLE":t==2?"WIND":"OFF");}
         else if(env&7)number(14,y,env&7);else text(14,y,"AUTO");
     }
     id=choice+start;
-    if(id){
+    if(id&&id<5){
         t=!noise?project.song[8+kind]*15/12:id==1?(7-(((env>>3)+4)&7))*2:id==2?(env>>6)*5:id==3?width*15:(env&7)*2;
-        for(x=0;x<16;x++)tile(x+2,13,x==t?240:x<t?237:236);
+        for(x=0;x<16;x++)tile(x+2,14,x==t?240:x<t?237:236);
     }
-    text(1,14,EX[0x1f3e]?"OTHER BANK FULL":noise?"SHARES NOISE":"SHARES BASS WAV");
+    if(!id||id==5)text(1,14,EX[0x1f3e]?"OTHER BANK FULL":noise?"SHARES NOISE":"SHARES BASS WAV");
     text(1,15,PAD_UD ":ROW " PAD_LR ":CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
 }
 static void bass_control(int8_t d){
@@ -124,10 +135,14 @@ static void bass_control(int8_t d){
     uint8_t w=in->wave,x;
     if(focus==7){
         if(w!=3&&w!=PU_BASS)EX[0x1f40]=w;
-        x=w==3?0:w==PU_BASS?2:1;
-        x=(x+3+d)%3;
+        // PCM, WAV, 4/8/12 chops, PU1. The source bank and trim stay intact.
+        PRO_BANK(4);x=(EX[2178]>>4)&3;
+        x=w==3?(x?x+1:0):w==PU_BASS?5:1;
+        x=(x+6+d)%6;
+        EX[2178]=(EX[2178]&207)|(x>=2&&x<=4?(x-1)<<4:0);
+        PRO_BANK(3);
         silence();remaining[0]=remaining[2]=0;
-        in->wave=x==0?3:x==2?PU_BASS:EX[0x1f40];
+        in->wave=x==1?EX[0x1f40]:x==5?PU_BASS:3;
     }else if(w==3)project.song[8]=(project.song[8]+13+d)%13;
     else if(w==PU_BASS)in->duty=(in->duty+4+d)&3;
     else{

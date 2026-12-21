@@ -1,5 +1,12 @@
 # Pocket DAW Simple
 
+## Alpha 13.1
+
+- Save independent pulse and bass preset choices per pattern in PAT SOUND.
+- Play pulse percussion and bass patches, slice PCM into 4, 8 or 12 cuts and add vinyl or wind to NOISE.
+- Show instrument roles in the rack and Playlist. Refresh the manual and gallery.
+
+
 ## Alpha 9 · Workflow & Polish
 
 - Added Instrument page jumps, direct sound access, contextual shortcut guides and a unified command panel.

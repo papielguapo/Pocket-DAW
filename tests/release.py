@@ -8,6 +8,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CASES = """
 identity
+pulseDrums
+patternSound
+bassPair
+slicer
+airNoise
 workflow
 phaseThree
 phaseFour
@@ -134,6 +139,11 @@ def run(case):
             cwd=ROOT, env=env, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, timeout=160, text=True, errors="replace"
         )
+        if os.environ.get("POCKET_CAPTURE_DIR") and not result.returncode:
+            out=Path(os.environ["POCKET_CAPTURE_DIR"])
+            out.mkdir(parents=True,exist_ok=True)
+            for image in Path(output).glob("*.rgba"):
+                (out/image.name).write_bytes(image.read_bytes())
     log = result.stdout.strip()
     passed = result.returncode == 0 and ("PASS " in log or "sync passed" in log)
     print(model, name, log.splitlines()[-1] if passed else "FAILED\n" + log, flush=True)

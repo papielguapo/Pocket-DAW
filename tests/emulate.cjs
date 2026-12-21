@@ -934,11 +934,116 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("select",65);press("left");for(let i=0;i<16;i++)assert.equal(read(projectAddress+i),0);
    console.log("PASS quantized take, undo, frames",lag,notes.join(","));return;
  }
+ if(process.argv.includes("bassPair")){
+   press("down");press("A");press("A");finishSetup();
+   for(let ch=0;ch<2;ch++){
+     if(ch)press("down");
+     bar(1);go("up",3-ch);snap("bassPair"+ch);press("A");check("staff",ch);
+     press("B");press("B");press("B");expectText(2,4+ch*3,"BASS");
+   }
+   snap("pulseBassRack");bar(3);expectText(0,5,"BAS");expectText(0,7,"BAS");snap("pulseBassList");
+   console.log("PASS dual bass presets and labels");return;
+ }
+ if(process.argv.includes("slicer")){
+   const p=projectAddress,u16=a=>read(a)+256*read(a+1);
+   press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");
+   press("up");check("focus",7);press("right");expectText(0,2,"ENG:WAV");
+   for(const count of [4,8,12]){
+     press("right");expectText(0,2,"SMP");expectText(4,2,String(count).padStart(2,"0"));
+     press("A");assert(u16(symbols._chop_slot+2)>0);snap("chops"+count);
+   }
+   press("B");press("B");press("B");expectText(2,10,"SAMPLER");snap("samplerRack");
+   const addr=symbols._chop_slot;
+   for(let i=0;i<12;i++){write(p+32+i,25+i);write(p+544+i,1);}
+   bar(3);expectText(0,9,"SMP");snap("samplerPlaylist");
+   const positions=new Set();let heard=false;
+   M._set_joyp_start(e,1);
+   for(let f=0;f<250;f++){
+     if(f===8)M._set_joyp_start(e,0);frames(1);
+     if(read(0xff26)&4)heard=true;
+     if(u16(symbols._pcm_index+4)===addr)positions.add(u16(addr));
+   }
+   assert(heard);assert.equal(positions.size,12);press("start");
+   bar(5);press("down");press("A");check("message",1);
+   write(0x4000,4);write(0xa000+2178,15);write(0x4000,3);
+   press("down");press("A");check("nav",22);press("A");check("message",2);
+   write(0x4000,4);assert.equal(read(0xa000+2178)&48,48);write(0x4000,3);
+   console.log("PASS sampler 4/8/12, 12 offsets, WAV, playlist and save");return;
+ }
+ if(process.argv.includes("patternSound")){
+   const p=projectAddress;
+   press("down");press("A");press("A");finishSetup();go("down",2);
+   function open(){bar(1);combo(["A","right"]);expectText(1,2,"PAT SOUND");}
+   function close(){press("A");press("B");if(state("nav")===1)press("B");}
+   open();press("down");snap("pat808");close();expectText(10,10,"808");
+   press("right");go("right",16);check("pattern",1);press("B");
+   open();go("right",3);press("up");snap("patReese");close();expectText(10,10,"REESE");
+   press("up");open();go("down",3);snap("patPluck");close();expectText(10,7,"PLUCK");
+   press("up");open();go("down",2);close();expectText(10,4,"LEAD");snap("patBand");
+   write(p+32,25);write(p+544,4);write(p+96,25);write(p+608,4);
+   write(p+1056,2);write(symbols._song_mode,1);
+   write(p+1091,1);
+   const sound=read(p+1035);let pcm=false,wav=false;
+   M._set_joyp_start(e,1);
+   for(let f=0;f<320;f++){
+     if(f===7)M._set_joyp_start(e,0);frames(1);
+     if((read(0xff26)&4)&&state("play_step")<4){
+       if(!state("song_pos")&&read(symbols._pcm_active+2))pcm=true;
+       if(state("song_pos")===1&&!read(symbols._pcm_active+2))wav=true;
+     }
+   }
+   press("start");assert.equal(read(p+1035),sound);assert(pcm&&wav,"808 and Reese "+pcm+"/"+wav);
+   bar(5);press("down");press("A");check("message",1);
+   const a=0xa000+272+208+4;
+   write(0x4000,4);write(a,0);write(a+1,0);write(0x4000,3);
+   press("down");press("A");check("nav",22);press("A");check("message",2);
+   write(0x4000,4);assert.equal((read(a)>>5)|((read(a+1)>>5)<<3),14);write(0x4000,3);
+   console.log("PASS pattern instruments, pulse overrides, 808 to Reese and recall");return;
+ }
+ if(process.argv.includes("pulseDrums")){
+   press("down");press("A");press("A");finishSetup();
+   for(let ch=0;ch<2;ch++){
+     if(ch)press("down");
+     check("track",ch);bar(1);go("up",ch?5:7);
+     snap("pulseKit"+ch);press("A");check("tab",12);check("staff",ch);
+     write(0x4000,4);assert.equal(read(0xa000+2176+ch)>>4,ch?3:1);write(0x4000,3);
+     press("B");if(state("nav")===7)press("B");if(state("nav")===1)press("B");
+     expectText(2,4+ch*3,ch?"SNARE":"KICK");
+   }
+   snap("pulseDrums");bar(3);check("page",2);
+   expectText(0,5,"KIK");expectText(0,7,"SNR");snap("pulsePlaylist");
+   press("start");expectText(0,5,"KIK");expectText(0,7,"SNR");press("start");
+   bar(5);press("down");press("A");check("message",1);
+   write(0x4000,4);write(0xa000+2176,15);write(0xa000+2177,15);write(0x4000,3);
+   press("down");press("A");check("nav",22);press("A");check("message",2);
+   write(0x4000,4);assert.equal(read(0xa000+2176)>>4,1);assert.equal(read(0xa000+2177)>>4,3);write(0x4000,3);
+   for(let ch=0;ch<2;ch++){
+     write(projectAddress+ch*16+ch*4,37);write(projectAddress+512+ch*16+ch*4,4);
+   }
+   press("start");check("playing",1);
+   let heard=0;for(let i=0;i<200;i++){frames(1);heard|=read(0xff26)&3;}
+   assert.equal(heard,3);press("start");
+   console.log("PASS pulse kick and snare rack and playlist labels");return;
+ }
+ if(process.argv.includes("airNoise")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   press("down");press("A");press("down");press("A");press("down");press("A");check("nav",28);
+   go("down",5);
+   for(const name of ["VINYL CRACKLE","WIND","OFF"]){
+     press("right");expectText(6,13,name);snap(name==="WIND"?"windNoise":name==="OFF"?"airOff":"vinylNoise");
+     if(name!=="OFF"){
+       const codes=new Set();M._set_joyp_A(e,1);
+       for(let j=0;j<42;j++){frames(1);if(j===6)M._set_joyp_A(e,0);if(read(0xff26)&8)codes.add(read(0xff22));}
+       assert(codes.size>1,name+" modulation");frames(70);
+     }
+   }
+   console.log("PASS vinyl and wind noise modulation");return;
+ }
  if(process.argv.includes("identity")){
    snap("welcome");press("A");snap("rack");
    const corner=name=>fs.readFileSync(path.join(process.env.POCKET_PREVIEWS||path.join(root,"previews"),name+".rgba"));
    if(!dmg)assert.deepEqual(corner("emulated-start").slice(0,3),corner("rack").slice(4*160*23,4*160*23+3));
-   bar(1);go("up",4);expectText(3,11,"SOFT PAD");snap("pulsePad");press("A");check("tab",12);
+   bar(1);go("up",11);expectText(3,11,"SOFT PAD");snap("pulsePad");press("A");check("tab",12);
    write(0x4000,4);assert.deepEqual(Array.from({length:5},(_,i)=>read(0xa000+2222+i)),[1,8,8,11,12]);write(0x4000,3);
    press("B");bar(1);expectText(3,11,"SOFT PAD");press("down");press("B");
    write(0x4000,4);assert.equal(read(0xa000+2223),8);write(0x4000,3);

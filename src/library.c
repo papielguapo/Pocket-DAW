@@ -134,9 +134,11 @@ static uint8_t bass_row(uint8_t w){
     return w==1?0:w==0?1:w==2?2:w==9?BASS_ROWS-1:w>=FIRST_BASS&&w<BASS_END?w-FIRST_BASS+3:0;
 }
 // Duty, volume, attack, decay, sustain and release for both pulse voices.
-static const char * const pulse_extra[]={"SOFT PAD","GLASS","BRASS","STAB"};
-static const uint8_t pulse_env[][6]={{2,11,8,8,11,12},{0,10,0,9,2,7},{3,13,3,5,12,4},{1,15,0,3,0,1}};
-static uint8_t count(void){return cat<2?12:cat==2?BASS_ROWS:cat==9?4:13;}
+static const char * const pulse_extra[]={"SOFT PAD","GLASS","BRASS","STAB","KICK DEEP","KICK HARD","SNARE TAP","SNARE ZAP","BASS SUB","BASS BITE","BASS PLUCK"};
+static const uint8_t pulse_env[][6]={{2,11,8,8,11,12},{0,10,0,9,2,7},{3,13,3,5,12,4},{1,15,0,3,0,1},
+    {2,15,0,9,0,2},{1,15,0,5,0,1},{0,13,0,4,0,1},{3,14,0,6,0,2},
+    {2,13,0,4,12,4},{0,15,0,6,8,2},{1,15,0,7,2,1}};
+static uint8_t count(void){return cat<2?19:cat==2?BASS_ROWS:cat==9?4:13;}
 static const char *label(uint8_t v){
     if(cat<2)return v<8?voices[v]:pulse_extra[v-8];
     if(cat==2)return v<3?voices[v+8]:v==BASS_ROWS-1?"DRAW WAVE":bass_names[v-3];
@@ -152,7 +154,7 @@ static uint8_t shape(void){
 static void apply(uint8_t test){
     uint8_t ch=cat<2?cat:cat==9?3:2,kind=cat-3,w=shape(),prev=0;
     Instrument original=project.inst[ch],*in=project.inst+ch;
-    uint8_t saved_env[5];
+    uint8_t saved_env[5],saved_level=0;
     if((page==7||drum_piano)&&cat>=4){
         if(!test){
             proarg=cat==9?6+index:kind;propmode=index;run(9,7);
@@ -161,7 +163,18 @@ static void apply(uint8_t test){
         rack_preview=1;
     }
     if(!test){remember_change();mark_changed();}
-    if(cat<2){in->wave=0;in->duty=w;in->decay=index==2?2:index==4?1:index==6?1:index==0?5:0;in->volume=index==4?8:12;}
+    if(cat<2){
+        // Upper level nibble is unused on the two native pulse strips.
+        PRO_BANK(4);saved_level=MIX->level[ch];
+        MIX->level[ch]=(saved_level&15)|(index>=12?(index-11)<<4:index==5?128:0);
+        if(!test&&index>=12)memset(MIX->mod[ch],0,4);
+        // Returning to a legacy melodic patch must release the drum envelope.
+        if(index<8&&(saved_level>>4)){
+            if(test)memcpy(saved_env,MIX->adsr[ch],5);
+            MIX->adsr[ch][0]=0;
+        }
+        PRO_BANK(3);
+        in->wave=0;in->duty=w;in->decay=index==2?2:index==4?1:index==6?1:index==0?5:0;in->volume=index==4?8:12;}
     else if(cat==2)in->wave=w;
     else if(cat==9){in->decay=index+1;in->duty=index?0:1;}
     else{
@@ -181,9 +194,9 @@ static void apply(uint8_t test){
         if(cat==9)rack_fire(6+index);
         else if(cat==3)trigger(2,1);
         else if(cat>3)rack_fire(kind);
-        else trigger(ch,ch==2?25:37);
+        else trigger(ch,ch==2||index>=16||index==5?25:37);
     }
-    if(test&&cat<2&&index>=8){PRO_BANK(4);memcpy(MIX->adsr[ch],saved_env,5);PRO_BANK(3);}
+    if(test&&cat<2){PRO_BANK(4);MIX->level[ch]=saved_level;if(index>=8||(saved_level>>4))memcpy(MIX->adsr[ch],saved_env,5);PRO_BANK(3);}
     if(test){rack_preview=0;*in=original;if(cat>=3&&cat<9)project.song[kind+8]=prev;}
     else{
         PRO_BANK(15);EX[40+cat]=index+1;PRO_BANK(3);
@@ -198,8 +211,15 @@ static uint8_t favorite_number(void){
     if(cat!=2||index<3)return index+1;
     return index==BASS_ROWS-1?4:index+2;
 }
+static uint8_t shown_cat,shown_index;
 static void browser_input(void){
     uint8_t e=proedges,k=prokeys;
+    if(waiting==4){
+        run(24,37);if(proarg){waiting=2;shown_cat=255;browser_status=0;}return;
+    }
+    if(cat<=3&&!drum_piano&&page!=7&&(!PU_LOCK||cat==1)&&(k&J_A)&&(e&J_RIGHT)){
+        waiting=4;proarg=cat;run(24,36);dirty=1;return;
+    }
     // Recall a favorite directly in any bank, including split PCM groups.
     // Suppress the A release so previewing cannot apply or overwrite a sound.
     if((waiting==3&&(e&J_SELECT))||(waiting<2&&(k&J_A)&&(e&J_UP))||
@@ -270,7 +290,7 @@ static void browser_input(void){
     if(e&J_A){waiting=1;since=clock_read();return;}
     if((options&1)||((e&J_SELECT)&&bookmark))apply(1);
 }
-static uint8_t shown_cat,shown_index;
+
 static void browser_scope(void){
     uint8_t old=0,w=shape();
     if(shown_cat==cat&&shown_index==index)return;
@@ -295,6 +315,7 @@ static void scroll_rail(uint8_t rows,uint8_t sel,uint8_t count){
 static void browser_draw(uint8_t c){
     uint8_t i,x,v,y,n=count(),first=index>1?index-1:0,t=128;
     uint8_t g=folder(),grouped=cat>=3&&cat<9,base=grouped?firstId[g]:0;
+    if(waiting==4){run(24,38+c);return;}
     if(waiting==3){library_grid(c?2:1);return;}
     if(grouped)n=sizes[g];
     if(n<=4)first=base;
@@ -327,7 +348,7 @@ static void samples(uint8_t op){
             cat=f<6?3+f:9;index=f<6?project.song[8+rack_row]:f-6;
             if(rack_plus){cat=4;index=0;}
         }
-        if(cat<2){PRO_BANK(15);index=EX[40+cat];PRO_BANK(3);index=index&&index<=12?index-1:0;}
+        if(cat<2){PRO_BANK(15);index=EX[40+cat];PRO_BANK(3);index=index&&index<=19?index-1:0;}
         if(cat==2){index=bass_row(project.inst[2].wave);}
         return;
     }
@@ -374,7 +395,6 @@ static const uint8_t playlist_art[]={
     254,0,254,170,254,170,254,170,254,170,254,170,254,0,0,0
 };
 static void playlist_grid(uint8_t color){
-    static const char * const labels[]={"KEY","PLK","BAS","DRM"};
     uint8_t x,y,b,j,p,pos,xx,yy,mask,sel,c;
     uint16_t beats,off;
     uint8_t follow=EX[0x1f88]&&song_mode;
@@ -424,7 +444,7 @@ static void playlist_grid(uint8_t color){
                 }
                 continue;
             }
-            if(!x)text(0,yy,labels[y]);
+            if(!x){proarg=y;propmode=yy;run(24,43);}
             if(p>=8){
                 if(follow)continue;
                 for(b=0;b<4;b++){
@@ -452,7 +472,6 @@ static void playlist_grid(uint8_t color){
 void audible_widths(void);
 static void chain_view(uint8_t color){
     static const uint8_t sizes[]={1,2,3,4,8,16};
-    static const char * const rows[]={"KEY","PLK","BAS","DRM"};
     uint8_t x,y,n=bars(),p=part(bar_cursor),i,active;
     uint16_t drums=0;
     if(color){
@@ -484,7 +503,7 @@ static void chain_view(uint8_t color){
     text(10,8,"PAT");number(14,8,p+1);
     for(i=0;i<10;i++)drums|=project.hits[p][i];
     for(y=0;y<4;y++){
-        text(0,y+10,rows[y]);
+        proarg=y;propmode=y+10;run(24,43);
         for(x=0;x<16;x++){
             uint8_t slow=y<2?project.mode[p]&64:project.chain[p][1]&(y==2?8:128);
             uint8_t at=slow?x>>1:x;

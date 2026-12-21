@@ -2,9 +2,75 @@
 
 **A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform up to 64 bars from 16 playlist positions. The same ROM runs in monochrome and color.
 
-[Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
+[Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
-## Quick Edit · Local Alpha 12.2
+## Alpha 13.1 · Pulse drums and Sampler
+
+**Source build.** Build this revision with [the Windows instructions](#build-from-source) for the controls below. The mobile download may be an earlier build. [Browse the screenshot gallery](Gallery.md).
+
+| Channel Rack | Playlist | Pulse browser |
+|---|---|---|
+| ![Kick and snare](previews/guide/pulseDrums.png) | ![KIK and SNR](previews/guide/pulsePlaylist.png) | ![Pulse percussion](previews/guide/pulseKit0.png) |
+
+### Give a verse and a hook different instruments
+
+Select the pattern **before** opening Sound Browser. From Harmony, Melody or Bass, tap **Select → Sound Browser**. Hold **A** and tap **→** promptly to open **PAT SOUND**. The header shows the pattern being edited. **↑ ↓** selects a sound, **← →** jumps five rows, **A** assigns it, and **B** cancels. Choose **GLOBAL** to follow the channel again. The dot marks the saved choice.
+
+| P01 · verse | P02 · hook | P02 · separate pulse parts |
+|---|---|---|
+| ![808](previews/guide/pat808.png) | ![Reese](previews/guide/patReese.png) | ![Rack](previews/guide/patBand.png) |
+
+Try **Bass P01 → 808 01**, then **Bass P02 → REESE**. Put P01 and P02 next to each other on the Bass Playlist row. Choose different pulse patches on the two melodic tracks. Press Start in Song mode. The sequencer uses each track’s own clip, including when several clips point to the same pattern. Changing that pattern affects every use of it.
+
+The saved choice overrides the instrument at note onset. Mixer, effects and channel edits remain shared. **Reese** is a single Game Boy wavetable with a rough, harmonically rich shape. It does not duplicate two detuned synths. Switch away from the dedicated PU1 bass engine before assigning independent PU1 or Bass sounds. Drum sample banks remain shared.
+
+### Turn either pulse into a drum or bass
+
+1. Highlight Harmony (PU1) or Melody (PU2). Tap **Select** and choose **Sound Browser**. Check the pulse number above the waveform.
+2. Use **↑ ↓**. From the first sound, **↑** wraps to the last. **A** loads the highlighted sound and opens its editor. **B** backs out. Hold **A** to mark a favorite.
+3. Edit **Duty** and **Level** on OSC. Tap **Select** for ENV and adjust attack, decay, sustain and release with **← →**. Press **A** while stopped to audition. The drum pitch contour is built into the patch. Its timing is independent of ADSR.
+4. Return to Channel Rack and paint the part in that channel's Piano Roll. Start at C4 for drums or C2–C3 for bass. C2 is the lowest native pulse note. A pulse can play one note at a time. Choosing a patch changes the sound of that channel's existing notes.
+
+| Browser | Rack | Playlist and Pattern Bars | Sound |
+|---|---|---|---|
+| Kick Deep / Hard | KICK | KIK | Falling pitch with a low tail or shorter attack |
+| Snare Tap / Zap | SNARE | SNR | Fast, uneven pitch changes for a tonal snare |
+| Bass / Bass Sub / Bite / Pluck | BASS | BAS | Classic, sustained square, narrow pulse or short pluck |
+
+![Pulse bass choices](previews/guide/bassPair0.png) ![Two pulse basses](previews/guide/pulseBassRack.png)
+
+The green and cyan track colors still identify PU1 and PU2. Neither patch takes WAV or NOISE. To layer a hiss under the snare, add a NOISE hit on the same step. The dedicated Bass track's **ENG PU1** option instead borrows PU1 and locks Harmony.
+
+### Slice a saved sample
+
+| Engine | Rack | Playlist |
+|---|---|---|
+| ![Eight slices](previews/guide/chops8.png) | ![Sampler](previews/guide/samplerRack.png) | ![SMP](previews/guide/samplerPlaylist.png) |
+
+On the dedicated Bass track, open **Wave / ADSR**. From the first control press **↑** to focus the engine. Cycle **← →** through PCM, native WAV, SMP 04, SMP 08, SMP 12 and PU1. Return to the first row to select the source from the 13 bass sample slots. Use Studio to replace a source in a copy of the ROM. Keep the matching ROM with your save.
+
+Each SMP mode divides the source into equal cuts. **C, C♯, D, D♯** trigger cuts 1–4. In SMP 08 the first eight semitones select cuts 1–8. SMP 12 maps C through B. The mapping restarts at C in each octave and wraps after the last cut. Turn scale lock off to access every semitone. Draw repeated notes for stutters. A new hit replaces the previous slice on WAV. The save records the sample slot and slicing mode, not a second copy of the audio. Slice boundaries are automatic.
+
+### Vinyl and wind on NOISE
+
+| Vinyl crackle | Wind | Dry noise |
+|---|---|---|
+| ![Crackle](previews/guide/vinylNoise.png) | ![Wind](previews/guide/windNoise.png) | ![Off](previews/guide/airOff.png) |
+
+Open **Drums**, choose a NOISE row and open **Engine/Edit**. On **AIR** use **← →** to select **Vinyl Crackle**, **Wind** or **Off**. Press **A** to test. Crackle changes the noise clock irregularly. Wind moves it in a repeating sweep. Both start in 15-bit mode. Adjust pitch, texture, width and decay after choosing a preset. Off stops the modulation and keeps the current tone controls. The effect belongs to that row. Another noise hit interrupts it.
+
+### Arrange and mix
+
+- **Channel Rack → Select+B → Strum**. Select cycles through ascending and descending strokes spaced one, two or three steps apart. Confirm with A twice.
+- **Playlist → Select+←** appends the section from the cursor to the next marker or song end. The four tracks reference the same patterns. Use Undo to reverse the append.
+- **Mixer → Master → A** opens Monitor. B returns to the mixer. During playback, live faders update immediately and the detailed waveform refreshes when playback stops. Rapid adjustments to the same control share an undo step.
+- **Studio → FLP export** includes Playlist.csv as an arrangement reference. FLP import reads Pattern 1 and tempo. Verify the result in FL Studio before relying on it.
+
+| Strum | Append a section | Master monitor |
+|---|---|---|
+| ![Strum](previews/guide/strum126.png) | ![Section](previews/guide/part126.png) | ![Monitor](previews/guide/master126.png) |
+
+## Quick Edit
 
 In the Piano Roll or on a Drum Rack row, **hold SELECT** for Quick Edit. Choose with ↑ ↓, press **A** to open the highlighted action and **B** to return. Press **SELECT** again to read all shortcuts. A short tap from the editor still opens Windows.
 
@@ -16,7 +82,7 @@ In the Piano Roll or on a Drum Rack row, **hold SELECT** for Quick Edit. Choose 
 | Empty pad | Drum piano, Drum Lab, row options, fill every two steps and tools. |
 | Drum piano | Zoom and velocity/pan lanes. On a hit, edit pitch, roll, velocity and pan directly. |
 
-## Workflow & Polish · Alpha 9
+## Workflow & Polish
 
 [Download Alpha 9](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.9/Pocket-DAW-Alpha-9.gb) · [Starter song library](Pocket-DAW-Playlist.sav) · [Editing guide](docs/Workflow.md)
 
@@ -92,7 +158,7 @@ Open **Instrument → Slide** just below Velocity on PU1, PU2, native Bass or 80
 
 On an empty step, **Select + B** sets the roll brush for new notes. Over a note it changes just that note. **X3** means a triplet. Hold **A** to edit, then tap **Select** for Velocity and again for Slide. **B** returns one level at a time and keeps the keyboard still while the selected pitch is visible.
 
-![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/pianoHelp0.png)
+![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/quickNote0.png)
 
 ## Sound Lab and melodic slides
 
@@ -132,11 +198,11 @@ The gray controls stay on screen until you move or change editors. From the rack
 
 | Channel Rack | Piano Roll | Playlist | OSC / ADSR |
 |---|---|---|---|
-| ![Rack keys](previews/guide/rackHelp.png) | ![Roll keys](previews/guide/pianoHelp.png) | ![Playlist keys](previews/guide/playlistHelp.png) | ![Wave keys](previews/guide/oscWaveKeys.png) |
+| ![Rack keys](previews/guide/rackHelp.png) | ![Roll keys](previews/guide/morePiano.png) | ![Playlist keys](previews/guide/helpPlaylist.png) | ![Wave keys](previews/guide/designOsc0.png) |
 
 | Variation controls | Step effects | Sound Lab |
 |---|---|---|
-| ![Plugg help](previews/guide/pluggHelp.png) | ![FX help](previews/guide/fxHelp.png) | ![Sound help](previews/guide/soundHelp.png) |
+| ![Plugg help](previews/guide/createMenu.png) | ![FX help](previews/guide/designFx0.png) | ![Sound help](previews/guide/soundLab.png) |
 
 ## From a Plugg Trap beat to a song
 
@@ -175,7 +241,7 @@ In **Live Set**, press Select to arm capture and Start to play. Choose a pattern
 
 ### From a beat to a song
 
-![Four-bar arrangement](previews/guide/beatToSong.png)
+![Four-bar arrangement](previews/guide/arrangement.png)
 
 Try arranging the same beat four ways in Playlist. Start with keys alone, bring in Bass and Drums, drop the drums for a bar, then bring them back without Bass. Clear a clip with B + A. To change the notes of just one occurrence, use Make Unique first. Save the arrangement in a second slot to keep the original loop.
 
@@ -217,7 +283,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 
 | INSTRUMENT | WINDOWS | PATTERN HITS |
 |---|---|---|
-| ![INSTRUMENT](previews/guide/instrument.png) | ![WINDOWS](previews/guide/windows.png) | ![PATTERN HITS](previews/guide/patternHits.png) |
+| ![INSTRUMENT](previews/guide/instrument.png) | ![WINDOWS](previews/guide/windows.png) | ![PATTERN HITS](previews/guide/drumsTagged.png) |
 
 **Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Wave / ADSR. Drums opens Drum Rack, Add Drum or Drum Engine. Further down are Effects, Mixer, Velocity, Slide (melodic channels), Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
 
@@ -280,7 +346,7 @@ An asterisk in the transport means the project has changes. After saving you may
 
 [Download the 11-song starter save](Pocket-DAW-Playlist.sav). Keep your own save separate. In Studio, open **Canciones y plantillas → Abrir .sav**, select a track, use **Subir / Bajar**, then **Exportar copia .sav**. Match the copy’s filename to your ROM. The first 11 slots hold editable tracks and six are free. The ROM contains no built-in songs. Playback between songs is manual.
 
-![Reordered tracks on Game Boy Color](previews/guide/orderedSongs.png)
+![Songs on Game Boy Color](previews/guide/mySongs.png)
 
 Choose **Open Song** from Home or **Songs → Open Song** while editing. Only occupied SAV slots appear. **Select** jumps to the current slot. **A** opens Song Setup with the saved tempo, key and scale. Confirm with **A** to enter the Channel Rack in Song mode. With an empty save, **A** starts a new project.
 
@@ -540,7 +606,7 @@ Use ↑ ↓ to choose Swing, Human, Scale or Key and ← → to adjust. For key 
 
 ## Sound design
 
-**Pulse patches.** PU1 and PU2 each offer twelve sounds. Soft Pad, Glass, Brass and Stab combine a pulse width with their own attack, decay, sustain and release settings. Scroll to audition with Auto Preview on. Press A to load and edit, or B to leave without replacing the current envelope. Hold A to favorite a patch. The browser remembers the last loaded pulse selection per voice.
+**Pulse patches.** PU1 and PU2 each offer nineteen sounds. Soft Pad, Glass, Brass and Stab combine a pulse width with their own attack, decay, sustain and release settings. Scroll to audition with Auto Preview on. Press A to load and edit, or B to leave without replacing the current envelope. Hold A to favorite a patch. The browser remembers the last loaded pulse selection per voice.
 
 ![Pulse presets](previews/guide/pulsePad.png)
 
@@ -683,7 +749,7 @@ Hold A for **Clip**. Paint Track places the linked bars on the selected track. P
 
 | STRIP | SUBMIX | BASS FX |
 |---|---|---|
-| ![STRIP](previews/guide/strip.png) | ![SUBMIX](previews/guide/submix.png) | ![BASS FX](previews/guide/bassFx.png) |
+| ![STRIP](previews/guide/strip.png) | ![SUBMIX](previews/guide/submix.png) | ![BASS FX](previews/guide/bassFx0.png) |
 
 Move between Master, PU1, PU2, Bass and Drums with ← →. Adjust with ↑ ↓. Tap A to cycle through volume, pan, mute, solo, submix and live effects. Hold A to open a strip. **Submix** shows active rows. Use ↑ ↓ to pick a row, ← → for level, A for mute and Select + ← → for pan. These are song-wide settings. **15 C** means maximum volume and center pan. Per-hit pan overrides the row for that hit.
 
@@ -825,7 +891,7 @@ Use these alongside the walkthrough above. Hold **Select** in the ROM for shortc
 
 | Songs | Pattern contents | Tempo |
 | --- | --- | --- |
-| ![Songs](previews/guide/songCopy.png) | ![Pattern contents](previews/guide/patterns.png) | ![Tempo](previews/guide/tempo.png) |
+| ![Songs](previews/guide/songCopy.png) | ![Pattern contents](previews/guide/patBars.png) | ![Tempo](previews/guide/tempo.png) |
 
 | Mixer |
 | --- |

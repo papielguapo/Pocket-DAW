@@ -8,10 +8,11 @@ static uint8_t drive_sample(uint8_t v){
 static void load_native(uint8_t kind) {
     uint8_t i, a, b;
     volatile uint8_t *ram = (volatile uint8_t *)0xFF30;
+    static const uint8_t reese[16]={0x02,0x35,0x76,0x65,0x54,0x55,0x68,0x9b,0xcd,0xef,0xdc,0xba,0x99,0xab,0xcd,0xef};
     NR30_REG=0;
     for(i=0;i<16;++i) {
-        if(kind==9||(kind>=FIRST_BASS&&kind<BASS_END)){
-            b=kind==9?project.user_wave[i]:bass_cycles[kind-FIRST_BASS][i];
+        if(kind==31||kind==9||(kind>=FIRST_BASS&&kind<BASS_END)){
+            b=kind==31?reese[i]:kind==9?project.user_wave[i]:bass_cycles[kind-FIRST_BASS][i];
             a=b>>4;b&=15;
         }else if(kind==0) { a=i<8?2*i:31-2*i; b=i<8?a+1:a-1; }
         else if(kind==1) { a=i; b=i; }
@@ -28,6 +29,51 @@ extern volatile uint8_t drum_sat;
 volatile __at (0xFFC5) uint8_t gate_shift[4];
 volatile __at (0xFFC9) uint8_t trim_start[4];
 volatile __at (0xFFCD) uint8_t cut_id[2];
+// Pan uses bits 0..1. Pack the five noise texture selectors above pulse pan.
+static uint8_t texture(uint8_t k,int8_t d){
+    uint8_t n=k==4?4:k-6,shift=2+2*(n%3),*p=MIX->pan+n/3,v;
+    PRO_BANK(4);v=(*p>>shift)&3;if(v>2)v=0;
+    if(d){v=(v+3+d)%3;*p=(*p&~(3<<shift))|(v<<shift);}
+    PRO_BANK(3);return v;
+}
+// Live noise state in bank 3 scratch, outside the save/undo payload.
+#define air_mode EX[0x1f35]
+#define air_last EX[0x1f36]
+#define air_seed EX[0x1f37]
+#define air_base EX[0x1f38]
+#define air_time (*(uint16_t*)(EX+0x1f39))
+static void air_tick(void){
+    uint16_t dt=clock_read()-air_time;
+    uint8_t code,step=dt>>2;
+    if(dt>=240||!(NR52_REG&8)){env_active&=~8;return;}
+    if(step==air_last)return;
+    if(air_last==255)air_base=NR43_REG>>4;
+    air_last=step;code=NR43_REG;
+    if(air_mode==1){
+        // Narrow irregular transients between stretches of low-clock noise.
+        air_seed=air_seed*5+17;
+        NR43_REG=(code&15)|((air_seed>>6)==0?(air_base>>1)<<4:0xd0);
+    }else{
+        uint8_t t=step&31;if(t>15)t=31-t;
+        t=air_base+2+(t>>2);NR43_REG=(code&15)|((t>13?13:t)<<4);
+    }
+}
+// The timer reads the same descriptor layout from WRAM as from the ROM kit.
+// Called inside trigger's critical section before publishing the new voice.
+extern volatile uint16_t pcm_index[4];
+extern uint16_t bass_offset;
+uint16_t bass_sample_size(void);
+uint16_t chop_slot[2];
+static void slice_sample(uint8_t count){
+    uint16_t bytes=bass_sample_size();
+    uint8_t part=((osc_note-1)%12)%count;
+    uint16_t span=bytes/count;
+    if(!span)return;
+    chop_slot[0]=bass_offset+part*span;
+    chop_slot[1]=part+1==count?bytes-part*span:span;
+    pcm_index[2]=(uint16_t)chop_slot;
+    pcm_stride[2]=256;
+}
 static void pcm_controls(uint8_t k){
     uint8_t noise=k>=16,trim,group,ch=k?3:2,p=playing?source_pat(ch):pattern,x=playing?play_step:cursor,i,v,fx=0,crush=0;
     if(noise)k-=16;
@@ -46,11 +92,15 @@ static void pcm_controls(uint8_t k){
             else{NR42_REG=0;reps[4]=0;}
         }
     }
-    if(noise)return;
+    if(noise){
+        air_mode=texture(k,0);env_active&=~8;
+        if(air_mode){air_time=clock_read();air_last=255;env_active|=8;}
+        return;
+    }
     trim_start[ch]=trim%3;gate_shift[ch]=(trim/3)%3;
     reversed[ch]=(v^fx)&128;
     i=(fx>>5)&3;
-    if(!k){if(i)drive=i*2+1;return;}
+    if(!k){if(i)drive=i*2+1;if(v&48)slice_sample((v&48)>>2);return;}
 
     drum_sat=i?i*2+1:(v>>4)&7;
     if(drum_sat||crush)for(i=0;i<16;i++){
@@ -98,6 +148,13 @@ static const uint8_t xy_grid[]={
 };
 #include "rack_panels.h"
 void pcm_fx_bank(uint8_t op){
+    if(op==143){
+        uint8_t count=(EX[2178]&48)>>2;
+        if(project.inst[2].wave==3&&count){text(0,2,"SMP");number(4,2,count);}
+        else text(0,2,project.inst[2].wave==3?"ENG:PCM":PU_LOCK?"ENG:PU1":"ENG:WAV");
+        return;
+    }
+    if(op==142){air_tick();return;}
     if(op==140||op==141){instrument_list(op==141);return;}
     if(op>=133&&op<=135){noise_panel(op-133);return;}
     if(op==131||op==132){bass_control(op==131?1:-1);return;}

@@ -3,7 +3,7 @@
 #include "bass.h"
 void bass_gain(uint8_t vol);
 uint8_t env_active,peaks[13],osc_note;
-typedef struct {uint8_t a,d,s,r,top,hi,now,stage,base;uint16_t time;} Envelope;
+typedef struct {uint8_t a,d,s,r,top,hi,now,stage,base,hit,key;uint16_t time;} Envelope;
 static Envelope env[3];
 static void begin(uint8_t ch){
     Envelope *q=env+ch;
@@ -11,6 +11,7 @@ static void begin(uint8_t ch){
     PRO_BANK(4);
     uint8_t seq=(p[0]&2)&&(ch<2||project.inst[2].wave<3||project.inst[2].wave>8);
     if((p[0]&1)||seq){
+        q->hit=ch<2?MIX->level[ch]>>4:project.inst[2].wave==3?128:0;q->key=osc_note;
         q->a=(p[1]&15)*6;q->d=(p[2]&15)*8;q->s=p[3]&15;q->r=(p[4]&15)*8;
         if(!(p[0]&1)){q->a=q->d=q->r=0;q->s=15;}
         PRO_BANK(3);
@@ -52,13 +53,27 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
     }
     return v>=12?0:level>>(v>>2);
 }
+// Four contours in semitones, clocked from the note onset on either pulse.
+static const int8_t contour[4][8]={
+    {12,0,-8,-14,-18,-21,-23,-24},{24,9,-3,-9,-12,-15,-17,-18},
+    {26,4,19,-3,14,0,9,-4},{20,31,2,23,-2,15,-5,-9}
+};
+static void hit_pitch(Envelope *q,uint8_t ch,uint16_t age){
+    int8_t n=q->key+contour[q->hit-1][age>=28?7:age>>2];
+    uint16_t f=frequencies[(n<13?13:n>96?96:n)-1];
+    q->hi=128|(f>>8);
+    if(ch){NR23_REG=f;NR24_REG=f>>8;}
+    else{NR13_REG=f;NR14_REG=f>>8;}
+}
 static void tick(void){
     uint8_t ch,v;
     uint16_t now=clock_read(),dt;
+    if(env_active&8)run(22,142);
     for(ch=0;ch<3;ch++)if(env_active&(1<<ch)){
         Envelope *q=env+ch;
         if(!playing&&(uint16_t)(now-preview_time)>180)release(ch);
         dt=now-q->time;
+        if(q->hit&&q->hit<=4&&!(q->stage&1))hit_pitch(q,ch,dt);
         if(q->stage&1){
             if(dt>=q->r){v=0;env_active&=~(1<<ch);}
             else v=q->base-(dt*q->base)/q->r;
@@ -70,7 +85,7 @@ static void tick(void){
         q->now=v;
         if(!ch||(ch==2&&PU_LOCK)){NR12_REG=v<<4;if(v)NR14_REG=q->hi;continue;}
         if(ch==1){NR22_REG=v<<4;if(v)NR24_REG=q->hi;}
-        if(ch==2&&project.inst[2].wave==3){
+        if(ch==2&&q->hit==128){
             if(pcm_active[2]&&!borrowed[2]&&!pcm_kind[2])bass_gain(v);
             else if(!pcm_active[2])env_active&=~4;
             continue;
@@ -132,7 +147,7 @@ static void osc_panel(void){
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
     if(staff==2&&!sample&&!mod_page){
-        text(0,2,bass?"ENG:PCM":PU_LOCK?"ENG:PU1":"ENG:WAV");
+        run(22,143);
         tile(8,2,focus==7?30:28);
     }else text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);

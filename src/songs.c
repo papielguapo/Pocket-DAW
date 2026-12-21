@@ -394,6 +394,7 @@ static const uint8_t pulse_patch[][11]={
 static void set_pulse(void){
     const uint8_t *r=pulse_patch[proarg&15];
     uint8_t *m=MIX->mod[staff];
+    MIX->level[staff]&=15;
     project.inst[staff].wave=0;project.inst[staff].duty=r[0];project.inst[staff].decay=0;
     MIX->adsr[staff][0]=1;memcpy(MIX->adsr[staff]+1,r+1,4);
     m[0]=(r[5]<<4)|r[7];m[1]=(r[6]<<4)|r[8];m[2]=(proarg<<4)|r[9];m[3]=r[10];

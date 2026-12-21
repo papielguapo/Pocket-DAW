@@ -402,6 +402,7 @@ void set_sample(uint8_t voice,uint8_t kind){
     }
 }
 // This reader must stay in fixed ROM while a sample bank is visible.
+uint16_t bass_offset;
 uint16_t bass_sample_size(void){
     uint8_t v=project.song[8],bank=2;
     uint16_t address=0x4008+(_cpu==CGB_TYPE?0:42),length;
@@ -411,6 +412,7 @@ uint16_t bass_sample_size(void){
     }
     CRITICAL {
         *(volatile uint8_t*)0x2000=bank;
+        bass_offset=((const volatile Slot*)address)->offset;
         length=((const volatile Slot*)address)->size;
         *(volatile uint8_t*)0x2000=bus;
     }
@@ -513,9 +515,10 @@ void trigger(uint8_t ch, uint8_t note) {
                 }
             }
         }
+        osc_note=note;
         CRITICAL { borrowed[ch]=0;set_sample(ch,in->wave-3); pcm_position[ch]=0; pcm_fraction[ch]=0; pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1]; pcm_gain[ch]=vol<<4;if(ch==2&&in->wave==3)run(22,0); pcm_active[ch]=1; }
         if(ch==2&&in->wave==3){
-            osc_note=note;run(12,12);
+            run(12,12);
             CRITICAL {
                 target=pcm_stride[2];
                 if(glide&&prev_pitch&&target!=prev_pitch){pcm_stride[2]=prev_pitch;porta=glide<<2;}

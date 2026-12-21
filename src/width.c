@@ -1,10 +1,13 @@
 #pragma bank 17
 #include "studio.h"
 uint16_t bass_sample_size(void);
+// Bank 4 EX[2178] is Mix.level[2]. Direct addressing avoids an SDCC optimizer fault.
+static uint8_t slices;
 static uint16_t window_size(void){
     uint8_t trim,panBytes[3];
     uint16_t size=bass_sample_size(),skip=0;
-    PRO_BANK(4);memcpy(panBytes,MIX->pan,3);PRO_BANK(3);trim=panBytes[2]>>2;
+    PRO_BANK(4);slices=(EX[2178]&48)>>2;memcpy(panBytes,MIX->pan,3);PRO_BANK(3);trim=panBytes[2]>>2;
+    if(slices)size/=slices;
     // Gate and start are absolute positions, even for reversed playback.
     if(trim%3==1)skip=size>>4;
     if(trim%3==2)skip=size>>3;
@@ -26,7 +29,7 @@ void audible_widths(void){
         if(!size){wave_plot[50+x]=len;continue;}
         if(oct==1&&n<=84)n+=12;
         else if(oct==2&&n>12)n-=12;
-        speed=stride_for(n);left=size;width=0;
+        speed=slices?256:stride_for(n);left=size;width=0;
         if((project.fx[pattern][1]&(1u<<x))&&speed<32000){
             for(j=x+1;j<16&&!notes[j];j++);
             next=speed+(speed>>1);if(j<16)next=stride_for(notes[j]);

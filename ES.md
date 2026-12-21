@@ -1,5 +1,8 @@
 # Pocket DAW Simple
 
+**Alpha 13.1** · Elige el patrón y abre Sound Browser desde Harmony, Melody o Bass. Pulsa A + → para abrir PAT SOUND. Confirma con A o elige GLOBAL para volver al sonido del canal. Prueba 808 01 en P01 y REESE en P02. En Bass, SMP 04/08/12 divide el sample en cortes iguales. [Guía e imágenes](README.md).
+
+
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
 
 ## Edición rápida · Alpha 12.2 local
@@ -56,7 +59,7 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 | Templates | Mixer | Monitor |
 |---|---|---|
-| ![Plantillas editables](previews/guide/templates.png) | ![Mezclador de cinco tiras](previews/simple-mixer.png) | ![Onda y cuatro medidores](previews/simple-monitor.png) |
+| ![Plantillas editables](previews/guide/templates.png) | ![Mezclador de cinco tiras](previews/guide/strip.png) | ![Onda y cuatro medidores](previews/guide/master126.png) |
 
 **Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
 
@@ -92,7 +95,7 @@ En **Instrument → Slide**, debajo de Velocity, puedes editar PU1, PU2, Bass WA
 
 En un paso vacío, **Select + B** ajusta el pincel para las notas nuevas. Sobre una nota cambia solo esa nota. **X3** indica un tresillo. Mantén **A** para editar y pulsa **Select** para abrir Velocity y otra vez para Slide. **B** vuelve un nivel y mantiene el teclado fijo mientras la nota siga visible.
 
-![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/pianoHelp0.png)
+![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/quickNote0.png)
 
 ## Sound Lab y slides melódicos
 
@@ -201,7 +204,7 @@ En SEQ, usa STEP para elegir el paso y TIME para ajustar su duración en segundo
 
 | Golpe individual | Canales activos | Efectos del bajo |
 |---|---|---|
-| ![Drum Note](previews/guide/stepWindow.png) | ![Mixer](previews/guide/submix.png) | ![Bass FX](previews/guide/bassFx.png) |
+| ![Drum Note](previews/guide/stepWindow.png) | ![Mixer](previews/guide/submix.png) | ![Bass FX](previews/guide/bassFx0.png) |
 
 - **PU1 y PU2** · Pulsa Select para abrir **MOD / PRESET**. En **Tone** puedes elegir entre 16 timbres y ajustar PWM, afinación, vibrato y arpegio.
 - **WAV Design** · Desde un pulso, Select + A abre doce formas y tu dibujo de 32 puntos. B cancela. A aplica la selección al canal del bajo y abre el editor. Elegir otra forma sustituye el dibujo anterior y cambia el sonido del bajo, incluido el 808.

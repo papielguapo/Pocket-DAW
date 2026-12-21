@@ -223,7 +223,7 @@ void play_bank(void) {
                 if(i==2&&PU_LOCK&&note<13)note+=12;
                 arpnote[i]=note;note_start[i]=clock_read();BEND_TARGET(i)=0;
             }
-            trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
+            if(i<3)run(24,40+i);else trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
             if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||project.inst[i].wave>=3)){
                 uint8_t repeats;
                 PRO_BANK(4);repeats=MIX->pat[play_pattern].velocity[i][pos]>>6;

@@ -306,6 +306,9 @@ static void browser_guide(void){
     uint8_t c=propmode;
     if(proarg)text(0,16,messages[proarg]);
     else text(0,16,rack_plus?"A:ADD   HOLD A:FAV":c==9?"A:EDIT  HOLD A:FAV":page==7||drum_piano?"A:SWAP  HOLD A:FAV":c<=3?"A:EDIT  HOLD A:FAV":"A:LOAD  HOLD A:FAV");
+    if(c<=3&&!drum_piano&&page!=7&&(!PU_LOCK||c==1)){
+        text(0,17,"A+" PAD_RIGHT ":PAT SOUND B:BACK");return;
+    }
     text(0,17,proarg==1?PAD_LR ":BANK      B:BACK":c>=3?"A+" PAD_UP ":FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
 }
 extern uint8_t phrase_count,drums_clipboard;
@@ -324,7 +327,159 @@ static void draw_tools(void){
     else if(phrase_count&&tool_choice<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
     else text(0,17,PAD_UD ":EDIT TOOLS");
 }
+// Pattern-local instrument choices. Only the unused high three bits of
+// Harmony volume automation bytes 0..5 are used. Zero inherits the channel.
+#define PATCH_CH EX[0x1f3c]
+#define PATCH_ROW EX[0x1f3d]
+extern uint8_t arpnote[3];
+static uint8_t patch_id(uint8_t p,uint8_t ch){
+    uint8_t v,*a;
+    if(p>=8||ch>=3||(PU_LOCK&&ch!=1))return 0;
+    a=MIX->pat[p].automation[0]+2*ch;
+    PRO_BANK(4);v=(a[0]>>5)|((a[1]>>5)<<3);PRO_BANK(3);
+    return v>(ch==2?38:19)?0:v;
+}
+static const char *arrangement_label(uint8_t ch){
+    static const char * const labels[]={"KEY","PLK","BAS","DRM"};
+    if(ch<3){
+        uint8_t id;
+        id=patch_id(pattern,ch);
+        if(id)return ch==2?"BAS":id==13||id==14?"KIK":id==15||id==16?"SNR":id==6||id>16?"BAS":labels[ch];
+    }
+    if(ch<2&&!project.inst[ch].wave&&(ch||!PU_LOCK)){
+        uint8_t hit;
+        PRO_BANK(4);hit=MIX->level[ch]>>4;PRO_BANK(3);
+        if(hit&&hit<=8)return hit<3?"KIK":hit<5?"SNR":"BAS";
+    }
+    if(ch==2&&project.inst[2].wave==3){
+        uint8_t slices;
+        PRO_BANK(4);slices=EX[2178]&48;PRO_BANK(3);
+        if(slices)return "SMP";
+    }
+    return labels[ch];
+}
+static const char *patch_name(uint8_t ch,uint8_t id){
+    static const char *const pulse[]={"GLOBAL","SOFT KEYS","LEAD","PLUCK","SQUARE","BELL","BASS","SHORT","ORGAN",
+        "SOFT PAD","GLASS","BRASS","STAB","KICK DEEP","KICK HARD","SNARE TAP","SNARE ZAP","BASS SUB","BASS BITE","BASS PLUCK"};
+    static const char *const low[]={"GLOBAL","808","REESE","SAW","TRIANGLE","SQUARE","SINE","DEEP SUB","ROUND","SOFT SQ",
+        "PULSE 25","PULSE 12","PWM","OCTAVE","FIFTH","HOLLOW","ACID","GROWL","RUBBER","METAL","FM BASS","FOLDED","STAIRS","BIT CRUSH","ORGAN","GRIT","DRAW WAVE"};
+    if(ch!=2)return pulse[id];
+    return low[id>13?id-12:id?1:0];
+}
+static void patch_input(void){
+    uint8_t ch=PATCH_CH,n=ch==2?39:20,e=proedges,v=PATCH_ROW,*a;
+    proarg=0;
+    if(!e)return;
+    dirty=1;
+    if(e&J_B){proarg=b_used=1;return;}
+    if(e&J_START){transport();return;}
+    if(e&J_UP)v=(v+n-1)%n;
+    if(e&J_DOWN)v=(v+1)%n;
+    if(e&J_LEFT)v=v<5?0:v-5;
+    if(e&J_RIGHT)v=v+5>=n?n-1:v+5;
+    PATCH_ROW=v;
+    if(e&J_A){
+        if(patch_id(pattern,ch)!=v){
+            remember_change();
+            a=MIX->pat[pattern].automation[0]+2*ch;
+            PRO_BANK(4);a[0]=(a[0]&31)|(v<<5);a[1]=(a[1]&31)|((v>>3)<<5);PRO_BANK(3);
+            mark_changed();
+        }
+        proarg=1;
+    }
+}
+static void patch_draw(uint8_t color){
+    uint8_t ch=PATCH_CH,v=PATCH_ROW,max=ch==2?38:19;
+    uint8_t i,x,first=v>2?v-2:0,active=patch_id(pattern,ch);
+    if(first>max-4)first=max-4;
+    if(color){
+        memset(attributes+40,0,320);memset(attributes+40,9,20);
+        memset(attributes+60,ch==2?5:ch+2,20);
+        memset(attributes+100+40*(v-first),9,19);memset(attributes+300,8,60);
+        return;
+    }
+    memset(screen+40,0,320);text(1,2,"PAT SOUND");text(15,2,"P");number(16,2,pattern+1);
+    text(1,3,ch==2?"BASS":ch?"PU2":"PU1");text(7,3,"ONLY THIS PAT");
+    for(i=0;i<5;i++){
+        x=first+i;
+        if(x==v)text(0,5+i*2,">");
+        if(x==active)tile(2,5+i*2,7);
+        text(4,5+i*2,patch_name(ch,x));
+        if(ch==2&&x&&x<=13)number(8,5+i*2,x);
+    }
+    text(0,15,PAD_UD ":PICK " PAD_LR ":PAGE");
+    text(0,16,"A:SET   B:BACK");
+    text(0,17,"GLOBAL:USE CHANNEL");
+}
+// Install only around the note trigger. The envelope captures its settings
+// before restoring the shared patch. A save never serializes a transient voice.
+static void patch_trigger(uint8_t ch){
+    static const uint8_t patches[][6]={
+      {0,0,0,0,0,0},{1,0,0,0,0,0},{1,0,0,0,0,0},{2,0,0,0,0,0},
+      {2,0,0,0,0,0},{2,8,0,4,12,4},{3,0,0,0,0,0},{2,0,0,0,0,0},
+      {2,0,8,8,11,12},{0,0,0,9,2,7},{3,0,3,5,12,4},{1,0,0,3,0,1},
+      {2,1,0,9,0,2},{1,2,0,5,0,1},{0,3,0,4,0,1},{3,4,0,6,0,2},
+      {2,5,0,4,12,4},{0,6,0,6,8,2},{1,7,0,7,2,1}};
+    uint8_t id=patch_id(play_pattern,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
+    Instrument *in=project.inst+ch,base;
+    if(!id){trigger(ch,arpnote[ch]);return;}
+    base=*in;
+    PRO_BANK(4);level=MIX->level[ch];
+    if(ch<2){
+        const uint8_t *r=patches[id-1];
+        memcpy(old,a,5);in->wave=0;in->duty=r[0];in->decay=id==1?5:id==3?2:id==5||id==7?1:0;
+        MIX->level[ch]=(level&15)|(r[1]<<4);
+        a[0]=id>8||id==6;
+        memcpy(a+1,r+2,4);
+    }else{
+        MIX->level[ch]=level&207;
+        if(id<=13){in->wave=3;project.song[8]=id-1;}
+        else in->wave=id==14?31:id==15?1:id==16?0:id==17?2:id==38?9:id-8;
+    }
+    PRO_BANK(3);trigger(ch,arpnote[ch]);
+    *in=base;project.song[8]=sample;
+    PRO_BANK(4);MIX->level[ch]=level;if(ch<2)memcpy(a,old,5);PRO_BANK(3);
+}
+
+static void rack_names(void){
+    uint8_t i,y;
+            for(i=0;i<2;i++){
+                uint8_t hit;
+                PRO_BANK(4);hit=MIX->level[i]>>4;PRO_BANK(3);
+                if(hit&&hit<=8&&!project.inst[i].wave){
+                    y=4+i*3;
+                    text(2,y,hit<3?"KICK   ":hit<5?"SNARE  ":"BASS   ");
+                    text(10,y,hit==1?"DEEP  ":hit==2?"HARD  ":hit==3?"TAP   ":hit==4?"ZAP   ":hit==5?"SUB   ":hit==6?"BITE  ":hit==7?"PLUCK ":"CLASSIC");
+                }
+            }
+            if(project.inst[2].wave==3){
+                uint8_t chops;
+                PRO_BANK(4);chops=(EX[2178]&48)>>2;PRO_BANK(3);
+                if(chops){text(2,10,"SAMPLER");text(10,10,"CHOPS    ");number(16,10,chops);}
+            }
+
+    for(i=0;i<3;i++){
+        uint8_t id=patch_id(pattern,i);
+        if(!id)continue;
+        y=4+i*3;
+        memset(screen+20*y+2,0,17);
+        text(2,y,i==2?"BASS":id==13||id==14?"KICK":id==15||id==16?"SNARE":id==6||id>16?"BASS":i?"MELODY":"HARMONY");
+        tile(9,y,10);
+        text(10,y,patch_name(i,id));
+        if(i==2&&id<=13)number(14,y,id);
+    }
+}
 void polish(uint8_t op){
+    if(op>=40&&op<=42){patch_trigger(op-40);return;}
+    if(op==36){
+        PATCH_CH=proarg<2?proarg:2;
+        PATCH_ROW=patch_id(pattern,PATCH_CH);
+        return;
+    }
+    if(op==37){patch_input();return;}
+    if(op==38||op==39){patch_draw(op==39);return;}
+    if(op==43){text(0,propmode,arrangement_label(proarg));return;}
+    if(op==35){rack_names();return;}
     if(op==34){tool_panel();return;}
     if(op==33){draw_tools();return;}
     if(op==30){browser_guide();return;}

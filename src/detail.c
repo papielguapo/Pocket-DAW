@@ -459,7 +459,7 @@ void detail(uint8_t op){
     if(op>=5){overlay(op==6);return;}
     if(op==4){
         set_bkg_data(128,sizeof(lane_art)/16,lane_art);origin=nav;kind=nav==11?rack_row+(track==2?0:6):0;
-        tool=notice=0;scene_id=song_pos%project.length;nav=18;dirty=1;return;
+        tool=nav==5?11:0;notice=0;scene_id=song_pos%project.length;nav=18;dirty=1;return;
     }
     if(origin==14)performance(op);
     else if(!op)controls();

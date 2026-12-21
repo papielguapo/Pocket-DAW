@@ -606,7 +606,7 @@ void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
     static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","BEAT FX","PATTERN BARS"};
     if(nav==15)goto paint;if(studio){run(9,1);goto paint;}if(nav>=3){memset(screen,0,360);goto paint;}
-    for(y=0;y<18;++y) for(x=0;x<20;++x) tile(x,y,0);
+    memset(screen,0,sizeof(screen));
     text(0,0,"POCKET DAW"); text(15,0,playing?"PLAY":"STOP");
     if(project_dirty)text(12,0,"*");text(0,1,names[page]);
     if(page==1){
@@ -695,13 +695,11 @@ void draw(void) {
         text(2,13,"PT");number(5,13,wave_cursor+1);text(9,13,"LEVEL");number(15,13,wave_level(wave_cursor));
         text(1,14,"LEFT/RIGHT:POINT");text(1,15,"UP/DOWN:DRAW");
     }
-    if(page==0){text(0,16,track==3?"A:DRUMS B:MENU":"A:PIANO B:MENU");text(0,17,"SEL+START:WINDOWS");}
-    else if(page==1){text(0,16,track<2?"SEL+L/R:LEN SEL+A:FX":"SEL+L/R:LEN SEL+A:FX");text(0,17,"B+START:BARS A:DRAW");}
-    else if(page==2){text(0,16,"A:PAINT SEL:PROJECT");text(0,17,"B+L/R:PAT B+U/D:LEN");}
+    // Rack, Piano Roll, Playlist and Drums supply their own context guides.
+    if(page<=2||page==7){}
     else if(page==3){text(0,16,"L/R:EDIT B:CHANNELS");text(0,17,"UP/DOWN:CONTROL");}
     else if(page==9){text(0,16,"L/R:BAR B:PIANO");text(0,17,"START:PLAY CHAIN");}
     else if(page==8){text(0,16,"A:STEP B:BACK");text(0,17,"B+L/R:PAT START:PLAY");}
-    else if(page==7){text(0,16,"A:STEP B+A:PIANO");text(0,17,"SEL+DOWN:+ CHANNEL");}
     else {text(0,16,"A:HEAR B:CHANNELS");text(0,17,"SEL:PIANO A+L/R:DRAW");}
     if(page==1){
         for(x=0;x<16;x++)if(phrase_place?(x>=cursor&&x<cursor+phrase_count):(selection_valid&&(drum_piano?3+drum_kind:track)==sel_track&&pattern==sel_pattern&&((x>=sel_start&&x<=sel_end)||(x>=sel_end&&x<=sel_start))))tile(4+x,3,97);
@@ -729,20 +727,17 @@ paint:
     if(_cpu==CGB_TYPE) {
         if(!studio&&nav<3){
         memset(attributes,0,sizeof(attributes));
-        for(x=0;x<20;++x) attributes[x]=1;
-        for(x=0;x<20;x++)attributes[20+x]=2;
+        memset(attributes,1,20);
+        memset(attributes+20,2,20);
         if(sound_dialog){
             for(y=3;y<=15;y++){attributes[y*20+1]=attributes[y*20+18]=2;}
             memset(attributes+60,2,20);memset(attributes+300,2,20);
             memset(attributes+(4+2*sound_choice)*20+2,1,16);
         }
         if(!tools_open&&!sound_dialog&&!confirm_action){
-            for(y=0;y<4;y++)for(x=0;x<20;x++){
-                if(page==0){attributes[(4+y*3)*20+x]=2+y;attributes[(5+y*3)*20+x]=2+y;}
-                if(page==2){
-                    attributes[(5+y*2)*20+x]=2+y;
-                    attributes[(6+y*2)*20+x]=2+y;
-                }
+            for(y=0;y<4;y++){
+                if(page==0)memset(attributes+(4+y*3)*20,2+y,40);
+                if(page==2)memset(attributes+(5+y*2)*20,2+y,40);
             }
             if(page==8)for(y=0;y<3;y++){memset(attributes+(4+3*y)*20,2+y,40);attributes[(5+3*y)*20+cursor+3]=1;}
             if(page==9){memset(attributes+140,1,20);memset(attributes+180,2,20);}
@@ -816,7 +811,7 @@ void main(void) {
                 __endasm;
                 CRITICAL {if(!input_previous&&joypad()==J_A)sample_input();}
             }
-        }else if(!playing||_cpu==CGB_TYPE||linkmode||(uint16_t)(clock_read()-consumed)<5){
+        }else if(input_read==input_write&&(!playing||_cpu==CGB_TYPE||linkmode||(uint16_t)(clock_read()-consumed)<5)){
             // After a slow DMG redraw, service overdue audio before waiting another frame.
             wait_vbl_done();
         }
@@ -860,9 +855,9 @@ void main(void) {
         old_keys=keys; now=clock_read();
         if(!playing && !(linkmode==1&&(heldmidi[0]||heldmidi[1]||heldmidi[2]||heldmidi[3])) && !(studio&&tab==12&&(uint16_t)(now-preview_time)<384) && !(pcm_active[0]&&pcm_kind[0]==6) && !keys && (uint16_t)(now-preview_time)>64) silence();
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
-        // Drain queued rack moves before an expensive full map refresh on DMG.
+        // Coalesce intermediate sequencer redraws during bursts of input.
         // Process each edge (including releases) and keep the playback clock live.
-        if(_cpu!=CGB_TYPE&&dirty&&!nav&&!studio&&page==0&&input_read!=input_write&&!tools_open&&!sound_dialog&&!confirm_action)continue;
+        if(dirty&&!nav&&!studio&&(page<=2||page==7)&&input_read!=input_write)continue;
         if(dirty){run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
     }
 }

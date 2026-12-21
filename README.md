@@ -22,6 +22,10 @@ From Kick, hold **B** and tap **Down** to jump to **+ ADD** when there is room. 
 
 ## Piano Roll
 
+Open **Instrument → Slide** just below Velocity on PU1, PU2, native Bass or 808. Move left/right along the pattern. Up or down toggles slide on the selected note, including when you are over its sustain. The bottom line shows the destination. Press B to return to Slide in the instrument menu.
+
+![Instrument](previews/guide/instrumentSlide2.png) ![Slide](previews/guide/slideFromMenu2.png)
+
 On an empty step, **Select + B** sets the roll brush for new notes. Over a note it changes just that note. **X3** means a triplet. Hold **A** to edit, then tap **Select** for Velocity and again for Slide. **B** returns one level at a time and keeps the keyboard still while the selected pitch is visible.
 
 ![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/pianoHelp0.png)
@@ -151,7 +155,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 |---|---|---|
 | ![INSTRUMENT](previews/guide/instrument.png) | ![WINDOWS](previews/guide/windows.png) | ![PATTERN HITS](previews/guide/patternHits.png) |
 
-**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Wave / ADSR. Drums opens Drum Rack or Noise Rack. Further down are Effects, Mixer, Velocity, Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
+**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Wave / ADSR. Drums opens Drum Rack or Noise Rack. Further down are Effects, Mixer, Velocity, Slide (melodic channels), Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
 
 **Windows** is a second route to the editors. Move with **↑ ↓**, change the pattern or channel with **← →** where available, then press **A**. **B** from a studio panel returns to this list. **Pattern** shows which of the eight patterns have Key, Pluck, Bass or Kit data. Empty means there are no notes or hits. Pick a row with **↑ ↓** and press **A** to enter the playlist.
 

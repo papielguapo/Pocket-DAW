@@ -36,18 +36,21 @@ static uint8_t removable(void){
 static void delete_prompt(void){
     field=rack_row+(track==3?6:0);enter(23);
 }
+static uint8_t has_slide(void){return track<3&&page!=7&&!drum_piano;}
 static void action(void){
+    if(has_slide()&&choice==6){run(16,4);return;}
+    uint8_t item=choice-(has_slide()&&choice>6);
     nav=0;
     if(!choice)piano();
-    else if(choice==1)browser();
-    else if(choice==2&&(page==7||drum_piano)){nav=28;choice=0;}
-    else if(choice==2&&track==3)cmd=3;
-    else if(choice==3){page=8;drum_piano=fx_row=cursor=0;}
-    else if(choice==4)mixer();
-    else if(choice==9){tools_open=1;tool_choice=0;}
-    else if(choice==11&&removable()){delete_prompt();}
-    else if(choice==10){page=9;bar_cursor=drum_piano=0;}
-    else {synth(tabs[choice]);if(tab==8&&(page==7||drum_piano))staff=3+rack_row+(track==2?0:6);}
+    else if(item==1)browser();
+    else if(item==2&&(page==7||drum_piano)){nav=28;choice=0;}
+    else if(item==2&&track==3)cmd=3;
+    else if(item==3){page=8;drum_piano=fx_row=cursor=0;}
+    else if(item==4)mixer();
+    else if(item==9){tools_open=1;tool_choice=0;}
+    else if(item==11&&removable()){delete_prompt();}
+    else if(item==10){page=9;bar_cursor=drum_piano=0;}
+    else {synth(tabs[item]);if(tab==8&&(page==7||drum_piano))staff=3+rack_row+(track==2?0:6);}
 }
 static void create(uint8_t n){
     if(playing)transport();
@@ -81,7 +84,7 @@ static void bpm(int8_t dx){
     if((dx<0&&project.bpm>40)||(dx>0&&project.bpm<240)){project.bpm+=dx;mark_changed();}
 }
 static void menus(void){
-    uint8_t e=proedges,n=nav==5&&removable()?12:counts[nav],old_icon=icon,refresh=dirty;
+    uint8_t e=proedges,n=nav==5&&(removable()||has_slide())?12:counts[nav],old_icon=icon,refresh=dirty;
     int8_t dx=e&J_LEFT?-1:e&J_RIGHT?1:0,dy=e&J_UP?-1:e&J_DOWN?1:0;
     if(!e)return;dirty=1;
     if(nav==12){
@@ -400,7 +403,7 @@ static void show_memory(uint8_t color){
     text(1,17,"B:SETTINGS");
 }
 static void instrument_list(uint8_t color){
-    uint8_t total=removable()?12:11,first=choice>2?choice-2:0,i,y,j,thumb=4+(choice*9+5)/(total-1);
+    uint8_t total=(removable()||has_slide())?12:11,first=choice>2?choice-2:0,i,y,j,thumb=4+(choice*9+5)/(total-1);
     if(first>total-6)first=total-6;
     if(color){
         memset(attributes+60,0,300);memset(attributes+60,8,20);
@@ -419,7 +422,7 @@ static void instrument_list(uint8_t color){
     tile(19,thumb,246);tile(19,thumb+1,247);
     for(i=0;i<6;i++){
         const char *s;
-        j=first+i;y=4+2*i;s=actions[j];
+        j=first+i;y=4+2*i;s=has_slide()&&j>=6?(j==6?"SLIDE":actions[j-1]):actions[j];
         if(track==3&&!j&&page!=7&&!drum_piano)s="DRUM RACK";
         if(track==2&&page!=7&&!drum_piano&&j==1)s="BASS SOUND";
         if(j==2)s=page==7||drum_piano?"STEP FX":track==3?"NOISE RACK":track==2?"WAVE / ADSR":s;

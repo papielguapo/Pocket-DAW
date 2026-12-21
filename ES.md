@@ -42,6 +42,10 @@ En Kick, mantén **B** y pulsa **Abajo** para saltar a **+ ADD** si queda espaci
 
 ## Piano Roll
 
+En **Instrument → Slide**, debajo de Velocity, puedes editar PU1, PU2, Bass WAV y 808. Usa izquierda/derecha para elegir el paso. Arriba o abajo alterna el slide de la nota, incluso si estás sobre su prolongación. Abajo aparece el destino. Pulsa B para volver a Slide en el menú del instrumento.
+
+![Instrument](previews/guide/instrumentSlide2.png) ![Slide](previews/guide/slideFromMenu2.png)
+
 En un paso vacío, **Select + B** ajusta el pincel para las notas nuevas. Sobre una nota cambia solo esa nota. **X3** indica un tresillo. Mantén **A** para editar y pulsa **Select** para abrir Velocity y otra vez para Slide. **B** vuelve un nivel y mantiene el teclado fijo mientras la nota siga visible.
 
 ![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/pianoHelp0.png)

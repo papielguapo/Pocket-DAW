@@ -586,6 +586,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("select",65);snap("pianoHelp"+ch);press("B");assert.deepEqual(fields.map(state),before);
    console.log("PASS note, lane and help return",ch);return;
  }
+ if(process.argv.includes("instrumentSlide")){
+   const ch=Number(process.argv[4]),pcm=process.argv.includes("pcm"),base=projectAddress+16*ch;
+   press("down");press("A");press("A");finishSetup();go("down",ch);
+   write(base,37);write(base+4,33);write(base+512,4);write(base+516,2);write(projectAddress+1027+ch*4,pcm?3:0);
+   press("A");check("nav",5);go("down",6);check("choice",6);expectText(3,8,"SLIDE");snap("instrumentSlide"+ch);
+   press("A");check("nav",18);expectText(1,2,pcm?"808 SLIDE":["PU1 SLIDE","PU2 SLIDE","BASS SLIDE"][ch]);
+   go("right",2);press("up");expectText(13,2,"ON");snap("slideFromMenu"+ch+(pcm?"pcm":""));
+   press("B");check("nav",5);check("choice",6);press("A");expectText(13,2,"ON");press("down");expectText(13,2,"OFF");press("B");
+   press("down");expectText(3,8,"AUTOMATION");press("A");check("tab",9);
+   console.log("PASS direct instrument slide and automation",ch,pcm);return;
+ }
  if(process.argv.includes("nativeSlide")){
    const ch=+process.argv[4],p=projectAddress,base=p+16*ch,from=ch===2?25:37;
    press("down");press("A");press("A");finishSetup();
@@ -823,6 +834,19 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("right");combo(["select","A"]);frames(32);
    assert.deepEqual(Array.from({length:16},(_,i)=>read(p+i)),before,"shortcut painted an extra note");
    console.log("PASS single-frame taps and Select+A");return;
+ }
+ if(process.argv.includes("moveBurst")){
+   press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
+   press("start");check("playing",1);
+   const times=[];let last=0;
+   for(let f=0;f<160;f++){
+     if(f<48)M._set_joyp_right(e,f%4<2?1:0);
+     frames(1);
+     if(last!==state("cursor")){const cur=state("cursor");assert(cur>last&&cur<=12);while(last<cur)times.push(f+1-4*last++);}
+   }
+   check("cursor",12);check("playing",1);
+   assert.equal(times.length,12);assert(Math.max(...times)<=(dmg?20:14));
+   console.log("PASS burst delays",process.argv[2],JSON.stringify(times));return;
  }
  if(process.argv.includes("latency")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);

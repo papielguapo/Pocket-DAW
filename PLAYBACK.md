@@ -1,5 +1,11 @@
 # Sustained playback
 
+## Input bursts and playback
+
+Run `node tests/emulate.cjs cgb moveBurst` or substitute `dmg`. With playback active, 12 right presses spaced four frames apart reached step 13 by frame 50 on CGB and 56 on DMG. This measures cursor state, not speaker or LCD latency.
+
+In `playlistTiming 10` at 150 BPM, both emulated models completed 23 loops without skipped steps or project changes. Maximum observed step intervals were 7 frames on CGB and 12 on DMG.
+
 ## Studio Playlist after the redraw fix
 
 Keep the Studio profile enabled. During playback the Playlist now updates only the bar indicator, leaving the grid intact. Edits still use the normal redraw path.

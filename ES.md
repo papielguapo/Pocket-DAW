@@ -88,6 +88,16 @@ En **Pattern Bars**, A recorre 1, 2, 3, 4, 8 y 16 compases. Selecciona cada comp
 
 Selecciona el nombre del instrumento con **A** y abre **OSC / ADSR**. Usa **↑ ↓** para desplazarte, **← →** para ajustar y **A** para escuchar con la canción parada.
 
+Pulsa **Select** para recorrer OSC, ENV, MOD, SEQ y FX. Mantén Select para leer la ayuda. B vuelve a OSC. El 808 de muestra utiliza OSC, ENV y MOD.
+
+| Envolvente | Secuencia | Efectos |
+|---|---|---|
+| ![ENV](previews/guide/designEnv0.png) | ![SEQ](previews/guide/designSeq0.png) | ![FX](previews/guide/designFx0.png) |
+
+**Cada barra representa un paso de la misma nota.** La altura indica el nivel. L significa izquierda, R derecha, C centro y el guion conserva el panorama del canal. En FX, pulsa A sobre Ping Pong para alternar L, R, L, R. La gráfica muestra la secuencia aplicada. Para escucharla completa, prueba una nota larga con auriculares.
+
+En SEQ, usa STEP para elegir el paso y TIME para ajustar su duración en segundos. Puedes cambiar el volumen, el panorama y el ancho de pulso o la onda WAV. MOTION OFF desactiva la secuencia sin borrarla. CLEAR SEQ la elimina. Para guardar el sonido, abre MOD y elige SAVE PRESET.
+
 ![Modulación, presets y diseño de ondas](previews/guide/waveEdit.png)
 
 | Golpe individual | Canales activos | Efectos del bajo |

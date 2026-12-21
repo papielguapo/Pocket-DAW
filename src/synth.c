@@ -9,20 +9,47 @@ static void begin(uint8_t ch){
     Envelope *q=env+ch;
     uint8_t *p=MIX->adsr[ch];
     PRO_BANK(4);
-    if(p[0]){
-        q->a=p[1]*6;q->d=p[2]*8;q->s=p[3];q->r=p[4]*8;
+    uint8_t seq=(p[0]&2)&&(ch<2||project.inst[2].wave<3||project.inst[2].wave>8);
+    if((p[0]&1)||seq){
+        q->a=(p[1]&15)*6;q->d=(p[2]&15)*8;q->s=p[3]&15;q->r=(p[4]&15)*8;
+        if(!(p[0]&1)){q->a=q->d=q->r=0;q->s=15;}
         PRO_BANK(3);
         q->top=playing?levels[ch]:project.inst[ch].volume;
         q->s=(q->top*q->s+7)/15;q->hi=128|(frequencies[osc_note-1]>>8);
-        q->now=255;q->stage=0;q->time=clock_read();
+        q->now=255;q->stage=seq?2:0;q->base=0;q->time=clock_read();
         env_active|=1<<ch;
     }
     PRO_BANK(3);
 }
 static void release(uint8_t ch){
     Envelope *q=env+ch;
-    if(q->stage)return;
+    if(q->stage&1)return;
     q->stage=1;q->time=clock_read();q->base=q->now==255?0:q->now;
+}
+void route(uint8_t ch,uint8_t pos);
+void wave_load(uint8_t kind);
+extern volatile uint8_t wave_hi;
+// One clock for pitch, level, pan and duty. Read the packed lane only
+// while enabled. The upper six bits of byte zero hold duty deltas 2-4.
+static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
+    uint8_t *m=MIX->mod[ch],*a=MIX->adsr[ch],step,v,d,k;
+    PRO_BANK(4);
+    step=(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)))&3;
+    v=a[step+1]>>4;
+    d=step?(a[0]>>(step*2))&3:0;
+    PRO_BANK(3);
+    k=ch==2&&PU_LOCK?0:ch;
+    if(k==2&&(pcm_active[0]||pcm_active[1]||pcm_active[2]||pcm_active[3]))return level;
+    route(k,(v&3)==3?0:(v&3)?v&3:pan[ch]);
+    if(k<2){
+        d=(project.inst[ch].duty+d)<<6;
+        if(k)NR21_REG=d;else NR11_REG=d;
+    }else if(d!=env[2].base){
+        // Wave RAM is only writable with the DAC off. Leave PCM alone.
+        wave_load(!d?project.inst[2].wave:d==1?FIRST_BASS:d==2?1:2);
+        NR30_REG=128;NR34_REG=wave_hi;env[2].base=d;
+    }
+    return v>=12?0:level>>(v>>2);
 }
 static void tick(void){
     uint8_t ch,v;
@@ -31,12 +58,13 @@ static void tick(void){
         Envelope *q=env+ch;
         if(!playing&&(uint16_t)(now-preview_time)>180)release(ch);
         dt=now-q->time;
-        if(q->stage){
+        if(q->stage&1){
             if(dt>=q->r){v=0;env_active&=~(1<<ch);}
             else v=q->base-(dt*q->base)/q->r;
         }else if(dt<q->a)v=(dt*q->top)/q->a;
         else if((dt-=q->a)<q->d)v=q->top-(dt*(q->top-q->s))/q->d;
         else v=q->s;
+        if(q->stage==2)v=motion(ch,v,dt);
         if(v==q->now)continue;
         q->now=v;
         if(!ch||(ch==2&&PU_LOCK)){NR12_REG=v<<4;if(v)NR14_REG=q->hi;continue;}
@@ -94,7 +122,7 @@ static void osc_panel(void){
         if(staff<2){if(first>7)first=7;thumb=9+(focus*6+5)/10;}
         else{if(first>4)first=4;thumb=9+(focus*6+3)/7;}
     }
-    if(screen[21]!=(mod_page?45:47)||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
+    if(screen[21]!=47||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
        last_level!=in->volume||last_sample!=bank||last_drive!=MIX->drive){
         last_staff=staff;last_shape=shape;last_level=in->volume;last_sample=bank;last_drive=MIX->drive;
         proarg=staff;propmode=sample||bass?w-3:10;run(11,14);PRO_BANK(4);
@@ -135,9 +163,9 @@ static void osc_panel(void){
             }else if(!bass&&id==2){
                 text(15,y,arpnames[m[2]&3]);fill=(m[2]&3)*5;
             }else{
-                v=bass?(id==0?MIX->drive:id==1?MIX->glide:env[0]?env[2]:MIX->decay):m[id]&7;
+                v=bass?(id==0?MIX->drive:id==1?MIX->glide:(env[0]&1)?env[2]&15:MIX->decay):m[id]&7;
                 number(15,y,v);
-                fill=(15*v+3)/(bass&&id?(id==1?8:env[0]?15:12):7);
+                fill=(15*v+3)/(bass&&id?(id==1?8:(env[0]&1)?15:12):7);
             }
         }else if(!id&&bass){
             number(15,y,bank+1);fill=(bank*15+6)/12;
@@ -145,10 +173,10 @@ static void osc_panel(void){
             if(staff==2&&w>=FIRST_BASS&&w!=PU_BASS)text(10,y,bass_names[w-FIRST_BASS]);else text(13,y,staff<2||w==PU_BASS?duty[in->duty]:waves[w]);
             fill=staff<2||w==PU_BASS?widths[in->duty]:w==9?15:w>=FIRST_BASS?((w-FIRST_BASS+3)*15)/(BASS_ROWS-1):w>=3?11:w*4;
         }else if(id==2&&!sample){
-            tile(12,y,env[0]?243:241);tile(13,y,env[0]?244:242);
-            text(15,y,env[0]?"ON":"OFF");continue;
+            tile(12,y,(env[0]&1)?243:241);tile(13,y,(env[0]&1)?244:242);
+            text(15,y,(env[0]&1)?"ON":"OFF");continue;
         }else{
-            v=id==1?in->volume:sample?bank:env[id-2];
+            v=id==1?in->volume:sample?bank:env[id-2]&15;
             number(15,y,v+(sample&&id==2));fill=sample&&id==2?(v*15+6)/12:v;
         }
         if(!mod_page&&staff==2){if(i!=focus)continue;y=15;}
@@ -161,10 +189,11 @@ static void osc_panel(void){
         }
     }
     if(mod_page){
-        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
+        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:SET SEL:TAB B:X");
     }else{
-    text(0,17,staff==2&&!sample&&focus==7?"LR:ENGINE A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENGINE LR:SET B:X":"SEL:FX A:TEST B:BACK");
+    text(0,17,staff==2&&!sample&&focus==7?"LR:ENGINE A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENGINE LR:SET B:X":"SEL:TAB A:TEST B:X  ");
     }
+    run(19,4);
     memset(attributes+340,8,20);
     // Finish copying the waveform to VRAM before starting the PCM timer workload.
     if(notice==4){
@@ -182,13 +211,17 @@ static void edit_osc(void){
         if(e&J_A)run(11,20);
         return;
     }
-    if((k&J_SELECT)&&dx){staff=(staff+3+dx)%3;focus=0;return;}
+    if((k&J_SELECT)&&dx){staff=(staff+3+dx)%3;mod_page=focus=0;return;}
     if((k&J_SELECT)&&(e&J_A)){
         if(staff==2&&w==9){track=2;studio=drum_piano=mod_page=0;page=5;}
         else{mod_page=2;focus=0;}
         return;
     }
-    if(e==J_SELECT){mod_page^=1;focus=notice=0;return;}
+    if(e==J_SELECT){
+        mod_page=!mod_page?4:mod_page==4?1:mod_page==1?(staff==2&&w>=3&&w<=8?0:5):mod_page==5?6:0;
+        focus=notice=0;return;
+    }
+    if(mod_page>=4){run(19,6);return;}
     if(mod_page){run(10,10);return;}
     if(staff==2&&n==7)n=8;
     if(e&J_DOWN)focus=(focus+1)%n;
@@ -203,7 +236,7 @@ static void edit_osc(void){
         else{
             PRO_BANK(4);p=MIX->adsr[staff];
             if(focus==2)p[0]^=1;
-            else{p[0]=1;p[focus-2]=(p[focus-2]+16+dx)&15;}
+            else{p[0]|=1;p[focus-2]=(p[focus-2]&240)|((p[focus-2]+16+dx)&15);}
             PRO_BANK(3);
         }
     }
@@ -230,7 +263,7 @@ void synth_bank(uint8_t op){
     }else if(op>=10)begin(op-10);
     else if(op>=5)release(op-5);
     else if(op==4)preview();else if(op==1)tick();
-    else if(op==2){if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
+    else if(op==2){if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
     else if(op==3)edit_osc();
 }
 

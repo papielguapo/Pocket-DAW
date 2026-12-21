@@ -427,7 +427,7 @@ In **Bass Sound**, switch between **808s** and **Bass WAV** with ← →. Choose
 |---|---|---|
 | ![808](previews/guide/edit808.png) | ![ADSR](previews/guide/env808.png) | ![Bass WAV](previews/guide/editBassWav.png) |
 
-- **↑ ↓** selects a parameter. **← →** edits it. **A** auditions when stopped. **Select** opens effects and presets.
+- **↑ ↓** selects a parameter. **← →** edits it. **A** auditions when stopped. **Select** cycles tabs. Tap it twice from OSC for modulation and presets.
 The bass editor shows all seven controls below the waveform. The bottom slider follows the selected numeric control.
 
 In Bass OSC / ADSR press **Up** from Sample or Shape to highlight **ENG**. Use **← →** to choose PCM, WAV or PU1. Press **A** to audition the selected engine. Changing the sample on the Sample row previews it automatically. **↓** returns to Sample, Shape or Duty. PU1 gives Bass the first pulse channel and frees WAV for drums. The rack skips Harmony while its notes are stored. Choose WAV or PCM to hear Harmony again.
@@ -454,7 +454,27 @@ Existing notes keep their pitches and timing. Slides use the PCM 808 engine.
 
 In the sound browser, ← → switches between PU1 and PU2. Tap A to load a pulse or bass preset and open OSC / ADSR. Hold A to toggle a favorite. Selecting a noise sound opens NOISE OSC after assignment.
 
-In **OSC / ADSR**, move with ↑ ↓, change a value with ← → and audition with A. Select switches to modulation and presets. Select + ← → changes the synth. Attack sets how quickly the note rises, decay brings it down to sustain, and release sets the tail.
+### Sound Designer
+
+Open **OSC / ADSR** from a melodic instrument. Tap **Select** to cycle through the tabs. Hold it for help. **B** returns to OSC from a tab. **Start** controls playback.
+
+| OSC · source | ENV · envelope | MOD · modulation |
+|---|---|---|
+| ![Pulse oscillator](previews/guide/designOsc0.png) | ![Envelope graph](previews/guide/designEnv0.png) | ![Tone and modulation](previews/guide/designMod0.png) |
+
+| SEQ · pulse | SEQ · native WAV | FX · quick patterns |
+|---|---|---|
+| ![Pulse width](previews/guide/designSeq0.png) | ![Wave selection](previews/guide/designSeq2.png) | ![Motion stamps](previews/guide/designFx0.png) |
+
+**Try a moving sound.** Paint a long note on a sustained pulse, open FX, choose **Ping Pong** and press **A**. Listen in stereo. Press **B**, then tap **Select** three times to open SEQ. Set **Step** to 02 and change **Level** to Half. Start playback and hear how the second step sits behind the first.
+
+* **ENV** shows attack, decay, sustain and release. Editing any of the four enables the envelope.
+* **SEQ** restarts on each note. Pick one of four steps with ← → on the Step row. Set level to Full, Half, Quarter or Cut. Pan follows the channel with Base or overrides it with Left, Right or Center. Time shares the arpeggio clock and runs in seconds.
+* **Duty** on pulse voices starts from the oscillator width. Steps 2–4 use offsets from that width. On native WAV, step 1 edits the oscillator and the remaining steps can follow it or switch to sine, saw or square. Abrupt wave changes can click.
+* **FX** replaces the motion sequence when you press **A**. Ping Pong alternates stereo sides, Chop gates alternate steps, Pump rises in level and Orbit changes level, position and timbre. Clear Seq removes the sequence. Use Motion Off in SEQ to bypass it while preserving the steps.
+* **MOD** includes Save Preset and Load Preset. Choose a tone before editing the sequence. Changing tones resets the envelope and motion. For a sampled 808, Select cycles through OSC, ENV and MOD. Noise retains its dedicated editor.
+
+In **OSC / ADSR**, move with ↑ ↓, change a value with ← → and audition with A. Tap Select to advance to the next Sound Designer tab. Select + ← → changes the synth. Attack sets how quickly the note rises, decay brings it down to sustain, and release sets the tail.
 
 | PULSE LAB | PULSE TUNE | SIMPLE DRAW |
 |---|---|---|
@@ -464,7 +484,7 @@ PU1 and PU2 have four pulse widths (12.5%, 25%, 50%, 75%). Try a tone preset, th
 
 ### Design a four-step arpeggio
 
-Open **OSC / ADSR** on PU1, PU2 or a synthesized bass. Press **Select**, move to **ARP**, choose **TBL** with ← → and press **A**. For a sampled 808, switch the bass engine to WAV first.
+Open **OSC / ADSR** on PU1, PU2 or a synthesized bass. Tap **Select** twice to open **MOD**, move to **ARP**, choose **TBL** with ← → and press **A**. For a sampled 808, switch the bass engine to WAV first.
 
 | Modulation | Minor arpeggio | Custom bass |
 |---|---|---|

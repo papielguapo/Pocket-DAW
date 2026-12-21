@@ -169,8 +169,8 @@ static const char * const tips[][9]={
     {"SEL+A:DECAY B+ST:WID","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","LR:STEP UD:PITCH","B+SEL:TOOLS","START:PLAY B:RACK"},
     {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+LR:FIL","UP:MANAGE B+LR:PAT","B+SEL:TOOLS","B+START:SND/WIDTH","A+LR:PAINT B:BACK"},
     {"B+UD:LENGTH SEL:MENU","B+SEL:TOOLS","SEL+START:WINDOWS","START:PLAY B:BACK"},
-    {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:FX","START:PLAY A:TEST"},
-    {"SEL:OSC SEL+LR:CH","UD:ROW LR:SET B:OSC","SEL+A:WAVE START:PLY"},
+    {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:TAB","START:PLAY A:TEST"},
+    {"SEL:TAB SEL+LR:CH","UD:ROW LR:SET B:OSC","SEL+A:WAVE START:PLY"},
     {"UD:CH SEL+LR:PAN","LR:VOL A:MUTE B:BACK"},
     {"SEL+LR:PAT SEL+UD:CH","A+LR:DRAW B:BACK"},
     {"SEL:LANES START:PLAY","UD:ROW B:BACK"},
@@ -220,8 +220,8 @@ static const char * const tips[][9]={
     {"A:QUEUE SEL:RECORD","B:EXIT START:PLAY"},
     {"A:USE TAKE TWICE","SEL:END RECORDING"},
     {"LR:WAV / NOI","UD:ROW B:BACK"},
-    {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:FX","A:TEST START:PLAY"},
-    {"LR:PCM WAV PU1","PU1 LOCKS HARMONY","SEL+A:WAVE SEL:FX","A:TEST START:PLAY"},
+    {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY"},
+    {"LR:PCM WAV PU1","PU1 LOCKS HARMONY","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY"},
     {"A:TOGGLE B:DONE","START:PLAY"},
     {"UD:ROW LR:SET","START:PLAY B:DONE"},
     {"SEL:SETTINGS B:BACK"},
@@ -236,7 +236,10 @@ static const char * const tips[][9]={
     {"UD:ROW LR:SET","START:PLAY B:BACK"},
     {"SEL+START:WINDOWS","SEL:MENU START:PLAY"},
     {"A:OPEN B:BACK","START:PLAY"},
-    {"LEFT:SNARE RIGHT:HAT","A:BROWSER DOWN:ROWS"}
+    {"LEFT:SNARE RIGHT:HAT","A:BROWSER DOWN:ROWS"},
+    {"UD:ADSR ROW","LR:SET A:TEST","SEL:MOD B:OSC","START:PLAY"},
+    {"UD:ROW LR:SET","STEP:PICK 1 TO 4","TIME:ARP CLOCK","PAN:BASE OR L R C","A:TEST SEL:FX","B:OSC START:PLAY"},
+    {"UD:PICK STAMP","A:REPLACE SEQ","SEL:OSC B:OSC","START:PLAY"}
 };
 static uint8_t tip_set(void){
     if(nav==15)return 36;
@@ -245,6 +248,7 @@ static uint8_t tip_set(void){
         if(tab==1)return 29;
         if(tab==10)return 30;
         if(tab==7)return 31;
+        if(tab==12&&mod_page>=4)return 72+mod_page;
         if(tab==12&&!mod_page&&staff==2&&project.inst[2].wave==3)return focus==7?60:59;
         if(tab==12&&!mod_page&&staff==2&&focus==7)return 60;
         if(tab==12)return mod_page==2?23:mod_page?9:8;
@@ -299,6 +303,7 @@ static void footer(uint8_t redraw){
     uint8_t id,i;
     if(!redraw||nav==1||nav==2||nav==29)return;
     id=tip_set();EX[0x1f00]=id;
+    if(studio&&tab==12)return;
     if(!id||(options&16)||(!nav&&!studio&&page==7))return;
     // Only fill spare lines. Never cover notes, controls or a modal prompt.
     if(nav==15||nav==13||nav==12||nav==3||nav==11||nav==8||nav==10)return;

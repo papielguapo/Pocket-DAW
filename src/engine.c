@@ -398,9 +398,9 @@ static void mod_edit(int8_t dx){
         if(staff==2&&in->wave==3&&id<3){
             p=id==0?&MIX->drive:id==1?&MIX->glide:&MIX->decay;
             n=id==0?8:id==1?9:13;
-            if(id==2&&MIX->adsr[staff][0]){p=MIX->adsr[staff]+2;n=16;}
+            if(id==2&&(MIX->adsr[staff][0]&1)){p=MIX->adsr[staff]+2;n=16;}
         }
-        if(staff==2&&in->wave==3&&id<3)*p=(*p+n+dx)%n;
+        if(staff==2&&in->wave==3&&id<3)*p=(*p&240)|(((*p&15)+n+dx)%n);
         else{
             uint8_t mask=id<2?7:3;
             *p=(*p&~mask)|(((*p&mask)+n+dx)%n);

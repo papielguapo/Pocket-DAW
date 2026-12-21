@@ -1,6 +1,7 @@
 #pragma bank 19
 #include "studio.h"
 #include "detail.h"
+#include "designer.h"
 // The cache ends at BE60. This area is UI scratch only.
 static uint8_t *scratch(void){return EX+0x1ea0;}
 #define C (scratch())
@@ -135,8 +136,8 @@ static const char * const envs[]={"ATTACK","DECAY","SUSTAIN","RELEASE","PITCH LF
 static void sound_edit(int8_t d){
     uint8_t pat=target;uint8_t ch=channel,id=value,depth=C[13],macro=C[14];
     uint8_t i,x,*p;
-    remember_gesture();PRO_BANK(4);p=MIX->adsr[ch];p[0]=1;
-    if(id<4)p[id+1]=wrap(p[id+1],d,16);
+    remember_gesture();PRO_BANK(4);p=MIX->adsr[ch];p[0]|=1;
+    if(id<4)p[id+1]=(p[id+1]&240)|wrap(p[id+1]&15,d,16);
     else if(id==4){p=MIX->mod[ch];p[0]=(p[0]&248)|wrap(p[0]&7,d,8);}
     else if(id==5){
         depth=wrap(depth,d,8);
@@ -145,7 +146,7 @@ static void sound_edit(int8_t d){
             MIX->pat[pat].automation[ch][i]=16-(x*depth/2);
         }
     }else{
-        macro=wrap(macro,d,16);p[2]=macro;p[4]=macro>>1;
+        macro=wrap(macro,d,16);p[2]=(p[2]&240)|macro;p[4]=(p[4]&240)|(macro>>1);
         if(ch==2)MIX->drive=macro>>1;else project.inst[ch].duty=macro>>2;
     }
     PRO_BANK(3);C[13]=depth;C[14]=macro;mark_changed();
@@ -154,7 +155,7 @@ static void env_draw(void){
     uint8_t ch=channel,id=value,depth=C[13],macro=C[14];
     uint8_t i,y,x,a,d,s,r,*p;
     PRO_BANK(4);p=MIX->adsr[ch];
-    a=1+(p[1]>>2);d=1+(p[2]>>2);s=p[3]>>2;r=1+(p[4]>>2);
+    a=1+((p[1]&15)>>2);d=1+((p[2]&15)>>2);s=(p[3]&15)>>2;r=1+((p[4]&15)>>2);
     for(i=0;i<16;i++){
         if(i<=a)y=(i*4)/a;
         else if(i<a+d)y=4-(i-a)*(4-s)/d;
@@ -162,7 +163,7 @@ static void env_draw(void){
         else y=(15-i)*s/r;
         for(x=0;x<=y;x++)tile(2+i,7-x,x==y?97:96);
     }
-    text(2,9,envs[id]);number(15,9,id<4?p[id+1]:id==4?MIX->mod[ch][0]&7:id==5?depth:macro);
+    text(2,9,envs[id]);number(15,9,id<4?p[id+1]&15:id==4?MIX->mod[ch][0]&7:id==5?depth:macro);
     PRO_BANK(3);text(1,11,"UD:PARAM LR:CHANGE");text(1,12,"A:TEST  START:PLAY");
     text(1,13,id==5?"WRITES AUTOMATION":id==6?"DECAY RELEASE TONE":"");
 }
@@ -303,6 +304,9 @@ static void history(uint8_t pop){
     if(pop)undo_valid=undo_was_dirty=1;
 }
 void create_bank(uint8_t op){
+    if(op==4){designer_tabs();return;}
+    if(op==5){design_panel();return;}
+    if(op==6){design_edit();return;}
     if(op==10||op==11){history(op==11);return;}
     if(op==3){choice=section=alert=value=0;variant&=3;lead&=3;tone%=6;fxPick%=12;C[15]%=6;target=pattern;channel=track;base=37;seed=(uint8_t)clock_read();return;}
     if(!op)input();else draw(op==2);

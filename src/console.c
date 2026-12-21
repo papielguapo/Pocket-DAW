@@ -82,10 +82,11 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     if(d){
         if(limits[id]==1)*p^=1;
         else if(id==PAN)*p=(*p+3+d)%3;
+        else if(id>=ATT){if(d>0?(*p&15)<15:(*p&15)>0)*p+=d;}
         else if((d>0&&*p<limits[id])||(d<0&&*p)) *p+=d;
-        if(id>=ATT)MIX->adsr[ch][0]=1;
+        if(id>=ATT)MIX->adsr[ch][0]|=1;
     }
-    v=id==MUTE?(*p&1):*p;PRO_BANK(3);
+    v=id==MUTE||id==ENV?(*p&1):id>=ATT?(*p&15):*p;PRO_BANK(3);
     return v;
 }
 static void panel_draw(uint8_t color){

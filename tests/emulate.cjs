@@ -679,7 +679,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS protected kick, remove eight channels and restore snare");return;
  }
  if(process.argv.includes("tones")){
-   press("A");press("A");go("down",2);press("A");press("select");expectText(3,9,"TONE");
+   press("A");press("A");go("down",2);press("A");go("select",2);expectText(3,9,"TONE");
    const inst=()=>Array.from({length:12},(_,i)=>read(projectAddress+1028+i));
    const initial=inst();
    for(let name of ["SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE","CLEAN"]){
@@ -695,12 +695,67 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");check("nav",22);press("A");check("message",2);write(0x4000,4);assert.equal(read(mod)>>4,7);write(0x4000,3);
    console.log("PASS 16 tones, PWM and detune");return;
  }
+ if(process.argv.includes("designer")){
+   const ch=Number(process.argv[4]||0),pcm=ch===2&&process.argv.includes("pcm");
+   const id=pcm?"PCM":String(ch);
+   press("down");press("A");press("A");finishSetup();
+   if(ch===2)write(projectAddress+1035,pcm?3:0);
+   go("down",ch);press("A");go("down",2);press("A");
+   check("staff",ch);check("tab",12);snap("designOsc"+id);
+   press("select");check("mod_page",4);expectText(11,2,"ENVELOPE");
+   press("down");press("right");snap("designEnv"+id);
+   press("select");check("mod_page",1);snap("designMod"+id);
+   press("select");
+   if(pcm){check("mod_page",0);console.log("PASS sample tabs");return;}
+   check("mod_page",5);press("right");expectText(13,9,"ON");
+   press("down");press("right");expectText(13,10,"02");
+   go("down",2);press("left");expectText(13,12,"HALF");
+   press("down");press("right");expectText(13,13,"LEFT");
+   press("down");press("right");
+   if(ch===2)expectText(13,14,"SINE");
+   snap("designSeq"+id);
+   if(ch===2){
+     const waves=new Set();
+     M._set_joyp_A(e,1);
+     for(let i=0;i<36;i++){
+       if(i===6)M._set_joyp_A(e,0);
+       frames(1);waves.add(read(0xff30));
+     }
+     assert(waves.size>1,"expected wave changes "+[...waves]);
+   }
+   press("select",65);expectText(1,2,"MOTION SEQ");press("B");check("mod_page",5);
+   press("select");check("mod_page",6);press("A");snap("designFx"+id);
+   const routes=new Set();
+   M._set_joyp_A(e,1);
+   for(let i=0;i<38;i++){
+     if(i===6)M._set_joyp_A(e,0);
+     frames(1);routes.add((read(0xff25)>>ch)&17);
+   }
+   assert(routes.has(1)&&routes.has(16),"pan "+[...routes]);
+   press("B");check("mod_page",0);go("select",3);check("mod_page",5);
+   go("down",4);expectText(13,13,"LEFT");
+   press("B");go("select",2);go("up",2);press("A");expectText(1,17,"SAVED");
+   press("select");press("right");expectText(13,9,"OFF");press("B");
+   go("select",2);press("up");press("A");expectText(1,17,"LOADED");
+   press("select");expectText(13,9,"ON");
+   press("B");press("B");press("B");bar(5);press("down");press("A");check("message",1);
+   const env=0xa000+272*8+39+7+5*ch;
+   write(0x4000,4);const saved=Array.from({length:5},(_,i)=>read(env+i));assert(saved[0]&2);write(env,0);write(0x4000,3);
+   press("down");press("A");check("nav",22);press("A");check("message",2);
+   write(0x4000,4);assert.deepEqual(Array.from({length:5},(_,i)=>read(env+i)),saved);write(0x4000,3);
+   write(projectAddress+16*ch,ch===2?25:37);write(projectAddress+512+16*ch,12);
+   routes.clear();press("start");check("playing",1);
+   for(let i=0;i<36;i++){frames(1);routes.add((read(0xff25)>>ch)&17);}
+   assert(routes.has(1)&&routes.has(16),"song pan "+[...routes]);
+   press("start");check("playing",0);
+   console.log("PASS motion, stereo playback, preset and song recall",id);return;
+ }
  if(process.argv.includes("arpTable")){
    const ch=Number(process.argv[4]||0);
    press("down");press("A");press("A");finishSetup();
    if(ch===2)write(projectAddress+1027+ch*4,0);
-   go("down",ch);press("A");go("down",2);press("A");expectText(1,1,"OSC / ADSR");
-   press("select");go("down",ch===2?2:5);
+   go("down",ch);press("A");go("down",2);press("A");expectText(1,1,"OSC");
+   go("select",2);go("down",ch===2?2:5);
    press("left");snap("arpMenu"+ch);expectText(15,13,"TBL");
    press("A");check("mod_page",3);expectText(1,1,"ARP TABLE");
    snap("arpEditor"+ch);press("right");expectText(12,9,"MAJOR");
@@ -713,14 +768,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS arp edit and preset recall",ch);return;
  }
  if(process.argv.includes("wavebank")){
-   press("A");press("A");go("down",2);press("A");expectText(1,1,"OSC / ADSR");
-   press("select");expectText(1,1,"MOD / PRESET");snap("modNew");
+   press("A");press("A");go("down",2);press("A");expectText(1,1,"OSC");
+   go("select",2);check("mod_page",1);expectText(9,1,"MOD");snap("modNew");
    go("down",9);expectText(3,13,"SAVE PRESET");snap("modSave");press("A");expectText(1,17,"SAVED");
    press("down");press("A");expectText(1,17,"LOADED");press("B");
    const inst=()=>Array.from({length:16},(_,i)=>read(projectAddress+1024+i));
    const initial=inst();
    combo(["select","A"]);expectText(1,1,"WAV DESIGN");press("right");expectText(4,9,"TRIANGLE");snap("waveTri");
-   press("B");expectText(1,1,"OSC / ADSR");assert.deepEqual(inst(),initial);
+   press("B");expectText(1,1,"OSC");assert.deepEqual(inst(),initial);
    combo(["select","A"]);go("right",5);expectText(4,9,"SINE");snap("waveSine");
    press("A");check("page",5);check("track",2);assert.equal(inst()[11],9);assert.deepEqual(inst().slice(0,8),initial.slice(0,8));
    snap("waveEdit");console.log("PASS modulation, preset, wave bank, cancel, edit and pulse preservation");return;
@@ -729,11 +784,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");go("down",3);press("A");go("down",2);expectText(3,8,"NOISE RACK");snap("simpleNoise");
    go("down",8);expectText(3,14,"PATTERN BARS");snap("simpleBottom");
    press("B");press("up");press("A");go("down",2);press("A");
-   expectText(1,1,"OSC / ADSR");snap("simpleBass");
-   press("B");press("B");bar(1);press("right");go("down",2);press("A");expectText(13,9,"DRAW");snap("simpleDraw");assert.equal(read(symbols._screen+199),0);assert.equal(read(symbols._screen+60),0);
+   expectText(1,1,"OSC");snap("simpleBass");
+   press("B");press("B");bar(1);press("right");press("up");press("A");expectText(13,9,"DRAW");snap("simpleDraw");assert.equal(read(symbols._screen+199),0);assert.equal(read(symbols._screen+60),0);
    go("down",6);expectText(3,15,"RELEASE");snap("simpleRelease");
-   press("right");check("focus",6);press("select");check("mod_page",1);
-   press("B");expectText(1,1,"OSC / ADSR");combo(["select","A"]);check("page",5);
+   press("right");check("focus",6);go("select",2);check("mod_page",1);
+   press("B");expectText(1,1,"OSC");combo(["select","A"]);check("page",5);
    console.log("PASS instrument scrolling, oscillator, ADSR, modulation and wave drawing");return;
  }
  if(process.argv.includes("monitor")){
@@ -1320,7 +1375,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");snap("demo");press("right");press("A");snap("melody");bar(3);snap("arrangement");return;
  }
  check("nav",3);snap("welcome");press("down");press("A");check("nav",4);snap("templates");press("A");finishSetup();check("nav",0);
- snap("rack");press("A");check("nav",5);snap("instrument");go("down",2);press("A");check("tab",12);snap("osc");press("select");check("mod_page",1);press("right");snap("mod");go("down",6);press("A");press("down");press("A");press("B");press("B");press("B");
+ snap("rack");press("A");check("nav",5);snap("instrument");go("down",2);press("A");check("tab",12);snap("osc");go("select",2);check("mod_page",1);press("right");snap("mod");go("down",6);press("A");press("down");press("A");press("B");press("B");press("B");
  bar(1);check("nav",7);press("right");press("A");check("staff",1);check("tab",12);check("studio",1);press("B");bar(1);press("left");press("down");snap("browser");hold();check("nav",7);press("A");check("nav",0);check("studio",1);check("tab",12);check("staff",0);press("B");check("studio",0);
  bar(2);check("page",1);press("A");assert(read(projectAddress)>0);hold();check("nav",8);press("right");snap("properties");press("B");snap("piano");
  go("right",15);press("right");check("baridx",1);press("A");assert(read(projectAddress+1391)&128);snap("long");

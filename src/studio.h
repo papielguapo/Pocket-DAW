@@ -68,6 +68,11 @@ extern uint8_t wave_plot[PLOT_BYTES],undo_valid,redo_valid,selection_valid,bar,f
 extern uint16_t message_time,step_limit;
 extern volatile uint8_t borrowed[4],pcm_active[4],pcm_gain[4],pcm_kind[4],reps[5],pulse_wait[2],pulse_action[2],pulse_hi[2],roll_wait,cut_wait,slide_left,slide_voice;
 extern volatile uint16_t pcm_stride[4],slide_delta;
+extern volatile uint8_t active_wave[3];
+extern uint8_t arpnote[3];
+// Bank 3, shared by live input and sequencer onsets. Piano zoom owns 0x1f49.
+#define BEND_TARGET(i) EX[0x1f45+(i)]
+#define BEND_TIME(i) (*(uint16_t*)(EX+0x1f4a+2*(i)))
 extern uint8_t studio,tab,selected,focus,staff,prokeys,proedges,proarg,live,gesture,studio_start,levels[13],swing,scale,root,drive,decay,glide,pan[13],slide;
 extern volatile uint8_t tape;
 void studio_bank(uint8_t op);

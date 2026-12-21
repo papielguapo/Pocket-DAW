@@ -332,7 +332,6 @@ static void draw_tools(void){
 // Harmony volume automation bytes 0..5 are used. Zero inherits the channel.
 #define PATCH_CH EX[0x1f3c]
 #define PATCH_ROW EX[0x1f3d]
-extern uint8_t arpnote[3];
 static uint8_t patch_id(uint8_t p,uint8_t ch){
     uint8_t v,*a;
     if(p>=8||ch>=3||(PU_LOCK&&ch!=1))return 0;
@@ -414,21 +413,21 @@ static void patch_draw(uint8_t color){
 }
 // Install only around the note trigger. The envelope captures its settings
 // before restoring the shared patch. A save never serializes a transient voice.
-static void patch_trigger(uint8_t ch){
+static void patch_trigger(uint8_t ch,uint8_t p,uint8_t x){
     static const uint8_t patches[][6]={
       {0,0,0,0,0,0},{1,0,0,0,0,0},{1,0,0,0,0,0},{2,0,0,0,0,0},
       {2,0,0,0,0,0},{2,8,0,4,12,4},{3,0,0,0,0,0},{2,0,0,0,0,0},
       {2,0,8,8,11,12},{0,0,0,9,2,7},{3,0,3,5,12,4},{1,0,0,3,0,1},
       {2,1,0,9,0,2},{1,2,0,5,0,1},{0,3,0,4,0,1},{3,4,0,6,0,2},
       {2,5,0,4,12,4},{0,6,0,6,8,2},{1,7,0,7,2,1}};
-    uint8_t id=patch_id(play_pattern,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
+    uint8_t id=patch_id(p,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
     Instrument *in=project.inst+ch,base;
-    if(ch==2&&in->wave==3&&play_pattern<8){
-        uint8_t x=play_step,lock;
-        if(project.chain[play_pattern][1]&8)x>>=1;
+    BEND_TIME(ch)=clock_read();BEND_TARGET(ch)=0;
+    if(ch==2&&in->wave==3&&p<8){
+        uint8_t lock;
         PRO_BANK(4);lock=EX[2178]&112;PRO_BANK(3);
         if(lock==64&&x<16){
-            PRO_BANK(2);lock=SML_ACTIVE[play_pattern*8+(x>>1)];PRO_BANK(3);
+            PRO_BANK(2);lock=SML_ACTIVE[p*8+(x>>1)];PRO_BANK(3);
             lock=x&1?lock>>4:lock&15;
             if(lock&&lock<=13)id=lock;
         }
@@ -484,7 +483,13 @@ static void rack_names(void){
     }
 }
 void polish(uint8_t op){
-    if(op>=40&&op<=42){patch_trigger(op-40);return;}
+    if(op>=40&&op<=42){
+        uint8_t x=play_step;
+        if(op==42&&play_pattern<8&&(project.chain[play_pattern][1]&8))x>>=1;
+        patch_trigger(op-40,play_pattern,x);return;
+    }
+    // REC has already quantized the destination, including half-speed tracks.
+    if(op>=44&&op<60){patch_trigger(track,proarg,op-44);return;}
     if(op==36){
         PATCH_CH=proarg<2?proarg:2;
         PATCH_ROW=patch_id(pattern,PATCH_CH);

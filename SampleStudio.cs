@@ -30,10 +30,26 @@ partial class Kit : Form {
     static int Base(int n){return n<7?Bank:49152+16384*((n-7)/12);}
     static int E(int n,int d){return n<7?Entry(n+7*d):Base(n)+(n>=67?0x1900:384)+6*((n-7)%12+12*d);}
     static int Cap(int n){return n<7?caps[n]:n>=67?bonusCaps[(n-7)%6]:extra[(n-7)%6];}
+    static string BassLabel(byte[] b,int variant,string fallback){
+        // Bank 8 stores twelve zero-terminated names for bass slots 02–13.
+        int start=8*16384+0x0b00+12*(variant-1);
+        for(int i=0;i<12;i++){
+            byte c=b[start+i];
+            if(c==0){
+                string label=Encoding.ASCII.GetString(b,start,i).Trim();
+                return label.Length==0?fallback:label;
+            }
+            if(c<32||c>95)return fallback;
+        }
+        return fallback;
+    }
     void Options(){
         var items=new System.Collections.Generic.List<string>{"Original"};
         if(selected<6&&rom!=null&&rom.Length>=131072)items.AddRange(presets[selected].Split('|'));
-        if(selected<6&&Extended(rom))items.AddRange(bonus[selected].Split('|'));
+        if(selected<6&&Extended(rom)){
+            items.AddRange(bonus[selected].Split('|'));
+            if(selected==0)for(int i=1;i<items.Count;i++)items[i]=BassLabel(rom,i,items[i]);
+        }
         variants.Items.Clear();
         for(int i=firstId[destination];i<Math.Min(items.Count,firstId[destination]+sizes[destination]);i++)
             variants.Items.Add((i+1).ToString("00")+"    "+items[i]);

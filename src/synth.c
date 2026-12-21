@@ -48,7 +48,7 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
         if(k)NR21_REG=d;else NR11_REG=d;
     }else if(d!=env[2].base){
         // Wave RAM is only writable with the DAC off. Leave PCM alone.
-        wave_load(!d?project.inst[2].wave:d==1?FIRST_BASS:d==2?1:2);
+        wave_load(!d?active_wave[2]:d==1?FIRST_BASS:d==2?1:2);
         NR30_REG=128;NR34_REG=wave_hi;env[2].base=d;
     }
     return v>=12?0:level>>(v>>2);
@@ -138,7 +138,10 @@ static void osc_panel(void){
         if(staff<2){if(first>7)first=7;thumb=9+(focus*6+5)/10;}
         else{if(first>4)first=4;thumb=9+(focus*6+3)/7;}
     }
-    if(screen[21]!=47||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
+    // The live trace uses a resident tile kit. Rebuild the pixel plot on stop.
+    if(playing){
+        if(screen[61]<129||screen[61]>162||screen[62]<129||screen[62]>162)run(25,213);
+    }else if(screen[21]!=47||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
        last_level!=in->volume||last_sample!=bank||last_drive!=MIX->drive){
         last_staff=staff;last_shape=shape;last_level=in->volume;last_sample=bank;last_drive=MIX->drive;
         proarg=staff;propmode=sample||bass?w-3:10;run(11,14);PRO_BANK(4);
@@ -153,7 +156,8 @@ static void osc_panel(void){
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     if(!mod_page&&staff==2&&focus==7)memset(attributes+40,9,9);
     memset(attributes+50,1,10);memset(attributes+60,staff<2?staff+2:staff==2?(!mod_page&&bass&&(EX[2178]&112)==64?run(25,212):5):4,120);
-    for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+    if(playing)run(25,214);
+    else for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
     if(mod_page||(!sample&&staff!=2)){
         for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
         tile(19,thumb,246);tile(19,thumb+1,247);
@@ -245,7 +249,8 @@ static void edit_osc(void){
     if(e&J_DOWN)focus=(focus+1)%n;
     if(e&J_UP)focus=(focus+n-1)%n;
     if(dx){
-        if(!gesture){remember_change();gesture=1;}mark_changed();
+        if(playing)run(14,11);
+        else{if(!gesture){remember_change();gesture=1;}mark_changed();}
         if(staff==2&&(focus==7||!focus)){run(20,dx>0?11:12);if(focus==7)return;}
         else if(!focus){
             in->wave=0;in->duty=(in->duty+4+dx)&3;
@@ -258,6 +263,7 @@ static void edit_osc(void){
             PRO_BANK(3);
         }
     }
+    if(playing&&dx)run(25,215);
     if(!playing&&(dx||(e&J_A))){
         silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);
     }

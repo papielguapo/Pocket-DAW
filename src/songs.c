@@ -14,25 +14,50 @@ static void defaults(void){
    one 8 KiB bank with a legacy mix, without overlapping it. */
 // Three independent template records after the settings and high score.
 // Their mixer blocks occupy the unused lower halves of banks 12..14.
-#undef SLOTBANK
-#undef SLOTPTR
-#define SLOTBANK (save_slot>=17?15:save_slot<7?0:save_slot-2)
-#define SLOTPTR (save_slot>=17?0xA300+(uint16_t)(save_slot-17)*0x990:save_slot<7?0xA000+(uint16_t)save_slot*1152:0xB300)
-#define MIXBANK (save_slot>=17?save_slot-5:save_slot<7?save_slot+5:save_slot-2)
-#define MIXDATA (save_slot>=17||save_slot<7?(uint8_t*)MIX:(uint8_t*)0xA980)
-static uint16_t mix_sum(uint8_t bank,uint8_t version){
-    uint16_t result;
-    PRO_BANK(bank);result=checksum(MIXDATA,version==8?OLD_MIX:BASE_MIX);PRO_BANK(SLOTBANK);return result;
+// Resolve the three blocks once, before selecting any destination bank.
+static uint8_t slot_bank,mix_bank,side_bank;
+static uint8_t *mix_data,*side_data;
+static uint8_t *locate_slot(void){
+    uint8_t n=save_slot;
+    mix_data=EX;
+    if(n<7){
+        slot_bank=0;mix_bank=n+5;side_bank=1+(n>>2);
+        side_data=EX+((uint16_t)(n&3)<<11);
+        return EX+(uint16_t)n*1152;
+    }
+    if(n<SLOTCOUNT){
+        slot_bank=mix_bank=side_bank=n-2;
+        mix_data=EX+0x980;side_data=EX+0x1780;
+        return EX+0x1300;
+    }
+    if(n>=SLOTCOUNT+3)return 0;
+    slot_bank=side_bank=15;mix_bank=n-5;
+    side_data=EX+0x300+(uint16_t)(n-SLOTCOUNT)*0x990+1152;
+    return side_data-1152;
 }
-static void transfer(uint8_t writing){
+// All blocks are staged in WRAM. Check the actual SRAM bytes, including
+// optional data outside the v9 checksum, before committing the slot.
+static uint8_t write_block(uint8_t *dest,uint16_t size){
+    memcpy(dest,wave_plot,size);
+    return memcmp(dest,wave_plot,size)==0;
+}
+// Keep the read in a separate function. SDCC otherwise folds the check
+// into the preceding store when the slot address was cast to volatile.
+static uint8_t read_marker(const volatile uint8_t *ram){
+    return *ram;
+}
+static uint8_t transfer(uint8_t writing){
     uint16_t i=0,n;
-    uint8_t from=writing?4:MIXBANK,to=writing?MIXBANK:4;
+    uint8_t from=writing?4:mix_bank,to=writing?mix_bank:4;
     while(i<sizeof(Mix)){
         n=sizeof(Mix)-i;if(n>1024)n=1024;
-        PRO_BANK(from);memcpy(wave_plot,(writing?(uint8_t*)MIX:MIXDATA)+i,n);
-        PRO_BANK(to);memcpy((writing?MIXDATA:(uint8_t*)MIX)+i,wave_plot,n);i+=n;
+        PRO_BANK(from);memcpy(wave_plot,(writing?EX:mix_data)+i,n);
+        PRO_BANK(to);
+        if(writing){if(!write_block(mix_data+i,n))return 0;}
+        else memcpy(EX+i,wave_plot,n);
+        i+=n;
     }
-    PRO_BANK(3);
+    return 1;
 }
 void init_song(void) {
     uint8_t p,s;
@@ -59,29 +84,30 @@ uint16_t checksum(const uint8_t *bytes, uint16_t size) {
     return sum;
 }
 // Reject reserved sample IDs, and omit the extension on an unlocked song.
-static uint8_t has_locks(const uint8_t *p){
+enum { NO_LOCKS, VALID_LOCKS, INVALID_LOCKS };
+static uint8_t lock_state(const uint8_t *p){
     uint8_t i,used=0;
     for(i=0;i<SML_BYTES;i++){
         uint8_t v=p[i];
-        if(v>=0xe0||(v&15)>13)return 0;
+        if(v>=0xe0||(v&15)>13)return INVALID_LOCKS;
         used|=v;
     }
-    return used;
+    return used?VALID_LOCKS:NO_LOCKS;
 }
 // Commit the optional record before the base song's final 'P'. The binding
 // prevents an old side record following a different song into the same slot.
-static void save_locks(uint16_t sum){
-    uint8_t *r=SML_RECORD(save_slot);
+static uint8_t save_locks(uint16_t sum,uint8_t locks){
+    uint8_t *r=wave_plot;
     PRO_BANK(2);
     memset(r,0,SML_RECORD_BYTES);
-    if(has_locks(SML_ACTIVE)){
+    if(locks==VALID_LOCKS){
         memcpy(r+8,SML_ACTIVE,SML_BYTES);
         r[4]=sum;r[5]=sum>>8;
         sum=checksum(SML_ACTIVE,SML_BYTES);
         r[6]=sum;r[7]=sum>>8;
         r[1]='M';r[2]='L';r[3]='1';r[0]='S';
     }
-    PRO_BANK(SLOTBANK);
+    return write_block(SML_RECORD(save_slot),SML_RECORD_BYTES);
 }
 static void load_locks(uint8_t version,uint16_t sum){
     const uint8_t *r=SML_RECORD(save_slot);
@@ -89,34 +115,38 @@ static void load_locks(uint8_t version,uint16_t sum){
     SML_BRUSH=0;
     if(version==9&&r[0]=='S'&&r[1]=='M'&&r[2]=='L'&&r[3]=='1'&&
        (r[4]|((uint16_t)r[5]<<8))==sum&&
-       (r[6]|((uint16_t)r[7]<<8))==checksum(r+8,SML_BYTES)&&has_locks(r+8))
+       (r[6]|((uint16_t)r[7]<<8))==checksum(r+8,SML_BYTES)&&lock_state(r+8)==VALID_LOCKS)
         memcpy(SML_ACTIVE,r+8,SML_BYTES);
     else memset(SML_ACTIVE,0,SML_BYTES);
     PRO_BANK(3);
 }
 uint8_t valid_project(const Project *candidate,uint8_t version){
-    uint8_t p,ch,step;
+    uint8_t p,ch;
+    uint16_t i;
+    const uint8_t *bytes=(const uint8_t*)candidate;
     if(candidate->bpm<40||candidate->bpm>240||!candidate->length||candidate->length>16)return 0;
+    if(version>=4){
+        if(candidate->name[11])return 0;
+        for(p=0;p<32;p++){
+            uint8_t v=candidate->arrangement[p];
+            if(((v&15)>7&&(v&15)!=15)||((v>>4)>7&&(v>>4)!=15))return 0;
+        }
+    }
     for(p=0;p<16;++p)if(candidate->song[p]>((version>=6&&p>=8&&p<14)?12:7))return 0;
     for(ch=0;ch<4;++ch){
         if(candidate->inst[ch].volume>15||candidate->inst[ch].duty>3||candidate->inst[ch].decay>7||candidate->inst[ch].wave>=(ch==2?PU_BASS+1:10))return 0;
-        for(p=0;p<PATTERNS;++p)for(step=0;step<STEPS;++step){
-            if(candidate->notes[p][ch][step]>96||(version<5&&(candidate->lengths[p][ch][step]<1||candidate->lengths[p][ch][step]>16)))return 0;
-        }
     }
+    for(i=0;i<512;i++)if(*bytes++>96)return 0;
+    // On disk v5+ packs drum steps into the high nibbles of lengths.
+    if(version<5||candidate==&project)
+        for(i=0;i<512;i++){uint8_t v=*bytes++;if(!v||v>16)return 0;}
     return 1;
 }
-/* Auxiliary pattern data, four slots per SRAM bank. */
-uint16_t side_data(uint8_t write){
-    uint8_t *dest=(uint8_t *)(0xA000+((uint16_t)(save_slot&3)<<11));
-    uint16_t sum;
-    if(save_slot>=17){dest=(uint8_t*)(SLOTPTR+1152);PRO_BANK(15);}else if(save_slot>=7){dest=(uint8_t*)0xB780;PRO_BANK(SLOTBANK);}else SWITCH_RAM_MBC5(1+(save_slot>>2));
-    if(write)memcpy(dest,wave_plot,EXTRA);else memcpy(wave_plot,dest,EXTRA);
-    sum=checksum(wave_plot,EXTRA);SWITCH_RAM_MBC5(SLOTBANK);return sum;
+static uint8_t valid_mix(const Mix *m){
+    return (m->scale&127)<=6&&m->root<12;
 }
-static void label_trailer(Mix *m,uint8_t write){
+static void label_trailer(Mix *m,uint8_t write,uint16_t code){
     uint8_t i;
-    uint16_t code=checksum((uint8_t*)m,BASE_MIX);
     uint8_t legacy=!write&&m->labelTag[1]=='R';
     code^=checksum((uint8_t*)m->labels,81);
     if(!legacy)code^=checksum((uint8_t*)m+2399,33);
@@ -130,69 +160,100 @@ static void label_trailer(Mix *m,uint8_t write){
     }
 }
 void store_song(void) {
-    uint16_t i,sum;uint8_t *hits=((uint8_t *)&project)+1119;
-    volatile uint8_t *ram=(volatile uint8_t *)SLOTPTR;
-    PRO_BANK(4);MIX->masterVol=master;
-    // Keep v9 checksums readable by older ROMs. Bind optional aliases to the mix.
-    label_trailer(MIX,1);
-    PRO_BANK(3);transfer(1);memcpy(wave_plot,EX,EXTRA);SWITCH_RAM_MBC5(SLOTBANK);
-    ram[0]=0;
-    /* v5 stores lengths as 0..15 and uses the upper nibbles for drum steps. */
-    for(i=0;i<1119;++i)ram[8+i]=((uint8_t *)&project)[i];
-    for(i=0;i<512;i++){
-        uint8_t v=ram[520+i]-1;
-        if(i<512)v|=(i&1)?hits[i>>1]&240:hits[i>>1]<<4;
-        ram[520+i]=v;
+    uint16_t i,sum;
+    uint8_t locks,*ram=locate_slot(),*lens=wave_plot+520;
+    const uint8_t *hits=((uint8_t *)&project)+1119;
+    // Refuse an unreadable project before touching a previous save.
+    if(!ram||!valid_project(&project,9))goto failed;
+    PRO_BANK(2);locks=lock_state(SML_ACTIVE);
+    if(locks==INVALID_LOCKS)goto failed;
+    PRO_BANK(4);if(!valid_mix(MIX))goto failed;
+    MIX->masterVol=master;
+    sum=checksum(EX,BASE_MIX);
+    label_trailer(MIX,1,sum);
+    PRO_BANK(3);sum^=checksum(EX,EXTRA);
+    memcpy(wave_plot+8,&project,1119);
+    // v5+ stores two packed drum nibbles per pair of note lengths.
+    for(i=0;i<256;i++){
+        uint8_t v=*hits++;
+        lens[0]=(lens[0]-1)|(v<<4);
+        lens[1]=(lens[1]-1)|(v&240);
+        lens+=2;
     }
-    for(i=0;i<24;i++)ram[1127+i]=hits[256+i];
-    sum=checksum((const uint8_t *)(ram+8),1143)^side_data(1);sum^=mix_sum(MIXBANK,9);
-    ram[1]='D'; ram[2]='A'; ram[3]=9;
-    ram[4]=(uint8_t)sum; ram[5]=sum>>8;
-    ram[6]=(1143&255);ram[7]=1143>>8;
-    save_locks(sum);
-    ram[0]='P'; SWITCH_RAM_MBC5(3);
-    PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);project_dirty=0;undo_was_dirty=redo_was_dirty=1;run(23,8);event_sound();message=1; message_time=clock_read();
+    memcpy(wave_plot+1127,hits,24);
+    sum^=checksum(wave_plot+8,1143);
+    wave_plot[0]=0;wave_plot[1]='D';wave_plot[2]='A';wave_plot[3]=9;
+    wave_plot[4]=sum;wave_plot[5]=sum>>8;
+    wave_plot[6]=(1143&255);wave_plot[7]=1143>>8;
+
+    // Invalidate first, including on overwrite. Publish 'P' only after
+    // every block (core, lanes, mixer, locks) has passed readback.
+    PRO_BANK(slot_bank);
+    *(volatile uint8_t*)ram=0;
+    if(read_marker(ram)||!write_block(ram,1151))goto failed;
+    PRO_BANK(3);memcpy(wave_plot,EX,EXTRA);
+    PRO_BANK(side_bank);
+    if(!write_block(side_data,EXTRA)||!transfer(1)||!save_locks(sum,locks))goto failed;
+    PRO_BANK(slot_bank);
+    *(volatile uint8_t*)ram='P';
+    if(read_marker(ram)!='P')goto failed;
+    PRO_BANK(15);if(save_slot<SLOTCOUNT)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);
+    // A template is a copy. Only a song save moves the undo clean point.
+    if(save_slot<SLOTCOUNT){project_dirty=0;undo_was_dirty=redo_was_dirty=1;run(23,8);}
+    event_sound();message=1;message_time=clock_read();return;
+failed:
+    PRO_BANK(3);project_dirty=1;message=3;message_time=clock_read();
 }
 uint8_t read_song(void) {
-    uint16_t i, sum, size;
-    volatile uint8_t *ram=(volatile uint8_t *)SLOTPTR;
-    uint8_t ok=0,version;
-    ENABLE_RAM_MBC5; SWITCH_RAM_MBC5(SLOTBANK);
+    uint16_t i,sum,size,mix_code=0;
+    uint8_t version,*ram=locate_slot();
+    if(!ram)goto failed;
+    ENABLE_RAM_MBC5;PRO_BANK(slot_bank);
     version=ram[3];size=ram[6]|((uint16_t)ram[7]<<8);
-    if(ram[0]=='P' && ram[1]=='D' && ram[2]=='A' && (((ram[3]>=6&&ram[3]<=9)&&size==1143)||((ram[3]==4||ram[3]==5) && size==1119) || (ram[3]==3 && size==1075) || (ram[3]==2 && size==1059))) {
-        sum=checksum((const uint8_t *)(ram+8),size);if(version>=8)sum^=mix_sum(MIXBANK,version);if(ram[3]>=7)sum^=side_data(0);else memset(wave_plot,0,EXTRA);
-        if(ram[3]>=4){
-            if(ram[8+1118])ok=2;
-            for(i=0;i<32;i++){uint8_t v=ram[8+1075+i];if(((v&15)>7&&(v&15)!=15)||((v>>4)>7&&(v>>4)!=15))ok=2;}
-        }
-        if(ok==2)ok=0;else if(sum==(ram[4]|((uint16_t)ram[5]<<8))&&valid_project((const Project *)(ram+8),ram[3])) {
-            for(i=0;i<size&&i<1119;++i) ((uint8_t *)&project)[i]=ram[8+i];
-            memset(((uint8_t *)&project)+1119,0,280);
-            if(ram[3]>=5){
-                uint8_t *hits=((uint8_t *)&project)+1119,*lens=(uint8_t *)project.lengths;
-                for(i=0;i<512;i++){
-                    if(ram[3]>=6||i<416)hits[i>>1]|=(i&1)?lens[i]&240:lens[i]>>4;
-                    lens[i]=(lens[i]&15)+1;
-                }
-            }
-            if(ram[3]>=6)for(i=0;i<24;i++)((uint8_t *)&project)[1375+i]=ram[1127+i];
-            if(ram[3]==2)for(i=0;i<16;++i){uint8_t level=i<8?i*2:30-i*2;project.user_wave[i]=(level<<4)|level;}
-            if(ram[3]<4){init_arrangement();strcpy(project.name,"IMPORTED");}
-            if(ram[3]<6)memset(project.song+8,0,8);
-            project_dirty=undo_valid=redo_valid=selection_valid=0;ok=1;
+    if(ram[0]!='P'||ram[1]!='D'||ram[2]!='A'||version<2||version>9||
+       size!=(version>=6?1143:version>=4?1119:version==3?1075:1059))goto failed;
+    sum=checksum(ram+8,size);
+    if(version>=8){
+        PRO_BANK(mix_bank);
+        if(!valid_mix((const Mix*)mix_data))goto failed;
+        mix_code=checksum(mix_data,version==8?OLD_MIX:BASE_MIX);
+        sum^=mix_code;
+    }
+    if(version>=7){
+        PRO_BANK(side_bank);memcpy(wave_plot,side_data,EXTRA);
+        sum^=checksum(wave_plot,EXTRA);
+    }else memset(wave_plot,0,EXTRA);
+    PRO_BANK(slot_bank);
+    if(sum!=(ram[4]|((uint16_t)ram[5]<<8))||!valid_project((const Project*)(ram+8),version))goto failed;
+
+    // No active project state has been replaced before this point.
+    memcpy(&project,ram+8,size<1119?size:1119);
+    memset(((uint8_t *)&project)+1119,0,280);
+    if(version>=5){
+        uint8_t *hits=((uint8_t *)&project)+1119,*lens=(uint8_t *)project.lengths;
+        for(i=0;i<256;i++){
+            if(version>=6||i<208)*hits++=(lens[0]>>4)|(lens[1]&240);
+            lens[0]=(lens[0]&15)+1;lens[1]=(lens[1]&15)+1;lens+=2;
         }
     }
-    SWITCH_RAM_MBC5(3);
-    if(ok){
-        PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;master=EX[60+save_slot]&&EX[60+save_slot]<=16?EX[60+save_slot]-1:15;solo=0;PRO_BANK(3);barbase=baridx=pattern=0;memcpy(EX,wave_plot,EXTRA);if(version>=8){
-            transfer(0);PRO_BANK(4);memset(EX+0x1da0,0,120);
-            if(version==8){memset((uint8_t*)MIX+OLD_MIX,0,77);MIX->masterVol=15;}
-            label_trailer(MIX,0);
-            master=MIX->masterVol&15;PRO_BANK(3);
-            load_locks(version,sum);
-        }else defaults();
-        PRO_BANK(4);guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;PRO_BANK(3);
-    }message=ok?2:3; message_time=clock_read(); return ok;
+    if(version>=6)memcpy(((uint8_t *)&project)+1375,ram+1127,24);
+    if(version==2)for(i=0;i<16;++i){uint8_t level=i<8?i*2:30-i*2;project.user_wave[i]=(level<<4)|level;}
+    if(version<4){init_arrangement();strcpy(project.name,"IMPORTED");}
+    if(version<6)memset(project.song+8,0,8);
+    project_dirty=undo_valid=redo_valid=selection_valid=0;
+    PRO_BANK(15);if(save_slot<SLOTCOUNT)EX[1]=save_slot;
+    solo=barbase=baridx=pattern=0;PRO_BANK(3);memcpy(EX,wave_plot,EXTRA);
+    if(version>=8){
+        transfer(0);PRO_BANK(4);memset(EX+0x1da0,0,120);
+        if(version==8){memset(EX+OLD_MIX,0,sizeof(Mix)-OLD_MIX);MIX->masterVol=15;}
+        else label_trailer(MIX,0,mix_code);
+        master=MIX->masterVol&15;
+        load_locks(version,sum);
+    }else defaults();
+    PRO_BANK(4);guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;PRO_BANK(3);
+    message=2;message_time=clock_read();return 1;
+failed:
+    PRO_BANK(3);message=3;message_time=clock_read();return 0;
 }
 
 // 18 x 6 tiles, followed by thin faders and a scroll rail. Only the
@@ -605,6 +666,7 @@ uint8_t song_bank(uint8_t op){
     if(op>=22&&op<=24){if(choice>=9)row_options(op);else channels(op);return 0;}
     if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
+    if(op==29){set_bkg_data(236,sizeof(panel_art)/16,panel_art);return 0;}
     if(op==25){set_bkg_data(236,5,panel_art);return 0;}
     if(op==27||op==28){panel_fader(op==28);return 0;}
     if(op==14){render_scope();return 0;}

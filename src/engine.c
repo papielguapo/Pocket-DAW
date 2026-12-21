@@ -24,22 +24,21 @@ static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
 #include "arp_table.h"
 uint8_t notice;
 static uint8_t seed,mods[3][4],cycle;
-static uint8_t note_start[3];
+// PAT SOUND restores the project patch after each trigger. Rolls, slides
+// and the shared WAV channel still need the waveform that actually started.
+volatile uint8_t active_wave[3];
 uint8_t arpnote[3];
 
 static void cache_mod(uint8_t ch){
     uint8_t *m=MIX->mod[ch];
     mods[ch][0]=m[0];mods[ch][1]=m[1];mods[ch][2]=m[2];mods[ch][3]=m[3];
 }
-// Bank 3, between the undo stack and the recording scratch area.
-#define BEND_TARGET(i) EX[0x1f47+(i)]
-#define BEND_TIME(i) (*(uint16_t*)(EX+0x1f4a+2*(i)))
 static void start_bend(uint8_t i,uint8_t p,uint8_t pos,uint8_t slow,uint8_t note){
     uint8_t x,n=0;
     uint16_t bits;
     bits=i==2?project.fx[p][1]:MIX->pulseSlides[p][i];
     PRO_BANK(3);
-    if(project.inst[i].wave>=3&&project.inst[i].wave<=8)return;
+    if((uint8_t)(active_wave[i]-3)<=5)return;
     if(!(bits&(1u<<pos)))return;
     for(x=pos+1;x<(slow?8:16);x++)if((n=project.notes[p][i][x]))break;
     if(!n)n=note<=84?note+12:96;
@@ -51,7 +50,7 @@ static void start_bend(uint8_t i,uint8_t p,uint8_t pos,uint8_t slow,uint8_t note
         if((mods[i][3]&3)==2&&n>(i==2?12:24))n-=12;
         if(i==2&&PU_LOCK&&n<13)n+=12;
     }
-    BEND_TARGET(i)=n;BEND_TIME(i)=note_start[i];
+    BEND_TARGET(i)=n;
 }
 void modulate(void){
     uint8_t i,n,t,pwm,arp,tune;int16_t f;
@@ -66,12 +65,13 @@ void modulate(void){
         pwm=mods[i][0]>>4;tune=mods[i][1]>>4;arp=mods[i][2]&3;
         uint8_t dest=playing?BEND_TARGET(i):0;
         if(!dest&&!(mods[i][0]&247)&&!arp&&!tune)continue;
-        if(i<2&&(project.inst[i].wave||(!i&&PU_LOCK)))continue;
-        if(i==2&&(project.inst[2].wave>=3&&project.inst[2].wave<=8))continue;
+        uint8_t wave=playing?active_wave[i]:project.inst[i].wave;
+        if(i<2&&(wave||(!i&&PU_LOCK)))continue;
+        if(i==2&&wave>=3&&wave<=8)continue;
         n=playing?arpnote[i]:i==2?25:(mods[i][3]&3)==1?49:(mods[i][3]&3)==2?25:37;if(!n||n>96)continue;
         if(dest)arp=0;
         if(arp==3){
-            uint8_t elapsed=clock_read()-(playing?note_start[i]:preview_time);
+            uint8_t elapsed=clock_read()-(playing?BEND_TIME(i):preview_time);
             uint8_t sync;
             PRO_BANK(4);sync=(MIX->motionClock>>(i+i))&3;PRO_BANK(3);
             t=table_pitch(mods[i],playing&&sync?(play_step>>(sync-1))&3:(elapsed>>(3+table_rate(mods[i])))&3);
@@ -160,12 +160,15 @@ static void finish_handoff(void){
         return;
     }
     if(hit_count){
-        if(project.inst[2].wave<3||project.inst[2].wave>=9){
+        if((uint8_t)(active_wave[2]-3)>5){
             native_hold=1;env_active&=~4;
         }
     }else if(native_hold){
+        uint8_t saved=project.inst[2].wave;
         native_hold=0;
+        project.inst[2].wave=active_wave[2];
         trigger(2,arpnote[2]);
+        project.inst[2].wave=saved;
         if(!(env_active&4)){
             NR32_REG=0x60;native_level=levels[2]>10?32:levels[2]>5?64:96;
             native_ramp=_cpu==CGB_TYPE?5:2;
@@ -221,17 +224,17 @@ void play_bank(void) {
                 if((mods[i][3]&3)==1&&note<=84)note+=12;
                 if((mods[i][3]&3)==2&&note>(i==2?12:24))note-=12;
                 if(i==2&&PU_LOCK&&note<13)note+=12;
-                arpnote[i]=note;note_start[i]=clock_read();BEND_TARGET(i)=0;
+                arpnote[i]=note;
             }
             if(i<3)run(24,40+i);else trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
-            if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||project.inst[i].wave>=3)){
+            if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||active_wave[i]>=3)){
                 uint8_t repeats;
                 PRO_BANK(4);repeats=MIX->pat[play_pattern].velocity[i][pos]>>6;
                 start_bend(i,play_pattern,pos,slow,note);
                 if(repeats){
                     uint8_t gap=duration/(repeats+1);
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
-                    if(i==2&&PU_LOCK){pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=reloads[0]=gap?gap:1;reps[0]=repeats;}
+                    if(i==2&&PU_LOCK){active_wave[0]=0;pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=reloads[0]=gap?gap:1;reps[0]=repeats;}
                     else{delays[i]=reloads[i]=gap?gap:1;reps[i]=repeats;}
                 }
             }

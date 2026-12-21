@@ -9,10 +9,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const rom=fs.readFileSync(process.env.POCKET_TEST_ROM||path.join(root,'build/pocket-daw.gb'));
  const dmg=process.argv[2]==='dmg';
  if(dmg){rom[0x143]=0;let h=0;for(let a=0x134;a<0x14d;a++)h=(h-rom[a]-1)&255;rom[0x14d]=h;rom[0x14e]=rom[0x14f]=0;let sum=rom.reduce((a,b)=>a+b,0)&65535;rom.writeUInt16BE(sum,0x14e);}
+ const symbols=Object.fromEntries([...fs.readFileSync(path.join(root,'build/pocket-daw.noi'),'utf8').matchAll(/^DEF (\S+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
+ const kernel=["pcmDecode","pcmMix"].includes(process.argv[3])?require("./pcm_kernel.cjs")(root,rom,symbols,process.argv[3]==="pcmDecode"):null;
  const p=M._malloc(rom.length);M.HEAPU8.set(rom,p);
  let e=M._emulator_new_simple(p,rom.length,44100,2048);assert(e,'Emulator creation');
  const joypad=M._joypad_new();M._emulator_set_default_joypad_callback(e,joypad);
- const symbols=Object.fromEntries([...fs.readFileSync(path.join(root,'build/pocket-daw.noi'),'utf8').matchAll(/^DEF (\S+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
  const read=a=>{
    if(a>=0x8000&&a<0xA000){let bank=M._emulator_read_mem(e,0xFF4F)&1;M._emulator_write_mem(e,0xFF4F,0);let value=M._emulator_read_mem(e,a);M._emulator_write_mem(e,0xFF4F,bank);return value;}
    return M._emulator_read_mem(e,a);
@@ -21,6 +22,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  let audioFrames=0;function press(button,n=12){audioFrames=0;M['_set_joyp_'+button](e,1);for(let i=0;i<n;i++){frames(1);if(read(0xff26)&4)audioFrames++;}M['_set_joyp_'+button](e,0);for(let i=0;i<55;i++){frames(1);if(read(0xff26)&4)audioFrames++;}}
  function combo(buttons){buttons.forEach(b=>M['_set_joyp_'+b](e,1));frames(12);buttons.forEach(b=>M['_set_joyp_'+b](e,0));frames(24);}
  function readable(){let guard=0;while((read(0xFF41)&3)===3){M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+64);assert(++guard<100,'VRAM wait');}}
+ // At the last OAM-search dot binjgb may already return 0xff for VRAM.
+ // Inspect graphics in HBlank/VBlank, including on double-speed CGB.
+ function blanking(){
+   let guard=0;
+   while(read(0xff41)&2){
+     M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+32);
+     assert(++guard<24,"blanking interval timeout");
+   }
+ }
  function text(x,y,n){
    // An exact frame advance can keep the LCD at the same blocked transfer dot.
    for(let tries=0;tries<8;tries++){
@@ -42,13 +52,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
+ const useSong=["oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
  if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
    write(0x4000,0);
  }
+ if(kernel)return kernel(read,write,frames);
  frames(130);capture("emulated-start");assert.equal(state('sound_events'),0);
  const wormKeys=["up","up","down","down","left","right","left","right"];
  if(process.argv.includes("wormTitle")){
@@ -182,6 +193,30 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("start");check("playing",0);
    }
    console.log("PASS follow",which,matched,seen.size);return;
+ }
+ if(process.argv.includes("oscTiming")){
+   press("left");check("tab",12);press("down");check("focus",1);
+   const bpm=150;write(projectAddress+1057,bpm);press("start");check("playing",1);
+   const addr=projectAddress+1024;
+   let last=0,prev=state("play_step"),min=999,max=0,skips=0,steps=0,edits=0,level=read(addr),first=1,maxlag=0;
+   for(let f=1;f<=720;f++){
+     const key=(f-1)%24<12?"left":"right";
+     if(f%12===1||f%12===6)M["_set_joyp_"+key](e,f%12===1?1:0);
+     frames(1);
+     if(level!==read(addr)){edits++;level=read(addr);maxlag=Math.max(maxlag,f-first);first+=12;}
+     const now=state("play_step");
+     if(now<16&&now!==prev){
+       const diff=(now-prev+16)%16;steps+=diff;skips+=diff-1;prev=now;
+       if(last){min=Math.min(min,f-last);max=Math.max(max,f-last);}
+       last=f;
+     }
+   }
+   assert.equal(edits,60);assert.equal(skips,0);
+   assert(Math.abs(steps-120)<=2&&max<=12&&maxlag<=6,JSON.stringify({steps,min,max,maxlag}));
+   frames(24);snap("oscLive");press("start");check("playing",0);
+   assert.equal(read(symbols._screen+61),128,"restore full waveform after transport stops");
+   console.log("PASS live OSC",JSON.stringify({bpm,steps,skips,min,max,edits,maxlag}));
+   check("tab",12);check("focus",1);return;
  }
  if(process.argv.includes("editTiming")){
    bar(4);check("strip",1);hold();check("mixpage",1);
@@ -713,7 +748,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const cell=symbols._screen+20*(15+state("floor_note")-from)+4;
    assert.equal(read(cell+85),160);
    M._set_joyp_start(e,1);frames(4);M._set_joyp_start(e,0);frames(10);
-   assert.equal(read(0xbf47+ch),from-4);
+   assert.equal(read(0xbf45+ch),from-4);
+   const u16=a=>read(a)+256*read(a+1);
+   assert(((u16(symbols._ticks)-u16(0xbf4a+2*ch))&65535)<128,"slide lost the high byte of note time");
    console.log('PASS native bend',ch);return;
  }
  if(process.argv.includes("labNav")){
@@ -970,6 +1007,146 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(0x4000,4);assert.equal(read(0xa000+2178)&48,48);write(0x4000,3);
    console.log("PASS sampler 4/8/12, 12 offsets, WAV, playlist and save");return;
  }
+ if(process.argv.includes("patchTails")){
+   const p=projectAddress,u16=a=>read(a)+256*read(a+1);
+   press("down");press("A");press("A");finishSetup();
+   const put=(bank,a,n)=>{write(0x4000,bank);write(a,n);write(0x4000,3);};
+   const patch=id=>{put(4,0xa000+212,(id&7)<<5);put(4,0xa000+213,(id>>3)<<5);};
+   const play=sample=>{
+     M._set_joyp_start(e,1);
+     for(let f=0;f<100;f++){
+       if(f===5)M._set_joyp_start(e,0);
+       frames(1);if(state("playing"))sample(state("play_step"));
+     }
+     press("start");check("playing",0);
+   };
+   // Start on a sample lock. The second onset inherits REESE and rolls.
+   // A snare then borrows WAV for one step of the held REESE.
+   for(let j=0;j<20;j++)write(p+1119+j,0);
+   write(p+1057,90);write(p+1035,3);write(p+32,25);write(p+544,1);
+   write(p+34,25);write(p+546,7);write(p+1121,16);
+   put(4,0xa000+2176+26+4,0);put(4,0xa000+2178,15|64);
+   put(4,0xa000+34,64);put(2,0xbb00,1);patch(14);write(0xbf49,1);
+   let first=false,rolled=false,borrowed=false,resumed=false,wrong=false;
+   play(step=>{
+     const pcm=read(symbols._pcm_active+2),wave=read(0xff26)&4;
+     if(!step&&pcm&&wave)first=true;
+     if(step===2&&state("roll_triggered"))rolled=true;
+     if(step>=2&&step<9&&pcm)wrong=true;
+     if(step===4&&state("native_hold")&&read(symbols._pcm_active+3))borrowed=true;
+     if(step>=6&&step<9&&wave&&!pcm&&!read(symbols._pcm_active+3))resumed=true;
+   });
+   assert(first&&rolled&&!wrong&&borrowed&&resumed,JSON.stringify({first,rolled,wrong,borrowed,resumed}));
+   assert.equal(read(0xbf49),1,"playing bass changed zoom");assert.equal(read(p+1035),3);
+   // Reverse the override. A rolled PCM note should restart and remain
+   // PCM after the drum, even when the channel defaults to native WAV.
+   write(p+1035,0);write(p+32,1);write(p+544,9);write(p+34,0);write(p+1121,4);
+   put(4,0xa000+32,64);put(4,0xa000+34,0);patch(1);
+   let prev=0,restart=false,duck=false,restored=false;
+   play(step=>{
+     const pos=u16(symbols._pcm_position+4),pcm=read(symbols._pcm_active+2);
+     if(!step&&pcm){if(pos<prev)restart=true;prev=pos;}
+     if(step===2&&state("cross_mix")&&pcm)duck=true;
+     if(step>=4&&step<=6&&!state("cross_mix")&&pcm&&(read(0xff26)&4))restored=true;
+   });
+   assert(restart&&duck&&restored,JSON.stringify({restart,duck,restored}));
+   assert.equal(read(p+1035),0);
+   console.log("PASS sample lock, native and PCM rolls, drum handoff and zoom");return;
+ }
+
+ if(process.argv.includes("saveGuard")){
+   const p=projectAddress;
+   function block(b,a,n){
+     write(0x4000,b);
+     try{return Buffer.from(Array.from({length:n},(_,i)=>read(a+i)))}
+     finally{write(0x4000,3)}
+   }
+   function put(b,a,v){write(0x4000,b);write(a,v);write(0x4000,3)}
+   const saved=()=>[block(0,0xa000,1151),block(1,0xa000,1284),block(5,0xa000,2432),block(2,0xb504,72)];
+   const active=()=>[Buffer.from(Array.from({length:1399},(_,i)=>read(p+i))),
+                     block(3,0xa000,1284),block(4,0xa000,2432),block(2,0xbb00,64)];
+   function overwrite(){press("A");check("confirm_action",1);press("down");check("confirm_yes",1)}
+   press("down");press("A");press("A");finishSetup();bar(5);press("down");
+   write(p,37);put(2,0xbb00,3);press("A");check("message",1);check("project_dirty",0);
+   const before=saved();
+   // Refuse malformed working data before overwriting an occupied song.
+   write(symbols._project_dirty,1);write(p+512,0);overwrite();press("A");
+   check("message",3);check("project_dirty",1);assert.deepEqual(saved(),before,"bad length replaced saved song");
+   write(p+512,16);put(2,0xbb00,0xe3);overwrite();press("A");
+   check("message",3);check("project_dirty",1);assert.deepEqual(saved(),before,"reserved sample ID erased locks");
+   put(2,0xbb00,5);write(p,41);put(4,0xa000+2176,9);overwrite();
+   // Disturb the first note during the core copy. Stop as soon as the
+   // changed note appears under the uncommitted header, before readback.
+   M._set_joyp_A(e,1);
+   let hit=false;
+   for(let i=0;i<10000;i++){
+     const target=M._emulator_get_ticks_f64(e)+512;
+     while(M._emulator_get_ticks_f64(e)<target)assert(!(M._emulator_run_until_f64(e,target)&24));
+     if(!read(0xa000)&&read(0xa001)===68&&read(0xa002)===65&&read(0xa003)===9&&read(0xa008)===41){
+       write(0xa008,42);hit=true;break;
+     }
+   }
+   M._set_joyp_A(e,0);assert(hit,"uncommitted write window");frames(70);
+   check("message",3);check("project_dirty",1);assert.equal(read(p),41);
+   const partial=saved();assert.equal(partial[0][0],0);assert.deepEqual(partial.slice(1),before.slice(1));
+   press("A");check("message",1);check("project_dirty",0);
+   const [core,side,mix,locks]=saved();
+   assert.equal(core.toString("ascii",0,3),"PDA");assert.equal(core[8],41);assert.equal(core[520]&15,15);
+   assert.equal(mix[2176],9);assert.equal(locks[8],5);
+   assert.equal(core.readUInt16LE(4),checksum(core.subarray(8))^checksum(side)^checksum(mix.subarray(0,2314)));
+   // Invalid side data, then an invalid key with a matching checksum.
+   // Both must leave the edited project, its locks and dirty state intact.
+   write(p,55);put(2,0xbb00,7);write(symbols._project_dirty,1);const edited=active();
+   function reject(){
+     press("A");check("nav",22);press("A");check("confirm_action",2);press("down");press("A");
+     check("message",3);check("project_dirty",1);assert.deepEqual(active(),edited,"failed load changed project");
+   }
+   put(1,0xa000,side[0]^1);press("down");reject();put(1,0xa000,side[0]);
+   const key=mix[2218];mix[2218]=12;put(5,0xa000+2218,12);
+   const sum=checksum(core.subarray(8))^checksum(side)^checksum(mix.subarray(0,2314));
+   put(0,0xa004,sum&255);put(0,0xa005,sum>>8);reject();
+   put(5,0xa000+2218,key);put(0,0xa004,core[4]);put(0,0xa005,core[5]);
+   press("A");press("A");check("confirm_action",2);press("down");press("A");check("message",2);
+   assert.equal(read(p),41);assert.equal(read(p+512),16);assert.equal(block(2,0xbb00,1)[0],5);
+   console.log("PASS preflight, SRAM write fault, retry, invalid load and v9 recall");return;
+ }
+
+ if(process.argv.includes("takeSample")||process.argv.includes("midiSample")){
+   const p=projectAddress,u16=a=>read(a)+256*read(a+1);
+   const midi=process.argv.includes("midiSample");
+   if(midi){press("up");press("A");go("down",3);press("right");check("linkmode",1);press("B");press("down");}
+   press("down");press("A");press("A");finishSetup();
+   go("down",2);press("right");press("A");check("track",2);check("page",1);
+   const put=(bank,a,n)=>{write(0x4000,bank);write(a,n);write(0x4000,3);};
+   write(p+1035,3);write(p+1048,1);write(p+1057,90);
+   put(4,0xa000+2178,15|64);
+   const pat=process.argv.includes("pat");
+   if(pat)put(4,0xa000+212,1<<5);
+   else put(2,0xbbc8,1);
+   press("select",65);press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
+   const inject=b=>{write(0xff01,b);write(0xff0f,read(0xff0f)|8);frames(3)};
+   if(midi){inject(144);inject(36);inject(90);}
+   else M._set_joyp_A(e,1);
+   const heard=new Set();
+   for(let f=0;f<18;f++){
+     if(!midi&&f===5)M._set_joyp_A(e,0);
+     frames(1);
+     if(read(symbols._pcm_active+2)&&(read(0xff26)&4)){
+       heard.add(read(symbols._pcm_bank+2)+":"+u16(symbols._pcm_index+4));
+     }
+   }
+   if(midi){inject(128);inject(36);inject(0);}
+   press("B");check("playing",0);
+   const notes=Array.from({length:16},(_,i)=>read(p+32+i)),k=notes.findIndex(Boolean);
+   assert(k>=0);assert.equal(read(p+1048),1);
+   write(0x4000,2);const lock=(read(0xbb00+(k>>1))>>((k&1)*4))&15;write(0x4000,3);
+   assert.equal(lock,pat?0:1);
+   assert.deepEqual([...heard],["2:"+(0x4008+(dmg?42:0))],"only sample 01 during the take");
+   console.log("PASS live sample monitor",midi?"MIDI":"A",pat?"PAT SOUND":"PAINT LOCK");
+   return;
+ }
+
+
  if(process.argv.includes("sampleLock")){
    const p=projectAddress,u16=a=>read(a)+256*read(a+1);
    const bytes=(a,n)=>Buffer.from(Array.from({length:n},(_,i)=>read(a+i)));
@@ -1298,19 +1475,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(projectAddress+1035,0);write(projectAddress+32,25);write(projectAddress+544,8);
    press("left");check("tab",12);expectText(0,2,"ENG:WAV");
    const scopeRow=()=>{
-     // At the last dot of OAM search binjgb can already return 0xff for
-     // all VRAM. Sample the tile map only in HBlank or VBlank.
-     let guard=0;
-     while(read(0xff41)&2){
-       M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+32);
-       assert(++guard<24,"blanking interval timeout");
-     }
+     blanking();
      return Array.from({length:16},(_,i)=>read(0x9800+32*8+2+i));
    };
-   const row=scopeRow();assert.equal(row[0],219);press("start");check("playing",1);
+   const idleRow=scopeRow();assert.equal(idleRow[0],219);press("start");check("playing",1);
+   // Playing uses the 34-tile trace. No transport step may overwrite it.
+   const row=scopeRow();assert(row.every(v=>v>=129&&v<=162)&&new Set(row).size>1);
    const steps=new Set();
    for(let i=0;i<42;i++){frames(4);steps.add(state("play_step"));assert.deepEqual(scopeRow(),row);}
-   assert(steps.size>=10);snap("oscClean");press("start");check("playing",0);
+   assert(steps.size>=10);snap("oscClean");press("start");check("playing",0);assert.deepEqual(scopeRow(),idleRow);
    console.log("PASS uninterrupted waveform during playback across",steps.size,"steps");return;
  }
  if(process.argv.includes("quickEdit")){
@@ -2739,7 +2912,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      assert(wall.length,"empty map "+n);maps.add(wall.join(","));
      assert.equal(paths(head(),i=>used(i)!==149).size,216-wall.length,"disconnected map "+n);
      resume();step(115);frames(2);capture("wormMap"+n);
-     readable();
+     blanking();
      for(const i of wall)assert.equal(read(0x9800+32*(3+Math.floor(i/18))+1+i%18),149,"invisible wall "+i);
      for(let r=0;r<12;r++){
        const gap=n===4?(r===5||r===6):n===5&&(r<2||r>=10);

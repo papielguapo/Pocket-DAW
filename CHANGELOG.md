@@ -1,5 +1,12 @@
 # Pocket DAW Simple
 
+## Alpha 13.3
+
+- Reduce work inside the PCM interrupt for pitched samples, reversed audio, simultaneous voices and full ducking. Keep the oscillator trace resident during playback and update the mixer and oscillator faders in place.
+- Keep the 16-bit onset clock for native slides. Separate slide state from piano zoom and remember the resolved waveform for rolls, modulation and drum handoffs. Monitor the quantized sample or pattern sound during A and MIDI recording.
+- Validate a song before writing, invalidate the destination before its first payload change and check SRAM readback before publishing the slot. Keep edits dirty on failure. Preserve the v9 layout, optional sample locks, 17 songs and three templates.
+- Validate Studio exports, protect interrupted slots, recover compatible legacy FL template titles and display the extended ROM's bass labels.
+
 ## Alpha 13.2
 
 - Choose a PCM slot per note in SMP MELO, paint with a fixed sample and identify sounds by color and number.

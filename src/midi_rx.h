@@ -40,9 +40,10 @@ static void link_input(void){
         heldmidi[c]=first;preview_time=clock_read();
         v=project.inst[c].volume;saved=levels[c];levels[c]=(v*b+126)/127;
         if(!playing)project.inst[c].volume=levels[c];
-        channel_off(c);trigger(c,n);
-        project.inst[c].volume=v;levels[c]=saved;
+        channel_off(c);
         if(EX[0x1f02]==3){EX[0x1f5a]=n;EX[0x1f5b]=b;run(18,19);}
+        else trigger(c,n);
+        project.inst[c].volume=v;levels[c]=saved;
     }
     if((linkmode==3||linkmode==5)&&playing&&(uint16_t)(clock_read()-lastclock)>80){linkticks=0;transport();}
 }

@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+**Alpha 13.3** · Pulsa START para reproducir. En Channel Rack, selecciona PU1 o PU2, pulsa ← y ajusta DUTY o LEVEL. Durante la reproducción aparece una onda simplificada. Al parar recupera el detalle completo. Los ajustes rápidos de un mismo control se agrupan para deshacerlos juntos.
+
+Al grabar con A o MIDI, la preescucha respeta el sonido del patrón y el sample elegido para la nota. Los slides nativos mantienen su duración y el bajo conserva el zoom del piano roll.
+
+**Guardado** · Usa una ranura libre para tomas importantes. La consola comprueba los datos escritos antes de confirmar el guardado. Si aparece ERROR, mantén la consola encendida y prueba otra ranura. Una sobrescritura interrumpida puede dejar la ranura incompleta. Guarda también una copia del SAV con su ROM, que contiene los samples.
+
 **Alpha 13.2** · En Bass → Wave / ADSR, sube desde la primera fila y pulsa ← dos veces desde PCM para elegir SMP MELO. Mantén A en una nota del piano roll y elige SAMPLE 01–13 o AUTO. PAINT LOCK fija un sonido al pintar notas nuevas. Los cuatro colores se repiten y el número identifica el sample.
 
 **Pocket Worm** · Entra con ↑ ↑ ↓ ↓ ← → ← →. Pulsa A para pausar y → para escoger Lines. Desde Clásico, ← salta al último mapa desbloqueado. A inicia la partida. Cada mapa pide 11 frutas y da paso al siguiente automáticamente. Pulsa A para saltar la espera. En pausa cambia de mapa con ← → para repetir cualquiera que hayas desbloqueado.

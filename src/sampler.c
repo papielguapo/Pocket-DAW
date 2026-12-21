@@ -3,6 +3,7 @@
 #include "detail.h"
 #include "bass.h"
 #include "smp_save.h"
+#include "live_scope.h"
 extern uint8_t guide_off,plot_step;
 uint8_t is_noise(uint8_t kind);
 uint8_t rack_hidden(uint8_t kind);
@@ -330,6 +331,9 @@ uint8_t sampler_bank(uint8_t op){
     else if(op==15||op==209)color_notes(op==15);
     else if(op==210){uint8_t id=panel_id();return id<=13?slot_color(id-1):5;}
     else if(op==211)panel_name();
+    else if(op==213)live_scope_init();
+    else if(op==214)live_scope_draw();
+    else if(op==215)live_knob();
     else if(op==212)return slot_color(project.song[8]);
     else if(op>=16&&op<80){
         op-=16;

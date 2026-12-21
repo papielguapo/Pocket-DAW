@@ -188,7 +188,7 @@ partial class Kit {
         }
     }
     static byte[] ReadFl(string file,byte[] source){
-        CheckSong(source);
+        source=ImportProject(source);
         int ppq;var ev=FlEvents(file,out ppq);
         int channel=-1,pat=0,bpm=source[1065];var names=new Dictionary<int,int>();var notes=new List<int[]>();
         foreach(var a in ev){
@@ -259,20 +259,22 @@ partial class Kit {
         }
         RefreshSong(p);CheckSong(p);return p;
     }
+    static byte[] BlankFlProject(byte[] source){
+        var p=CopyWithoutLocks(source);
+        Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);ClearPulseSlides(p);Array.Clear(p,1127,24);
+        for(int j=0;j<32;j++)p[1083+j]=255;
+        for(int j=0;j<4;j++)p[1083+8*j]=15;
+        for(int j=0;j<8;j++)p[1048+j]=(byte)j;
+        p[1064]=1;p[1066]=0;
+        Array.Copy(Encoding.ASCII.GetBytes("FL STUDIO  \0"),0,p,1115,12);
+        RefreshSong(p);
+        return p;
+    }
     static void FlBundle(string dir,string template,byte[] p,byte[] bank,bool blank){
         if(!Extended(bank))throw new Exception("Abre la ROM de Pocket DAW con tus samples.");
-        CheckSong(p);
+        p=ImportProject(p);
         if(Directory.Exists(dir)||File.Exists(dir))throw new Exception("Elige un nombre de carpeta nuevo.");
-        if(blank){
-            p=CopyWithoutLocks(p);
-            Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);ClearPulseSlides(p);Array.Clear(p,1127,24);
-            for(int j=0;j<32;j++)p[1083+j]=255;
-            for(int j=0;j<4;j++)p[1083+8*j]=15;
-            for(int j=0;j<8;j++)p[1048+j]=(byte)j;
-            p[1064]=1;p[1066]=0;
-            Array.Copy(Encoding.ASCII.GetBytes("FL STUDIO   "),0,p,1115,12);
-            RefreshSong(p);
-        }
+        if(blank)p=BlankFlProject(p);
         string tmp=dir+"-"+Guid.NewGuid().ToString("N");Directory.CreateDirectory(tmp);
         for(int i=0;i<Tracks.Length;i++)Sound(tmp,i,p,bank);
         File.WriteAllBytes(Path.Combine(tmp,"Base.pdaw"),p);

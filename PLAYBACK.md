@@ -1,5 +1,25 @@
 # Sustained playback
 
+## Alpha 13.3 · Audio and live editing
+
+The OSC test changes PU1 level 60 times over 720 emulated frames while a song plays at 150 BPM. Run `node tests/emulate.cjs cgb oscTiming` and repeat with `dmg`. The last column counts frames from the generated button edge to the changed instrument value in memory. Audio output latency depends on the device and is outside this test.
+
+| Model | Changes seen on 13.2 | Changes seen on 13.3 | Steps missed on 13.3 | Longest 13.3 gap between steps | Max input delay on 13.3 |
+|---|---:|---:|---:|---:|---:|
+| DMG | 9/60 | 60/60 | 0 | 9 frames | 3 frames |
+| CGB | 19/60 | 60/60 | 0 | 7 frames | 2 frames |
+
+A separate Studio Profile run at 150 BPM used the Playlist with a custom startup sound. Both models completed 23 loops in ten emulated minutes.
+
+| Model | Steps | Missed steps | Frame range | Effective BPM |
+|---|---:|---:|---:|---:|
+| DMG | 6,001 | 0 | 4–8 | 150.02 |
+| CGB | 6,000 | 0 | 4–8 | 150.00 |
+
+Run `node tests/emulate.cjs cgb playlistTiming 10 playlist` or switch to `dmg`. The complete test suite uses `python tests/release.py`. Keep the matching GBDK object listings and symbol file in `build`. The PCM tests call the compiled routines in an in-memory copy and compare the results with reference arithmetic. The save test injects a write fault and checks the error, retry and reload paths.
+
+Static WRAM ends at `0xDE8D`, leaving 371 bytes to `0xE000` for the stack and interrupt overhead. A sentinel left 117 bytes untouched in both sample-lock tests. This is a measurement of one workload. The save remains 128 KiB. These are binjgb emulator runs. Physical cartridges, power loss during an actual save, audio output and end-to-end latency still need hardware tests.
+
 ## Alpha 13.2 · Studio and Pocket Worm
 
 The Studio Playlist test ran for ten emulated minutes per model at 150 BPM, using the starter save. Both runs completed 23 loops. The minimum and maximum show the gap between consecutive step changes in video frames.

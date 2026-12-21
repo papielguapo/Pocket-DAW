@@ -24,6 +24,15 @@ drawIntegrity 12
 pulseDrums
 patternSound
 sampleLock
+patchTails
+takeSample
+takeSample pat
+midiSample
+midiSample pat
+saveGuard
+nativeSlide 0
+nativeSlide 1
+nativeSlide 2
 wavStress empty play
 wavStress empty
 bassPair
@@ -33,6 +42,9 @@ workflow
 phaseThree
 phaseFour
 phaseFive
+oscTiming
+pcmDecode
+pcmMix
 editTiming 90
 editTiming 140
 editTiming 150

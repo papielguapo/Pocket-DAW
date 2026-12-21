@@ -216,7 +216,7 @@ static void panel_draw(uint8_t color){
 static void panel_input(void){
     uint8_t e=proedges,ch=strip-1,*s=scope_cursor+ch,*top=scope_top+ch,id;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
-    uint8_t refresh=dirty||!project_dirty;
+    uint8_t refresh=dirty;
     if(!e)return;dirty=1;
     if(mixpage==2&&(e&(J_B|J_SELECT))){
         mixpage=0;run(11,15);b_used=1;
@@ -247,6 +247,9 @@ static void panel_input(void){
         if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV)replot=2;
         if(playing&&!refresh&&(e==J_LEFT||e==J_RIGHT)&&
             (id==VOL||id==PAN||id==DRIVE||id==GLIDE||id==DECAY||id==OFFSET||id==GATE)){
+            // The first edit only adds the dirty star. Do not spend a
+            // full panel redraw on top of the undo snapshot at high BPM.
+            if(project_dirty&&screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
             live_fader(id,9+2*(*s-*top));dirty=0;
         }
     }
@@ -423,6 +426,7 @@ static void slide_panel(uint8_t color){
 }
 
 void console_ui(uint8_t op){
+    if(op==11){mix_change(32+staff*8+focus);return;}
     if(op==10){
         scope_cursor[strip-1]=scope_top[strip-1]=0;open_panel();
         menu=strip==4?(is_noise(scope_kind)?noi_fx:drum_fx):!scope_kind?pcm_fx:project.inst[2].wave==PU_BASS?pu_fx:wav_fx;

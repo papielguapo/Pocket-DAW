@@ -144,9 +144,188 @@ typedef struct {uint16_t offset,size,capacity;} Slot;
 extern volatile uint8_t gate_shift[4],trim_start[4];
 extern volatile uint8_t reversed[4],drum_amp[16],drum_sat;
 volatile __at (0xFFCF) uint8_t drum_fades;
+// Stream one block with the caller's sample bank still mapped. Keep the
+// source position in DE and destination in BC throughout the 16-byte run.
+// SDCC stack ABI (little endian, after the return address): source +2,
+// destination +4, gain +6, size +8, position +10, stride +12, fraction +14,
+// reverse +15. Only the by-value fraction argument is scratch storage.
+static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
+                       uint16_t size, uint16_t pos, uint16_t stride,
+                       uint8_t fraction, uint8_t reverse) __sdcccall(0) __naked {
+    src; dst; lut; size; pos; stride; fraction; reverse;
+    __asm
+        ldhl sp,#4
+        ld a,(hl+)
+        ld c,a
+        ld b,(hl)
+        ldhl sp,#10
+        ld a,(hl+)
+        ld e,a
+        ld d,(hl)
+00801$:
+        ldhl sp,#8
+        ld a,e
+        sub a,(hl)
+        inc hl
+        ld a,d
+        sbc a,(hl)
+        ld a,#0x88
+        jr nc,00804$
+        ldhl sp,#2
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+        push hl
+        ldhl sp,#17
+        ld a,(hl)
+        or a,a
+        pop hl
+        jr z,00802$
+        ld a,l
+        sub a,e
+        ld l,a
+        ld a,h
+        sbc a,d
+        ld h,a
+        ld a,(hl)
+        swap a
+        jr 00803$
+00802$:
+        add hl,de
+        ld a,(hl)
+00803$:
+        push bc
+        push de
+        ld d,a
+        and a,#0x0f
+        ld e,a
+        ld a,d
+        swap a
+        and a,#0x0f
+        ld c,a
+        ld b,#0
+        ld d,b
+        ldhl sp,#10
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+        push hl
+        add hl,bc
+        ld a,(hl)
+        swap a
+        ld b,a
+        pop hl
+        add hl,de
+        ld a,(hl)
+        or a,b
+        pop de
+        pop bc
+00804$:
+        ld (bc),a
+        inc bc
+        ldhl sp,#14
+        ld a,(hl)
+        dec hl
+        dec hl
+        add a,(hl)
+        inc hl
+        inc hl
+        ld (hl-),a
+        ld a,(hl)
+        adc a,e
+        ld e,a
+        ld a,d
+        adc a,#0
+        ld d,a
+        ldhl sp,#4
+        ld a,c
+        sub a,(hl)
+        cp a,#16
+        jr nz,00801$
+        ret
+    __endasm;
+}
+// Add the four high and low nibbles independently. Each voice is
+// centred at 8, so subtract 24 and saturate each sum to a four-bit DAC.
+static void pcm_mix(void) __naked {
+    __asm
+        ld hl,#_pcm_blocks
+        ld c,#0x30
+00811$:
+        push hl
+        push bc
+        ld bc,#16
+        ld a,(hl)
+        and a,#0x0f
+        ld e,a
+        ld a,(hl)
+        swap a
+        and a,#0x0f
+        ld d,a
+        add hl,bc
+        ld a,(hl)
+        and a,#0x0f
+        add a,e
+        ld e,a
+        ld a,(hl)
+        swap a
+        and a,#0x0f
+        add a,d
+        ld d,a
+        add hl,bc
+        ld a,(hl)
+        and a,#0x0f
+        add a,e
+        ld e,a
+        ld a,(hl)
+        swap a
+        and a,#0x0f
+        add a,d
+        ld d,a
+        add hl,bc
+        ld a,(hl)
+        and a,#0x0f
+        add a,e
+        ld e,a
+        ld a,(hl)
+        swap a
+        and a,#0x0f
+        add a,d
+        ld d,a
+        pop bc
+        sub a,#24
+        jr nc,00812$
+        xor a,a
+00812$:
+        cp a,#16
+        jr c,00813$
+        ld a,#15
+00813$:
+        swap a
+        ld b,a
+        ld a,e
+        sub a,#24
+        jr nc,00814$
+        xor a,a
+00814$:
+        cp a,#16
+        jr c,00815$
+        ld a,#15
+00815$:
+        or a,b
+        ldh (c),a
+        pop hl
+        inc hl
+        inc c
+        ld a,c
+        cp a,#0x40
+        jr nz,00811$
+        ret
+    __endasm;
+}
 void pcm_tick(void) {
-    uint8_t i,ch,a,b,c,d,any=0,fraction,hi,lo;
-    uint16_t advance,position,stride,size,position_start;
+    uint8_t i,ch,a,b,any=0,fraction;
+    uint16_t position,stride,size,position_start;
     const uint8_t *source,*gain; const Slot *slot;
     volatile uint8_t *ram=(volatile uint8_t *)0xFF30;
     if(cross_mix<cross_target)++cross_mix;
@@ -154,6 +333,7 @@ void pcm_tick(void) {
         if(!--cross_mix)pcm_active[3]=0;
     }
     for(ch=0;ch<4;++ch) if(pcm_active[ch]) any=any?5:ch+1;
+    if(any==5&&cross_mix==4&&!pcm_active[0]&&!pcm_active[1])any=4;
     if(!any){
         if(!pcm_was_active)return;
         NR30_REG=0;
@@ -188,21 +368,15 @@ void pcm_tick(void) {
             size-=skip;
         }
         if(ch==2&&cross_mix==4){
-            // Advance 16 packed bytes in one operation while inaudible.
-            position+=(stride>>4)+(((stride&15)+(fraction>>4))>>4);
-            fraction+=stride<<4;
             *(volatile uint8_t *)0x2000=bus;
             memset(pcm_blocks[2],0x88,16);
-        }else if(reversed[ch])for(i=0;i<16;++i){
-            a=position<size?*(source-position):0x88;
-            pcm_blocks[ch][i]=(gain[a&15]<<4)|gain[a>>4];
-            advance=fraction+stride;position+=advance>>8;fraction=(uint8_t)advance;
-        }else for(i=0;i<16;++i) {
-            a=position<size?source[position]:0x88;
-            pcm_blocks[ch][i]=(gain[a>>4]<<4)|gain[a&15];
-            advance=fraction+stride;position+=advance>>8;fraction=(uint8_t)advance;
+        }else{
+            pcm_decode(source,pcm_blocks[ch],gain,size,position,stride,fraction,reversed[ch]);
+            *(volatile uint8_t *)0x2000=bus;
         }
-        *(volatile uint8_t *)0x2000=bus;pcm_position[ch]=position;pcm_fraction[ch]=fraction;
+        // Advance the same 16 fixed-point increments even during full ducking.
+        position+=(stride>>4)+(((stride&15)+(fraction>>4))>>4);
+        pcm_position[ch]=position;pcm_fraction[ch]=fraction+(stride<<4);
         if(ch==3&&drum_fades){
             // Evaluate both edges from the trimmed block midpoint. Scale
             // packed samples around 0x88 after saturation and crossfade.
@@ -241,12 +415,7 @@ void pcm_tick(void) {
     // A single active voice is already centred. Mixing three silent voices
     // produces identical bytes and wastes time in the timer interrupt.
     if(any<=4)memcpy((void*)ram,pcm_blocks[any-1],16);
-    else for(i=0;i<16;++i) {
-        a=pcm_blocks[0][i];b=pcm_blocks[1][i];c=pcm_blocks[2][i];d=pcm_blocks[3][i];
-        hi=(a>>4)+(b>>4)+(c>>4)+(d>>4);lo=(a&15)+(b&15)+(c&15)+(d&15);
-        hi=hi<24?0:hi>39?15:hi-24;lo=lo<24?0:lo>39?15:lo-24;
-        ram[i]=(hi<<4)|lo;
-    }
+    else pcm_mix();
 play_block:
     NR30_REG=0x80; NR32_REG=0x20;
     NR33_REG=0;NR34_REG=_cpu==CGB_TYPE?0x86:0x84; /* 4096Hz CGB, 2048Hz DMG. */
@@ -286,7 +455,7 @@ void retrigger(uint8_t v){
         }
         }
         if(v==4)NR44_REG=0x80;
-        else if(v<3&&!borrowed[v]&&(project.inst[v].wave<3||project.inst[v].wave>8)){
+        else if(v<3&&!borrowed[v]&&(uint8_t)(active_wave[v]-3)>5){
             if(!v)NR14_REG=pulse_hi[0];
             else if(v==1)NR24_REG=pulse_hi[1];
             else if(!pcm_was_active&&NR30_REG&128)NR34_REG=wave_hi;
@@ -500,6 +669,7 @@ void trigger(uint8_t ch, uint8_t note) {
     }
     if(ch<3)env_active&=~(1<<ch);
     Instrument *in = &project.inst[ch];
+    if(ch<3)active_wave[ch]=in->wave;
     uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
     route(pulse?0:ch,pan[ch]);
     if(!note || note>96 || (project.muted & (1<<ch)) || !vol) return;
@@ -707,7 +877,7 @@ void draw(void) {
             if(y>=2)for(k=y==2?0:1;k<(y==2?1:10);k++)active|=project.hits[pattern][k];
             for(x=0;x<16;++x){
                 v=(project.notes[pattern][y][x]||(active&((uint16_t)1<<x)))?97:((x/4)&1)?105:96;
-                if(playing&&(source_pat(y))==pattern&&play_step==x)v=v==97?99:98;
+                if(playing&&play_step==x&&source_pat(y)==pattern)v=v==97?99:98;
                 tile(x+3,5+y*3,v);}
             }
         }
@@ -887,8 +1057,8 @@ void main(void) {
                 __endasm;
                 CRITICAL {if(!input_previous&&joypad()==J_A)sample_input();}
             }
-        }else if(input_read==input_write&&(!playing||_cpu==CGB_TYPE||linkmode||(uint16_t)(clock_read()-consumed)<5)){
-            // After a slow DMG redraw, service overdue audio before waiting another frame.
+        }else if(input_read==input_write&&(!playing||linkmode||(uint16_t)(clock_read()-consumed)<5)){
+            // After a slow redraw, service overdue audio before waiting another frame.
             wait_vbl_done();
         }
         if(linkmode==1||linkmode==3||linkmode==5)run(11,10);now=clock_read();
@@ -935,7 +1105,7 @@ void main(void) {
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
         // Coalesce intermediate sequencer redraws during bursts of input.
         // Process each edge (including releases) and keep the playback clock live.
-        if(dirty&&!nav&&!studio&&(page<=2||page==7)&&input_read!=input_write)continue;
+        if(dirty&&!nav&&input_read!=input_write&&(studio?playing&&tab==12:page<=2||page==7))continue;
         if(dirty){run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
     }
 }

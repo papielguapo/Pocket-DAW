@@ -4,6 +4,17 @@
 
 [Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Alpha 13.3 · Editing while playing
+
+Play a song, select a pulse in Channel Rack and press **←**. Adjust **DUTY** or move down to **LEVEL**. A lighter waveform follows your adjustments during playback. Stop to see the full-resolution plot. A quick series of adjustments on the same live control counts as one undo gesture.
+
+- **Record** with A or MIDI. Monitoring follows the sound assigned to the destination step, including PAINT LOCK and PAT SOUND.
+- **Listen** to a sustained note under a drum hit. A native WAV patch can resume after the drum borrows its channel. Repeats use the sound that started the note. Slides on PU1, PU2 and native bass keep their timing during long sessions. Playing bass leaves piano zoom alone.
+- **Save** into a spare slot when a take matters. The ROM checks the project and reads back the written blocks before marking a song complete. If you see **ERROR**, keep the console on and retry in a different slot. A failed overwrite can leave its destination incomplete.
+- **Transfer** with the matching Studio build. Studio verifies a new copy before moving it into place, flags interrupted slots and offers to export pending changes when you close the editor. Keep the matching ROM alongside the SAV for custom samples.
+
+[Playback measurements and limitations](PLAYBACK.md) · [Live oscillator on Color](previews/guide/oscLive.png) · [Live oscillator on DMG](previews/guide/oscLive-dmg.png)
+
 ## Alpha 13.2 · Sample locks and Pocket Worm
 
 **SMP MELO** lets you play different samples on one pitched track. Try a short stab, an 808 and a vocal in the same pattern. WAV still plays one sound at a time.

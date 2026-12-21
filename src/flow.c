@@ -325,9 +325,14 @@ static void record_take(uint8_t init){
                 r[4]=1;r[5]=dest;r[6]=t;r[7]=slow;*(uint16_t*)(r+8)=clock_read();
                 PRO_BANK(4);MIX->pat[dest].velocity[track][t]=vel;PRO_BANK(3);
                 remaining[track]=0;
-            }else{release_key();trigger(track,r[0]);remaining[track]=2;}
+            }else{release_key();remaining[track]=2;}
+            // Monitor the sound we are actually writing. The nearest grid
+            // point can be in a different pattern from the current playhead.
+            proarg=dest;
+            if(track==2)run(25,88+t);
+            arpnote[track]=r[0];
+            run(24,44+t);
             for(j=0;j<t;j++)if(project.notes[dest][track][j]&&j+project.lengths[dest][track][j]>t)project.lengths[dest][track][j]=t-j;
-            if(track==2){proarg=dest;run(25,88+t);}
             project.notes[dest][track][t]=r[0];project.lengths[dest][track][t]=1;
             project_dirty=1;
         }

@@ -95,7 +95,14 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
     if(page==1&&selecting){
         if(pressed&J_B){selecting=selection_valid=0;b_used=1;dirty=1;return 1;}
         if(pressed&J_LEFT)cursor=(cursor+15)%16;if(pressed&J_RIGHT)cursor=(cursor+1)%16;
-        sel_end=cursor;if(pressed&J_A){selecting=0;run(10,2);}if(pressed)dirty=1;return 1;
+        sel_end=cursor;if(pressed&(J_A|J_UP|J_DOWN)){
+            selecting=0;run(10,2);
+            if(pressed&(J_UP|J_DOWN)){
+                phrase_place=1;phrase_move=(pressed&J_DOWN)!=0;phrase_transpose=paste_error=0;
+                cursor=phrase_source_start;
+                if(!phrase_move&&cursor+2*phrase_count<=16)cursor+=phrase_count;
+            }
+        }if(pressed)dirty=1;return 1;
     }
     if(page==1&&phrase_place){
         if(pressed&J_B){phrase_place=0;b_used=1;dirty=1;return 1;}

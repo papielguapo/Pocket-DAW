@@ -663,13 +663,6 @@ void draw(void) {
                 tile(4+x,4+y,v);
             }
         }
-        for(k=0;k<3;k++)if(k!=track&&(k||!PU_LOCK))for(x=0;x<16;x++){
-            n=project.notes[pattern][k][x];
-            if(n>=floor_note&&n<floor_note+12){
-                y=15-(n-floor_note);
-                if(screen[(uint16_t)y*20+x+4]>=108)tile(x+4,y,110);
-            }
-        }
     } else if(page==2) {
         run(9,2);
     } else if(page==3) {
@@ -835,11 +828,13 @@ void main(void) {
         }
         if(env_active)run(12,1);if(playing&&(_cpu==CGB_TYPE||!(ticks&4)))run(10,1);prokeys=keys;proedges=pressed;cmd=0;
         run(18,18);if(cmd)continue;
+        if(pressed||keys!=old_keys)run(17,15);
         run(13,0);
         if(cmd==1)open_piano();
         else if(cmd==2)open_drums(0);
         else if(cmd==3)open_drums(1);
         else if(!cmd)edit(prokeys,proedges);
+        if(pressed||keys!=old_keys)run(17,16);
         old_keys=keys; now=clock_read();
         if(!playing && !(linkmode==1&&(heldmidi[0]||heldmidi[1]||heldmidi[2]||heldmidi[3])) && !(studio&&tab==12&&(uint16_t)(now-preview_time)<384) && !(pcm_active[0]&&pcm_kind[0]==6) && !keys && (uint16_t)(now-preview_time)>64) silence();
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }

@@ -462,7 +462,7 @@ void arrangement(uint8_t op){
     if(selecting||phrase_place){
         if(phrase_place)paste_preview();
         text(0,16,selecting?"L/R:RANGE A:COPY":"L/R:MOVE A:PASTE");
-        text(0,17,selecting?"B:CANCEL":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":"U/D:PITCH     B:BACK");
+        text(0,17,selecting?"U:DUP D:MOVE B:BACK":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":"U/D:PITCH     B:BACK");
         if(phrase_place&&!paste_error){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }

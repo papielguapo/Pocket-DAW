@@ -164,6 +164,7 @@ void edit(uint8_t keys,uint8_t pressed){
             remember_gesture();if(page==2){clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
             else{
                 if(baridx)run(15,3);
+                if(!project.notes[pattern][track][cursor]&&track<3)run(18,22);
                 max=floor_note+11-row;project.notes[pattern][track][cursor]=max;
                 for(level=1;level<brush&&cursor+level<16&&!(track==2&&(full&((uint16_t)1<<(cursor+level))))&&!project.notes[pattern][track][cursor+level];level++);
                 project.lengths[pattern][track][cursor]=level;

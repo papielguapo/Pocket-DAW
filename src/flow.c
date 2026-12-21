@@ -241,7 +241,7 @@ static void melodic_roll(uint8_t edit){
     if(!project.notes[pattern][track][h]||h+project.lengths[pattern][track][h]<=cursor)h=16;
     if(edit){
         cmd=255;b_used=dirty=1;
-        if(h==16)return;
+        if(h==16){EX[0x1f84+track]=(EX[0x1f84+track]+1)&3;return;}
         remember_gesture();PRO_BANK(4);vel=MIX->pat[pattern].velocity[track];vel[h]+=64;PRO_BANK(3);
         mark_changed();return;
     }
@@ -254,6 +254,8 @@ static void melodic_roll(uint8_t edit){
     }
     if(h<16){
         text(0,17,"SEL+B:X   B:BACK    ");tile(7,17,17+(vel[h]>>6));
+    }else{
+        text(0,17,"SEL+B:BRUSH X   B:BK");tile(13,17,17+EX[0x1f84+track]);
     }
     PRO_BANK(3);
 }
@@ -411,6 +413,10 @@ static void help_input(void){
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 void flow_bank(uint8_t op){
+    if(op==22){
+        uint8_t v=EX[0x1f84+track],*p=MIX->pat[pattern].velocity[track]+cursor;
+        PRO_BANK(4);*p=(*p&63)|(v<<6);PRO_BANK(3);return;
+    }
     if(op==21){
         EX[0x1f01]=1;
         text(1,2,"POCKET WORM");

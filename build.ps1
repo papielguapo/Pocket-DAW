@@ -22,9 +22,10 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -eq 'create') {$deps+=Get-Item src/designer.h,src/bass.h}
     if ($unit -eq 'engine') {$deps+=Get-Item src/arp_table.h}
     if ($unit -eq 'visuals') {$deps+=Get-Item src/monitor.h,src/bass.h}
+    if ($unit -eq 'library') {$deps+=Get-Item src/backstack.h}
     if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude designer.h,arp_table.h,theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude backstack.h,designer.h,arp_table.h,theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         $extraFlags=@()
         if($unit -in 'width','create','perform'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}

@@ -21,7 +21,7 @@ static void design_test(void){
 static void design_edit(void){
     uint8_t e=proedges,*a=MIX->adsr[staff],*m=MIX->mod[staff],i,v,step=focus>>3,r=focus&7;
     int8_t d=e&J_RIGHT?1:e&J_LEFT?-1:0;
-    uint8_t count=mod_page==4?5:mod_page==6?5:6;
+    uint8_t count=mod_page==4?5:mod_page==6?8:6;
     if(e&J_DOWN)r=(r+1)%count;
     if(e&J_UP)r=(r+count-1)%count;
     focus=(step<<3)|r;
@@ -36,12 +36,19 @@ static void design_edit(void){
         else{a[0]|=1;a[r]=(a[r]&240)|((a[r]+d)&15);}
     }else if(mod_page==6){
         // FX stamps are editable motion patterns, not audio buffers.
-        static const uint8_t fx[5][5]={
+        static const uint8_t fx[8][5]={
             {2,16,32,16,32},{2,0,192,0,192},{2,128,64,0,0},
-            {2,0,80,96,128},{0,0,0,0,0}
+            {2,0,80,96,128},{0,0,0,0,0},
+            {110,0,64,0,128},{146,16,96,32,144},{194,0,64,128,64}
         };
         a[0]=(a[0]&1)|fx[r][0];
         if(r==3)a[0]|=228;
+        if(r>=5){
+            Instrument *in=project.inst+staff;
+            if(pulse_lane())in->duty=r==5?0:r==6?1:2;
+            else in->wave=r==5?1:r==6?0:FIRST_BASS;
+            m[0]=(m[0]&247)|(r==6?8:0);m[1]=(m[1]&247)|(r==7?8:0);
+        }
         for(i=1;i<=4;i++)a[i]=(a[i]&15)|fx[r][i];
     }else if(!r)a[0]^=2;
     else{
@@ -93,7 +100,7 @@ static const uint8_t fader_art[]={
 };
 static void design_panel(void){
     static const char * const env_names[]={"ADSR","ATTACK","DECAY","SUSTAIN","RELEASE"};
-    static const char * const fx_names[]={"PING PONG","CHOP","PUMP","ORBIT","CLEAR SEQ"};
+    static const char * const fx_names[]={"PING PONG","CHOP","PUMP","ORBIT","CLEAR SEQ","ACID BASS","PLUGG KEY","TRAP SUB"};
     static const char * const seq_names[]={"MOTION","STEP","TIME","LEVEL","PAN","DUTY"};
     static const char * const times[]={"1/32S","1/16S","1/8S","1/4S"};
     static const char * const vols[]={"FULL","HALF","1/4","CUT"};
@@ -120,11 +127,28 @@ static void design_panel(void){
         }
     }else{
         text(10,2,mod_page==6?"SEQ STAMP":"4 STEPS");
+        // One glyph per motion step. Pulse width and WAV changes follow the same
+        // encoded offsets as the audio routine, including the base oscillator.
+        static const uint8_t shapes[]={
+            128,128,192,192,192,192,192,192,192,192,192,192,127,127,0,0,
+            192,192,96,96,96,96,96,96,96,96,96,96,63,63,0,0,
+            240,240,24,24,24,24,24,24,24,24,24,24,15,15,0,0,
+            252,252,6,6,6,6,6,6,6,6,6,6,3,3,0,0,
+            16,16,40,40,40,40,68,68,68,68,130,130,1,1,0,0,
+            96,96,80,80,144,144,153,153,9,9,10,10,6,6,0,0,
+            3,3,5,5,9,9,17,17,33,33,65,65,129,129,0,0
+        };
+        set_bkg_data(205,7,shapes);
         set_bkg_data(180,sizeof(fader_art)/16,fader_art);
         for(i=0;i<4;i++){
             uint8_t level=a[i+1]>>6,ink=mod_page==5&&step==i?1:c;
             x=1+i*5;
             number(x,3,i+1);
+            v=i?(a[0]>>(2*i))&3:0;
+            if(pulse_lane())v=(project.inst[staff].duty+v)&3;
+            else if(v)v=v==3?2:v+4;
+            else{v=project.inst[2].wave;v=v==0?4:v==1?6:v==2?2:v==FIRST_BASS?5:7;}
+            tile(x+2,3,v==7?10:205+v);attributes[62+x]=ink;
             for(y=0;y<3;y++){
                 v=180+level*6+y*2;
                 tile(x,4+y,v);tile(x+1,4+y,v+1);
@@ -137,7 +161,9 @@ static void design_panel(void){
             attributes[160+x]=ink;
         }
         if(mod_page==6){
-            for(i=0;i<5;i++)text(3,i+9,fx_names[i]);
+            uint8_t first=r>4?r-4:0;
+            for(i=0;i<5;i++)text(3,i+9,fx_names[first+i]);
+            number(15,9,r+1);text(17,9,"/8");r-=first;
             text(1,14,a[0]&2?"MOTION ON":"MOTION OFF");
         }else{
             for(i=0;i<6;i++)text(2,i+9,i==5&&!pulse_lane()?"WAVE":seq_names[i]);

@@ -2,6 +2,9 @@
 
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
 
+- **B** vuelve a la ventana anterior. Desde el editor de sonido vuelve al navegador, conservando el sonido elegido. El historial guarda cuatro pasos.
+- **Piano Roll**. En un paso vacío, mantén Select y pulsa B para elegir el pincel de repetición. En una nota cambia solo esa nota. Al seleccionar un rango, ↑ prepara una copia y ↓ un movimiento. A confirma y B cancela.
+- **Sound Designer → FX** incluye Acid Bass, Plugg Key y Trap Sub para pulsos y WAV nativo. En Automation, A + ↑ o ↓ dibuja una rampa hasta el final del patrón.
 - **Songs → Open Song** reúne tus canciones (SAV) y las incluidas (ROM). A abre la canción y Select salta entre los dos grupos. Las ranuras vacías quedan ocultas.
 - **Shortcuts → Pocket Worm** muestra el código `U/U/D/D/L/R/L/R`. Pulsa las direcciones en orden. Start controla la música y B sale del juego.
 - En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en **Songs**.

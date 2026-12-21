@@ -258,6 +258,7 @@ static void browser_input(void){
     if(waiting==1&&!(k&J_A)){
         waiting=0;apply(0);
         if(cat==9&&!no_room&&track==3){nav=28;choice=0;}
+        else if(cat>3&&!no_room){nav=7;dirty=1;}
         else if(cat<=3){
             staff=track=cat<2?cat:2;tab=12;studio=1;focus=mod_page=gesture=0;selected=2;
         }
@@ -523,7 +524,9 @@ static void chain_view(uint8_t color){
     text(1,16,!bar_cursor&&(project.mode[pattern]&128)?"01:BASE PATTERN":"U/D:CHANGE PATTERN");
     text(1,17,"B:ROLL START:PLAY");
 }
+#include "backstack.h"
 void library_bank(uint8_t op){
+    if(op==15||op==16){backstack(op==16);return;}
     if(op==13||op==14){chain_view(op==14);return;}
     if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);audible_widths();return;}
     if(op==10||op==11){playlist_grid(op==11);return;}

@@ -543,7 +543,7 @@ void desktop(uint8_t op){
         set_bkg_palette(7,1,transport_palette?label:normal);
     }
     if(!op){input();return;}
-    if(op==3){EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&119;if((options&96)==96)options&=31;PRO_BANK(3);return;}
+    if(op==3){EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&119;if((options&96)==96)options&=31;PRO_BANK(3);return;}
     if(nav==15){run(14,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){

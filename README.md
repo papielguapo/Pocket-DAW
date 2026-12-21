@@ -10,6 +10,8 @@
 
 **Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
 
+**B retraces your route.** Open Playlist from Windows and B returns to Windows with Playlist highlighted. Open Change Sound from Instrument, choose a pulse or bass tone with A and tweak it. B returns to the same sound, then to Instrument. A on a drum sample lets you audition the replacement in context and keep browsing. B keeps applied changes. The navigation history stores the last four transitions.
+
 The gray controls stay on screen until you move or change editors. From the rack, piano roll or playlist, **tap Select twice** for **More / Shortcuts**. You can also choose **More** below Settings in the window list. The guide opens on the current editor. Use **← →** to browse 33 topics and **↑ ↓** to flip pages within a topic. **B** returns to the beat. Read the button combination on the left and the action on the right.
 
 | Windows | Drum shortcuts | Guide settings |
@@ -360,7 +362,19 @@ Drum Piano Rolls keep Select + left/right for rolls. On pitched tracks these dir
 |---|---|---|
 | ![PIANO](previews/guide/piano.png) | ![MELODY](previews/guide/melody.png) | ![PROPERTIES](previews/guide/properties.png) |
 
-Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks show other parts. Dim scale rows cannot be painted.
+Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. The diagonal marks show its direction toward the next note.
+
+**Repeat brush**. On a free melodic step, hold Select and tap B to cycle ×1–×4 for new notes on that track. Set ×3 to paint triplets. Over an existing note the same command only changes that note. On drums use Select + Left/Right.
+
+**Quick phrases**. Open Edit Tools with B + Select and choose Select. Extend the range with Left/Right. Up prepares a duplicate next to the original when space allows. Down prepares a move. Position it with Left/Right, transpose with Up/Down, then press A to apply or B to cancel.
+
+| Triplet brush | Select a phrase | Automation ramp |
+| --- | --- | --- |
+| ![Triplets](previews/guide/rollPaint.png) | ![Selection](previews/guide/selection.png) | ![Automation](previews/guide/autoRamp.png) |
+
+**Instrument → Automation**. Adjust a step with Up/Down and hold A with Left/Right to draw. A + Up or Down draws a ramp from the cursor to maximum or minimum at the end of the pattern.
+
+Dim scale rows cannot be painted.
 
 | Shortcut | Action |
 |---|---|
@@ -475,7 +489,11 @@ The four faders show steps 01–04. Each handle indicates 100%, 50%, 25% or 0% o
 * **ENV** shows attack, decay, sustain and release. Editing any of the four enables the envelope.
 * **SEQ** restarts on each note. Pick one of four steps with ← → on the Step row. Set level to Full, Half, Quarter or Cut. Pan follows the channel with Base or overrides it with Left, Right or Center. Time shares the arpeggio clock and runs in seconds.
 * **Duty** on pulse voices starts from the oscillator width. Steps 2–4 use offsets from that width. On native WAV, step 1 edits the oscillator and the remaining steps can follow it or switch to sine, saw or square. Abrupt wave changes can click.
-* **FX** replaces the motion sequence when you press **A**. Ping Pong alternates stereo sides, Chop gates alternate steps, Pump rises in level and Orbit changes level, position and timbre. Clear Seq removes the sequence. Use Motion Off in SEQ to bypass it while preserving the steps.
+* **FX** replaces the motion sequence when you press **A**. Ping Pong alternates stereo sides, Chop gates alternate steps, Pump rises in level and Orbit changes level, position and timbre. Acid Bass, Plugg Key and Trap Sub set the oscillator, motion speed and four levels with stereo routing. The small symbols beside 01–04 show each step’s pulse width or WAV shape. An asterisk marks other base waves. Clear Seq removes the sequence. Use Motion Off in SEQ to bypass it while preserving the steps.
+| Acid Bass | Plugg Key | Trap Sub |
+| --- | --- | --- |
+| ![Acid](previews/guide/preset1.png) | ![Plugg](previews/guide/preset0.png) | ![Trap](previews/guide/preset10.png) |
+
 * **MOD** includes Save Preset and Load Preset. Choose a tone before editing the sequence. Changing tones resets the envelope and motion. For a sampled 808, Select cycles through OSC, ENV and MOD. Noise retains its dedicated editor.
 
 In **OSC / ADSR**, move with ↑ ↓, change a value with ← → and audition with A. Tap Select to advance to the next Sound Designer tab. Select + ← → changes the synth. Attack sets how quickly the note rises, decay brings it down to sustain, and release sets the tail.

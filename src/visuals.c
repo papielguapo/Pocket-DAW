@@ -109,6 +109,19 @@ static void note_info(void){
 static void roll(uint8_t color){
     uint8_t i,x,y,n,next,shape,c=drum_piano?4:colors[track];
     if(!color){
+        // Carry ghost notes through their actual lengths, under the active take.
+        for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){
+            uint8_t end=0,pitch=0;
+            for(x=0;x<16;x++){
+                uint16_t pos;
+                if(project.notes[pattern][i][x]){
+                    pitch=project.notes[pattern][i][x];end=x+project.lengths[pattern][i][x];
+                }
+                if(x>=end||pitch<floor_note||pitch>=floor_note+12)continue;
+                pos=20u*(15+floor_note-pitch)+4+x;
+                if(screen[pos]>=108||screen[pos]==100||screen[pos]==106)screen[pos]=110;
+            }
+        }
         text(0,3,"S");number(1,3,cursor+1);
         if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
         if(!EX[0x1f82]){set_bkg_data(167,10,roll_guides);EX[0x1f82]=1;}
@@ -168,7 +181,7 @@ static void roll(uint8_t color){
             uint16_t k;
             if(pitch<floor_note||pitch>=floor_note+12)continue;
             k=(15+floor_note-pitch)*20u+4+y;
-            if((screen[k]>=108&&screen[k]<=111)||screen[k]==167||screen[k]==168||screen[k]==170)screen[k]=shape;
+            if((screen[k]>=108&&screen[k]<=111)||screen[k]==167||screen[k]==168||screen[k]==170||screen[k]==176||screen[k]==169)screen[k]=shape;
         }
     }
 }

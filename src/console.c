@@ -12,8 +12,12 @@ static void scroll_rail(uint8_t rows,uint8_t sel,uint8_t count){
     tile(19,at,246);tile(19,at+1,247);
 }
 static uint8_t val(uint8_t i){return i?project.inst[i-1].volume:master;}
+extern volatile uint8_t input_read,input_write;
 static void vumeters(uint8_t update){
-    uint8_t i,x,y,v[5],j;
+    uint8_t i,x,y,v[5],j,*last=wave_plot+1400,now=clock_read();
+    // Mixer owns this scratch space while the instrument panel is closed.
+    uint8_t fall=!update||(uint8_t)(now-last[5])>=8;
+    if(fall)last[5]=now;
     memset(v,0,5);
     if(playing)for(i=0;i<13;i++){
         j=i<3?i+1:i==3?3:4;
@@ -22,9 +26,14 @@ static void vumeters(uint8_t update){
     }
     for(i=0;i<5;i++){
         x=i*4;
+        if(update){
+            if(v[i]<last[i])v[i]=last[i]-fall;
+            if(v[i]==last[i])continue;
+        }
+        last[i]=v[i];
         for(y=0;y<8;y++){
             uint8_t t=136+(v[i]>2*y)+(v[i]>2*y+1);
-            if(update){if(screen[220-20*y+x]!=t)set_bkg_tile_xy(x,11-y,t);}
+            if(update){if(screen[220-20*y+x]==t)continue;set_bkg_tile_xy(x,11-y,t);}
             tile(x,11-y,t);
         }
     }
@@ -124,7 +133,7 @@ static void panel_draw(uint8_t color){
                 tile(2+x,y+1,track_tile);
             }
         }
-        text(1,17,menu[sel]==AUTO?"A:EDIT      B:BACK":"A:TEST LR:SET B:X");
+        text(1,17,menu[sel]==AUTO?"A:EDIT      B:BACK":"A:TEST L/R:SET B:X");
     }else{
         memset(attributes+20,0,340);
         memset(attributes+20,9,20);memset(attributes+33,8,5);
@@ -195,7 +204,7 @@ static void mixer_draw(uint8_t c){
             if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j==3?4:j];PRO_BANK(3);
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
-        vumeters(0);tile(4*strip,12,30);text(0,15,"LR:STRIP UD:VALUE");
+        vumeters(0);tile(4*strip,12,30);text(0,15,"L/R:STRIP U/D:VALUE");
         text(0,16,"A:NEXT HOLD A:EDIT");text(0,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
@@ -215,6 +224,7 @@ static void mixer_input(void){
     uint8_t e=proedges,i,j,*p;
     int8_t d=e&J_UP?1:e&J_DOWN?-1:0;
     if(mixpage){panel_input();return;}
+    if(!e&&playing&&!dirty&&(options&2)&&input_read==input_write)vumeters(1);
     if(holding){
         if(!(prokeys&J_A)){holding=0;field=(field+1)%6;dirty=1;}
         else if((uint16_t)(clock_read()-pressed_at)>=84){holding=0;open_panel();}
@@ -264,7 +274,7 @@ static void batch_preview(uint8_t color){
     else{text(1,13,"EVERY");tile(7,13,16+(2<<(t-6)));text(9,13,"STEPS");text(1,14,"X = BUSY");}
     if(status)text(1,15,status==2?"BUSY STEPS SKIPPED":status==1?"APPLIED":"NO CHANGE");
     else{number(1,15,n);text(4,15,t==9?"PAN CHANGES":"NEW HITS");}
-    text(1,16,"A:APPLY LR:STEP");text(1,17,"SEL:NEXT B:BACK");
+    text(1,16,"A:APPLY L/R:STEP");text(1,17,"SEL:NEXT B:BACK");
 }
 static const uint8_t note_tiles[]={
     0,0,126,126,126,126,126,126,126,126,126,126,126,126,0,0,
@@ -324,7 +334,7 @@ static void slide_panel(uint8_t color){
         for(i=head+1;i<16&&!notes[i];i++);
         if(i<16)note_label(7,15,notes[i]);else text(7,15,"FREE RISE");
     }else text(2,13,"SELECT A NOTE");
-    text(1,16,"LR:STEP UD:SLIDE");text(1,17,"SEL:NEXT B:BACK");
+    text(1,16,"L/R:STEP U/D:SLIDE");text(1,17,"SEL:NEXT B:BACK");
 }
 
 void console_ui(uint8_t op){

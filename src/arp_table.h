@@ -58,6 +58,6 @@ static void table_view(void){
     }
     tile(1,9+focus,30);memset(attributes+181+20*focus,9,17);
     text(1,15,"STEP 01 IS ROOT");
-    text(0,16,"UD:ROW   LR:CHANGE");text(0,17,"A:TEST   B:BACK");
+    text(0,16,"U/D:ROW L/R:CHANGE");text(0,17,"A:TEST   B:BACK");
     memset(attributes+320,8,40);
 }

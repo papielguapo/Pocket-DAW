@@ -697,25 +697,25 @@ void draw(void) {
         text(1,14,"LEFT/RIGHT:POINT");text(1,15,"UP/DOWN:DRAW");
     }
     if(page==0){text(0,16,track==3?"A:DRUMS B:MENU":"A:PIANO B:MENU");text(0,17,"SEL+START:WINDOWS");}
-    else if(page==1){text(0,16,track<2?"SEL+LR:LEN SEL+A:FX":"SEL+LR:LEN SEL+A:SUB");text(0,17,"B+START:BARS A:DRAW");}
-    else if(page==2){text(0,16,"A:PAINT SEL:PROJECT");text(0,17,"B+LR:PAT B+UD:LEN");}
-    else if(page==3){text(0,16,"LR:EDIT B:CHANNELS");text(0,17,"UP/DOWN:CONTROL");}
-    else if(page==9){text(0,16,"LR:BAR B:PIANO");text(0,17,"START:PLAY CHAIN");}
-    else if(page==8){text(0,16,"A:STEP B:BACK");text(0,17,"B+LR:PAT START:PLAY");}
+    else if(page==1){text(0,16,track<2?"SEL+L/R:LEN SEL+A:FX":"SEL+L/R:LEN SEL+A:FX");text(0,17,"B+START:BARS A:DRAW");}
+    else if(page==2){text(0,16,"A:PAINT SEL:PROJECT");text(0,17,"B+L/R:PAT B+U/D:LEN");}
+    else if(page==3){text(0,16,"L/R:EDIT B:CHANNELS");text(0,17,"UP/DOWN:CONTROL");}
+    else if(page==9){text(0,16,"L/R:BAR B:PIANO");text(0,17,"START:PLAY CHAIN");}
+    else if(page==8){text(0,16,"A:STEP B:BACK");text(0,17,"B+L/R:PAT START:PLAY");}
     else if(page==7){text(0,16,"A:STEP B+A:PIANO");text(0,17,"SEL+DOWN:+ CHANNEL");}
-    else {text(0,16,"A:HEAR B:CHANNELS");text(0,17,"SEL:PIANO A+LR:PAINT");}
+    else {text(0,16,"A:HEAR B:CHANNELS");text(0,17,"SEL:PIANO A+L/R:DRAW");}
     if(page==1){
         for(x=0;x<16;x++)if(phrase_place?(x>=cursor&&x<cursor+phrase_count):(selection_valid&&(drum_piano?3+drum_kind:track)==sel_track&&pattern==sel_pattern&&((x>=sel_start&&x<=sel_end)||(x>=sel_end&&x<=sel_start))))tile(4+x,3,97);
-        if(phrase_place||selecting){text(0,16,"LR:RANGE A:OK B:EXIT");text(0,17,phrase_place?"UP/DOWN:PITCH       ":"SELECT PHRASE       ");}
+        if(phrase_place||selecting){text(0,16,"L/R:SPAN A:OK B:EXIT");text(0,17,phrase_place?"UP/DOWN:PITCH       ":"SELECT PHRASE       ");}
     }
     
     if(drum_piano&&!selecting&&!phrase_place){
         uint8_t m=LANE(pattern,drum_kind)[cursor];
         memset(screen+48,0,12);text(8,2,"ROLL X");tile(14,2,17+(m>>6));
         text(16,2,"NEW");tile(19,2,17+repeat_mode);
-        text(0,16,"A:HIT SEL+LR:ROLL   ");text(0,17,"B+A:DEL B:RACK      ");
+        text(0,16,"A:HIT SEL+L/R:ROLL  ");text(0,17,"B+A:DEL B:RACK      ");
         if(track==3){
-            text(0,16,"SEL+A:DECAY  SEL:LR ");tile(11,16,16+((EX[1280+rack_row]&7)?EX[1280+rack_row]&7:rack_row+1));
+            text(0,16,"SEL+A:DECAY  SEL:L/R");tile(11,16,16+((EX[1280+rack_row]&7)?EX[1280+rack_row]&7:rack_row+1));
             text(0,17,"B+START:WIDTH  BACK ");tile(13,17,alt_noise(rack_row)?18:17);
         }
     }

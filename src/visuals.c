@@ -57,7 +57,7 @@ static void home_view(uint8_t color){
             tile(2,y,228+i);tile(3,y,0);tile(4,y,0);
             tile(1,y,0);tile(17,y,choice==i?30:0);
         }
-        text(1,16,"UD:CHOOSE  A:OPEN ");
+        text(1,16,"U/D:CHOOSE  A:OPEN ");
         text(0,17,"B:BACK HOLD SEL:HELP");
     }else{
         memset(attributes+20,0,300);memset(attributes+40,1,20);

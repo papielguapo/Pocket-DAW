@@ -69,7 +69,7 @@ static void library_draw(uint8_t c){
         }
         tile(1,4+2*choice,30);
         text(2,15,choice==0?"BLANK  120 BPM":choice==4?"SONG LIBRARY":!existsHere||field==1?"SAVE CURRENT":field==2?"DELETE COPY":"OPEN COPY");
-        text(1,16,existsHere?"LR:ACTION  A:OK":"UD:PICK    A:OK");
+        text(1,16,existsHere?"L/R:ACTION  A:OK":"U/D:PICK    A:OK");
     }
     text(1,17,"B:BACK");
 }
@@ -343,7 +343,7 @@ static void browser_draw(uint8_t c){
             y=9+2*i;v=i+first;tile(1,y,index==v?30:6);text(3,y,label(v));if(bookmark==v+1)tile(17,y,10);
         }
         text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":cat==9?"A:SET + NOISE OSC":page==7?"A:REPLACE B:BACK":cat<=3?"A:EDIT ADSR HOLD:FAV":"A:LOAD HOLD A:FAV");
-        text(0,17,no_room?"LR:SWITCH BANK":cat>=3?"A+ST:TEST SEL:LIB":"A+ST:TEST SEL:FAV");
+        text(0,17,no_room?"L/R:SWITCH BANK":cat>=3?"A+ST:TEST SEL:LIB":"A+ST:TEST SEL:FAV");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         memset(attributes+60,2,120);
@@ -421,7 +421,7 @@ static void playlist_grid(uint8_t color){
         text(0,13,"BAR");number(4,13,cursor+1);
         text(8,13,"LEN");number(12,13,project.length);
         if(cursor>=project.length)text(16,13,"OUT");
-        text(0,14,"B+A:CLEAR B+LR:PAT");
+        text(0,14,"B+A:CLEAR B+L/R:PAT");
         text(0,15,"B+START:OPEN CLIP");
     }
     for(x=0;x<4;x++){
@@ -519,8 +519,8 @@ static void chain_view(uint8_t color){
     if(project.chain[p][1]&128)text(17,9,"DRM");
     if(!(project.mode[p]&64)&&!(project.chain[p][1]&136))text(9,9,"OFF");
     text(1,14,"A:CHANGE LENGTH");
-    text(1,15,"LR:CHOOSE BAR");
-    text(1,16,!bar_cursor&&(project.mode[pattern]&128)?"01:BASE PATTERN":"UD:CHANGE PATTERN");
+    text(1,15,"L/R:CHOOSE BAR");
+    text(1,16,!bar_cursor&&(project.mode[pattern]&128)?"01:BASE PATTERN":"U/D:CHANGE PATTERN");
     text(1,17,"B:ROLL START:PLAY");
 }
 void library_bank(uint8_t op){

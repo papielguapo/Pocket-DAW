@@ -85,7 +85,7 @@ static void delete_channel(uint8_t op){
         v=rack_voice(k);text(1,4,k<6?"W":"N");text(3,4,k<6?kit_name(k):noise[v-6]);
         text(1,6,"ERASE ALL HITS IN");text(1,7,"ALL 8 PATTERNS");
         text(3,10,"CANCEL");text(3,12,"DELETE CHANNEL");tile(1,choice?12:10,30);
-        text(1,16,"UD:CHOOSE");text(1,17,"A:OK     B:CANCEL");return;
+        text(1,16,"U/D:CHOOSE");text(1,17,"A:OK     B:CANCEL");return;
     }
     if(!e)return;dirty=1;
     if(e&J_B){nav=choice=0;b_used=1;return;}
@@ -153,7 +153,7 @@ static void windows(uint8_t op){
             text(4,i+4,names[i]);
         }
         text(4,12,"MORE / SHORTCUTS");tile(0,4+icon,30);
-        text(1,14,"UD/LR:CHOOSE");text(1,15,"UP FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
+        text(1,14,"U/D/L/R:CHOOSE");text(1,15,"UP FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
     }else{
         memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+280,8,80);
     }
@@ -220,7 +220,7 @@ static void drum_lab(uint8_t op){
         else text(15,y,a?"ON":"OFF");
     }
     text(1,14,!id?"NEW HITS ONLY":id>=5?"ROW / ALL PATTERNS":id==4?"HATS ONLY":"PATTERN DRUMS");
-    text(1,15,"UD:PICK   LR:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,noise||kind==4?"SEL:ENGINE B:BACK":"B:BACK");
+    text(1,15,"U/D:PICK   L/R:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,noise||kind==4?"SEL:ENGINE B:BACK":"B:BACK");
 }
 // Melody velocity bits 7:6 hold the roll count, independent of slide and velocity.
 static void melodic_roll(uint8_t edit){
@@ -284,7 +284,7 @@ static void record_take(uint8_t init){
         text(2,11,"PATTERN");text(12,11,"STEP");
         memset(attributes+180,track==2?5:track==1?3:2,20);
         memset(attributes+40,8,20);memset(attributes+220,8,20);
-        text(0,14,"A:NOTE     UD:PITCH");text(0,15,"LR:GRID 1/16 1/8 1/4");
+        text(0,14,"A:NOTE     U/D:PITCH");text(0,15,"L/R:QNT 1/16 1/8 1/4");
         text(0,16,linkmode==1?"MIDI IN   START:END":"START:END TAKE");text(0,17,"B:END AND RETURN");
         memset(attributes,9,20);memset(attributes+120,1,20);
         memset(attributes+140,track==2?5:track==1?3:2,20);memset(attributes+280,8,80);
@@ -386,12 +386,12 @@ static void help_input(void){
         memset(screen,0,360);memset(attributes,0,360);
         memset(attributes,8,20);memset(attributes+40,3,20);
         text(1,2,"THIS WINDOW");memcpy(screen+100,h+6,20);memcpy(screen+140,h+26,20);
-        text(1,10,"UD = UP/DOWN");text(1,12,"LR = LEFT/RIGHT");
+        text(1,10,"U/D = UP/DOWN");text(1,12,"L/R = LEFT/RIGHT");
     }
     memset(screen,0,20);text(1,0,"MORE / SHORTCUTS");
     memset(screen+320,0,40);memset(attributes+320,8,40);
-    text(1,16,EX[0x1f01]>1?"UD:CHANGE PAGE":"SEL = SELECT");
-    if(can_rec){memset(screen+320,0,20);text(0,16,"UD:PAGE START:REC");}
+    text(1,16,EX[0x1f01]>1?"U/D:CHANGE PAGE":"SEL = SELECT");
+    if(can_rec){memset(screen+320,0,20);text(0,16,"U/D:PAGE START:REC");}
     if(paint&&(undo_valid||redo_valid)){
         text(0,17,undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
     }else text(1,17,"B:BACK TO EDITOR");
@@ -437,7 +437,7 @@ void flow_bank(uint8_t op){
             if(id==field)tile(0,5+i,30);
         }
         text(1,14,field>=17?styles17[field-17]:message==3?"EMPTY OR INVALID":"SAVED SONG");
-        text(1,15,"UD:PICK LR:PAGE");
+        text(1,15,"U/D:PICK L/R:PAGE");
         text(1,16,field>=17?"SEL:MY SONGS":"SEL:BUILT IN");
         text(1,17,field>=17?"A:COPY    B:BACK":"A:OPEN    B:BACK");
     }else{
@@ -446,7 +446,7 @@ void flow_bank(uint8_t op){
         if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
         for(i=0;i<11;i++)text(2,4+i,items[i]);
         number(16,4,save_slot+1);tile(0,4+sel,30);
-        text(1,16,sel==0?"LR:SLOT A:LIST":sel==4?"LR:BPM  A:SETUP":"A:OPEN    B:BACK");
-        text(1,17,sel==2?"SAVES AND BUILT IN":sel==0||sel==4?"UD:CHOOSE B:BACK":"UD:CHOOSE");
+        text(1,16,sel==0?"L/R:SLOT A:LIST":sel==4?"L/R:BPM  A:SETUP":"A:OPEN    B:BACK");
+        text(1,17,sel==2?"SAVES AND BUILT IN":sel==0||sel==4?"U/D:CHOOSE B:BACK":"U/D:CHOOSE");
     }
 }

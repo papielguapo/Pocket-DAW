@@ -6,6 +6,8 @@
 
 ## Reading the controls
 
+![Direction labels in Settings shortcuts](previews/guide/moreSettings.png)
+
 **Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
 
 The gray controls stay on screen until you move or change editors. From the rack, piano roll or playlist, **tap Select twice** for **More / Shortcuts**. You can also choose **More** below Settings in the window list. The guide opens on the current editor. Use **← →** to browse 32 topics and **↑ ↓** to flip pages within a topic. **B** returns to the beat. Read the button combination on the left and the action on the right.
@@ -22,7 +24,7 @@ The gray controls stay on screen until you move or change editors. From the rack
 
  Back out of Drums with B and reopen it to resume on your last drum row if it still exists. Recalling a favorite while stopped previews it even with Auto Preview off. Press A to load it or B to cancel.
 
-**SEL** means Select, **ST** means Start, **UD** means Up/Down and **LR** means Left/Right. Hold the first button before tapping the second. In the piano roll, **Select + B** cycles rolls and **B + Select** opens Edit Tools.
+**SEL** means Select, **ST** means Start, **U/D** means Up/Down and **L/R** means Left/Right. Hold the first button before tapping the second. In the piano roll, **Select + B** cycles rolls and **B + Select** opens Edit Tools.
 
 | Channel Rack | Piano Roll | Playlist | OSC / ADSR |
 |---|---|---|---|
@@ -94,7 +96,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 |---|---|---|
 | ![WELCOME](previews/guide/welcome.png) | ![TOOL BAR](previews/guide/toolBar.png) | ![TEMPO BAR](previews/guide/tempoBar.png) |
 
-**A** opens or applies. **B** backs out. **Start** plays or stops music in the editors. A tap and a hold have different actions. For a chord such as **B + A**, hold B first and tap A. In the footer, **LR** means left/right, **UD** means up/down and **SEL** means Select.
+**A** opens or applies. **B** backs out. **Start** plays or stops music in the editors. A tap and a hold have different actions. For a chord such as **B + A**, hold B first and tap A. In the footer, **L/R** means left/right, **U/D** means up/down and **SEL** means Select.
 
 | From | Buttons | Result |
 |---|---|---|
@@ -465,6 +467,8 @@ Open **OSC / ADSR** from a melodic instrument. Tap **Select** to cycle through t
 | SEQ · pulse | SEQ · native WAV | FX · quick patterns |
 |---|---|---|
 | ![Pulse width](previews/guide/designSeq0.png) | ![Wave selection](previews/guide/designSeq2.png) | ![Motion stamps](previews/guide/designFx0.png) |
+
+The four faders show steps 01–04. Each handle indicates 100%, 50%, 25% or 0% of the current level. The letter below shows stereo routing. A dash follows the channel pan.
 
 **Try a moving sound.** Paint a long note on a sustained pulse, open FX, choose **Ping Pong** and press **A**. Listen in stereo. Press **B**, then tap **Select** three times to open SEQ. Set **Step** to 02 and change **Level** to Half. Start playback and hear how the second step sits behind the first.
 

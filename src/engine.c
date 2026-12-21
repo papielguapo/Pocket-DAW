@@ -252,7 +252,7 @@ void play_bank(void) {
             uint8_t prev=(play_step+15)&15;
             set_bkg_tile_xy(2+prev,6,screen[122+prev]);set_bkg_tile_xy(2+play_step,6,97);
         }
-        if(nav==6&&!dirty&&(options&2)&&input_read==input_write&&(_cpu==CGB_TYPE||!(play_step&3)))run(14,4);return;}
+        return;}
     if(!studio&&!dirty&&!tools_open&&!sound_dialog&&!confirm_action&&page==0){
         if(options&2){
             uint8_t prev=(play_step+15)&15;

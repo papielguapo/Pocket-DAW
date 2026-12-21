@@ -290,7 +290,7 @@ static void dj_panel(uint8_t op){
             text(13,y,project.muted&(1<<x)?"MUTE":"ON");
         }
         tile(0,dj_track?6+dj_track*2:4,30);
-        text(1,15,"A+SEL:PERFORM");text(0,16,dj_track?"A:MUTE LR:PATTERN":"LR:PAT A:QUEUE");
+        text(1,15,"A+SEL:PERFORM");text(0,16,dj_track?"A:MUTE L/R:PATTERN":"L/R:PAT A:QUEUE");
         text(0,17,scene?"D+SEL:PAT B:EXIT":"D+SEL:BAR B:EXIT");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
@@ -405,7 +405,7 @@ static void header(uint8_t color){
         text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1);
         if(project_dirty)tile(19,0,10);
         run(18,8);
-        text(0,2,nav==1?"WINDOWS":nav==2?"A:NEXT LR:ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
+        text(0,2,nav==1?"WINDOWS":nav==2?"A:NEXT L/R:ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
         if(page==1&&!nav&&drum_piano){
             static const char * const perc[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
             memset(screen+40,0,20);
@@ -420,7 +420,7 @@ static void header(uint8_t color){
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
             if(PU_LOCK){memset(screen+80,0,40);text(2,4,"HARMONY LOCKED");text(2,5,"PU1 USED BY BASS");}
             memset(screen+320,0,40);text(0,16,zone?track==3?"A:STEP RACK":"A:PIANO ROLL":"A:INST SEL+B:CREATE");
-            text(0,17,zone?"LR:STEP B:CHANNEL":"LR:GRID B:HOME");
+            text(0,17,zone?"L/R:STEP B:CHANNEL":"L/R:GRID B:HOME");
             if(zone){
                 uint16_t pos=103+60*track+cursor;
                 screen[pos]=(screen[pos]==97||screen[pos]==99)?104:98;
@@ -519,7 +519,7 @@ static void popup(uint8_t c){
             if(nav==12){if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"BASIC":"FULL");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
 
-        if(nav==12)text(11,3,"SEL:RAM");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
+        if(nav==12)text(11,3,"SEL:RAM");text(1,16,nav==9?"L/R:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
         tile(0,3,2);tile(19,3,4);
         
     }else{

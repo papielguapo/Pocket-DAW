@@ -94,7 +94,7 @@ Pulsa **Select** para recorrer OSC, ENV, MOD, SEQ y FX. Mantén Select para leer
 |---|---|---|
 | ![ENV](previews/guide/designEnv0.png) | ![SEQ](previews/guide/designSeq0.png) | ![FX](previews/guide/designFx0.png) |
 
-**Cada barra representa un paso de la misma nota.** La altura indica el nivel. L significa izquierda, R derecha, C centro y el guion conserva el panorama del canal. En FX, pulsa A sobre Ping Pong para alternar L, R, L, R. La gráfica muestra la secuencia aplicada. Para escucharla completa, prueba una nota larga con auriculares.
+**Cada fader representa un paso de la misma nota.** Los porcentajes son 100 %, 50 %, 25 % y 0 %. La altura indica el nivel. L significa izquierda, R derecha, C centro y el guion conserva el panorama del canal. En FX, pulsa A sobre Ping Pong para alternar L, R, L, R. La gráfica muestra la secuencia aplicada. Para escucharla completa, prueba una nota larga con auriculares.
 
 En SEQ, usa STEP para elegir el paso y TIME para ajustar su duración en segundos. Puedes cambiar el volumen, el panorama y el ancho de pulso o la onda WAV. MOTION OFF desactiva la secuencia sin borrarla. CLEAR SEQ la elimina. Para guardar el sonido, abre MOD y elige SAVE PRESET.
 

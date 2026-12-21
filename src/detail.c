@@ -202,7 +202,7 @@ static void lanes(uint8_t color){
     if(tool==11)text(1,15,"PCM TO NEXT NOTE");
     if(notice)text(1,15,notice==2?"BUSY STEPS SKIPPED":notice==1?"APPLIED":"NO HITS");
     else if(tool==5||tool==3)text(1,15,"CHANCE OR CONTOUR");
-    text(1,16,tool>=6&&tool<=10?"A:APPLY LR:STEP":"UD:EDIT LR:STEP");
+    text(1,16,tool>=6&&tool<=10?"A:APPLY L/R:STEP":"U/D:EDIT L/R:STEP");
     text(1,17,"SEL:NEXT B:BACK");
 }
 
@@ -238,7 +238,7 @@ static void performance(uint8_t op){
             text(4,x+9,fx[x]);tile(2,x+9,x==tool?30:140);
             tile(16,x+9,live==x+1?141:140);
         }
-        text(1,15,"LR:SCENE SEL:CUE");text(1,16,"UD:FX HOLD A:PLAY");text(1,17,"B:BACK START:PLAY");
+        text(1,15,"L/R:SCENE SEL:CUE");text(1,16,"U/D:FX HOLD A:PLAY");text(1,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+20,0,340);memset(attributes+20,9,20);memset(attributes+60,3,20);
         for(x=0;x<4;x++)memset(attributes+120+5*x,x+2,5);
@@ -368,7 +368,7 @@ static void setup(uint8_t op){
     tile(17,13,30);tile(17,14,30);
     if(!scale&&tool!=255){text(2,15,"GUESS");text(9,15,keys[tool%12]);text(12,15,modes[tool/12]);}
     else text(2,15,choice>=5?"PITCH PREVIEW":"NOTES UNCHANGED");
-    text(1,16,"UD:ROW   LR:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
+    text(1,16,"U/D:ROW   L/R:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
 }
 void detail(uint8_t op){
     if(op==16||op==17){

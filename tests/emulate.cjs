@@ -53,6 +53,35 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
+ if(process.argv.includes("meterTiming")){
+   press("A");bar(3);const mix=process.argv.includes("mixer");
+   bar(mix?4:6);check("nav",mix?6:16);press("start");check("playing",1);
+   const area=(x,y,w,h)=>{
+     const p=M._get_frame_buffer_ptr(e),b=Buffer.from(M.HEAPU8.buffer,p,92160);
+     let hash=0;
+     for(let j=y;j<y+h;j+=2)for(let i=x;i<x+w;i+=3)hash=(Math.imul(hash,31)+b[(160*j+i)*4+1])|0;
+     return hash;
+   };
+   function bars(){
+     let h=0;
+     for(let i=0;i<(mix?40:32);i++){
+       const off=mix?80+20*Math.floor(i/5)+4*(i%5):182+60*(i>>4)+(i&15);
+       h=Math.imul(h,31)+read(symbols._screen+off);
+     }
+     return h;
+   }
+   let prev=[],last=[],count=[0,0,0,0],max=[0,0,0,0];
+   for(let f=0;f<1200;f++){
+     frames(1);
+     let v=[state("play_step"),mix?area(0,32,144,64):area(16,72,128,32),mix?0:area(8,16,144,48),bars()];
+     for(let i=0;i<4;i++)if(prev[i]!==v[i]){
+       if(f){count[i]++;max[i]=Math.max(max[i],f-last[i]);}
+       prev[i]=v[i];last[i]=f;
+     }
+   }
+   check("playing",1);assert(count[1]>0);
+   console.log("PASS timing",JSON.stringify({count,max}));return;
+ }
  if(process.argv.includes("playlistTiming")){
    const mins=Number(process.argv[4]||1),mode="studio";
    assert(Number.isInteger(mins)&&mins>0);
@@ -260,22 +289,22 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const selectThenB=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(12)};
  if(process.argv.includes("helpSettings")){
    press("down");press("A");press("A");finishSetup();selectThenB();press("A");frames(185);
-   expectText(0,17,"UD:PART LR:VARIANT");snap("pluggHelp");
-   press("B");go("down",4);press("A");frames(185);expectText(0,17,"UD:CHANNEL LR:FX");snap("fxHelp");
-   press("B");go("down",2);press("A");frames(185);expectText(0,17,"UD:PARAM LR:SET");snap("soundHelp");
+   expectText(0,17,"U/D:PART L/R:VARIANT");snap("pluggHelp");
+   press("B");go("down",4);press("A");frames(185);expectText(0,17,"U/D:CHANNEL L/R:FX");snap("fxHelp");
+   press("B");go("down",2);press("A");frames(185);expectText(0,17,"U/D:PARAM L/R:SET");snap("soundHelp");
    press("B");press("B");press("up");press("right");press("A");selectThenB();frames(185);
-   expectText(0,17,"SEL:ENGINE A:TEST");press("select");frames(185);expectText(0,17,"LR:WAV / NOI");
+   expectText(0,17,"SEL:ENGINE A:TEST");press("select");frames(185);expectText(0,17,"L/R:WAV / NOI");
    console.log("PASS Create, FX, Sound Lab, drum controls and engine help");return;
  }
  if(process.argv.includes("helpRows")){
    press("down");press("A");press("A");finishSetup();frames(185);snap("rackHelp");
    expectText(0,16,"SEL:MENU");press("right");press("A");check("page",1);
    frames(185);expectText(0,16,"SEL+A:FX");snap("pianoHelp");
-   frames(185);expectText(0,16,"B+UD:LENGTH");
+   frames(185);expectText(0,16,"B+U/D:LENGTH");
    frames(185);expectText(0,16,"B+START:BARS");
    frames(185);expectText(0,16,"SEL:MENU");
    frames(185);expectText(0,16,"A:NOTE");
-   bar(3);frames(185);snap("playlistHelp");expectText(0,16,"B+UD:LENGTH");
+   bar(3);frames(185);snap("playlistHelp");expectText(0,16,"B+U/D:LENGTH");
    console.log("PASS rotating rack, piano, playlist hints");return;
  }
  if(process.argv.includes("creator")){
@@ -583,7 +612,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("recordTake")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
-   press("select",65);expectText(8,16,"START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
+   press("select",65);expectText(9,16,"START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
    press("right",5);expectText(11,3,"1/8");const lag=[];
    for(let i=0;i<3;i++){
      if(i)press("up",5);
@@ -650,6 +679,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("right");press("A");check("page",7);press("down");press("right");press("start");check("playing",1);
    help("Snare");press("start");check("playing",0);bar(3);check("page",2);help("Playlist");bar(7);help("Settings");
    console.log("PASS local help preserves notes, cursor, selection, transport");return;
+ }
+ if(process.argv.includes("shortcutPages")){
+   press("A");bar(7);press("select",65);expectText(1,2,"SETTINGS");
+   snap("newShortcuts");press("B");check("nav",12);
+   press("B");check("nav",1);press("select");check("nav",29);
+   for(let i=0;i<32&&text(1,2,8)!=="SETTINGS";i++)press("right");
+   expectText(1,2,"SETTINGS");snap("moreSettings");
+   expectText(1,8,"U/D");expectText(1,16,"L/R:CHANGE TOPIC");
+   console.log("PASS direction separators on Settings");return;
  }
  if(process.argv.includes("guideMode")){
    press("A");bar(7);go("down",4);expectText(10,13,"FULL");press("A");expectText(10,13,"BASIC");snap("guideBasic");
@@ -1152,8 +1190,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    expectText(3,2,"808S");snap("bass808");press("A");check("studio",1);check("tab",12);
    expectText(0,2,"ENG:PCM");expectText(3,11,"ADSR");snap("edit808");expectText(10,2,"SEL+A:WAVE");
    if(process.argv.includes("shortcuts")){
-     expectText(0,17,"UP:ENGINE");frames(185);expectText(0,17,"UD:ROW");snap("oscKeys");
-     frames(185);expectText(0,17,"SEL+LR:CHANNEL");snap("oscChannel");frames(185);expectText(0,17,"SEL+A:WAVE");snap("oscWaveKeys");
+     expectText(0,17,"UP:ENGINE");frames(185);expectText(0,17,"U/D:ROW");snap("oscKeys");
+     frames(185);expectText(0,17,"SEL+L/R:CHANNEL");snap("oscChannel");frames(185);expectText(0,17,"SEL+A:WAVE");snap("oscWaveKeys");
      press("down");expectText(0,17,"SEL:FX");combo(["select","A"]);expectText(1,1,"WAV DESIGN");
      console.log("PASS shortcuts and WAV design");return;
    }

@@ -172,7 +172,7 @@ static void panel(uint8_t color){
         number(16,5,pattern+1);number(16,13,project.length);
         PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
         if(choice==9)number(16,14,letter+1);
-        text(0,17,block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?"LR:LINK/NEW A:PASTE":"LR:EDIT A:OK B:BACK");return;
+        text(0,17,block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?"L/R:LINK/NEW A:PASTE":"L/R:EDIT A:OK B:BACK");return;
     }
     run(9,color?9:8);
 }
@@ -461,13 +461,13 @@ void arrangement(uint8_t op){
     }
     if(selecting||phrase_place){
         if(phrase_place)paste_preview();
-        text(0,16,selecting?"LR:RANGE A:COPY":"LR:MOVE A:PASTE");
-        text(0,17,selecting?"B:CANCEL":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":"UD:PITCH     B:BACK");
+        text(0,16,selecting?"L/R:RANGE A:COPY":"L/R:MOVE A:PASTE");
+        text(0,17,selecting?"B:CANCEL":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":"U/D:PITCH     B:BACK");
         if(phrase_place&&!paste_error){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }
     }else if(page==1&&drum_piano){
-        text(0,16,"A:PITCH SEL+LR:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
+        text(0,16,"A:PITCH SEL+L/R:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         if(options&16){
@@ -484,8 +484,8 @@ void arrangement(uint8_t op){
         }else{
             text(0,14,"A:HIT HOLD:FX B:BACK");
             text(0,15,"SEL+A:INST B+A:PIANO");
-            text(0,16,"SEL+B:LAB SEL+LR:FIL");
-            text(0,17,track==2&&rack_row==4?"B+LR:PAT UP:MANAGE":"B+UD:MOVE SEL+UP:DEL");
+            text(0,16,"SEL+B:LAB SEL+L/R:FL");
+            text(0,17,track==2&&rack_row==4?"B+L/R:PAT UP:MANAGE":"B+U/D:MOV SEL+UP:DEL");
         }
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}

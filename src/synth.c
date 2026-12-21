@@ -189,9 +189,9 @@ static void osc_panel(void){
         }
     }
     if(mod_page){
-        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:SET SEL:TAB B:X");
+        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"L/R:SET SEL:TAB B:X");
     }else{
-    text(0,17,staff==2&&!sample&&focus==7?"LR:ENGINE A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENGINE LR:SET B:X":"SEL:TAB A:TEST B:X  ");
+    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENG L/R:SET B:X":"SEL:TAB A:TEST B:X  ");
     }
     run(19,4);
     memset(attributes+340,8,20);

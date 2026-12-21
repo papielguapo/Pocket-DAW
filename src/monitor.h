@@ -190,10 +190,13 @@ static void sweep(void){
     }else if(modeXY){
         x=23-l+r;y=23-l-r;
         point(XY,x,y,3);point(XY,x+1,y,3);point(XY,x,y+1,3);point(XY,x+1,y+1,3);
-        if(beam%3==2){
-            i=beam/3;set_bkg_data(164+i*6,6,XY+96u*i);
-        }
-        if(beam%3==0){memcpy(XY+96u*(beam/3),gridbuf+96u*(beam/3),96);}
+        // Publish the current dot immediately. Retire two tiles per sweep
+        // instead of blocking on a full row or wiping a freshly drawn dot.
+        i=(y>>3)*6+(x>>3);
+        set_bkg_data(164+i,1,XY+16u*i);
+        i=beam*2;
+        set_bkg_data(164+i,2,XY+16u*i);
+        memcpy(XY+16u*i,gridbuf+16u*i,32);
     }else{
         memset(col,0,6);
         for(j=0;j<2;j++,col+=3){
@@ -241,7 +244,14 @@ static void stereo(uint8_t refresh){
         uint8_t y=side?12:9,*dst=screen+20u*y+2,*history=samples+side*8;
         uint16_t sum=0;
         v=level[side];if(v>15)v=15;
+        if(refresh&&v+1<history[(headVU+7)&7])v=history[(headVU+7)&7]-1;
+        if(refresh&&(headVU&1)!=side&&v!=history[(headVU+7)&7]){
+            for(x=0;x<16;x++)dst[x]=v&&x<=v?162:held[side]&&x==held[side]?163:161;
+            set_bkg_tiles(2,y,16,1,dst);
+        }
         history[headVU]=v;
+        // Stagger the more expensive numeric display across the two sides.
+        if(refresh&&(headVU&1)!=side)continue;
         for(j=0;j<8;j++)sum+=history[j]*history[j];
         p=held[side];
         if(!playing){p=0;sum=0;}
@@ -276,9 +286,9 @@ static void monitor_view(uint8_t op){
             set_bkg_tiles(1,1,5,1,screen+21);set_bkg_tiles(3,17,4,1,screen+343);
         }
         if(!dirty&&playing&&!freeze){
-            if(_cpu!=CGB_TYPE&&beam%3==1&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
+            if(_cpu!=CGB_TYPE&&(largeXY?beam%3==1:beam&1)&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
             wave_plot[1362]=0;
-            if(_cpu==CGB_TYPE&&!(beam%6))stereo(1);
+            if(_cpu==CGB_TYPE&&(!largeXY||!(beam%6)))stereo(1);
             sweep();
             if(_cpu==CGB_TYPE)sweep();
         }
@@ -295,7 +305,7 @@ static void monitor_view(uint8_t op){
                 largeGrid[y*14+x]=i;tile(x+3,y+2,i);
             }
             text(1,1,"XY");text(8,1,inputs[source]);text(0,4,"L");text(19,4,"R");
-            text(1,16,"LR:SOURCE  UD:VIEW");
+            text(1,16,"L/R:SOURCE U/D:VIEW");
             text(1,17,playing?"A:HOLD      B:BACK":"START:PLAY  B:BACK");return;
         }
         if(modeXY){
@@ -311,7 +321,7 @@ static void monitor_view(uint8_t op){
             text(0,y,y==9?"L":"R");text(2,y+1,"PK");text(9,y+1,"RMS");text(18,y+1,"DB");
         }
         for(i=0;i<4;i++)text(1+i*5,15,inputs[i+1]);
-        text(1,16,"LR:SOURCE  UD:VIEW");
+        text(1,16,"L/R:SOURCE U/D:VIEW");
         text(1,17,modeXY?"A:FULL      B:BACK":playing?freeze?"A:LIVE      B:BACK":"A:HOLD      B:BACK":"START:PLAY  B:BACK");
         stereo(0);
     }else{

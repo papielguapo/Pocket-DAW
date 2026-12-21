@@ -213,9 +213,10 @@ partial class Kit {
             using(var f=new OpenFileDialog{Filter="Pocket DAW|*.sav"})if(f.ShowDialog()==DialogResult.OK)
                 SaveNew(Midi(TransferSong(File.ReadAllBytes(f.FileName),(int)slot.Value-1,null)),"MIDI|*.mid",Path.GetFileNameWithoutExtension(f.FileName)+".mid");
         });
+        FlButtons(slot);
         CapturePage(2,start);
         for(int i=0;i<3;i++){
-            int j=i;tabs[i]=B(new[]{"Samples","Canciones y plantillas","MIDI / LSDj"}[i],346+i*238,14,230,delegate{View(j);});
+            int j=i;tabs[i]=B(new[]{"Samples","Canciones y plantillas","MIDI / FLP / LSDj"}[i],346+i*238,14,230,delegate{View(j);});
         }
         View(0);
     }

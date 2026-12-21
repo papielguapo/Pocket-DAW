@@ -572,7 +572,17 @@ In **Canciones y plantillas**, choose **Abrir .sav** or **Nuevo**. Select a row 
 
 ![MIDI and LSDj](previews/studio-2.png)
 
-**MIDI / LSDj** opens its own source files. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
+### FL Studio 2026 bridge (experimental, Windows EXE)
+
+1. Open the exact ROM used for your song in Samples. In **MIDI / FLP / LSDj**, choose a save slot and click **Exportar FLP**. Select a .sav or .pdaw and give the output folder a new name. **Plantilla FL 26** starts a blank Pattern 1 with the selected song's instruments. Studio reads the installed Minimal / Basic template from FL Studio 2026.
+2. Keep the .flp, Base.pdaw and all WAV files together. Open the FLP and edit **Pattern 1** in the Piano Roll. Keep the 14 channel names intact. The drum rows share GB voices. The WAV and noise rows can interrupt other sounds on the same hardware voice.
+3. Save in FL Studio and select **FLP > .pdaw** in Studio. Import the resulting .pdaw into a spare slot in a copy of your save. Audition it in the ROM.
+
+**Limits.** Edited patterns support up to eight 4/4 bars at 40–240 BPM. Use a sixteenth-note grid, monophonic voices and notes ending within a bar. Even subdivisions of 2, 3 or 4 strikes use the same pitch and first velocity. Drum hits share one velocity per step. Lengths round to sixteenths. Unchanged note data keeps the original song from Base.pdaw. Editing notes rebuilds the sequence and replaces its arrangement, per-step effects and automation. Playlist edits, plugins, mixer moves and edited WAVs do not transfer. PCM files use the loaded ROM bank. Pulse, wavetable and noise samples approximate the hardware. Playback envelopes, slides, timing and shared-channel cuts may differ.
+
+Tested with an FL Studio 26.2.1 resave and the local fixture suite. The bridge reads FLP events directly. See the [PyFLP event reference](https://pyflp.readthedocs.io/en/stable/reference/events.html) for background on event types.
+
+**MIDI / FLP / LSDj** opens its own source files. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
 
 ### Mobile and hardware
 

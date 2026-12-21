@@ -661,8 +661,16 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    console.log("Monitor",steps.size,meters.size,best,text(16,1,3),"max step gap",maxGap);
    assert(maxGap<=12,"monitor blocked playback");assert(steps.size===16 && meters.size>3 && best>0);assert.notDeepEqual(trace(),stopped);
-   press("A");frames(40);expectText(1,17,"A:HOLD");snap("diamondFull");press("A");expectText(3,17,"LIVE");frames(30);let frozen=Buffer.from(Array.from({length:18},(_,i)=>read(symbols._wave_plot+1370+i))),step=state("play_step");
-   frames(44);assert.deepEqual(Buffer.from(Array.from({length:18},(_,i)=>read(symbols._wave_plot+1370+i))),frozen);check("playing",1);assert.notEqual(state("play_step"),step);press("B");check("nav",16);expectText(1,17,"A:FULL");
+   press("A");frames(40);expectText(1,17,"A:HOLD");expectText(1,1,"XY");
+   const path=()=>Array.from({length:144},(_,i)=>read(symbols._wave_plot+1630+i));
+   const initial=path();let gap=0,peakGap=0,prevStep=state("play_step");
+   for(let f=0;f<180;f++){
+     frames(1);gap++;
+     if(state("play_step")!==prevStep){peakGap=Math.max(peakGap,gap);gap=0;prevStep=state("play_step");}
+   }
+   console.log("Fullscreen gap",peakGap);assert(peakGap<=12);assert.notDeepEqual(initial,path());assert(path().every(x=>x<28));
+   snap("diamondFull");press("A");expectText(3,17,"LIVE");frames(30);let frozen=Buffer.from(Array.from({length:144},(_,i)=>read(symbols._wave_plot+1630+i))),step=state("play_step");
+   frames(44);assert.deepEqual(Buffer.from(Array.from({length:144},(_,i)=>read(symbols._wave_plot+1630+i))),frozen);check("playing",1);assert.notEqual(state("play_step"),step);press("B");check("nav",16);expectText(1,17,"A:FULL");
    for(let name of ["PU1","PU2","WAV","NOI","MIX"]){press("right");expectText(10,1,name);expectText(1,1,"SCOPE");expectText(0,9,"L");expectText(0,12,"R");expectText(9,10,"RMS");expectText(2,13,"PK");frames(40);snap("xy"+name);}
    press("down");expectText(0,3,"L");expectText(0,6,"R");frames(40);snap("stereo");press("up");
    press("start");expectText(1,17,"A:FULL");check("playing",0);frames(40);assert.deepEqual(trace(),stopped);press("select");check("nav",1);press("B");check("nav",0);

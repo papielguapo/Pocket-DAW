@@ -42,10 +42,7 @@ void run_tool(void){
     }
     dirty=1;
 }
-void panel(void){
-    uint8_t x,y;for(y=3;y<=15;++y)for(x=1;x<19;++x)tile(x,y,0);
-    text(1,3,"+----------------+");text(1,15,"+----------------+");for(y=4;y<15;++y){text(1,y,"|");text(18,y,"|");}
-}
+void panel(void){run(24,34);}
 void draw_tools(void){run(24,33);}
 void draw_confirm(void){run(13,29);}
 uint8_t edit_tools(uint8_t keys,uint8_t pressed){

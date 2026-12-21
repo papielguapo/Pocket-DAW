@@ -309,10 +309,14 @@ static void browser_guide(void){
     text(0,17,proarg==1?PAD_LR ":BANK      B:BACK":c>=3?"A+" PAD_UP ":FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
 }
 extern uint8_t phrase_count,drums_clipboard;
-void panel(void);
+static void tool_panel(void){
+    uint8_t x,y;for(y=3;y<=15;++y)for(x=1;x<19;++x)tile(x,y,0);
+    text(1,3,"+----------------+");text(1,15,"+----------------+");for(y=4;y<15;++y){text(1,y,"|");text(18,y,"|");}
+}
+
 static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
 static void draw_tools(void){
-    uint8_t i,n,first=(tool_choice/6)*6;panel();
+    uint8_t i,n,first=(tool_choice/6)*6;tool_panel();
     for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
     text(0,16,"A:CHOOSE B:CANCEL");
     if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08  PAUSED":PAD_LR ":ZOOM 16  PAUSED");return;}
@@ -321,6 +325,7 @@ static void draw_tools(void){
     else text(0,17,PAD_UD ":EDIT TOOLS");
 }
 void polish(uint8_t op){
+    if(op==34){tool_panel();return;}
     if(op==33){draw_tools();return;}
     if(op==30){browser_guide();return;}
     if(op==31||op==32){window_hint(op==32);return;}

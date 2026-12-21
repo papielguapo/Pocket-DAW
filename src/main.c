@@ -153,9 +153,23 @@ void pcm_tick(void) {
         if(!--cross_mix)pcm_active[3]=0;
     }
     for(ch=0;ch<4;++ch) if(pcm_active[ch]) any=any?5:ch+1;
-    if(!any) { if(pcm_was_active) NR30_REG=0; pcm_was_active=0; return; }
+    if(!any){
+        if(!pcm_was_active)return;
+        NR30_REG=0;
+        // A forced note-off can leave a non-centred final nibble. Once
+        // the DAC is off, wave RAM is readable on both DMG and CGB.
+        a=ram[15]&15;
+        if(a>=7&&a<=9){pcm_was_active=0;return;}
+        // Keep stores volatile. The DAC is off only until play_block.
+        for(i=2;i<16;++i)ram[i]=0x88;
+        b=(a+8)>>1;
+        ram[0]=(a<<4)|b;
+        ram[1]=(b<<4)|((b+8)>>1);
+        goto play_block;
+    }
     for(ch=0;ch<4;++ch) {
         if(!pcm_active[ch]) { memset(pcm_blocks[ch],0x88,16); continue; }
+        uint8_t last=pcm_blocks[ch][15]&15;
         position_start=position=pcm_position[ch];fraction=pcm_fraction[ch];stride=pcm_stride[ch];
         // SDCC may call its multiply helper in the mirrored ROM tail.
         // Resolve gain before paging in a PCM bank. It has no code mirror.
@@ -205,6 +219,13 @@ void pcm_tick(void) {
         if(!position_start){
             pcm_blocks[ch][0]=0x66+((pcm_blocks[ch][0]>>2)&0x33);
             pcm_blocks[ch][1]=0x44+((pcm_blocks[ch][1]>>1)&0x77);
+            if(pcm_was_active){
+                // Blend the outgoing voice into the new onset without
+                // shifting the sample position or scheduling another tick.
+                a=pcm_blocks[ch][0];
+                b=(last+(a&15))>>1;
+                pcm_blocks[ch][0]=(((last+b)>>1)<<4)|b;
+            }
         }
         if(position>=size){
             uint8_t *tail=pcm_blocks[ch];
@@ -225,6 +246,7 @@ void pcm_tick(void) {
         hi=hi<24?0:hi>39?15:hi-24;lo=lo<24?0:lo>39?15:lo-24;
         ram[i]=(hi<<4)|lo;
     }
+play_block:
     NR30_REG=0x80; NR32_REG=0x20;
     NR33_REG=0;NR34_REG=_cpu==CGB_TYPE?0x86:0x84; /* 4096Hz CGB, 2048Hz DMG. */
     pcm_was_active=1;

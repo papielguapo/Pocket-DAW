@@ -56,6 +56,8 @@ produceFx drumsFX
 bassFx 0
 bassFx 30
 gateLength
+cutTail
+cutTail repeatEdge
 sampleEnd
 pcmEffects
 pcmEffects drumsFX

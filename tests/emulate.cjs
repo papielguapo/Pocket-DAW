@@ -1305,6 +1305,34 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert(list.length>9);press("B");check("nav",5);check("choice",drum?11:3);
    console.log("PASS producer stamps",list.join(","));return;
  }
+ if(process.argv.includes("cutTail")){
+   press("down");press("A");press("A");finishSetup();
+   const p=projectAddress,active=symbols._pcm_active+2,block=symbols._pcm_blocks+32;
+   write(p+1035,3);write(p+1048,5);write(p+1057,63);
+   go("down",2);press("A");go("down",3);press("A");go("down",3);
+   M._set_joyp_A(e,1);
+   const waitFor=fn=>{for(let i=0;i<12000;i++){if(fn())return;M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+32);}throw Error("PCM transition timed out");};
+   waitFor(()=>read(active)&&read(symbols._pcm_was_active)&&(read(0xff1a)&128)&&Math.abs((read(block+15)&15)-8)>1);
+   const last=read(block+15)&15;
+   if(process.argv.includes("repeatEdge")){
+     // Model a same-voice retrigger before the next timer block.
+     write(symbols._pcm_position+4,0);write(symbols._pcm_position+5,0);
+     write(symbols._pcm_fraction+2,0);
+     waitFor(()=>!(read(0xff1a)&128));waitFor(()=>read(0xff1a)&128);
+     const first=read(block)>>4;
+     assert(Math.abs(first-last)<=2);
+     assert(read(active));console.log("PASS PCM retrigger boundary",last,first);return;
+   }
+   write(active,0);
+   waitFor(()=>!(read(0xff1a)&128));waitFor(()=>read(0xff1a)&128);
+   write(0xff1a,0);
+   const bytes=Array.from({length:16},(_,i)=>read(0xff30+i));
+   const ramp=bytes.flatMap(a=>[a>>4,a&15]);
+   assert.equal(ramp[0],last);assert(ramp.slice(4).every(x=>x===8));
+   for(let i=1;i<5;i++)assert(Math.abs(ramp[i]-8)<=Math.abs(ramp[i-1]-8));
+   frames(4);assert(!read(symbols._pcm_was_active));
+   console.log("PASS forced PCM release",ramp.slice(0,5));return;
+ }
  if(process.argv.includes("gateLength")){
    press("down");press("A");press("A");finishSetup();
    const p=projectAddress,active=symbols._pcm_active+2,position=symbols._pcm_position+4;

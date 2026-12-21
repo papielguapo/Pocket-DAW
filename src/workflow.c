@@ -84,7 +84,108 @@ static void audition(uint8_t restore){
 
 #include "piano_polish.h"
 #include "playlist_polish.h"
+// The SELECT timer bytes become the cursor and sheet while help owns the LCD.
+// Only expose actions that can run at this step. Opening the sheet never paints.
+enum { Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_PAN,Q_DRUMROLL,Q_DRUMVEL,Q_DRUMPITCH,
+       Q_PIANO,Q_LAB,Q_ROW,Q_ZOOM,Q_TOOLS,Q_BRUSH,Q_LANES,Q_FILL,Q_NONE };
+static void quick_edit(uint8_t open){
+    static const char * const names[]={
+        "LENGTH / DUP","VELOCITY","SLIDE/SPEED","ROLL","PITCH","PAN","ROLL","VELOCITY","PITCH",
+        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2"
+    };
+    static const uint8_t note[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_ZOOM,Q_TOOLS,Q_NONE};
+    static const uint8_t blank[]={Q_ZOOM,Q_BRUSH,Q_TOOLS,Q_NONE};
+    static const uint8_t hit[]={Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_DRUMPITCH,Q_PIANO,Q_LAB,Q_ROW,Q_TOOLS,Q_NONE};
+    static const uint8_t pad[]={Q_PIANO,Q_LAB,Q_ROW,Q_FILL,Q_TOOLS,Q_NONE};
+    static const uint8_t pitched[]={Q_DRUMPITCH,Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_LANES,Q_ZOOM,Q_TOOLS,Q_NONE};
+    static const uint8_t rest[]={Q_ZOOM,Q_LANES,Q_TOOLS,Q_NONE};
+    uint8_t *h=EX+0x1f02,i,n=0,e=open?0:proedges,x=cursor;
+    uint8_t drum=page==7||drum_piano,kind=drum_piano?drum_kind:rack_row+(track==2?0:6),has;
+    const uint8_t *items;
+    uint8_t vel=0,pitch=0,r=0,p;
+    uint16_t bits=0;
+    // Freeze the displayed PAT for this sheet only. Cancel never changes the editor.
+    if(open){
+        p=playing&&!EX[0x1f87]?source_pat(drum?3:track):pattern;
+        h[4]=p<8?p:pattern;
+    }
+    p=h[4];
+    if(drum){
+        has=(project.hits[p][kind]&(1u<<cursor))!=0;
+        items=page==7?(has?hit:pad):(has?pitched:rest);
+    }else{
+        while(x&&!project.notes[p][track][x])--x;
+        has=project.notes[p][track][x]&&x+project.lengths[p][track][x]>cursor;
+        items=has?note:blank;
+    }
+    while(items[n]!=Q_NONE)n++;
+    if(h[2]>=n)h[2]=0;
+    if(e&J_UP)h[2]=h[2]?h[2]-1:n-1;
+    if(e&J_DOWN)h[2]=(h[2]+1)%n;
+    if(e&J_A){
+        i=items[h[2]];
+        h[0]=0;dirty=1;b_used=1;
+        if(playing){pattern=p;EX[0x1f87]=1;}
+        if(i==Q_ZOOM){EX[0x1f49]=EX[0x1f49]!=1;return;}
+        if(i==Q_TOOLS){tools_open=1;tool_choice=0;return;}
+        if(i==Q_LAB){nav=24;choice=0;return;}
+        if(i==Q_ROW){nav=17;choice=11;return;}
+        if(i==Q_LANES){run(16,18);return;}
+        if(i==Q_FILL){run(16,16);return;}
+        if(i==Q_BRUSH){run(18,16);return;}
+        if(i==Q_PIANO){
+            uint8_t v=LANE(pattern,kind)[cursor];
+            repeat_mode=v>>6;v&=63;if(!v)v=25;
+            drum_kind=kind;drum_piano=1;page=1;
+            floor_note=v<7?1:v>58?52:v-6;row=floor_note+11-v;return;
+        }
+        proarg=i<=Q_PITCH?i:i==Q_PAN?6:i==Q_DRUMROLL?5:i==Q_DRUMVEL?4:3;
+        run(15,7);return;
+    }
+    memset(screen,0,360);memset(attributes,0,360);
+    memset(attributes,8,20);memset(attributes+40,drum?4:track==2?5:track+2,20);
+    text(1,0,"QUICK EDIT");
+    text(14,0,drum?"DRUMS":track==2?"BASS":track==1?"PU2":"PU1");
+    if(has){
+        PRO_BANK(4);vel=MIX->pat[p].velocity[drum?3+kind:track][x];PRO_BANK(3);
+        if(drum){
+            pitch=LANE(p,kind)[x];r=pitch>>6;pitch&=63;if(!pitch)pitch=25;
+        }else{
+            GET_SLIDES(bits,p,track);pitch=project.notes[p][track][x];r=vel>>6;
+        }
+    }
+    text(1,2,page==7?"DRUM RACK":drum?"DRUM PIANO":has?"NOTE EDIT":"PIANO ROLL");
+    text(12,2,"P");number(13,2,p+1);text(16,2,"S");number(17,2,cursor+1);
+    for(i=0;i<n;i++){
+        uint8_t y=n<=5?4+2*i:i+4+(i>=4),a=items[i];
+        if(i==h[2]){tile(1,y,30);memset(attributes+20*y,9,20);}
+        text(3,y,names[a]);
+        if(i!=h[2]&&a!=Q_LANES)memset(attributes+20*y+15,3,4);
+        if(a==Q_ZOOM)text(8,y,EX[0x1f49]==1?"TO 16":"TO 08");
+        if(a==Q_LEN)number(17,y,project.lengths[p][track][x]);
+        if(a==Q_VEL||a==Q_DRUMVEL)number(17,y,VEL(vel));
+        if(a==Q_PITCH||a==Q_DRUMPITCH)number(17,y,pitch);
+        if(a==Q_SLIDE)text(16,y,bits&(1u<<x)?" ON":"OFF");
+        if(a==Q_PAN)text(15,y,(vel>>6)==1?"   L":(vel>>6)==2?"   R":(vel>>6)==3?"   C":"AUTO");
+        if(a==Q_DRUMROLL||a==Q_ROLL){text(17,y,"X");tile(18,y,17+r);}
+        if(a==Q_BRUSH){text(17,y,"X");tile(18,y,17+EX[0x1f84+track]);}
+    }
+    if(page==1&&playing)text(1,13,"ZOOM WHEN STOPPED");
+    else if(!drum&&has&&x!=cursor){text(1,13,"NOTE STARTS AT");number(16,13,x+1);}
+    memset(attributes+280,8,80);
+    text(0,14,PAD_UD ":PICK A:OPEN B:BACK");
+    text(0,15,"SEL:ALL SHORTCUTS");
+    if(!drum&&!playing)text(0,16,"START:REC");
+    else text(0,16,playing?"PLAYING":has?"CURRENT HIT":"EMPTY STEP");
+    if(undo_valid||redo_valid)text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO   " PAD_RIGHT ":REDO":undo_valid?PAD_LEFT ":UNDO":PAD_RIGHT ":REDO");
+    else if(has)text(0,17,"HOLD A:EDIT IN GRID");
+    else text(0,17,page==7?"A:PAINT IN RACK":"A:PAINT IN ROLL");
+    run(21,32);run(21,31);
+    set_bkg_tiles(0,0,20,18,screen);
+    if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
+}
 void workflow(uint8_t op){
+    if(op==60||op==61){quick_edit(op==60);return;}
     if(op>=40&&op<50){piano_polish(op);return;}
     if(op>=50&&op<=52){playlist_polish(op);return;}
     if(op<6){history(op);return;}

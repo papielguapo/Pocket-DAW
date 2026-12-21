@@ -250,7 +250,7 @@ static void melodic_roll(uint8_t edit){
         tile(4+x,15+floor_note-n,(x==cursor&&n==floor_note+11-row?17:129)+r);
     }
     if(h<16){
-        text(0,17,"SEL+B:ROLL HOLD:EDIT");
+        text(0,17,"HOLD A:EDIT   B:BACK");
         text(18,16,"X");tile(19,16,17+(vel[h]>>6));
     }else{
         // The brush belongs to the editor in bank 3, not the song in bank 4.
@@ -383,12 +383,16 @@ static void help_input(void){
             CRITICAL {input_read=(input_read+15)&15;}
             cmd=255;return;
         }
-        h[0]=2;h[1]=0;
+        h[0]=2;h[1]=h[2]=h[3]=0;
         memcpy(h+6,screen+320,40);
         if(nav==1)EX[0x1f00]=id=19;
         if(nav==2)EX[0x1f00]=id=31;
+        if(paint&&!selecting&&!phrase_place&&((page==1&&(drum_piano||track<3))||(page==7&&!rack_plus))){
+            cmd=255;h[3]=1;run(23,60);return;
+        }
     }else{
         cmd=255;
+        if(h[3]==2&&(e&(J_B|J_SELECT))){h[3]=1;run(23,60);return;}
         if(e&J_B){h[0]=0;dirty=1;return;}
         if(can_rec&&(e&J_START)){record_take(1);return;}
         if(paint&&(e&(J_LEFT|J_RIGHT))){
@@ -396,10 +400,16 @@ static void help_input(void){
             if((e&J_RIGHT)&&redo_valid){redo_change();h[0]=0;return;}
             return;
         }
-        if(!(e&(J_UP|J_DOWN|J_LEFT|J_RIGHT|J_A)))return;
-        i=EX[0x1f01];
-        if(i<2)return;
-        h[1]=(h[1]+((e&(J_LEFT|J_UP))?i-1:1))%i;
+        if(h[3]==1){
+            if(e&J_SELECT){h[3]=2;h[1]=0;}
+            else{if(e&(J_UP|J_DOWN|J_A))run(23,61);return;}
+        }
+        if(!(e&J_SELECT)){
+            if(!(e&(J_UP|J_DOWN|J_LEFT|J_RIGHT|J_A)))return;
+            i=EX[0x1f01];
+            if(i<2)return;
+            h[1]=(h[1]+((e&(J_LEFT|J_UP))?i-1:1))%i;
+        }
     }
     cmd=255;
     if(id){
@@ -422,7 +432,7 @@ static void help_input(void){
     if(can_rec){memset(screen+320,0,20);text(0,16,PAD_UD ":PAGE START:REC");}
     if(paint&&(undo_valid||redo_valid)){
         text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO " PAD_RIGHT ":REDO B:BACK":undo_valid?PAD_LEFT ":UNDO    B:BACK":PAD_RIGHT ":REDO   B:BACK");
-    }else text(1,17,"B:BACK TO EDITOR");
+    }else text(1,17,h[3]==2?"B:QUICK EDIT":"B:BACK TO EDITOR");
     run(21,31);set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }

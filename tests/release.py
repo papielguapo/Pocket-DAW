@@ -14,6 +14,10 @@ viewRecall
 duplicateNote
 chainPhrase
 zoomRoll
+quickEdit 0
+quickEdit 1
+quickEdit 2
+quickEdit kit
 envGraph
 bassFades
 designer 0

@@ -2,6 +2,14 @@
 
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
 
+## Edición rápida · Alpha 12.2 local
+
+En el Piano Roll o en una fila del Drum Rack, **mantén SELECT**. Elige con ↑ ↓ y pulsa **A** para abrir la opción. **B** vuelve al editor. Pulsa **SELECT** dentro de Quick Edit para ver los atajos. Una pulsación corta desde el editor sigue abriendo Windows.
+
+- **Nota melódica**. Ajusta la duración, duplica la nota o cambia intensidad, slide, roll y afinación. La velocidad del slide es compartida. Si entras desde el centro de una nota larga, B vuelve al paso original.
+- **Paso vacío**. Cambia el zoom entre 8 y 16 pasos con la reproducción parada o ajusta el pincel de rolls.
+- **Batería**. En un golpe puedes ajustar roll, intensidad, paneo y afinación. En una casilla vacía puedes abrir el Piano Roll, Drum Lab, las opciones de fila o el relleno cada dos pasos.
+
 ## Workflow & Polish · Alpha 9
 
 [Descargar ROM](mobile/pocket-daw.gb) · [Canciones de ejemplo](Pocket-DAW-Playlist.sav)

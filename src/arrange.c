@@ -486,6 +486,17 @@ static const uint8_t piano_digits[]={
     254,254,214,214,214,214,198,198,246,246,246,246,0,254,0,0
 };
 void arrangement(uint8_t op){
+    if(op==7){
+        held=block=conflict=0;plot_step=1;choice=proarg;
+        if(page==7||drum_piano)nav=11;
+        else{
+            uint8_t h=note_head();
+            if(h==16)return;
+            if(h!=cursor)block=cursor+1;
+            cursor=h;nav=8;
+        }
+        return;
+    }
     if(op==6){
         uint8_t list[9],n=rack_list(list),r=options&16?6:5,k=rack_row+(track==2?0:6);
         uint8_t i,x,y,sel=0,p=source_pat(3);
@@ -536,12 +547,12 @@ void arrangement(uint8_t op){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }
     }else if(page==1&&drum_piano){
-        text(0,16,note_here()?"HOLD A:EDIT  A:HIT":"A:PITCH SEL+" PAD_LR ":ROLL");text(0,17,"SEL+B:VEL/PAN B:BACK");
+        text(0,16,note_here()?"A:HIT  HOLD A:EDIT":"A:PITCH SEL+" PAD_LR ":ROLL");text(0,17,"HOLD SEL:MENU B:BACK");
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         if(options&16){
             text(0,16,rack_plus?"A:WAV / NOISE":"A:HIT HOLD:FX B:BACK");
-            text(0,17,rack_plus?PAD_DOWN ":MANAGE B:BACK":"SEL+" PAD_DOWN ":ROW OPTIONS");
+            text(0,17,rack_plus?PAD_DOWN ":MANAGE B:BACK":"HOLD SEL:QUICK EDIT");
             return;
         }
         memset(screen+280,0,80);
@@ -553,7 +564,7 @@ void arrangement(uint8_t op){
         }else{
             text(0,14,"A:HIT HOLD:FX B:BACK");
             text(0,15,"SEL+A:INST B+A:PIANO");
-            text(0,16,"SEL+" PAD_DOWN ":ROW OPTIONS");
+            text(0,16,"HOLD SEL:QUICK EDIT");
             text(0,17,track==2&&rack_row==4?(rack_space()?"B+" PAD_DOWN ":ADD " PAD_UP ":MANAGE":"B+" PAD_LR ":PAT " PAD_UP ":MANAGE"):"B+" PAD_UD ":MOV SEL+" PAD_UP ":DEL");
         }
     }else if(page==1&&!drum_piano){
@@ -561,7 +572,7 @@ void arrangement(uint8_t op){
         if(track<3&&note_head()<16){
             uint16_t bits;GET_SLIDES(bits,pattern,track);
             text(0,16,bits&(1u<<note_head())?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
-        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD:EDIT");
+        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD SEL:MENU");
         if(block==255)block=0;
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3)run(18,17);

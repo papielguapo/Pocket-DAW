@@ -4,6 +4,18 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Quick Edit · Local Alpha 12.2
+
+In the Piano Roll or on a Drum Rack row, **hold SELECT** for Quick Edit. Choose with ↑ ↓, press **A** to open the highlighted action and **B** to return. Press **SELECT** again to read all shortcuts. A short tap from the editor still opens Windows.
+
+| Cursor | Available actions |
+| --- | --- |
+| Melodic note or sustain | Length, duplicate, velocity, slide, speed, roll, pitch, zoom and tools. B restores the original step after a slide edit. Slide speed is shared. |
+| Empty melodic step | Zoom, roll brush and tools. Zoom switches between 8 and 16 steps while stopped. |
+| Drum hit | Roll, velocity, pan, pitch, drum piano, Drum Lab, row options and tools. |
+| Empty pad | Drum piano, Drum Lab, row options, fill every two steps and tools. |
+| Drum piano | Zoom and velocity/pan lanes. On a hit, edit pitch, roll, velocity and pan directly. |
+
 ## Workflow & Polish · Alpha 9
 
 [Download Alpha 9](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.9/Pocket-DAW-Alpha-9.gb) · [Starter song library](Pocket-DAW-Playlist.sav) · [Editing guide](docs/Workflow.md)
@@ -98,7 +110,7 @@ Hold **Select** in Sound Lab to see commands for the current engine. Press **B**
 
 ![Direction labels in Settings shortcuts](previews/guide/moreSettings.png)
 
-**Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the channel rack, piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
+**Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. If Quick Edit opens, tap Select again for the full list. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the channel rack, piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
 
 **B retraces your route.** Open Playlist from Windows and B returns to Windows with Playlist highlighted. Open Change Sound from Instrument, choose a pulse or bass tone with A and tweak it. B returns to the same sound, then to Instrument. A on a drum sample lets you audition the replacement in context and keep browsing. B keeps applied changes. The navigation history stores the last four transitions.
 

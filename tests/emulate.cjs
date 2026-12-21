@@ -435,7 +435,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   const checkRoll=n=>{expectText(0,17,"SEL+B:ROLL HOLD:EDIT");expectText(18,16,"X"+n);};
+   const checkRoll=n=>{expectText(0,17,"HOLD A:EDIT   B:BACK");expectText(18,16,"X"+n);};
    cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else expectText(0,16,"SEL+A:SLIDE OFF");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
@@ -858,7 +858,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("recordTake")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
-   press("select",65);expectText(0,16,",:PAGE START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
+   press("select",65);expectText(0,16,"START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
    press("right",5);expectText(11,3,"1/8");const lag=[];
    for(let i=0;i<3;i++){
      if(i)press("up",5);
@@ -943,7 +943,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    function help(label){
      const vars=["nav","page","choice","track","cursor","focus","playing","pattern","tab","studio"];
      const before=vars.map(state),notes=Array.from({length:1024},(_,i)=>read(projectAddress+i));
-     press("select",65);expectText(1,0,"MORE / SHORTCUTS");snap("help"+label);press("B");
+     press("select",65);expectText(1,0,label==="Snare"?"QUICK EDIT":"MORE / SHORTCUTS");snap("help"+label);press("B");
      assert.deepEqual(vars.map(state),before,label);
      assert.deepEqual(Array.from({length:1024},(_,i)=>read(projectAddress+i)),notes);
    }
@@ -1060,6 +1060,35 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let i=0;i<42;i++){frames(4);steps.add(state("play_step"));assert.deepEqual(scopeRow(),row);}
    assert(steps.size>=10);snap("oscClean");press("start");check("playing",0);
    console.log("PASS uninterrupted waveform during playback across",steps.size,"steps");return;
+ }
+ if(process.argv.includes("quickEdit")){
+   const open=()=>{press("select",65);expectText(0,15,"SEL:ALL SHORTCUTS");};
+   press("down");press("A");press("A");finishSetup();
+   if(process.argv.includes("kit")){
+     press("up");press("right");press("A");check("page",7);
+     open();expectText(3,4,"PIANO ROLL");snap("quickPad");press("A");check("drum_piano",1);
+     press("B");check("page",7);press("A");
+     open();expectText(3,4,"ROLL");expectText(15,6,"AUTO");go("down",2);snap("quickKit");press("A");
+     check("nav",11);check("choice",6);press("right");press("B");check("page",7);check("nav",0);
+     open();go("down",4);press("A");check("drum_piano",1);
+     open();expectText(3,4,"PITCH");snap("quickDrum");press("down");press("A");check("nav",11);check("choice",5);
+     press("B");check("drum_piano",1);press("B");check("page",7);
+     press("right");open();press("down");press("A");check("nav",24);press("B");check("page",7);check("cursor",1);
+     console.log("PASS quick rack, per-hit pan, drum piano, roll and lab");return;
+   }
+   const ch=Number(process.argv[4]||0);
+   go("down",ch);press("right");press("A");check("page",1);
+   open();expectText(3,4,"ZOOM TO 08");snap("quickEmpty");press("A");check("page",1);
+   open();expectText(3,4,"ZOOM TO 16");press("A");
+   const p=projectAddress+ch*16;write(p,25);write(p+512,4);go("right",2);
+   open();expectText(3,4,"LENGTH / DUP");expectText(17,4,"04");expectText(15,6," OFF");expectText(16,13,"01");go("down",2);snap("quickNote"+ch);
+   press("select");expectText(1,0,"MORE / SHORTCUTS");press("down");snap("quickKeys");press("B");
+   expectText(1,6,">");press("A");check("nav",8);check("choice",2);check("cursor",0);
+   press("A");press("B");check("cursor",2);check("nav",0);expectText(0,16,"SEL+A:SLIDE ON");
+   open();expectText(16,6," ON");go("down",3);press("A");check("choice",3);press("A");press("B");check("cursor",2);assert.equal(read(p),25);
+   press("select");check("nav",1);press("B");check("nav",0);
+   open();press("up");press("A");check("tools_open",1);press("B");check("tools_open",0);check("cursor",2);
+   console.log("PASS quick zoom, slide, roll, shortcuts, step restore and tools",ch);return;
  }
  if(process.argv.includes("zoomRoll")){
    press("down");press("A");press("A");finishSetup();bar(2);

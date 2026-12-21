@@ -57,7 +57,7 @@ static void table_view(void){
         y=10+i;text(3,y,"STEP");number(8,y,i+1);text(12,y,"+");number(13,y,table_pitch(m,i));
     }
     tile(1,9+focus,30);memset(attributes+181+20*focus,9,17);
-    text(1,15,"STEP 01 IS ROOT");
+    text(1,15,playing?"START:STOP":"A+START:LOOP");
     text(0,16,"U/D:ROW L/R:CHANGE");text(0,17,"A:TEST   B:BACK");
     memset(attributes+320,8,40);
 }

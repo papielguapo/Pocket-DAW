@@ -343,7 +343,7 @@ static void slide_panel(uint8_t color){
         for(i=head+1;i<16&&!notes[i];i++);
         if(i<16)note_label(7,15,notes[i]);else text(7,15,"FREE RISE");
     }else text(2,13,"SELECT A NOTE");
-    text(1,16,"L/R:STEP U/D:SLIDE");text(1,17,"SEL:NEXT B:BACK");
+    text(1,16,"L/R:STEP U/D:SLIDE");text(0,17,playing?"A:STOP SEL:NEXT B:X":"A:LOOP SEL:NEXT B:X");
 }
 
 void console_ui(uint8_t op){

@@ -241,7 +241,7 @@ static void panel(void){
             }
             tile(x+2,14,cursor==x?30:!(x&3)?7:8);
         }
-        if(tab==9)text(0,15,"A+U/D:RAMP TO END");text(0,16,"SEL+U/D:CH A+L/R:SET");
+        text(0,17,playing?"START:STOP    B:BACK":"A+START:LOOP  B:BACK");if(tab==9)text(0,15,"A+U/D:RAMP TO END");text(0,16,"SEL+U/D:CH A+L/R:SET");
     }else{
         text(3,4,"HOLD TO PLAY");
         text(5,7,"A  STUTTER");text(5,9,"<  ROLL X4");text(5,11,">  TAPE STOP");text(5,13,"UP HALF TIME");
@@ -277,6 +277,7 @@ static void input(void){
     // Retain the OSC row across designer tabs, including a held Select chord.
     if(tab==12&&!mod_page)EX[0x1f41]=focus;
     if(e&J_B){if(tab==9&&mixpage){studio=0;nav=6;b_used=1;return;}if(tab==12&&mod_page==3){mod_page=1;focus=staff<2?5:2;return;}if(tab==12&&mod_page){focus=mod_page==7?EX[0x1f41]:0;mod_page=0;return;}if(tab==12&&selected==2){studio=tab=0;selected=4;b_used=1;return;}if(tab&&EX[0x1f8f]&&EX[0x1f8f]<=4&&EX[0x1f90+22*EX[0x1f8f]+19]==50)studio=tab=0;else if(tab)tab=0;else studio=0;return;}
+    if((e&J_START)&&(k&J_A)&&(tab==8||tab==9||(tab==12&&mod_page==3))){run(16,27);return;}
     if(e&J_START){studio_start=1;return;}
     if(!tab){
         selected=(selected+12+dy)%12;

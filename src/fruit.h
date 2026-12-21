@@ -48,7 +48,7 @@ static void scatter(void){
 }
 static void worm_palette(uint8_t on){
     static const uint16_t normal[]={RGB(2,3,5),RGB(7,9,11),RGB(12,15,17),RGB(17,31,10)};
-    static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(23,19,13),RGB(31,29,24)};
+    static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(26,22,16),RGB(31,29,23)};
     if(_cpu==CGB_TYPE)set_bkg_palette(2,1,on?cream:normal);
 }
 // Two overlapping 8px sprites let the eyes extend beyond one board cell.

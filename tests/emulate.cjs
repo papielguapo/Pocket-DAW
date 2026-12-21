@@ -586,6 +586,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("select",65);snap("pianoHelp"+ch);press("B");assert.deepEqual(fields.map(state),before);
    console.log("PASS note, lane and help return",ch);return;
  }
+ if(process.argv.includes("hearEdit")){
+   press("down");press("A");press("A");finishSetup();write(projectAddress,37);write(projectAddress+512,6);
+   write(symbols._song_mode,1);
+   press("A");go("down",6);press("A");check("nav",18);press("A");check("playing",1);check("song_mode",0);
+   press("up");expectText(13,2,"ON");snap("hearSlide");press("select");check("playing",1);press("start");check("playing",0);check("song_mode",1);
+   press("A");check("playing",1);press("B");check("playing",0);check("song_mode",1);check("nav",5);
+   press("up");press("A");check("tab",8);combo(["A","start"]);check("playing",1);check("song_mode",0);press("B");check("playing",0);check("song_mode",1);
+   console.log("PASS pattern audition and song restore");return;
+ }
  if(process.argv.includes("instrumentSlide")){
    const ch=Number(process.argv[4]),pcm=process.argv.includes("pcm"),base=projectAddress+16*ch;
    press("down");press("A");press("A");finishSetup();go("down",ch);
@@ -1019,7 +1028,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    go("select",2);go("down",ch===2?2:5);
    press("left");snap("arpMenu"+ch);expectText(15,13,"TBL");
    press("A");check("mod_page",3);expectText(1,1,"ARP TABLE");
-   snap("arpEditor"+ch);press("right");expectText(12,9,"MAJOR");
+   snap("arpEditor"+ch);
+   if(process.argv.includes("hearArp")){
+     combo(["A","start"]);check("playing",1);check("mod_page",3);press("right");check("playing",1);press("start");check("playing",0);
+     console.log("PASS arpeggio loop and editing");return;
+   }
+   press("right");expectText(12,9,"MAJOR");
    press("down");press("right");expectText(12,10,"1/16S");
    go("down",2);press("left");snap("arpCustom"+ch);
    expectText(12,12,"+04");press("A");press("B");check("mod_page",1);
@@ -1480,7 +1494,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        assert(!(read(symbols._attributes+60+x)&8),"drum grid using toolbar graphics");
        assert.equal(read(symbols._screen+60+x),read(0x9860+x));
      }
-     press("select");expectText(1,2,"PAN");press("B");check("nav",0);check("drum_piano",1);check("cursor",step);check("drum_kind",id);
+     press("select");expectText(1,2,"PAN");
+     if(!j){press("A");check("playing",1);press("A");check("playing",0);}
+     press("B");check("nav",0);check("drum_piano",1);check("cursor",step);check("drum_kind",id);
      press("B");check("page",7);if(j<8)press("down");
    }
    console.log("PASS all nine drum piano lane shortcuts");return;
@@ -1732,6 +1748,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    function openWorm(){
      const from=state("nav");
      wormKeys.forEach(b=>press(b,dmg?12:5));check("nav",15);expectText(4,0,"POCKET WORM");
+     if(!dmg)for(let i=320;i<360;i++)assert(read(symbols._screen+i)>=160);
+     snap("wormCream");
      press("B");for(let f=0;f<120&&state("nav")===15;f++)frames(1);check("nav",from);
    }
    openWorm();press("A");openWorm();snap("wormBack");

@@ -107,6 +107,16 @@ static void adjust(int8_t d){
     mark_changed();
     if(kind&&!playing){silence();playing_mod=*b;rack_fire(kind);playing_mod=0;preview_time=clock_read();}
 }
+// Bank 3 transient audition flag: 1 = loop, 2 = song before preview.
+static void hear_pattern(void){
+    if(EX[0x1f42]){
+        if(playing)transport();
+        song_mode=EX[0x1f42]-1;EX[0x1f42]=0;dirty=1;
+    }else if(playing)transport();
+    else{
+        EX[0x1f42]=song_mode+1;song_mode=0;transport();
+    }
+}
 static void controls(void){
     uint8_t e=proedges,k=prokeys;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
@@ -129,6 +139,7 @@ static void controls(void){
     if(e&J_SELECT){tool=kind?(tool+1)%11:track<3&&!tool?11:0;return;}
     if(d&&!(k&J_A)){cursor=(cursor+16+d)&15;return;}
     if(tool>=6&&tool<=10){if(e&J_A)batch();return;}
+    if(e==J_A){hear_pattern();return;}
     if(e&(J_UP|J_DOWN))adjust(e&J_UP?1:-1);
     else if(d)adjust(d);
 }
@@ -202,11 +213,11 @@ static void lanes(uint8_t color){
     }
     if(tool==1||tool==9){text(1,10,"L");text(1,12,"C");text(1,14,"R");}
     else{tile(1,10,11);tile(1,14,13);}
-    if(tool==11)text(1,15,"PCM TO NEXT NOTE");
+    if(tool<6&&tool!=3&&tool!=5&&!notice)text(1,15,playing?"START:STOP":"START:PLAY");
     if(notice)text(1,15,notice==2?"BUSY STEPS SKIPPED":notice==1?"APPLIED":"NO HITS");
     else if(tool==5||tool==3)text(1,15,"CHANCE OR CONTOUR");
     text(1,16,tool>=6&&tool<=10?"A:APPLY L/R:STEP":"U/D:EDIT L/R:STEP");
-    text(1,17,"SEL:NEXT B:BACK");
+    text(0,17,tool>=6&&tool<=10?"SEL:NEXT B:BACK":playing?"A:STOP SEL:NEXT B:X":"A:LOOP SEL:NEXT B:X");
 }
 
 static void performance(uint8_t op){
@@ -436,6 +447,7 @@ static void sound_lab(uint8_t draw){
     if(!playing){silence();preview_time=clock_read();trigger(staff,staff<2?37:project.inst[2].wave==3?1:25);}
 }
 void detail(uint8_t op){
+    if(op==27){hear_pattern();return;}
     if(op==25||op==26){
         uint8_t idx=op==25?pattern:proarg;
         lab_bytes(EX+0x1d94,(uint8_t*)MIX->pulseSlides[idx],4,op==26);

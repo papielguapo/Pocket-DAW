@@ -20,6 +20,14 @@ From Kick, hold **B** and tap **Down** to jump to **+ ADD** when there is room. 
 
 ![Channel](previews/guide/rackQuick0.png) ![Grid](previews/guide/rackGrid0.png) ![Kick](previews/guide/quickKick.png) ![Add](previews/guide/quickAdd.png)
 
+## Loop & Arp Table
+
+In Slide and individual note lanes such as Velocity and Pan, press **A** to loop the current pattern from rest. In Arp Table, channel Velocity and Automation, hold **A** and tap **Start**. Stop with **Start** or leave with **B** to restore the previous playback mode. Batch actions still use A to apply.
+
+Each green column in Arp Table is one step. The numbers are semitones above the root. With C as the root, +00, +03, +07 and +12 play C, E-flat, G and the next C. Press A to audition the sound alone.
+
+![Slide](previews/guide/hearSlide.png) ![ARP](previews/guide/arpEditor0.png) ![Pocket Worm](previews/guide/wormCream.png)
+
 ## Piano Roll
 
 Open **Instrument → Slide** just below Velocity on PU1, PU2, native Bass or 808. Move left/right along the pattern. Up or down toggles slide on the selected note, including when you are over its sustain. The bottom line shows the destination. Press B to return to Slide in the instrument menu.

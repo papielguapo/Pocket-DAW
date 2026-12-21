@@ -368,6 +368,10 @@ static void help_input(void){
         else if(p<8)pattern=p;
         EX[0x1f87]=1;dirty=1;
     }
+    if(EX[0x1f42]&&h[0]!=2&&((e&(J_START|J_B))||!(nav==18||(studio&&(tab==8||tab==9||(tab==12&&mod_page==3)))))){
+        run(16,27);
+        if(e&J_START){proedges&=~J_START;return;}
+    }
     if(h[0]==3){record_take(0);return;}
     if(h[0]!=2){
         if(nav==15||nav==29||old_keys||prokeys!=J_SELECT||e!=J_SELECT||input_read!=input_write){h[0]=0;return;}

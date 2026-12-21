@@ -25,6 +25,8 @@ static const uint16_t palettes[][32]={
 static const uint8_t colors[]={2,3,5,4};
 static void palette(void){
     uint8_t theme=(options>>5)&3,group=1+theme+(nav>=3?4:0);
+    // Pocket Worm owns palette 2. Reload the selected theme after exit.
+    if(nav==15){EX[0x1f70]=0;return;}
     if(_cpu!=CGB_TYPE||EX[0x1f70]==group)return;
     EX[0x1f70]=group;
     set_bkg_palette(0,8,palettes[theme]);
@@ -241,7 +243,7 @@ extern volatile uint8_t footer_line;
 static void help_panel(uint8_t op){
     uint8_t first=op==30?(footer_line+1)>>3:op==31?16:14;
     uint8_t *p=screen+20u*first,*end=screen+(op==32?320:360);
-    if(_cpu!=CGB_TYPE||nav==15)return;
+    if(_cpu!=CGB_TYPE)return;
     while(p<end){if(*p<64)*p+=160;p++;}
 }
 // Bank 3 transient view state. Never write the playback position into a song.

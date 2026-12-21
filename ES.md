@@ -40,6 +40,14 @@ En Kick, mantén **B** y pulsa **Abajo** para saltar a **+ ADD** si queda espaci
 
 ![Channel](previews/guide/rackQuick0.png) ![Grid](previews/guide/rackGrid0.png) ![Kick](previews/guide/quickKick.png) ![Add](previews/guide/quickAdd.png)
 
+## Loop & Arp Table
+
+En Slide y en los carriles por nota de Velocity y Pan, pulsa **A** con la reproducción parada para escuchar el patrón en bucle. En Arp Table, Velocity de canal y Automation, mantén **A** y pulsa **Start**. Para con **Start** o vuelve con **B** para recuperar el modo anterior. En acciones por lote, A sigue aplicando los cambios.
+
+Cada columna verde de Arp Table es un paso. Los números indican semitonos sobre la nota de partida. Si pintas Do, +00, +03, +07 y +12 reproducen Do, Mi♭, Sol y Do agudo. Pulsa A para probar el sonido solo.
+
+![Slide](previews/guide/hearSlide.png) ![ARP](previews/guide/arpEditor0.png) ![Pocket Worm](previews/guide/wormCream.png)
+
 ## Piano Roll
 
 En **Instrument → Slide**, debajo de Velocity, puedes editar PU1, PU2, Bass WAV y 808. Usa izquierda/derecha para elegir el paso. Arriba o abajo alterna el slide de la nota, incluso si estás sobre su prolongación. Abajo aparece el destino. Pulsa B para volver a Slide en el menú del instrumento.

@@ -288,15 +288,15 @@ extern uint8_t conflict;
 uint8_t rack_hidden(uint8_t kind);
 static void input(void){
     uint8_t e=proedges,k=prokeys;
-    if(nav==15){cmd=255;run(14,0);return;}
+    if(nav==15){cmd=255;run(26,0);return;}
     // Select held through the code isolates it from parameter editors.
     if(k&J_SELECT && (guard || (k&J_B && e&J_UP))){
         guard=1;cmd=255;
-        if(worm_code(e&15)){guard=0;selectwait=0;run(14,5);}
+        if(worm_code(e&15)){guard=0;selectwait=0;run(26,5);}
         return;
     }
     if(guard){guard=0;secret=0;}
-    if(worm_code(k&240?k:e)){cmd=255;run(14,5);return;}
+    if(worm_code(k&240?k:e)){cmd=255;run(26,5);return;}
     if(!k)edit_gesture=0;
     if(page!=7)rack_plus=0;
     else if(!nav&&!studio&&e==J_B)EX[0x1f32]=1+rack_row+(track==2?0:6);
@@ -323,7 +323,7 @@ static void input(void){
         if(((nav==8||(nav==11&&!conflict))&&(e&J_SELECT))||(nav==14&&(k&J_SELECT)&&(e&J_A))){
             run(16,4);return;
         }
-        if(nav==17)run(11,22);else if(nav==16)run(10,6);else if(nav==15)run(14,0);else if(nav==14)dj_panel(0);else if(nav==6||nav==7)run(14,0);
+        if(nav==17)run(11,22);else if(nav==16)run(10,6);else if(nav==15)run(26,0);else if(nav==14)dj_panel(0);else if(nav==6||nav==7)run(14,0);
         else if(nav==8||nav==10||nav==11)run(15,0);
         else menus();
         return;
@@ -556,12 +556,12 @@ void desktop(uint8_t op){
         EX[0x1f8f]=0;rack();song_mode=1;enter(19);run(16,15);return;
     }
     if(op==6){cmd=worm_code(proedges);return;}
-    if(op==7){if(cmd==1)run(14,5);secret=0;return;}
+    if(op==7){if(cmd==1)run(26,5);secret=0;return;}
     if(op==4){header(0);header(1);return;}
     if(op==2)sync_transport_palette();
     if(!op){input();return;}
     if(op==3){clear_views();EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}
-    if(nav==15){run(14,op);return;}
+    if(nav==15){run(26,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){
         uint8_t keep=nav;nav=9;header(op==2);nav=keep;
@@ -592,7 +592,7 @@ void desktop(uint8_t op){
     if(nav==1){run(18,9+op);return;}
     if(op==2&&page==1&&!nav&&(drum_piano||track>=2))run(18,15);
     if(nav>=3){
-        if(nav==4||nav==21)run(17,op);else if(nav==19)run(16,12+op);else if(nav==18)run(16,op);else if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(14,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
+        if(nav==4||nav==21)run(17,op);else if(nav==19)run(16,12+op);else if(nav==18)run(16,op);else if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(26,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
         else if(nav==8||nav==10||nav==11)run(15,op);
         else popup(op==2);
     }else if(!nav&&(page==1||page==2||page==7)){

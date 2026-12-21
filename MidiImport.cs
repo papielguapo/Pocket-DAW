@@ -21,7 +21,9 @@ partial class Kit {
     }
     static byte[] ImportMidi(byte[] source,byte[] midi,out int skipped){
         CheckSong(source);
-        var p=(byte[])source.Clone();
+        // A MIDI sequence replaces the source notes. Per-note sample indices
+        // belong to those old notes and must not leak into the imported song.
+        var p=CopyWithoutLocks(source);
         var events=new List<int[]>();
         int tempo=0,ppq;
         skipped=0;
@@ -91,7 +93,7 @@ partial class Kit {
             int ix=1083+8*ch+j/2;
             p[ix]=(byte)(j%2==0?j*16+15:(p[ix]&240)+j);
         }
-        RefreshTrailer(p);int sum=SongHash(p);p[4]=(byte)sum;p[5]=(byte)(sum>>8);
+        RefreshSong(p);
         CheckSong(p);return p;
     }
     void MidiButton(NumericUpDown slot){
@@ -101,8 +103,10 @@ partial class Kit {
                 if(f.ShowDialog()!=DialogResult.OK||g.ShowDialog()!=DialogResult.OK)return;
                 int n=(int)slot.Value-1,skipped;
                 var sav=File.ReadAllBytes(f.FileName);
-                var p=ImportMidi(TransferSong(sav,n,null),File.ReadAllBytes(g.FileName),out skipped);
-                if(MessageBox.Show("Se sustituye la secuencia del slot "+(n+1)+" en una copia. Primeros 8 compases a semicorcheas. Notas omitidas: "+skipped+". ¿Continuar?","MIDI",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                var source=TransferSong(sav,n,null);
+                var p=ImportMidi(source,File.ReadAllBytes(g.FileName),out skipped);
+                string locks=source.Length>BaseSize(source)?" Se eliminan los Sample Locks de las notas anteriores.":"";
+                if(MessageBox.Show("Se sustituye la secuencia del slot "+(n+1)+" en una copia."+locks+" Primeros 8 compases a semicorcheas. Notas omitidas: "+skipped+". ¿Continuar?","MIDI",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                 TransferSong(sav,n,p);
                 SaveNew(sav,"Game Boy|*.sav",Path.GetFileNameWithoutExtension(g.FileName)+"-midi.sav");
             }

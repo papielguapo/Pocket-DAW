@@ -332,89 +332,9 @@ void play_bank(void) {
     }else dirty=1;
 }
 
-// The phrase and drum clipboards sit after the pattern buffer in SRAM bank 3.
-// Neither touches saved song data or the cached tables at B800.
-extern uint8_t phrase_notes[16],phrase_lengths[16],phrase_count;
-extern uint8_t sel_start,sel_end,sel_track,sel_pattern,paste_error,drums_clipboard;
-extern uint8_t phrase_move,phrase_source_start,phrase_source_track,phrase_source_pattern;
-extern int8_t phrase_transpose;
-#define CLIPVEL (EXCLIP+160)
-#define CLIPROLL (EXCLIP+176)
-#define DRUMBUF (EXCLIP+192)
-static void drum_buffer(uint8_t paste){
-    uint8_t *b=DRUMBUF;
-    if(paste){
-        remember_change();
-        memcpy(project.hits[pattern]+1,b,18);
-        memcpy(LANE(pattern,1),b+18,144);
-        memcpy(project.fx[pattern],b+162,2);
-        memcpy(project.notes[pattern][3],b+164,16);
-        memcpy(project.lengths[pattern][3],b+180,16);
-        memcpy(wave_plot,b+196,144);
-        PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[4],wave_plot,144);PRO_BANK(3);
-        mark_changed();
-    }else{
-        memcpy(b,project.hits[pattern]+1,18);
-        memcpy(b+18,LANE(pattern,1),144);
-        memcpy(b+162,project.fx[pattern],2);
-        memcpy(b+164,project.notes[pattern][3],16);
-        memcpy(b+180,project.lengths[pattern][3],16);
-        PRO_BANK(4);memcpy(wave_plot,MIX->pat[pattern].velocity[4],144);PRO_BANK(3);
-        memcpy(b+196,wave_plot,144);drums_clipboard=1;
-    }
-}
-static void copy_row(uint8_t t){
-    uint8_t a=0,b=15,i,x,m;
-    if(selection_valid&&sel_track==t&&sel_pattern==pattern){
-        a=sel_start<sel_end?sel_start:sel_end;b=sel_start>sel_end?sel_start:sel_end;
-    }
-    phrase_count=b-a+1;phrase_source_start=a;phrase_source_track=t;phrase_source_pattern=pattern;
-    for(i=0;i<phrase_count;++i){
-        x=a+i;CLIPROLL[i]=0;
-        if(t>3){
-            m=LANE(pattern,t-3)[x];CLIPROLL[i]=m&192;
-            phrase_notes[i]=project.hits[pattern][t-3]&(1u<<x)?((m&63)?m&63:25):0;
-            phrase_lengths[i]=1;
-        }else{
-            phrase_notes[i]=project.notes[pattern][t][x];
-            m=project.lengths[pattern][t][x];phrase_lengths[i]=m>b-x+1?b-x+1:m;
-        }
-    }
-    PRO_BANK(4);memcpy(wave_plot,MIX->pat[pattern].velocity[t]+a,phrase_count);PRO_BANK(3);
-    memcpy(CLIPVEL,wave_plot,phrase_count);
-    if(t<3){
-        uint16_t bits;GET_SLIDES(bits,pattern,t);
-        for(i=0;i<phrase_count;i++)CLIPROLL[i]=(wave_plot[i]&192)|((bits>>(a+i))&1);
-    }
-}
-static uint8_t clashes(uint8_t t,uint8_t x){
-    uint8_t i;
-    uint16_t bit=1u<<x;
-    if(t<2||(t==2&&PU_LOCK))return 0;
-    if(t>3&&is_noise(t-3)){
-        if(project.fx[pattern][0]&bit||project.notes[pattern][3][x])return 1;
-    }else if(t>3&&!PU_LOCK){
-        for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
-    }
-    for(i=0;i<10;i++)if(is_noise(i)==(t>3&&is_noise(t-3))&&i+3!=t&&(project.hits[pattern][i]&bit))return 1;
-    return 0;
-}
-static void erase_range(uint8_t p,uint8_t t,uint8_t start){
-    uint8_t i,x;
-    for(i=0;i<phrase_count;i++){
-        x=start+i;
-        if(t>3){project.hits[p][t-3]&=~(1u<<x);LANE(p,t-3)[x]=0;}
-        else{project.notes[p][t][x]=0;project.lengths[p][t][x]=1;}
-    }
-    if(t<3){
-        uint16_t bits;GET_SLIDES(bits,p,t);
-        for(i=0;i<phrase_count;i++)bits&=~(1u<<(start+i));
-        SET_SLIDES(p,t,bits);
-    }
-    PRO_BANK(4);memset(MIX->pat[p].velocity[t]+start,0,phrase_count);PRO_BANK(3);
-}
 static void preset(uint8_t save){
-    // Keep the 29-byte preset off the small DMG interrupt stack.
+    // Keep the 30-byte preset off the stack. On load it must survive
+    // remember_change(), whose history scratch ends at wave_plot[1521].
     uint8_t *buf=PRESET_BUF,*slot=EX+128+32*staff;
     if(save){
         memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
@@ -477,53 +397,4 @@ void monitor(uint8_t op){
     else if(op==11)table_edit();
     else if(op==12)table_view();
     else run(21,op);
-}
-void clipboard(uint8_t op){
-    static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
-    uint8_t t=drum_piano?3+drum_kind:page==7?3+rack_row+(track==2?0:6):track;
-    uint8_t i,j,x;
-    int16_t n;
-    if(op>=4){drum_buffer(op==5);return;}
-    if(op==2){copy_row(t);return;}
-    if(!phrase_count||cursor+phrase_count>16)return;
-    // Chained paste must also protect notes under rests in the source.
-    if(page==1&&!phrase_move&&(prokeys&J_SELECT)){
-        for(i=cursor;i<cursor+phrase_count;i++){
-            if(t<3?project.notes[pattern][t][i]:(project.hits[pattern][t-3]&(1u<<i))){
-                paste_error=3;return;
-            }
-        }
-    }
-    for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
-        n=(int16_t)phrase_notes[i]+phrase_transpose;
-        if(n<(t<2?13:1)||n>(t>3?63:96)){paste_error=1;return;}
-        if(t<3&&!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((n+11-root)%12)))){paste_error=2;return;}
-        x=cursor+i;
-        for(j=0;j<(t>3?1:phrase_lengths[i]);j++)if(clashes(t,x+j)){paste_error=3;return;}
-        if(t<3)for(j=0;j<cursor;j++)if(project.notes[pattern][t][j]&&j+project.lengths[pattern][t][j]>x&&
-            !(phrase_move&&j>=phrase_source_start&&j<phrase_source_start+phrase_count)){paste_error=3;return;}
-    }
-    remember_change();
-    if(phrase_move)erase_range(phrase_source_pattern,phrase_source_track,phrase_source_start);
-    erase_range(pattern,t,cursor);
-    for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
-        x=cursor+i;n=phrase_notes[i]+phrase_transpose;
-        if(t>3){project.hits[pattern][t-3]|=1u<<x;LANE(pattern,t-3)[x]=n|(CLIPROLL[i]&192);}
-        else{project.notes[pattern][t][x]=n;project.lengths[pattern][t][x]=phrase_lengths[i];}
-    }
-    memcpy(wave_plot,CLIPVEL,phrase_count);
-    if(t<3){
-        uint16_t bits;GET_SLIDES(bits,pattern,t);
-        for(i=0;i<phrase_count;i++){
-            wave_plot[i]=(wave_plot[i]&63)|(CLIPROLL[i]&192);
-            if(phrase_notes[i]&&(CLIPROLL[i]&1))bits|=1u<<(cursor+i);
-        }
-        SET_SLIDES(pattern,t,bits);
-    }
-    else if(phrase_source_track<3)for(i=0;i<phrase_count;i++)wave_plot[i]&=63;
-    PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[t]+cursor,wave_plot,phrase_count);PRO_BANK(3);
-    phrase_place=selection_valid=paste_error=0;mark_changed();
-    if(page==1&&!phrase_move&&(prokeys&J_SELECT)&&cursor+2*phrase_count<=16){
-        cursor+=phrase_count;phrase_place=1;
-    }
 }

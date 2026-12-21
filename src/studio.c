@@ -440,6 +440,7 @@ uint8_t is_noise(uint8_t k);
 static void step_panel(uint8_t color){
     uint8_t i,n=9,k=rack_row+(track==2?0:6),v,base=nav==8?7:9;
     if(nav==8?track==2&&project.inst[2].wave==3:k&&!is_noise(k))n+=2;
+    if(nav==8&&track==2&&run(25,0))n+=2;
     {
         uint8_t start=choice>1?choice-1:0,id,x,y,t=128,max,at=9+choice*6/(n-1);
         if(start>n-4)start=n-4;
@@ -447,7 +448,7 @@ static void step_panel(uint8_t color){
         if(nav==11&&choice>=3&&choice<=6)start=drum_piano||choice==6?3:2;
         if(color){
             memset(attributes+20,0,340);memset(attributes+20,9,20);memset(attributes+33,8,5);
-            memset(attributes+40,3,20);memset(attributes+60,nav==11?4:track==2?5:track+2,120);
+            memset(attributes+40,3,20);memset(attributes+60,n==13?run(25,210):nav==11?4:track==2?5:track+2,120);
             for(i=0;i<4;i++){
                 y=9+2*i;
                 if(start+i==choice)memset(attributes+20*y+1,9,17);
@@ -464,19 +465,23 @@ static void step_panel(uint8_t color){
         if(plot_step){
             proarg=nav==11?3:track>2?0:track;
             propmode=nav==11?k:track==2&&project.inst[2].wave==3?0:10;
-            run(11,14);plot_step=0;
+            if(n==13)run(25,8);else run(11,14);plot_step=0;
         }
         memset(screen+20,0,340);text(1,1,nav==11?drum_piano?"DRUM NOTE":"DRUM STEP":"PIANO NOTE");
         number(13,1,choice+1);tile(15,1,15);number(16,1,n);tile(19,1,5);
         text(0,2,"S");number(1,2,cursor+1);
-        text(4,2,nav==11?is_noise(k)?"NOISE":"SAMPLE":track==2?"BASS":track?"PU2":"PU1");
+        text(4,2,n==13?"SMP":nav==11?is_noise(k)?"NOISE":"SAMPLE":track==2?"BASS":track?"PU2":"PU1");
         text(11,2,"SEL:LANES");
+        if(n==13)run(25,211);
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         for(y=9;y<17;y++)tile(19,y,y==9?248:y==16?249:245);
         tile(19,at,246);tile(19,at+1,247);
         for(i=0;i<4;i++){
             id=i+start;y=9+2*i;
             if(id==choice)tile(1,y,30);
+            if(n==13&&(id==9||id==10)){
+                run(25,80+i+(id==10?4:0));continue;
+            }
             if(nav==8&&id>=n-2)id=id-n+9;
             else if(id>=base){
                 PRO_BANK(4);v=MIX->pat[pattern].automation[nav==8?2:3][cursor];PRO_BANK(3);
@@ -507,7 +512,8 @@ static void step_panel(uint8_t color){
             v=max==4?(v-1)*5:(15*v+(max>>1))/max;
             slider(y,v);
         }
-        run(23,41);
+        if(n==13&&(choice==9||choice==10))run(25,9);
+        else run(23,41);
     }
 }
 void studio_bank(uint8_t op){

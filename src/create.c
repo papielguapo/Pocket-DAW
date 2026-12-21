@@ -34,6 +34,7 @@ static void note(uint8_t t,uint8_t i,uint8_t n,uint8_t len){
 static void wipe(uint8_t t){
     uint8_t pat=target;
     uint8_t *v;
+    if(t==2)run(25,104+pat);
     memset(project.notes[pat][t],0,16);memset(project.lengths[pat][t],1,16);
     PRO_BANK(4);v=MIX->pat[pat].velocity[t];if(t<3)memset(v,0,16);
     memset(MIX->pat[pat].automation[t],0,16);PRO_BANK(3);
@@ -112,6 +113,7 @@ static void step_fx(void){
         for(i=0;i<16;i++)MIX->pat[pat].automation[t][i]=(MIX->pat[pat].automation[t][i]&224)|(effect==7?i+1:effect==8?16-i:4+(i&3)*4);
     }else if(effect==1||effect==10){
         uint16_t slides=0,old=t<2?MIX->pulseSlides[pat][t]:project.fx[pat][1];
+        if(t==2){proarg=pat;run(25,effect==1?13:14);}
         memcpy(wave_plot,notes,16);memcpy(wave_plot+16,length,16);memcpy(wave_plot+32,v,16);
         memset(notes,0,16);memset(length,1,16);memset(v,0,16);
         for(i=0;i<16;i++)if(wave_plot[i]){
@@ -124,6 +126,7 @@ static void step_fx(void){
         if(t==2)project.fx[pat][1]=slides;else if(t<2)MIX->pulseSlides[pat][t]=slides;
     }else if(!effect){
         for(i=14;i;i--)if(notes[i-1]&&!notes[i+1]&&!notes[i]&&length[i-1]<=2){
+            if(t==2){proarg=pat;run(25,240+i);}
             notes[i+1]=notes[i-1];length[i+1]=1;v[i+1]=7;
         }
     }else for(i=0;i<16;i++)if(notes[i]){

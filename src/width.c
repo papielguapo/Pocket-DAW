@@ -16,15 +16,23 @@ static uint16_t window_size(void){
 
 static uint16_t stride_for(uint8_t n){return pcm_tuning[n-1];}
 void audible_widths(void){
-    uint8_t x,n,j,oct,*notes=project.notes[pattern][2],len;
+    uint8_t x,n,j,oct,*notes=project.notes[pattern][2],len,global=project.song[8],last,mel=run(25,0);
     uint16_t size=0,left,speed,width,ramp,next;
     if(project.inst[2].wave==3){
         size=window_size();
         if(_cpu!=CGB_TYPE)size=size+size;
     }
-    oct=wave_plot[49]&3;
+    last=global;oct=wave_plot[49]&3;
     for(x=0;x<16;x++){
         n=notes[x];if(!n)continue;
+        if(mel){
+            uint8_t slot=run(25,224+x);
+            if(slot!=last){
+                last=project.song[8]=slot;
+                size=window_size();project.song[8]=global;
+                if(_cpu!=CGB_TYPE)size+=size;
+            }
+        }
         len=project.lengths[pattern][2][x]*8;
         if(!size){wave_plot[50+x]=len;continue;}
         if(oct==1&&n<=84)n+=12;

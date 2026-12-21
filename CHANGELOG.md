@@ -1,5 +1,12 @@
 # Pocket DAW Simple
 
+## Alpha 13.2
+
+- Choose a PCM slot per note in SMP MELO, paint with a fixed sample and identify sounds by color and number.
+- Preserve sample locks in undo, duplication, song transfers, templates and the Studio renderer. Keep the 17 song slots and three user templates.
+- Keep DRAW WAVE within the graphics buffer. Reuse scratch space for the mixer, presets and Pocket Worm.
+- Add five optional challenge maps, local Top 5 tables with 12-character names and a move-count tiebreaker. Keep the original Classic best and exclude automatic play.
+
 ## Alpha 13.1
 
 - Save independent pulse and bass preset choices per pattern in PAT SOUND.

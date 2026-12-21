@@ -210,8 +210,9 @@ partial class Kit {
         }
         if(names.Values.Distinct().Count()!=Tracks.Length||bpm<40||bpm>240)throw new Exception("Usa la plantilla Pocket DAW sin renombrar canales. BPM 40-240.");
         foreach(var n in notes){if(!names.ContainsKey(n[1]))throw new Exception("Canal ajeno a la plantilla");n[1]=names[n[1]];}
-        var p=(byte[])source.Clone();p[1065]=(byte)bpm;
-        if(!NoteData(notes.OrderBy(n=>n[0]).ThenBy(n=>n[1]).ToList()).SequenceEqual(NoteData(FlNotes(source)))){
+        bool rebuild=!NoteData(notes.OrderBy(n=>n[0]).ThenBy(n=>n[1]).ToList()).SequenceEqual(NoteData(FlNotes(source)));
+        var p=rebuild?CopyWithoutLocks(source):(byte[])source.Clone();p[1065]=(byte)bpm;
+        if(rebuild){
             if(notes.Count==0)throw new Exception("Pattern 1 vacio");
             p[1066]=0;
             for(int j=0;j<8;j++)p[1048+j]=(byte)j;
@@ -256,21 +257,21 @@ partial class Kit {
                 int pos=1083+8*c+b/2,id=ids[b,c];p[pos]=(byte)(b%2==0?id*16+15:(p[pos]&240)+id);
             }
         }
-        RefreshTrailer(p);int h=SongHash(p);p[4]=(byte)h;p[5]=(byte)(h>>8);CheckSong(p);return p;
+        RefreshSong(p);CheckSong(p);return p;
     }
     static void FlBundle(string dir,string template,byte[] p,byte[] bank,bool blank){
         if(!Extended(bank))throw new Exception("Abre la ROM de Pocket DAW con tus samples.");
         CheckSong(p);
         if(Directory.Exists(dir)||File.Exists(dir))throw new Exception("Elige un nombre de carpeta nuevo.");
         if(blank){
-            p=(byte[])p.Clone();
+            p=CopyWithoutLocks(p);
             Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);ClearPulseSlides(p);Array.Clear(p,1127,24);
             for(int j=0;j<32;j++)p[1083+j]=255;
             for(int j=0;j<4;j++)p[1083+8*j]=15;
             for(int j=0;j<8;j++)p[1048+j]=(byte)j;
             p[1064]=1;p[1066]=0;
             Array.Copy(Encoding.ASCII.GetBytes("FL STUDIO   "),0,p,1115,12);
-            RefreshTrailer(p);int hash=SongHash(p);p[4]=(byte)hash;p[5]=(byte)(hash>>8);
+            RefreshSong(p);
         }
         string tmp=dir+"-"+Guid.NewGuid().ToString("N");Directory.CreateDirectory(tmp);
         for(int i=0;i<Tracks.Length;i++)Sound(tmp,i,p,bank);
@@ -294,6 +295,8 @@ partial class Kit {
         WriteFl(file,template,p,blank?new List<int[]>():FlNotes(p));
         if(!ReadFl(file,p).SequenceEqual(p))throw new Exception("Fallo al comprobar FLP");
         File.WriteAllText(Path.Combine(tmp,"LEEME.txt"),"FL Studio 2026 - Pocket DAW\r\nConsulta Playlist.csv para localizar las secciones y patrones de cada compas. Edita solo Pattern 1 en Piano Roll. Guarda el FLP junto a Base.pdaw y los WAV. Usa 1/16 y hasta 16 compases editados con 8 patrones distintos por pista. Evita acordes por canal. En percusion, rolls de 2/3/4 equidistantes. La vuelta importa notas y tempo, no plugins, Playlist, mezcla, automatizaciones ni cambios a los WAV. El proyecto base conserva el banco original. En Studio importa el FLP y despues importa el .pdaw a una copia del SAV.");
+        if(BaseSize(p)<p.Length)File.AppendAllText(Path.Combine(tmp,"LEEME.txt"),
+            "\r\nSample Lock: Base.pdaw conserva los samples por nota. El canal WAV del FLP usa un solo sonido. Para escuchar cada asignación, exporta la pista WAV con Studio y la ROM correspondiente. Al cambiar notas en el FLP se eliminan los Sample Locks de la secuencia anterior.");
         Directory.Move(tmp,dir);
     }
     void FlButtons(NumericUpDown slot){
@@ -315,7 +318,7 @@ partial class Kit {
                 if(f.ShowDialog()!=DialogResult.OK)return;
                 string path=Path.Combine(Path.GetDirectoryName(f.FileName),"Base.pdaw");
                 if(!File.Exists(path))throw new Exception("Falta Base.pdaw junto al FLP");
-                if(MessageBox.Show("Solo Pattern 1 y BPM. Al editar se reconstruyen notas y velocidad, sin automatizaciones, mezcla de FL, efectos ni cambios de Playlist. Continuar?","FL Studio 26",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                if(MessageBox.Show("Solo Pattern 1 y BPM. Editar las notas reconstruye la secuencia y elimina los Sample Locks. No se importan automatizaciones, mezcla de FL, efectos ni cambios de Playlist. ¿Continuar?","FL Studio 26",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                 SaveNew(ReadFl(f.FileName,File.ReadAllBytes(path)),"Pocket DAW|*.pdaw","FL-Edit.pdaw");
             }
         });

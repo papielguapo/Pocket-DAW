@@ -279,6 +279,7 @@ void visuals(uint8_t op){
     if(page==1){
         uint8_t zoom=!playing&&EX[0x1f49]==1;
         roll(color);
+        if(color&&!drum_piano&&track==2)run(25,209);
         if(zoom&&!color){
             for(y=3;y<16;y++){
                 uint8_t *line=screen+20u*y+4;

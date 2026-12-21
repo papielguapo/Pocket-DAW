@@ -8,8 +8,24 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CASES = """
 identity
+drawIntegrity 0
+drawIntegrity 1
+drawIntegrity 2
+drawIntegrity 3
+drawIntegrity 4
+drawIntegrity 5
+drawIntegrity 6
+drawIntegrity 7
+drawIntegrity 8
+drawIntegrity 9
+drawIntegrity 10
+drawIntegrity 11
+drawIntegrity 12
 pulseDrums
 patternSound
+sampleLock
+wavStress empty play
+wavStress empty
 bassPair
 slicer
 airNoise
@@ -116,6 +132,8 @@ drumpaint
 patterncopy
 save
 wormGlobal
+wormLevels
+wormRank
 dj
 bassWaves
 threeBars

@@ -6,7 +6,14 @@ const Binjgb=require(path.join(core,'binjgb.js'));
 global.emulator={serialCallback(){}};
 const rom=fs.readFileSync(process.argv[2]),sav=fs.readFileSync(process.argv[3]),dir=process.argv[4];
 assert(sav.length===131072 && rom.length===524288);
-const addr={project:0xC846,playing:0xCDC2,mode:0xCDC3,step:0xCDC5,pos:0xCDC6,message:0xCDD3,slot:0xD0BC,nav:0xDE32,icon:0xDE33};
+// Read the symbols from the matching build. WRAM is only observed: all
+// transport and menu changes go through the emulated controller.
+const embedded=path.join(root,'pocket-daw.noi');
+const symbols=fs.readFileSync(fs.existsSync(embedded)?embedded:path.join(root,'../build/pocket-daw.noi'),'utf8');
+const addr=Object.fromEntries([...symbols.matchAll(/^DEF _(\w+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
+for(const key of ['project','playing','song_mode','play_step','song_pos','nav','icon','message']){
+ assert(addr[key]>=0xc000&&addr[key]<0xe000,'Missing ROM symbol: '+key);
+}
 async function bounce(voice){
  const M=await Binjgb({wasmBinary:fs.readFileSync(path.join(core,'binjgb.wasm'))});
  const p=M._malloc(rom.length);M.HEAPU8.set(rom,p);
@@ -35,18 +42,23 @@ async function bounce(voice){
  }
  function press(k){M['_set_joyp_'+k](e,1);frames(12);M['_set_joyp_'+k](e,0);frames(55);}
  frames(130);press('start');frames(90);press('A');
- for(const bank of [0,1,5,15]){
+ for(const bank of [0,1,2,5,15]){
    wr(0x4000,bank);for(let i=0;i<8192;i++)wr(0xa000+i,sav[bank*8192+i]);
  }
- wr(0x4000,3);wr(addr.slot,0);press('select');
+ wr(0x4000,3);press('select');
  assert(rd(addr.nav)===1,'Incompatible ROM');
  for(let i=0;i<10&&rd(addr.icon)!==5;i++)press('right');
  press('A');press('down');press('down');press('A');
  assert(rd(addr.nav)===22,'Load slot');press('A');
  assert(rd(addr.message)===2,'Invalid save');press('B');frames(150);
  const bars=rd(addr.project+1056),bpm=rd(addr.project+1057);
- assert(bars===sav[1064]&&bpm===sav[1065]&&!rd(addr.playing),'Song mismatch');
- wr(addr.mode,1);
+ assert(bars===sav[1064]&&bpm===sav[1065]&&!rd(addr.playing)&&rd(addr.song_mode)===1,'Song mismatch');
+ const lock=2*8192+0x1504;
+ if(sav.toString('ascii',lock,lock+4)==='SML1'){
+   wr(0x4000,2);
+   for(let i=0;i<64;i++)assert(rd(0xbb00+i)===sav[lock+8+i],'Incompatible Sample Lock ROM');
+   wr(0x4000,3);
+ }
  for(let c=0;c<4;c++)M._set_audio_channel_mute(e,c,voice&&voice!==c+1?1:0);
  file=fs.openSync(path.join(dir,name+'.wav'),'wx');fs.writeSync(file,Buffer.alloc(44));
  M._set_joyp_start(e,1);
@@ -55,7 +67,7 @@ async function bounce(voice){
  for(let f=0;f<60*60*12;f++){
   frames(1);if(f===10)M._set_joyp_start(e,0);
   if(f>30&&!rd(addr.playing))throw Error('Transport');
-  const step=rd(addr.step),pos=rd(addr.pos);
+  const step=rd(addr.play_step),pos=rd(addr.song_pos);
   if(step!==prev){
     steps++;
     if(prev>=14&&step<2&&last===bars-1&&pos===0&&steps>=goal){done=true;break;}

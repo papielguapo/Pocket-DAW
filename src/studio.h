@@ -56,13 +56,14 @@ extern Project project;
 extern uint8_t floor_note,page,pattern,track,cursor,row,octave,playing,song_mode,play_pattern,play_step,song_pos;
 extern uint8_t tools_open,confirm_action,sound_dialog,dirty,gate_closed,remaining[4],screen[360],attributes[360];
 extern uint8_t drum_piano,drum_kind,repeat_mode,playing_mod,save_slot,rack_row,project_dirty,message;
-// Shared scratch: 108 tiles, 144 PCM bytes, 16 mixer indices and 32 preset bytes.
-// Leave the remaining WRAM for nested editor calls and audio interrupts.
+// The scope owns 108 tiles and 144 raw PCM bytes only during render_scope().
+// The timer uses pcm_blocks, never this staging buffer. The channel mixer
+// and preset editor can therefore reuse its last 48 bytes between renders.
 #define SCOPE_BYTES (108u*16u)
 #define SCOPE_RAW (wave_plot+SCOPE_BYTES)
-#define MIX_STRIPS (SCOPE_RAW+144)
-#define PRESET_BUF (MIX_STRIPS+16)
-#define PLOT_BYTES (SCOPE_BYTES+144+16+32)
+#define PLOT_BYTES (SCOPE_BYTES+144u)
+#define MIX_STRIPS (SCOPE_RAW+96u)  // 1824..1839, rebuilt on mixer entry
+#define PRESET_BUF (MIX_STRIPS+16u) // 1840..1871, above history and XY scratch
 extern uint8_t wave_plot[PLOT_BYTES],undo_valid,redo_valid,selection_valid,bar,fx_row,duration,noise_choice_live,hit_count;
 extern uint16_t message_time,step_limit;
 extern volatile uint8_t borrowed[4],pcm_active[4],pcm_gain[4],pcm_kind[4],reps[5],pulse_wait[2],pulse_action[2],pulse_hi[2],roll_wait,cut_wait,slide_left,slide_voice;

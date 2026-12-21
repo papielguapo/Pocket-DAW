@@ -12,7 +12,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','fruit'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
@@ -20,15 +20,16 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
     if ($unit -eq 'create') {$deps+=Get-Item src/designer.h,src/bass.h}
+    if ($unit -in 'songs','workflow','sampler','polish') {$deps+=Get-Item src/smp_save.h}
+    if ($unit -eq 'sampler') {$deps+=Get-Item src/detail.h,src/bass.h}
     if ($unit -eq 'engine') {$deps+=Get-Item src/arp_table.h}
     if ($unit -eq 'visuals') {$deps+=Get-Item src/monitor.h,src/bass.h}
     if ($unit -eq 'library') {$deps+=Get-Item src/backstack.h}
     if ($unit -eq 'pcm_fx') {$deps+=Get-Item src/produce.h,src/rack_panels.h,src/detail.h,src/bass.h}
     if ($unit -eq 'polish') {$deps+=Get-Item src/detail.h,src/bass.h}
     if ($unit -eq 'workflow') {$deps+=Get-Item src/piano_polish.h,src/playlist_polish.h,src/detail.h,src/bass.h}
-    if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,theme.h,splash.h,midi_rx.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         $extraFlags=@()
         if($unit -in 'width','create','perform','workflow'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}

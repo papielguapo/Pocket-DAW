@@ -151,6 +151,7 @@ void pcm_fx_bank(uint8_t op){
     if(op==143){
         uint8_t count=(EX[2178]&48)>>2;
         if(project.inst[2].wave==3&&count){text(0,2,"SMP");number(4,2,count);}
+        else if(project.inst[2].wave==3&&(EX[2178]&64))text(0,2,"SMP MELO");
         else text(0,2,project.inst[2].wave==3?"ENG:PCM":PU_LOCK?"ENG:PU1":"ENG:WAV");
         return;
     }

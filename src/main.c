@@ -51,7 +51,6 @@ volatile uint8_t bass_env,bass_age,amp[16],tape,porta;
 volatile uint16_t target,prev_pitch;
 #include "link.h"
 /* Both interrupt handlers and this trampoline stay in the fixed 16 KiB. */
-void clipboard(uint8_t op);
 void monitor(uint8_t op);
 #include "detail.h"
 volatile int8_t roll_slope[2];
@@ -59,6 +58,8 @@ volatile uint8_t pitch_drop[2];
 uint8_t drum_brush,hat_lag;
 void workflow(uint8_t op);
 void polish(uint8_t op);
+uint8_t sampler_bank(uint8_t op);
+void worm_bank(uint8_t op);
 void pcm_fx_bank(uint8_t op);
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
@@ -68,8 +69,8 @@ void visuals(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
-    else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
+    if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;

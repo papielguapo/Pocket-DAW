@@ -15,7 +15,7 @@ partial class Kit {
         string output=Path.Combine(temp,"Audio");
         Directory.CreateDirectory(output);
         try{
-            foreach(string resource in new[]{"render.cjs","binjgb.js","binjgb.wasm","binjgb-LICENSE.txt"}){
+            foreach(string resource in new[]{"render.cjs","pocket-daw.noi","binjgb.js","binjgb.wasm","binjgb-LICENSE.txt"}){
                 using(var data=typeof(Kit).Assembly.GetManifestResourceStream(resource))
                 using(var file=File.Open(Path.Combine(temp,resource),FileMode.CreateNew))data.CopyTo(file);
             }
@@ -34,8 +34,10 @@ partial class Kit {
             Directory.CreateDirectory(folder);
             foreach(string file in Directory.GetFiles(output,"*.wav"))File.Copy(file,Path.Combine(folder,Path.GetFileName(file)),false);
         }finally{
-            foreach(string file in Directory.GetFiles(output))File.Delete(file);
-            Directory.Delete(output);
+            if(Directory.Exists(output)){
+                foreach(string file in Directory.GetFiles(output))File.Delete(file);
+                Directory.Delete(output);
+            }
             foreach(string file in Directory.GetFiles(temp))File.Delete(file);
             Directory.Delete(temp);
         }

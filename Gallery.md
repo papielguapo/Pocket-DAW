@@ -2,6 +2,31 @@
 
 [English controls and walkthrough](README.md) | [Workflow](docs/Workflow.md)
 
+## Alpha 13.2 · Sample locks and Pocket Worm
+
+| Engine | Sample | Brush | Slots |
+|---|---|---|---|
+| ![Engine](previews/guide/smpMelo.png) | ![Sample](previews/guide/sampleNote.png) | ![Brush](previews/guide/paintLock.png) | ![Slots](previews/guide/sampleColors.png) |
+
+### Maps and local scores
+
+| 1 · Lines | 2 · Gates | 3 · Beats |
+|---|---|---|
+| ![Lines](previews/guide/wormMap1.png) | ![Gates](previews/guide/wormMap2.png) | ![Beats](previews/guide/wormMap3.png) |
+| 4 · Cross | 5 · Maze | Maze on DMG |
+| ![Cross](previews/guide/wormMap4.png) | ![Maze](previews/guide/wormMap5.png) | ![Monochrome](previews/guide/wormMap5-dmg.png) |
+
+Start in Classic. Press **A** to pause, then **← →** to switch boards. Switching resets the run. Press **A** to play. Collect 4, 5, 6, 7 and 8 fruits respectively. After clearing a map, **A** loads the next one paused. Press **A** again to begin. After the fifth, **A** returns to the first map. **Select** switches to automatic play on an open board. Press it again for manual Classic.
+
+| Local Top 5 | Name entry | Monochrome |
+|---|---|---|
+| ![Scores](previews/guide/wormRank.png) | ![Sign a score](previews/guide/wormName.png) | ![DMG scores](previews/guide/wormRank-dmg.png) |
+
+- **↑** while paused or after a run opens the current board's **Top 5**. **↑ ↓** selects a score to see the moves. **B** goes back one screen.
+- Finishing a manual run with at least one fruit records a qualifying score automatically. More fruit wins. Fewer moves breaks ties. Automatic play earns no scores. The earlier Classic record appears as **LEGACY**.
+- To sign a new score, open **Top 5** before changing boards, retrying or leaving. Press **A**, choose each character with **↑ ↓**, move with **← →**, then press **A** to save or **B** to cancel. Use up to 12 letters, numbers, spaces or hyphens. **PLAYER** is the default. Your chosen name is reused until you leave Pocket Worm.
+- All six boards share 384 bytes of the local .sav. They stay with the save when you move individual songs in Studio.
+
 ## Alpha 13.1 · Pulse drums and Sampler
 
 | | | |

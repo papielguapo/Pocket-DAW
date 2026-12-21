@@ -37,7 +37,10 @@ static void open_piano(void) {
     sound_dialog=0;dirty=1;
 }
 static void audition(uint8_t note) {
-    if(!playing){silence();trigger(track,note);preview_time=clock_read();}
+    if(!playing){
+        if(page==1&&track==2&&!drum_piano){run(25,112+note);return;}
+        silence();trigger(track,note);preview_time=clock_read();
+    }
 }
 static const char * const quick_items[]={"SOUND / OSC","PIANO ROLL","PATTERN BARS","BEAT FX","PLAYLIST","PROJECT"};
 static uint8_t choice_count(void){if(sound_dialog==2)return 6;return track==2?6:5;}
@@ -83,20 +86,24 @@ static void choose_sound(void) {
     }
 }
 static void plot_wave(void){
-    uint8_t col,y,left,right,a,b,grid;
-    uint16_t offset;
-    for(col=0;col<16;++col){
-        a=63-wave_level(col*2)*4;b=63-wave_level(col*2+1)*4;
-        for(y=0;y<64;++y){
-            grid=(y%16)==15?1:0;
-            left=y>=a?(wave_cursor==col*2?3:2):grid;
-            right=y>=b?(wave_cursor==col*2+1?3:2):grid;
-            offset=((uint16_t)(y>>3)*16+col)*16+(y&7)*2;
-            wave_plot[offset]=((left&1)?0xF0:0)|((right&1)?15:0);
-            wave_plot[offset+1]=((left&2)?0xF0:0)|((right&2)?15:0);
+    uint8_t col,y,left,right,a,b,grid,base;
+    uint8_t *dst;
+    // Render one 16-tile row (256 bytes) at a time. The entire
+    // 2048-byte grid would overwrite project notes past PLOT_BYTES.
+    for(base=0;base<64;base+=8){
+        dst=wave_plot;
+        for(col=0;col<16;++col){
+            a=63-wave_level(col*2)*4;b=63-wave_level(col*2+1)*4;
+            for(y=base;y!=(uint8_t)(base+8);++y){
+                grid=(y%16)==15?1:0;
+                left=y>=a?(wave_cursor==(uint8_t)(col*2)?3:2):grid;
+                right=y>=b?(wave_cursor==(uint8_t)(col*2+1)?3:2):grid;
+                *dst++=((left&1)?0xF0:0)|((right&1)?15:0);
+                *dst++=((left&2)?0xF0:0)|((right&2)?15:0);
+            }
         }
+        set_bkg_data(128+base*2,16,wave_plot);
     }
-    set_bkg_data(128,128,wave_plot);
 }
 static void draw_sound_dialog(void){
     uint8_t x,y,first=(sound_choice/6)*6,item;

@@ -1,6 +1,7 @@
 #pragma bank 24
 #include "studio.h"
 #include "bass.h"
+#include "smp_save.h"
 #include "detail.h"
 #define UI (EX+0x1ea0)
 #define POINTS UI[0]
@@ -353,7 +354,7 @@ static const char *arrangement_label(uint8_t ch){
     }
     if(ch==2&&project.inst[2].wave==3){
         uint8_t slices;
-        PRO_BANK(4);slices=EX[2178]&48;PRO_BANK(3);
+        PRO_BANK(4);slices=EX[2178]&112;PRO_BANK(3);
         if(slices)return "SMP";
     }
     return labels[ch];
@@ -422,6 +423,16 @@ static void patch_trigger(uint8_t ch){
       {2,5,0,4,12,4},{0,6,0,6,8,2},{1,7,0,7,2,1}};
     uint8_t id=patch_id(play_pattern,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
     Instrument *in=project.inst+ch,base;
+    if(ch==2&&in->wave==3&&play_pattern<8){
+        uint8_t x=play_step,lock;
+        if(project.chain[play_pattern][1]&8)x>>=1;
+        PRO_BANK(4);lock=EX[2178]&112;PRO_BANK(3);
+        if(lock==64&&x<16){
+            PRO_BANK(2);lock=SML_ACTIVE[play_pattern*8+(x>>1)];PRO_BANK(3);
+            lock=x&1?lock>>4:lock&15;
+            if(lock&&lock<=13)id=lock;
+        }
+    }
     if(!id){trigger(ch,arpnote[ch]);return;}
     base=*in;
     PRO_BANK(4);level=MIX->level[ch];
@@ -455,6 +466,9 @@ static void rack_names(void){
             if(project.inst[2].wave==3){
                 uint8_t chops;
                 PRO_BANK(4);chops=(EX[2178]&48)>>2;PRO_BANK(3);
+                if(!chops&&run(25,0)){
+                    text(2,10,"SAMPLER");text(10,10,"MELO   ");number(15,10,project.song[8]+1);
+                }
                 if(chops){text(2,10,"SAMPLER");text(10,10,"CHOPS    ");number(16,10,chops);}
             }
 

@@ -8,6 +8,7 @@ static void piano_note_info(void){
     n=project.notes[pattern][track][h];len=project.lengths[pattern][track][h];
     if(!guide_off&&scale)for(p=0;p<12;p++)
         if(p!=row&&(floor_note+10-p)%12==root)tile(3,p+4,10);
+    if(track==2)run(25,12);
     if(!n||cursor>=h+len){
         n=floor_note+11-row;p=(n-1)%12;
         memset(screen+44,0,6);
@@ -42,7 +43,7 @@ static void adjust_pitch(uint8_t *note,int8_t d){
         row=floor_note+11-n;octave=(n-1)/12;
     }
     if(!playing&&((proedges&J_A)||(d&&(options&1)))){
-        silence();trigger(track,n);preview_time=clock_read();
+        silence();if(track==2)run(25,112+n);else trigger(track,n);preview_time=clock_read();
     }
 }
 // Copy one complete note immediately after its end. Never overwrite a
@@ -72,7 +73,7 @@ static void duplicate_note(void){
         uint8_t *a=MIX->pat[p].automation[2];
         a[d]=(a[d]&31)|(a[cursor]&224);
     }
-    PRO_BANK(3);cursor=d;mark_changed();
+    PRO_BANK(3);if(t==2){proarg=d;run(25,11);}cursor=d;mark_changed();
 }
 static void edit_piano_note(void){
     uint8_t e=proedges,v,l,x,*p,t=track;
@@ -80,7 +81,7 @@ static void edit_piano_note(void){
     if(choice>=7){
         if(!(e&J_A))return;
         nav=0;
-        if(choice==(t==2&&project.inst[2].wave==3?9:7)){tools_open=1;tool_choice=0;}
+        if(choice==(t==2&&project.inst[2].wave==3?(run(25,0)?11:9):7)){tools_open=1;tool_choice=0;}
         else{studio=1;tab=12;staff=t;focus=0;selected=4;mod_page=0;}
         return;
     }
@@ -92,7 +93,7 @@ static void edit_piano_note(void){
     p=project.notes[pattern][t]+cursor;
     if(!*p||t>=3)return;
     if(choice==5){
-        if(e&J_A){remember_change();*p=0;nav=0;mark_changed();}
+        if(e&J_A){remember_change();if(t==2)run(25,7);*p=0;nav=0;mark_changed();}
         return;
     }
     if(!choice&&(e&J_A)){duplicate_note();return;}

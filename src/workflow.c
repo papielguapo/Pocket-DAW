@@ -1,5 +1,6 @@
 #pragma bank 23
 #include "studio.h"
+#include "smp_save.h"
 #include "bass.h"
 #include "detail.h"
 extern Project undo_project,redo_project;
@@ -53,6 +54,9 @@ static void history(uint8_t op){
     }
     PRO_BANK(pop?b:3);memcpy(wave_plot,pop?EX+0x1900:extra,EXTRA);
     PRO_BANK(pop?3:b);memcpy(pop?extra:EX+0x1900,wave_plot,EXTRA);
+    PRO_BANK(2);
+    if(pop)memcpy(redo?SML_REDO:SML_UNDO,SML_HISTORY(b),SML_BYTES);
+    else memcpy(SML_HISTORY(b),redo?SML_REDO:SML_UNDO,SML_BYTES);
 done:
     PRO_BANK(4);memcpy(EX+0x1fe0,list,22);PRO_BANK(3);
 }

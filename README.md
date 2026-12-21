@@ -4,6 +4,25 @@
 
 [Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Alpha 13.2 · Sample locks and Pocket Worm
+
+**SMP MELO** lets you play different samples on one pitched track. Try a short stab, an 808 and a vocal in the same pattern. WAV still plays one sound at a time.
+
+| Choose an engine | Lock a note | Reuse a sample | Piano roll |
+|---|---|---|---|
+| ![SMP MELO](previews/guide/smpMelo.png) | ![Sample slot](previews/guide/sampleNote.png) | ![Paint lock](previews/guide/paintLock.png) | ![Sample colors](previews/guide/sampleColors.png) |
+
+1. Select **Bass → Wave / ADSR**. From the first row press **↑** to focus the engine. From PCM, press **← twice** for **SMP MELO**.
+2. In the Bass piano roll, press **A** to place a note. Hold **A** on that note to open **Sample**. Choose **01–13** with **← →**. Press **A** to audition while stopped. **B** returns.
+3. For a run of notes, move down to **Paint Lock** and press **A**. Pick a slot with **← →**. New notes inherit that slot until you turn the brush off or load another song.
+4. Choose **AUTO** on a note to use **PAT SOUND**, then the channel sound if the pattern has no override. The brush only affects new notes.
+
+The header shows **S** for a locked sample, **A** for automatic selection, **P** for a brush over an empty step and **PAT** for a native pattern sound. On Game Boy Color the four sample colors repeat every four slots. The orange cursor stays visible. Check the slot number to distinguish matching colors or work on a [monochrome Game Boy](previews/guide/sampleColors-dmg.png).
+
+**Files.** Back up your save and keep its matching ROM. Studio and the ROM keep the v9 song layout and use an optional 72-byte SML1 record for each song or template. If that record fails validation the original notes load with automatic sample selection. Older editors can lose the locks on resave. MIDI and FLP note imports clear locks when replacing the note data. Samples come from the ROM. A .pdaw file carries the assignments only.
+
+[Play five optional Pocket Worm maps and save a local Top 5](#pocket-worm). This revision also fixes a DRAW WAVE overrun that could overwrite notes.
+
 ## Alpha 13.1 · Pulse drums and Sampler
 
 **Source build.** Build this revision with [the Windows instructions](#build-from-source) for the controls below. The mobile download may be an earlier build. [Browse the screenshot gallery](Gallery.md).
@@ -47,9 +66,9 @@ The green and cyan track colors still identify PU1 and PU2. Neither patch takes 
 |---|---|---|
 | ![Eight slices](previews/guide/chops8.png) | ![Sampler](previews/guide/samplerRack.png) | ![SMP](previews/guide/samplerPlaylist.png) |
 
-On the dedicated Bass track, open **Wave / ADSR**. From the first control press **↑** to focus the engine. Cycle **← →** through PCM, native WAV, SMP 04, SMP 08, SMP 12 and PU1. Return to the first row to select the source from the 13 bass sample slots. Use Studio to replace a source in a copy of the ROM. Keep the matching ROM with your save.
+On the dedicated Bass track, open **Wave / ADSR**. From the first control press **↑** to focus the engine. Cycle **← →** through PCM, native WAV, SMP 04, SMP 08, SMP 12, SMP MELO and PU1. Return to the first row to select the source from the 13 bass sample slots. Use Studio to replace a source in a copy of the ROM. Keep the matching ROM with your save.
 
-Each SMP mode divides the source into equal cuts. **C, C♯, D, D♯** trigger cuts 1–4. In SMP 08 the first eight semitones select cuts 1–8. SMP 12 maps C through B. The mapping restarts at C in each octave and wraps after the last cut. Turn scale lock off to access every semitone. Draw repeated notes for stutters. A new hit replaces the previous slice on WAV. The save records the sample slot and slicing mode, not a second copy of the audio. Slice boundaries are automatic.
+Each numbered SMP mode divides the source into equal cuts. **C, C♯, D, D♯** trigger cuts 1–4. In SMP 08 the first eight semitones select cuts 1–8. SMP 12 maps C through B. The mapping restarts at C in each octave and wraps after the last cut. Turn scale lock off to access every semitone. Draw repeated notes for stutters. A new hit replaces the previous slice on WAV. The save records the sample slot and slicing mode, not a second copy of the audio. Slice boundaries are automatic.
 
 ### Vinyl and wind on NOISE
 
@@ -820,6 +839,26 @@ Open **More / Shortcuts** and use ← → to reach **Pocket Worm** (topic 33). F
 From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. With the internal clock, a stopped song starts playing. Steer with the D-pad, eat fruit to grow and avoid the walls and your tail. The worm speeds up as you score. Your best score is saved.
 
 **A** pauses, resumes or retries after a crash. **Start** controls only the music. **Select** toggles automatic steering. **B** returns to the previous window and leaves the music running. From the title it returns to the normal startup menu or rack. The normal arrow sequence can also navigate the current editor. To keep it from editing values, press Select + B + Up together for the first Up, release B, hold Select through the remaining seven directions, then release Select.
+
+### Maps and local scores
+
+| 1 · Lines | 2 · Gates | 3 · Beats |
+|---|---|---|
+| ![Lines](previews/guide/wormMap1.png) | ![Gates](previews/guide/wormMap2.png) | ![Beats](previews/guide/wormMap3.png) |
+| 4 · Cross | 5 · Maze | Maze on DMG |
+| ![Cross](previews/guide/wormMap4.png) | ![Maze](previews/guide/wormMap5.png) | ![Monochrome](previews/guide/wormMap5-dmg.png) |
+
+Start in Classic. Press **A** to pause, then **← →** to switch boards. Switching resets the run. Press **A** to play. Collect 4, 5, 6, 7 and 8 fruits respectively. After clearing a map, **A** loads the next one paused. Press **A** again to begin. After the fifth, **A** returns to the first map. **Select** switches to automatic play on an open board. Press it again for manual Classic.
+
+| Local Top 5 | Name entry | Monochrome |
+|---|---|---|
+| ![Scores](previews/guide/wormRank.png) | ![Sign a score](previews/guide/wormName.png) | ![DMG scores](previews/guide/wormRank-dmg.png) |
+
+- **↑** while paused or after a run opens the current board's **Top 5**. **↑ ↓** selects a score to see the moves. **B** goes back one screen.
+- Finishing a manual run with at least one fruit records a qualifying score automatically. More fruit wins. Fewer moves breaks ties. Automatic play earns no scores. The earlier Classic record appears as **LEGACY**.
+- To sign a new score, open **Top 5** before changing boards, retrying or leaving. Press **A**, choose each character with **↑ ↓**, move with **← →**, then press **A** to save or **B** to cancel. Use up to 12 letters, numbers, spaces or hyphens. **PLAYER** is the default. Your chosen name is reused until you leave Pocket Worm.
+- All six boards share 384 bytes of the local .sav. They stay with the save when you move individual songs in Studio.
+
 
 ## Files and builds
 

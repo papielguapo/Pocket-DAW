@@ -327,7 +327,7 @@ static void mixer_input(void){
         PRO_BANK(3);}
     if(field==2)project.muted^=1<<i;
 }
-#include "fruit.h"
+
 // The lane editor supplies one row of current values and one of proposed
 // values. Preview draws only. No project changes until the player presses A.
 static void batch_preview(uint8_t color){
@@ -430,13 +430,6 @@ void console_ui(uint8_t op){
     }
     if(op>=8){slide_panel(op==9);return;}
     if(op>=6){batch_preview(op==7);return;}
-    if(op==5){
-        wave_plot[511]=nav;auto_worm=0;dj_next=0;nav=15;dj_hold=0;
-        if(!song_mode){song_mode=1;song_pos=0;}
-        if(!playing&&linkmode!=3&&linkmode!=5)transport();
-        restart();return;
-    }
-    if(nav==15){if(op)fruit_draw(op);else fruit_update();return;}
     if(op==4){if(!mixpage)vumeters(1);return;}
     if(op==3){run(17,9);return;}
     if(!op){if(!prokeys&&(!playing||nav!=6))gesture=0;if(nav==6)mixer_input();else run(17,6);}

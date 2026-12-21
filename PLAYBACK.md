@@ -1,5 +1,22 @@
 # Sustained playback
 
+## Alpha 13.2 · Studio and Pocket Worm
+
+The Studio Playlist test ran for ten emulated minutes per model at 150 BPM, using the starter save. Both runs completed 23 loops. The minimum and maximum show the gap between consecutive step changes in video frames.
+
+| Model | Steps | Missed steps | Frame range | Effective BPM |
+|---|---:|---:|---:|---:|
+| DMG | 6,001 | 0 | 4–9 | 150.02 |
+| CGB | 6,000 | 0 | 5–7 | 150.00 |
+
+Run `node tests/emulate.cjs cgb playlistTiming 10 playlist` and repeat with `dmg`. The timing run used a build with a custom startup sample. The test measures sequencer progress at frame resolution. Physical hardware and end-to-end audio latency still need testing.
+
+The linker places the end of static WRAM at `0xDE86`, leaving 378 bytes up to `0xE000` for the stack and interrupt overhead. A memory sentinel left 124 bytes untouched during the sample-lock test and at least 209 during the map and ranking tests. Those are observations for these specific runs. No extra static allocation is needed for the maps or leaderboards.
+
+The 128 KiB save keeps its 17 songs and three templates. In SRAM bank 2, the optional 20 × 72-byte sample records span `0x1504–0x1AA3`. The editor uses `0x1B00–0x1E7F` for temporary locks and history. Six independent 64-byte Pocket Worm tables use `0x1E80–0x1FFF`. Each has a four-byte header and five entries. An entry uses one byte for fruit, two for moves and nine for a packed name.
+
+Run `python tests/release.py` for both model suites. The relevant cases are `drawIntegrity`, `sampleLock`, `wormLevels` and `wormRank`. The separate `fruit` and `visual` cases exercise Classic and automatic steering with playback.
+
 ## Alpha 8
 
 98/98 emulator checks passed. Studio profile, 150 BPM, 30 emulated minutes per model, 70 loops each. CGB advanced 17,999 steps with a maximum gap of 8 frames. DMG advanced 18,000 with a maximum gap of 12 frames. Neither run skipped steps or changed project data. Pulse preview took one emulated frame and recording took one to two. These measurements exclude device audio buffering and physical hardware.

@@ -327,6 +327,7 @@ static void record_take(uint8_t init){
                 remaining[track]=0;
             }else{release_key();trigger(track,r[0]);remaining[track]=2;}
             for(j=0;j<t;j++)if(project.notes[dest][track][j]&&j+project.lengths[dest][track][j]>t)project.lengths[dest][track][j]=t-j;
+            if(track==2){proarg=dest;run(25,88+t);}
             project.notes[dest][track][t]=r[0];project.lengths[dest][track][t]=1;
             project_dirty=1;
         }
@@ -464,6 +465,7 @@ void flow_bank(uint8_t op){
             if(j>x+1){if(!r)line[x]=172;line[j-1]=174;}
         }
         if(p<8&&track<3&&!drum_piano)run(21,25);
+        if(p<8&&_cpu==CGB_TYPE&&track==2&&!drum_piano)run(25,15);
         // The single-speed DMG shares its first beat with the PCM attack.
         set_bkg_tiles(0,4,20,_cpu==CGB_TYPE?12:6,screen+80);
         if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,4,20,12,attributes+80);VBK_REG=0;}
@@ -472,6 +474,7 @@ void flow_bank(uint8_t op){
     if(op==22){
         uint8_t v=EX[0x1f84+track],*p=MIX->pat[pattern].velocity[track]+cursor;
         uint16_t bits;GET_SLIDES(bits,pattern,track);bits&=~(1u<<cursor);SET_SLIDES(pattern,track,bits);
+        if(track==2)run(25,10);
         PRO_BANK(4);*p=(*p&63)|(v<<6);PRO_BANK(3);return;
     }
     if(op==21){
@@ -479,6 +482,10 @@ void flow_bank(uint8_t op){
         text(1,2,"POCKET WORM");
         text(1,4,PAD_UP " " PAD_UP " " PAD_DOWN " " PAD_DOWN " " PAD_LEFT " " PAD_RIGHT " " PAD_LEFT " " PAD_RIGHT);
         text(1,6,"FOLLOW IN ORDER");
+        text(1,8,"A        PAUSE");
+        text(1,9,PAD_LR " PAUSED MAP 0-5");
+        text(1,10,PAD_UP " PAUSED TOP 5");
+        text(1,11,"SELECT   AUTO");
         text(1,12,"START    MUSIC");
         text(1,14,"B        EXIT GAME");
         text(1,16,PAD_LR ":CHANGE TOPIC");

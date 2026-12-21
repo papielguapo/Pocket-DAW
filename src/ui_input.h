@@ -140,7 +140,7 @@ void edit(uint8_t keys,uint8_t pressed){
             if(pressed&(J_A|J_UP|J_DOWN))remember_gesture();value=&project.lengths[pattern][track][cursor];
             if((pressed&J_UP)&&*value<16-cursor&&!(track==2&&(full&((uint16_t)1<<(cursor+*value))))&&!project.notes[pattern][track][cursor+*value])++*value;
             if((pressed&J_DOWN)&&*value>1)--*value;
-            if(pressed&J_A)project.notes[pattern][track][cursor]=0;
+            if(pressed&J_A){if(track==2&&!drum_piano)run(25,7);project.notes[pattern][track][cursor]=0;}
         }else if(page==2){
             if(pressed&(J_UP|J_DOWN|J_A))remember_gesture();if(pressed&J_A)clip_set(track,cursor,15);if((pressed&J_UP)&&project.length<16)++project.length;
             if((pressed&J_DOWN)&&project.length>1)--project.length;

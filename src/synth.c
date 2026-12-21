@@ -152,7 +152,7 @@ static void osc_panel(void){
     }else text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     if(!mod_page&&staff==2&&focus==7)memset(attributes+40,9,9);
-    memset(attributes+50,1,10);memset(attributes+60,staff<2?staff+2:staff==2?5:4,120);
+    memset(attributes+50,1,10);memset(attributes+60,staff<2?staff+2:staff==2?(!mod_page&&bass&&(EX[2178]&112)==64?run(25,212):5):4,120);
     for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
     if(mod_page||(!sample&&staff!=2)){
         for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}

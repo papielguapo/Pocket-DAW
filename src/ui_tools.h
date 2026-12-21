@@ -29,15 +29,15 @@ void run_tool(void){
     case 1:redo_change();break;
     case 2:
         clip_view();selecting=selection_valid=1;sel_start=sel_end=cursor;sel_track=drum_piano?3+drum_kind:track;sel_pattern=pattern;break;
-    case 3:selection_valid=0;run(10,2);break;
+    case 3:selection_valid=0;run(25,2);break;
     case 4:if(phrase_count){clip_view();phrase_place=1;phrase_move=0;phrase_transpose=0;if(cursor>16-phrase_count)cursor=16-phrase_count;}break;
-    case 5:clip_view();run(10,2);phrase_place=1;phrase_move=1;phrase_transpose=0;if(cursor>16-phrase_count)cursor=16-phrase_count;break;
+    case 5:clip_view();run(25,2);phrase_place=1;phrase_move=1;phrase_transpose=0;if(cursor>16-phrase_count)cursor=16-phrase_count;break;
     case 6:copy_pattern();break;
     case 7:if(pattern_clipboard){if(pattern_used(pattern))ask_confirm(4,pattern);else paste_pattern(pattern);}break;
     case 8:copy_pattern();target=(pattern+1)%8;if(pattern_used(target))ask_confirm(4,target);else paste_pattern(target);break;
     case 9:begin_name();break;
     case 10:page=8;drum_piano=fx_row=cursor=0;break;
-    case 11:run(10,4);break;
+    case 11:run(25,4);break;
     case 12:if(drums_clipboard)ask_confirm(5,pattern);break;
     }
     dirty=1;
@@ -54,7 +54,7 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed&J_A){action=confirm_action;confirm_action=0;if(confirm_yes){
             if(action==1){save_slot=confirm_target;save_project();}
             else if(action==2){uint8_t prev=save_slot;save_slot=confirm_target;if(!playing&&load_project()){event_sound();}else save_slot=prev;}
-            else if(action==5)run(10,5);else paste_pattern(confirm_target);
+            else if(action==5)run(25,5);else paste_pattern(confirm_target);
         }}
         if(pressed)dirty=1;return 1;
     }
@@ -82,7 +82,7 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed&J_B){selecting=selection_valid=0;b_used=1;dirty=1;return 1;}
         if(pressed&J_LEFT)cursor=(cursor+15)%16;if(pressed&J_RIGHT)cursor=(cursor+1)%16;
         sel_end=cursor;if(pressed&(J_A|J_UP|J_DOWN)){
-            selecting=0;run(10,2);
+            selecting=0;run(25,2);
             if(pressed&(J_UP|J_DOWN)){
                 phrase_place=1;phrase_move=(pressed&J_DOWN)!=0;phrase_transpose=paste_error=0;
                 cursor=phrase_source_start;
@@ -95,7 +95,7 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed&J_LEFT)cursor=(cursor+15)%16;if(pressed&J_RIGHT)cursor=(cursor+1)%16;
         if((pressed&J_UP)&&phrase_transpose<95)++phrase_transpose;
         if((pressed&J_DOWN)&&phrase_transpose>-95)--phrase_transpose;
-        if(cursor>16-phrase_count)cursor=16-phrase_count;if(pressed)paste_error=0;if(pressed&J_A)run(10,3);if(pressed)dirty=1;return 1;
+        if(cursor>16-phrase_count)cursor=16-phrase_count;if(pressed)paste_error=0;if(pressed&J_A)run(25,3);if(pressed)dirty=1;return 1;
     }
     return 0;
 }

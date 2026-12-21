@@ -135,14 +135,14 @@ static void bass_control(int8_t d){
     uint8_t w=in->wave,x;
     if(focus==7){
         if(w!=3&&w!=PU_BASS)EX[0x1f40]=w;
-        // PCM, WAV, 4/8/12 chops, PU1. The source bank and trim stay intact.
+        // PCM, WAV, 4/8/12 chops, chromatic sampler, PU1. The source bank and trim stay intact.
         PRO_BANK(4);x=(EX[2178]>>4)&3;
-        x=w==3?(x?x+1:0):w==PU_BASS?5:1;
-        x=(x+6+d)%6;
-        EX[2178]=(EX[2178]&207)|(x>=2&&x<=4?(x-1)<<4:0);
+        x=w==3?(x?x+1:(EX[2178]&64)?5:0):w==PU_BASS?6:1;
+        x=(x+7+d)%7;
+        EX[2178]=(EX[2178]&143)|(x==5?64:x>=2&&x<=4?(x-1)<<4:0);
         PRO_BANK(3);
         silence();remaining[0]=remaining[2]=0;
-        in->wave=x==1?EX[0x1f40]:x==5?PU_BASS:3;
+        in->wave=x==1?EX[0x1f40]:x==6?PU_BASS:3;
     }else if(w==3)project.song[8]=(project.song[8]+13+d)%13;
     else if(w==PU_BASS)in->duty=(in->duty+4+d)&3;
     else{

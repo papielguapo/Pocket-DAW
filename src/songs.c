@@ -1,10 +1,12 @@
 #pragma bank 11
 #include "studio.h"
 #include "bass.h"
+#include "smp_save.h"
 extern uint8_t guide_off;
 #include "lanes.h"
 uint16_t checksum(const uint8_t *bytes,uint16_t size);
 static void defaults(void){
+    PRO_BANK(2);SML_BRUSH=0;memset(SML_ACTIVE,0,SML_BYTES);
     PRO_BANK(4);memset(MIX,0,sizeof(Mix));memset(EX+0x1da0,0,120);memset(MIX->level,15,13);run(12,0);PRO_BANK(3);
     master=15;solo=root=guide_off=scale=drive=glide=decay=0;
 }
@@ -55,6 +57,42 @@ uint16_t checksum(const uint8_t *bytes, uint16_t size) {
     uint16_t sum=0x1234;
     while(size--) sum=(sum<<1 | sum>>15) ^ *bytes++;
     return sum;
+}
+// Reject reserved sample IDs, and omit the extension on an unlocked song.
+static uint8_t has_locks(const uint8_t *p){
+    uint8_t i,used=0;
+    for(i=0;i<SML_BYTES;i++){
+        uint8_t v=p[i];
+        if(v>=0xe0||(v&15)>13)return 0;
+        used|=v;
+    }
+    return used;
+}
+// Commit the optional record before the base song's final 'P'. The binding
+// prevents an old side record following a different song into the same slot.
+static void save_locks(uint16_t sum){
+    uint8_t *r=SML_RECORD(save_slot);
+    PRO_BANK(2);
+    memset(r,0,SML_RECORD_BYTES);
+    if(has_locks(SML_ACTIVE)){
+        memcpy(r+8,SML_ACTIVE,SML_BYTES);
+        r[4]=sum;r[5]=sum>>8;
+        sum=checksum(SML_ACTIVE,SML_BYTES);
+        r[6]=sum;r[7]=sum>>8;
+        r[1]='M';r[2]='L';r[3]='1';r[0]='S';
+    }
+    PRO_BANK(SLOTBANK);
+}
+static void load_locks(uint8_t version,uint16_t sum){
+    const uint8_t *r=SML_RECORD(save_slot);
+    PRO_BANK(2);
+    SML_BRUSH=0;
+    if(version==9&&r[0]=='S'&&r[1]=='M'&&r[2]=='L'&&r[3]=='1'&&
+       (r[4]|((uint16_t)r[5]<<8))==sum&&
+       (r[6]|((uint16_t)r[7]<<8))==checksum(r+8,SML_BYTES)&&has_locks(r+8))
+        memcpy(SML_ACTIVE,r+8,SML_BYTES);
+    else memset(SML_ACTIVE,0,SML_BYTES);
+    PRO_BANK(3);
 }
 uint8_t valid_project(const Project *candidate,uint8_t version){
     uint8_t p,ch,step;
@@ -111,6 +149,7 @@ void store_song(void) {
     ram[1]='D'; ram[2]='A'; ram[3]=9;
     ram[4]=(uint8_t)sum; ram[5]=sum>>8;
     ram[6]=(1143&255);ram[7]=1143>>8;
+    save_locks(sum);
     ram[0]='P'; SWITCH_RAM_MBC5(3);
     PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);project_dirty=0;undo_was_dirty=redo_was_dirty=1;run(23,8);event_sound();message=1; message_time=clock_read();
 }
@@ -150,6 +189,7 @@ uint8_t read_song(void) {
             if(version==8){memset((uint8_t*)MIX+OLD_MIX,0,77);MIX->masterVol=15;}
             label_trailer(MIX,0);
             master=MIX->masterVol&15;PRO_BANK(3);
+            load_locks(version,sum);
         }else defaults();
         PRO_BANK(4);guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;PRO_BANK(3);
     }message=ok?2:3; message_time=clock_read(); return ok;
@@ -578,6 +618,13 @@ uint8_t song_bank(uint8_t op){
     else if(op==1)store_song();
     else if(op==2)return read_song();
     else{
+        PRO_BANK(2);
+        if(op==3)memcpy(SML_UNDO,SML_ACTIVE,SML_BYTES);
+        if(op==4)memcpy(SML_REDO,SML_ACTIVE,SML_BYTES);
+        if(op==5)memcpy(SML_ACTIVE,SML_UNDO,SML_BYTES);
+        if(op==6)memcpy(SML_ACTIVE,SML_REDO,SML_BYTES);
+        if(op==7)memcpy(SML_CLIP,SML_ACTIVE+SML_PATTERN_BYTES*pattern,SML_PATTERN_BYTES);
+        if(op==8)memcpy(SML_ACTIVE+SML_PATTERN_BYTES*proarg,SML_CLIP,SML_PATTERN_BYTES);
         PRO_BANK(4);
         if(op==3)memcpy(MIX+1,MIX,sizeof(Mix));
         if(op==4)memcpy(MIX+2,MIX,sizeof(Mix));

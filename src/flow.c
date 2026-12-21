@@ -485,7 +485,8 @@ void flow_bank(uint8_t op){
         text(1,8,"A        PAUSE");
         text(1,9,PAD_LR " PAUSED MAP 0-5");
         text(1,10,PAD_UP " PAUSED TOP 5");
-        text(1,11,"SELECT   AUTO");
+        text(1,11,PAD_DOWN " PAUSED WALLS");
+        text(1,13,"SELECT   AUTO");
         text(1,12,"START    MUSIC");
         text(1,14,"B        EXIT GAME");
         text(1,16,PAD_LR ":CHANGE TOPIC");

@@ -132,6 +132,8 @@ drumpaint
 patterncopy
 save
 wormGlobal
+fruit
+visual
 wormLevels
 wormRank
 dj

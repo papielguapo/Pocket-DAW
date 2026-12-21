@@ -2,7 +2,11 @@
 
 **Alpha 13.2** · En Bass → Wave / ADSR, sube desde la primera fila y pulsa ← dos veces desde PCM para elegir SMP MELO. Mantén A en una nota del piano roll y elige SAMPLE 01–13 o AUTO. PAINT LOCK fija un sonido al pintar notas nuevas. Los cuatro colores se repiten y el número identifica el sample.
 
-**Pocket Worm** · Entra con ↑ ↑ ↓ ↓ ← → ← →. Pulsa A para pausar y ← → para cambiar de mapa. Al cambiar se reinicia la partida. Pulsa A para jugar. En pausa o al terminar pulsa ↑ para ver el Top 5 de ese mapa. Si entras en el ranking, pulsa A antes de reintentar, usa ↑ ↓ para elegir cada carácter y ← → para moverte. A guarda y B vuelve. Se admiten hasta 12 caracteres. Gana quien coma más frutas y, en caso de empate, quien use menos movimientos. START controla la música. SELECT activa o desactiva el automático, que queda fuera del ranking.
+**Pocket Worm** · Entra con ↑ ↑ ↓ ↓ ← → ← →. Pulsa A para pausar y → para escoger Lines. Desde Clásico, ← salta al último mapa desbloqueado. A inicia la partida. Cada mapa pide 11 frutas y da paso al siguiente automáticamente. Pulsa A para saltar la espera. En pausa cambia de mapa con ← → para repetir cualquiera que hayas desbloqueado.
+
+**Bordes** · Pulsa ↓ en pausa para cambiar entre paredes y No Walls. En Cross y Maze los huecos laterales comunican los dos lados. Sin paredes puedes cruzar cualquiera de los cuatro bordes. Los obstáculos interiores y tu cola siguen contando.
+
+**Top 5** · En pausa o al terminar pulsa ↑ para ver la clasificación. A permite poner un nombre de hasta 12 caracteres. Usa ↑ ↓ para elegir cada carácter y ← → para moverte. A guarda y B vuelve. En caso de empate gana quien use menos movimientos. START controla la música. SELECT activa o desactiva el automático, que queda fuera del ranking.
 
 Conserva una copia del SAV y usa la ROM y Studio de la misma versión. Los editores anteriores pueden perder los samples asignados por nota al volver a guardar.
 

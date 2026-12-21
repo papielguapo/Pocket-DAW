@@ -848,7 +848,19 @@ From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. Wit
 | 4 · Cross | 5 · Maze | Maze on DMG |
 | ![Cross](previews/guide/wormMap4.png) | ![Maze](previews/guide/wormMap5.png) | ![Monochrome](previews/guide/wormMap5-dmg.png) |
 
-Start in Classic. Press **A** to pause, then **← →** to switch boards. Switching resets the run. Press **A** to play. Collect 4, 5, 6, 7 and 8 fruits respectively. After clearing a map, **A** loads the next one paused. Press **A** again to begin. After the fifth, **A** returns to the first map. **Select** switches to automatic play on an open board. Press it again for manual Classic.
+Pocket Worm starts in **Classic**, an endless score run. **A** pauses and **→** selects Lines, the first challenge. From Classic, **←** jumps to your highest unlocked map. Press **A** to play. Changing maps starts a fresh run.
+
+Eat **11 fruits on each map** to unlock the next one. After a short celebration the next map starts automatically. Press **A** to skip the wait or **↑** to open the leaderboard and hold the transition. Clear Maze to finish. You can replay any unlocked board with **← →** while paused. Progress comes from the saved high scores. Classic and automatic play are separate.
+
+| Next goal | Level complete |
+|---|---|
+| ![Locked map](previews/guide/wormLocked.png) | ![Unlock](previews/guide/wormUnlocked.png) |
+
+**↓** during pause or after a run toggles **No Walls** for the session. With walls on, Cross has openings halfway up both sides. Maze has two pairs, near the top and bottom. Pass through a gap to appear on the opposite edge in the same row. With **No Walls**, all four edges are open. The inner obstacles and your tail still block you. **Select** toggles automatic play on an open Classic board.
+
+| Side doors | Toggle in pause | No Walls |
+|---|---|---|
+| ![Maze doors](previews/guide/wormDoors.png) | ![Edge setting](previews/guide/wormOpen.png) | ![Borderless play](previews/guide/wormOpenPlay.png) |
 
 | Local Top 5 | Name entry | Monochrome |
 |---|---|---|
@@ -856,7 +868,7 @@ Start in Classic. Press **A** to pause, then **← →** to switch boards. Switc
 
 - **↑** while paused or after a run opens the current board's **Top 5**. **↑ ↓** selects a score to see the moves. **B** goes back one screen.
 - Finishing a manual run with at least one fruit records a qualifying score automatically. More fruit wins. Fewer moves breaks ties. Automatic play earns no scores. The earlier Classic record appears as **LEGACY**.
-- To sign a new score, open **Top 5** before changing boards, retrying or leaving. Press **A**, choose each character with **↑ ↓**, move with **← →**, then press **A** to save or **B** to cancel. Use up to 12 letters, numbers, spaces or hyphens. **PLAYER** is the default. Your chosen name is reused until you leave Pocket Worm.
+- Open **Top 5** during a pause to set your name in advance. You can also sign a new score before the next map starts, retrying or leaving. Press **A**, choose each character with **↑ ↓**, move with **← →**, then press **A** to save or **B** to cancel. Use up to 12 letters, numbers, spaces or hyphens. **PLAYER** is the default. Your chosen name is reused until you leave Pocket Worm.
 - All six boards share 384 bytes of the local .sav. They stay with the save when you move individual songs in Studio.
 
 

@@ -2632,6 +2632,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("wormLevels")){
    const base=symbols._wave_plot,w=i=>read(base+i),used=i=>w(256+i);
+   const goal=11,from=state("nav");
    const head=()=>w(0),level=()=>w(499),food=()=>w(503),over=()=>w(504),paused=()=>w(505);
    const cells=Array.from({length:216},(_,i)=>i),walls=()=>cells.filter(i=>used(i)===149);
    function until(done,what){
@@ -2651,6 +2652,25 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        if(!routes.has(j)&&free(j))routes.set(j,path.concat(j));
      return routes;
    }
+   // Find a simple path long enough for continuous growth. Prefer going straight
+   // and bound the search so an impossible layout fails without hanging the suite.
+   function route(count){
+     const open=new Set(cells.filter(i=>!used(i))),path=[];
+     let budget=10000;
+     function walk(i,delta){
+       if(path.length===count)return true;
+       if(--budget<0)return false;
+       const choices=neighbors(i).sort((a,b)=>(b-i===delta)-(a-i===delta));
+       for(const j of choices)if(open.delete(j)){
+         path.push(j);
+         if(walk(j,j-i))return true;
+         path.pop();open.add(j);
+       }
+       return false;
+     }
+     assert(walk(head(),1),"no growth route on map "+level());
+     return path;
+   }
    function resume(){
      M._set_joyp_A(e,1);until(()=>!paused(),"resume");M._set_joyp_A(e,0);
    }
@@ -2664,48 +2684,128 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      if(used(to)===149){assert.equal(over(),1);assert.equal(head(),from);}
      else assert.equal(head(),to);
    }
-   const from=state("nav");
-   wormKeys.forEach(b=>press(b,dmg?12:5));check("nav",15);check("playing",1);
-   assert.equal(level(),0);assert.equal(w(508),0);assert.equal(walls().length,0);
-   press("A");until(paused,"pause");press("right");ready(1);
+   function enter(){
+     wormKeys.slice(0,-1).forEach(b=>press(b,dmg?12:5));
+     M._set_joyp_right(e,1);until(()=>state("nav")===15,"shortcut");M._set_joyp_right(e,0);
+     press("A");until(paused,"pause classic");check("playing",1);
+     assert.equal(level(),0);assert.equal(w(508),0);assert.equal(walls().length,0);
+   }
+   function leave(){
+     press("B");until(()=>state("nav")===from,"return from Pocket Worm");check("playing",1);
+   }
+   function locked(){
+     const board=()=>[level(),paused(),over(),head(),w(500),food()];
+     const before=board();
+     press("right");expectText(1,0,"LOCKED");
+     assert.deepEqual(board(),before,"locked map changed this run");
+   }
+   // Only position subsequent fruit. The game handles all movement and scoring.
+   function grow(points){
+     step(116);step(117);until(()=>food()!==head()||over(),"first fruit");
+     for(const next of route(points-1)){
+       until(()=>food()!==head()||over(),"new fruit");
+       assert.equal(over(),0);assert(food()<216&&!used(food()),"fruit on a wall or body");
+       write(base+503,next);step(next);
+     }
+     assert.equal(w(500),4+points);
+   }
+   enter();press("left");ready(1);locked();snap("wormLocked");
+   press("left");ready(0);press("right");ready(1);
    press("start");check("playing",0);ready(1);press("start");check("playing",1);ready(1);
    // Steer into a real interior wall, then switch maps from the game-over screen.
    const hit=[...paths(head(),i=>!used(i))].find(([i])=>neighbors(i).some(j=>used(j)===149));
    assert(hit,"no reachable wall");resume();
    for(const to of hit[1])step(to);
    step(neighbors(hit[0]).find(i=>used(i)===149));assert.equal(over(),1);
-   press("right");ready(2);press("left");ready(1);
+   locked();press("left");ready(0);press("right");ready(1);
+   // Automatic play still uses the open classic board.
    press("select");assert.equal(w(508),1);assert.equal(walls().length,0);
    until(()=>w(500)>4,"automatic growth");assert.equal(over(),0);check("playing",1);
    press("select");assert.equal(w(508),0);assert.equal(level(),0);assert.equal(walls().length,0);
-   press("A");until(paused,"pause classic");press("right");
-   const maps=new Set(),best=w(506);
+   press("A");until(paused,"pause classic");press("right");ready(1);
+   // Stop one fruit short, keep the next fruit out of the way, and hit a wall.
+   const short=goal-1;
+   resume();step(115);grow(short);until(()=>food()!==head()||over(),"last respawn");
+   assert.equal(over(),0);
+   write(base+503,cells.find(i=>!used(i)&&i%18!==head()%18&&Math.floor(i/18)!==Math.floor(head()/18)));
+   until(over,"one short");assert.equal(over(),1);assert.equal(w(500),4+short);
+   locked();press("up");expectText(14,0,"TOP 5");expectText(16,4,String(short).padStart(3,"0"));
+   press("B");leave();enter();press("left");ready(1);locked();
+   const maps=new Set();
    for(let n=1;n<=5;n++){
-     ready(n);const wall=walls(),goal=3+n;
-     expectText(16,0,n+"/5");expectText(14,1,"00/0"+goal);
+     ready(n);const wall=walls(),best=w(506);
+     expectText(16,0,n+"/5");expectText(14,1,"00/"+goal);
+     assert(wall.every(i=>i>17&&i<198&&i%18!==0&&i%18!==17),"blocked edge");
      assert(wall.length,"empty map "+n);maps.add(wall.join(","));
      assert.equal(paths(head(),i=>used(i)!==149).size,216-wall.length,"disconnected map "+n);
      resume();step(115);frames(2);capture("wormMap"+n);
      readable();
      for(const i of wall)assert.equal(read(0x9800+32*(3+Math.floor(i/18))+1+i%18),149,"invisible wall "+i);
-     step(116);step(117);
-     // Eat the first fruit naturally. Place only the next fruit, leaving movement,
-     // growth, random respawning and the win condition to the game.
-     const route=[...paths(117,i=>!used(i)).values()].find(path=>path.length===goal-1);
-     assert(route,"no route from first fruit on map "+n);
-     for(const next of route){
-       until(()=>food()!==head()||over(),"new fruit");
-       assert.equal(over(),0);assert(food()<216&&!used(food()),"fruit on a wall or body");
-       write(base+503,next);step(next);
+     for(let r=0;r<12;r++){
+       const gap=n===4?(r===5||r===6):n===5&&(r<2||r>=10);
+       for(const x of [0,19])assert.equal(read(symbols._screen+(r+3)*20+x),gap?0:129,"side opening");
      }
-     until(over,"level clear");assert.equal(w(500),4+goal);assert.equal(over(),n===5?4:3);
+     grow(goal);until(over,"level clear");assert.equal(over(),n===5?4:3);
+     const clearedAt=M._emulator_get_ticks_f64(e);
      expectText(1,0,n===5?"ALL CLEAR":"LEVEL CLEAR");
+     if(n===1)snap("wormUnlocked");
      assert.deepEqual(walls(),wall);assert.equal(w(506),best,"challenge changed classic best");
-     check("playing",1);press("A");
+     check("playing",1);
+     if(n===5){
+       frames(180);assert.equal(level(),5);assert.equal(over(),4);
+       press("A");ready(1);break;
+     }
+     if(n===2){
+       // Stay on the leaderboard longer than the normal level-clear delay.
+       press("up");expectText(14,0,"TOP 5");expectText(16,4,"011");frames(180);
+       assert.equal(level(),n);assert.equal(over(),3);expectText(14,0,"TOP 5");press("B");
+     }else if(n===3){
+       press("A");assert.equal(level(),n+1,"A should skip the clear delay");
+     }
+     until(()=>level()===n+1&&!over(),"advance from map "+n);
+     if(n===1||n===4){
+       const seconds=(M._emulator_get_ticks_f64(e)-clearedAt)/4194304;
+       assert(seconds>1.8&&seconds<3.5,"automatic transition took "+seconds+" seconds");
+     }
+     assert.equal(paused(),0,"next map should start running");
+     press("A");until(paused,"pause next map");assert.equal(level(),n+1);
+     // Reselect a fresh board before planning a route from the spawn point.
+     if(n===1){leave();enter();press("left");ready(2);locked();}
+     else{press("left");ready(n);press("right");ready(n+1);}
    }
-   assert.equal(maps.size,5,"repeated layout");ready(1);
-   press("B");until(()=>state("nav")===from,"return from Pocket Worm");check("playing",1);
-   console.log("PASS five connected worm maps, collision, autoplay, level goals, victory and return");return;
+   assert.equal(maps.size,5,"repeated layout");leave();enter();
+   press("left");ready(5);press("right");ready(0);
+   // Put a short worm at the boundary, then let the live game choose
+   // the destination and redraw the body. Never write the expected wrap.
+   function edge(start,dir,end){
+     assert(paused()&&!over());
+     for(const i of cells)if(used(i)!==149)write(base+256+i,0);
+     const delta=[1,18,-1,-18][dir];
+     for(let i=0;i<4;i++){
+       const k=start-i*delta;assert(!used(k)&&k>=0&&k<216,"bad starting cell");
+       write(base+i,k);write(base+256+k,134);
+     }
+     write(base+500,4);write(base+501,dir);write(base+502,dir);write(base+510,255);write(base+503,114);
+     resume();until(()=>head()!==start||over(),"edge crossing");
+     if(end===null){assert.equal(over(),1);assert.equal(head(),start);return;}
+     assert.equal(over(),0);assert.equal(head(),end);assert.equal(w(1),start);
+     press("A");until(paused,"pause after crossing");
+   }
+   press("down");expectText(6,2,"NO WALLS");snap("wormOpen");
+   resume();until(()=>!state("dirty"),"open board");
+   for(let y=2;y<=15;y++)for(let x=0;x<20;x++)
+     if(!x||x===19||y===2||y===15)assert.equal(read(symbols._screen+20*y+x),0,"No Walls border");
+   frames(6);capture("wormOpenPlay");press("A");until(paused,"pause open board");
+   edge(17,0,0);edge(0,2,17);edge(203,1,5);edge(5,3,203);
+   press("down");expectText(6,2,"WALLS");edge(17,0,null);
+   press("left");ready(5);expectText(6,2,"SIDE DOORS");snap("wormDoors");
+   edge(35,0,18);edge(180,2,197);edge(125,0,null);
+   press("left");ready(4);edge(108,2,125);edge(107,0,90);edge(17,0,null);
+   press("left");ready(3);
+   const blocks=walls();press("down");expectText(6,2,"NO WALLS");
+   assert.deepEqual(walls(),blocks,"mode must preserve interior");
+   edge(125,0,108);check("playing",1);leave();
+   console.log("PASS five 11-fruit maps, locks, automatic advance, Top 5, side doors and four open edges");return;
  }
  if(process.argv.includes("fruit")){
    press("A");bar(5);press("up");press("A");check("nav",14);

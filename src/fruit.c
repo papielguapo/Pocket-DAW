@@ -8,7 +8,12 @@
 #define moved (*(uint16_t *)(wave_plot+496))
 #define worm_level (wave_plot[499]) // 0 = classic, 1..5 = challenge
 #define WALL 149
-#define TARGET (worm_level+3)
+#define TARGET 11u
+#define no_walls wave_plot[481]
+#define NEXT_DELAY 640u // 2.5 seconds at the shared 256 Hz clock
+#define unlocked wave_plot[478]
+#define locked_hint wave_plot[479]
+#define level_up wave_plot[480]
 #define CLEARED 3
 #define WON 4
 #define wormlen (wave_plot[500])
@@ -49,17 +54,18 @@ static const uint8_t worm_art[]={
 };
 
 // Each pair describes one run of solid tiles. Space at (3..9,6) is
-// reserved for the starting worm and fruit on every board.
+// reserved for the starting worm and fruit on every board. The complete
+// outer ring is free, even when No Walls is toggled during a run.
 #define HOR(x,y,n) (uint8_t)((y)*18u+(x)),(n)
 #define VER(x,y,n) (uint8_t)((y)*18u+(x)),(uint8_t)(128u+(n))
 static const uint8_t lines[]={HOR(6,3,6),HOR(6,8,6),255u};
 static const uint8_t gates[]={VER(4,1,4),VER(13,1,4),VER(4,7,4),VER(13,7,4),255u};
-static const uint8_t beats[]={VER(3,0,3),VER(7,0,5),VER(10,0,4),VER(14,0,2),
-    VER(3,8,4),VER(7,9,3),VER(10,8,4),VER(14,7,5),255u};
+static const uint8_t beats[]={VER(3,1,3),VER(7,1,4),VER(10,1,3),VER(14,1,2),
+    VER(3,8,3),VER(7,9,2),VER(10,8,3),VER(14,7,4),255u};
 static const uint8_t cross_map[]={HOR(2,3,5),VER(4,2,3),HOR(11,3,5),VER(13,2,3),
-    HOR(2,8,5),VER(4,7,3),HOR(11,8,5),VER(13,7,3),VER(8,5,1),VER(9,7,1),255u};
+    HOR(2,8,5),VER(4,7,3),HOR(11,8,5),VER(13,7,3),VER(8,5,1),VER(9,7,1),VER(11,5,2),255u};
 static const uint8_t maze[]={HOR(2,2,6),HOR(10,2,6),VER(2,3,2),VER(15,3,2),
-    HOR(5,4,8),HOR(2,9,6),HOR(10,9,6),VER(2,7,2),VER(15,7,2),HOR(6,7,6),255u};
+    HOR(5,4,8),HOR(2,9,6),HOR(10,9,6),VER(2,7,2),VER(15,7,2),HOR(6,7,6),VER(9,1,2),VER(8,9,2),255u};
 static const uint8_t * const maps[]={lines,gates,beats,cross_map,maze};
 static const char * const titles[]={"LINES","GATES","BEATS","CROSS","MAZE"};
 // SRAM bank 2 ends with six independent 64-byte records, immediately
@@ -114,6 +120,14 @@ static void load_ranks(void){
         pack_name(rank_data+7,legacy);
     }
 }
+// The best validated run is also the unlock record. No extra save flag.
+static void read_progress(void){
+    for(worm_level=1;worm_level<5;worm_level++){
+        load_ranks();
+        if(rank_data[4]<TARGET)break;
+    }
+    unlocked=worm_level;worm_level=0;
+}
 static void save_ranks(void){
     uint16_t s=rank_sum();
     uint8_t *d=RANK_SAVE;
@@ -145,8 +159,9 @@ static void rank_input(uint8_t e){
     if(rank_view==1){
         if(e&J_UP)rank_focus=rank_focus?rank_focus-1:4;
         if(e&J_DOWN)rank_focus=rank_focus==4?0:rank_focus+1;
-        if((e&J_A)&&new_row<5){
-            rank_focus=new_row;rank_view=2;name_pos=0;
+        if(e&J_A){
+            if(new_row<5)rank_focus=new_row;
+            rank_view=2;name_pos=0;
             if(named)memcpy(typed,nick,12);else memset(typed,' ',12);
         }
         return;
@@ -163,7 +178,8 @@ static void rank_input(uint8_t e){
         for(i=0;i<12&&typed[i]==' ';i++);
         if(i==12)return;
         memcpy(nick,typed,12);named=1;
-        pack_name(slot_at(new_row)+3,(const char*)nick);save_ranks();rank_view=1;
+        if(new_row<5){pack_name(slot_at(new_row)+3,(const char*)nick);save_ranks();}
+        rank_view=1;
     }
 }
 static void rank_draw(uint8_t op){
@@ -189,7 +205,9 @@ static void rank_draw(uint8_t op){
     }
     memset(screen,0,360);text(1,0,"POCKET WORM");text(14,0,"TOP 5");
     if(rank_view==2){
-        text(3,4,"PLAYER NAME");text(4,6,"RANK");number(9,6,new_row+1);
+        text(3,4,"PLAYER NAME");
+        if(new_row<5){text(4,6,"RANK");number(9,6,new_row+1);}
+        else text(4,6,"NEXT SCORES");
         for(i=0;i<12;i++)tile(4+i,8,typed[i]-32);
         tile(4+name_pos,9,13);
         text(4,11,"LETTER");number(11,11,name_pos+1);text(13,11,"/12");
@@ -210,7 +228,7 @@ static void rank_draw(uint8_t op){
     text(3,14,"MOVES");
     if(!*p||m==65535u)text(11,14,"-----");
     else for(i=15;i>=11;--i){tile(i,14,16+m%10);m/=10;}
-    text(0,16,PAD_UD ":RANK");if(new_row<5)text(10,16,"A:MY NAME");
+    text(0,16,PAD_UD ":RANK");text(10,16,"A:MY NAME");
     text(0,17,playing?"START:STOP    B:BACK":"START:PLAY    B:BACK");
 }
 static void walls(void){
@@ -255,7 +273,7 @@ static void restart(void){
     }
     USED[BODY[3]]=141;food=117;fruitseed=clock_read();dirty=1;moved=clock_read();
     PRO_BANK(15);best=EX[512]==83&&EX[513]<=212?EX[513]:0;PRO_BANK(3);
-    moves=0;rank_view=rank_focus=0;new_row=5;load_ranks();
+    moves=0;rank_view=rank_focus=level_up=locked_hint=0;new_row=5;load_ranks();
 }
 static uint8_t celltile(uint8_t i){
     if(i==BODY[0])return 136;
@@ -276,25 +294,47 @@ static void dot(uint8_t i){
 static void score(uint8_t x,uint8_t v){
     tile(x,1,16+v/100);number(x+1,1,v%100);
 }
+// The same predicate drives the edge art and both directions of travel.
+static uint8_t portal(uint8_t y){
+    if(worm_level==4)return y==5||y==6;
+    return worm_level==5&&(y<2||y>=10);
+}
 static void fruit_draw(uint8_t op){
-    uint8_t i,y;
+    uint8_t i,y,hint=BODY[0]<108?13:4;
+    uint8_t open=no_walls&&!auto_worm,gates=!open&&worm_level>=4;
     if(rank_view){rank_draw(op);return;}
     if(op==1){
         SHOW_SPRITES;
         memset(screen,0,360);text(4,0,"POCKET WORM");
         if(worm_level){
             memset(screen,0,20);
-            text(1,0,paused?"PAUSED":over==CLEARED?"LEVEL CLEAR":over==WON?"ALL CLEAR":"POCKET WORM");
+            text(1,0,locked_hint?"LOCKED":paused?"PAUSED":over==CLEARED?"LEVEL CLEAR":over==WON?"ALL CLEAR":"POCKET WORM");
             text(13,0,"LV");tile(16,0,16+worm_level);text(17,0,"/5");
             text(1,1,titles[worm_level-1]);text(8,1,"FRUIT");number(14,1,wormlen-4);tile(16,1,15);number(17,1,TARGET);
         }else{
             text(0,1,"SCORE");score(6,wormlen-4);text(11,1,"BEST");score(16,best);
         }
-        memset(screen+40,128,20);memset(screen+300,128,20);
-        tile(0,2,130);tile(19,2,131);tile(0,15,132);tile(19,15,133);
-        for(y=3;y<15;y++){tile(0,y,129);tile(19,y,129);}
+        // A missing piece of wall is the entrance. Leave every border
+        // cell empty in No Walls, including the four corner tiles.
+        if(!open){
+            memset(screen+40,128,20);memset(screen+300,128,20);
+            tile(0,2,130);tile(19,2,131);tile(0,15,132);tile(19,15,133);
+            for(y=3;y<15;y++)if(!portal(y-3)){tile(0,y,129);tile(19,y,129);}
+        }
+        if(!auto_worm&&(paused||over))text(4,2,open?PAD_DOWN " NO WALLS  ":gates?PAD_DOWN " SIDE DOORS":PAD_DOWN " WALLS     ");
         for(i=0;i<BOARD;i++)tile(1+i%18,3+i/18,celltile(i));
         if((paused&&!worm_level)||over==1||over==2){text(4,BODY[0]>=90&&BODY[0]<126?10:8,paused?"   PAUSED   ":over==2?"  PERFECT!  ":"  GAME OVER ");}
+        if(locked_hint||over>=CLEARED){
+            uint8_t *line=screen+20u*hint+2;
+            memset(line,0,16);
+            if(over==WON)text(3,hint,"ALL MAPS CLEAR");
+            else if(over==CLEARED){
+                text(3,hint,titles[worm_level]);text(9,hint,level_up?"UNLOCKED":"UP NEXT");
+            }else{
+                number(2,hint,TARGET);text(5,hint,"FRUIT");tile(11,hint,30);
+                text(13,hint,titles[worm_level]);
+            }
+        }
         text(0,17,auto_worm?"SEL:PLAY":over==WON?"A:AGAIN":over==CLEARED?"A:NEXT":over?"A:RETRY":paused?"A:GO":"A:PAUSE/MAPS");
         if(!auto_worm&&(paused||over))text(8,17,PAD_LR ":MAP");
         text(14,17,"B:EXIT");text(4,16,playing?"START:STOP":"START:PLAY");
@@ -303,25 +343,43 @@ static void fruit_draw(uint8_t op){
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,0,20);
         for(i=0;i<BOARD;i++)attributes[61+20*(i/18)+i%18]=cellcolor(i);
         if((paused&&!worm_level)||over==1||over==2)memset(attributes+(BODY[0]>=90&&BODY[0]<126?204:164),9,12);
+        if(!auto_worm&&(paused||over))memset(attributes+44,3,12);
+        if(locked_hint||over>=CLEARED)memset(attributes+20u*hint+2,locked_hint?9:10,16);
         memset(attributes+320,8,40);
     }
+}
+// Direction from one segment to its neighbor, including a wrapped seam.
+static uint8_t towards(uint8_t a,uint8_t b){
+    uint8_t delta=b-a;
+    if(delta==1||delta==239)return 0;
+    if(delta==18||delta==58)return 1;
+    if(delta==255||delta==17)return 2;
+    return 3;
 }
 static void fruit_update(void){
     uint8_t e=proedges,h=BODY[0],tail=BODY[wormlen-1],dest=h,d=turn,i,ate;
     uint16_t now=clock_read();
     if(e&J_START){transport();dirty=1;return;}
-    if(rank_view){rank_input(e);return;}
+    if(rank_view){rank_input(e);moved=now;return;}
     if(e&J_B){HIDE_SPRITES;worm_palette(0);nav=wave_plot[511];b_used=dirty=1;return;}
+    if(!auto_worm&&(paused||over)&&(e&J_DOWN)){no_walls^=1;dirty=1;return;}
     if(!auto_worm&&(paused||over)&&(e&J_UP)){rank_view=dirty=1;return;}
     if(e&J_SELECT){
         auto_worm^=1;worm_level=0;restart();beat=play_step;return;
     }
     if(!auto_worm&&(paused||over)&&(e&(J_LEFT|J_RIGHT))){
-        worm_level=(worm_level+(e&J_RIGHT?1:5))%6;
+        if(e&J_RIGHT){
+            if(worm_level==unlocked&&unlocked<5){locked_hint=dirty=1;return;}
+            worm_level=worm_level==5?0:worm_level+1;
+        }else worm_level=worm_level?worm_level-1:unlocked;
         restart();paused=1;return;
     }
+    if(over==CLEARED&&((e&J_A)||(uint16_t)(now-moved)>=NEXT_DELAY)){
+        ++worm_level;restart();return;
+    }
     if(e&J_A){
-        if(over>=CLEARED){worm_level=over==WON?1:worm_level+1;restart();paused=1;return;}
+        locked_hint=0;
+        if(over==WON){worm_level=1;restart();paused=1;return;}
         if(over)restart();else{paused^=1;dirty=1;moved=now;}
         return;
     }
@@ -337,18 +395,24 @@ static void fruit_update(void){
         turn=d;
 
     }else{
-    if(e&J_RIGHT)d=0;if(e&J_DOWN)d=1;if(e&J_LEFT)d=2;if(e&J_UP)d=3;
-    if(e&15){
-        if(dir==turn){if((dir^2)!=d)turn=d;}
-        else if(d!=turn&&(turn^2)!=d)queued=d;
-    }
-    if((uint16_t)(now-moved)<(wormlen<24?68-wormlen*2-worm_level*2:20))return;
+        if(e&J_RIGHT)d=0;if(e&J_DOWN)d=1;if(e&J_LEFT)d=2;if(e&J_UP)d=3;
+        if(e&15){
+            if(dir==turn){if((dir^2)!=d)turn=d;}
+            else if(d!=turn&&(turn^2)!=d)queued=d;
+        }
+        if((uint16_t)(now-moved)<(wormlen<24?68-wormlen*2-worm_level*2:20))return;
     }
     moved=now;dir=turn;if(queued<4){turn=queued;queued=255;}
-    if(dir==0){if(h%18==17)over=1;else dest++;}
-    if(dir==1){if(h>=198)over=1;else dest+=18;}
-    if(dir==2){if(!(h%18))over=1;else dest--;}
-    if(dir==3){if(h<18)over=1;else dest-=18;}
+    if(dir==0||dir==2){
+        if(h%18==(dir?0:17)){
+            if(no_walls||portal(h/18))dest=dir?h+17:h-17;
+            else over=1;
+        }else dest=dir?h-1:h+1;
+    }else if(dir==1){
+        if(h<198)dest+=18;else if(no_walls)dest-=198;else over=1;
+    }else{
+        if(h>=18)dest-=18;else if(no_walls)dest+=198;else over=1;
+    }
     if(over||(USED[dest]&&dest!=tail)){over=dirty=1;record_run();return;}
     if(moves<65534u)++moves;
     ate=dest==food;
@@ -356,15 +420,15 @@ static void fruit_update(void){
     for(i=wormlen-1;i;i--)BODY[i]=BODY[i-1];
     BODY[0]=dest;USED[dest]=1;
     // The old head becomes a bend or a straight segment.
-    i=BODY[2];
-    if((dir&1)==(i==h+1||i+1==h?0:1))USED[h]=(dir&1)?140:134;
-    else USED[h]=145+((dest==h+1||i==h+1)?0:2)+((dest==h+18||i==h+18)?0:1);
+    i=towards(h,BODY[2]);
+    if((dir&1)==(i&1))USED[h]=(dir&1)?140:134;
+    else USED[h]=145+((dir==0||i==0)?0:2)+((dir==1||i==1)?0:1);
     i=BODY[wormlen-1];
-    d=BODY[wormlen-2];
-    USED[i]=d==i+1?141:d==i+18?142:d+1==i?143:144;
+    USED[i]=141+towards(i,BODY[wormlen-2]);
     dot(i);
     if(ate){
         if(worm_level&&wormlen-4>=TARGET){
+            if(worm_level==unlocked&&unlocked<5){++unlocked;level_up=1;}
             food=255;over=worm_level==5?WON:CLEARED;dirty=1;look();record_run();return;
         }
         if(!auto_worm&&!worm_level&&wormlen-4>best){best=wormlen-4;PRO_BANK(15);EX[512]=83;EX[513]=best;PRO_BANK(3);}
@@ -380,10 +444,10 @@ static void fruit_update(void){
 
 void worm_bank(uint8_t op){
     if(op==5){
-        wave_plot[511]=nav;named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;
+        wave_plot[511]=nav;no_walls=named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;
         if(!song_mode){song_mode=1;song_pos=0;}
         if(!playing&&linkmode!=3&&linkmode!=5)transport();
-        restart();return;
+        read_progress();restart();return;
     }
     if(nav==15){if(op)fruit_draw(op);else fruit_update();return;}
 }

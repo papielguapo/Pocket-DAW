@@ -15,7 +15,7 @@ The linker places the end of static WRAM at `0xDE86`, leaving 378 bytes up to `0
 
 The 128 KiB save keeps its 17 songs and three templates. In SRAM bank 2, the optional 20 × 72-byte sample records span `0x1504–0x1AA3`. The editor uses `0x1B00–0x1E7F` for temporary locks and history. Six independent 64-byte Pocket Worm tables use `0x1E80–0x1FFF`. Each has a four-byte header and five entries. An entry uses one byte for fruit, two for moves and nine for a packed name.
 
-Run `python tests/release.py` for both model suites. The relevant cases are `drawIntegrity`, `sampleLock`, `wormLevels` and `wormRank`. The separate `fruit` and `visual` cases exercise Classic and automatic steering with playback.
+Run `python tests/release.py` for both model suites. The relevant cases are `drawIntegrity`, `sampleLock`, `wormLevels` and `wormRank`. The `fruit` and `visual` cases exercise Classic and automatic steering with playback.
 
 ## Alpha 8
 

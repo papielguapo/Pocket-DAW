@@ -341,7 +341,7 @@ static void input(void){
     if(e&J_START&&(linkmode==3||linkmode==5)&&!(k&J_B)){
         dj_hold^=1;linkticks=0;if(playing)transport();dirty=1;return;
     }
-    if(page==2&&(k&J_SELECT)&&(e&J_RIGHT)){run(23,50);return;}
+    if(page==2&&(k&J_SELECT)&&(e&(J_LEFT|J_RIGHT))){run(23,50);return;}
     if((!page||page==2)&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){b_used=1;enter(!page?25:26);run(!page?19:20,3);return;}
     if(PU_LOCK&&!track&&(page==0||page==1))track=1;
     if(page==2)lastcursor=cursor;

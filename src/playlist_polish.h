@@ -107,10 +107,20 @@ static void playlist_polish(uint8_t op){
     uint8_t *v;
     if(op==50){
         // D-pad auto-repeat is useful for navigation, never for appending.
-        if(old_keys&J_RIGHT)return;
+        uint8_t count=1,dest=end;
+        if(old_keys&(J_LEFT|J_RIGHT))return;
         dirty=1;
         if(bar_copy_state(at,end)!=BAR_READY)return;
+        if(proedges&J_LEFT){
+            // Extend through the next section boundary, including silent bars.
+            PRO_BANK(4);
+            while(at+count<end&&!section_bits(1,at+count)&&!(section_bits(2,at+count)&1))count++;
+            PRO_BANK(3);
+            if(end+count>16)return;
+            for(ch=1;ch<count;ch++)if(bar_copy_state(at,end+ch)!=BAR_READY)return;
+        }
         remember_change();
+        do{
         for(ch=0;ch<4;ch++)clip_set(ch,end,clip_get(ch,at));
         PRO_BANK(4);
         for(ch=0;ch<3;ch++){
@@ -118,7 +128,9 @@ static void playlist_polish(uint8_t op){
             v[end]=(v[end]&63)|(v[at]&192);
         }
         PRO_BANK(3);
-        cursor=end;project.length=end+1;mark_changed();
+        at++;end++;
+        }while(--count);
+        cursor=dest;project.length=end;mark_changed();
         return;
     }
 

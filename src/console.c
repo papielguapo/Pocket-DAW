@@ -261,7 +261,7 @@ static void mixer_draw(uint8_t c){
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
         vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?PAD_LR ":STRIP " PAD_UD ":OPEN":field>=2?PAD_LR ":STRIP " PAD_UD ":SWITCH":PAD_LR ":STRIP " PAD_UD ":VALUE");
-        text(0,16,strip?"A:NEXT HOLD A:EDIT":"MASTER VOLUME");text(0,17,"B:BACK START:PLAY");
+        text(0,16,strip?"A:NEXT HOLD A:EDIT":"A:MONITOR");text(0,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         for(i=0;i<5;i++){
@@ -290,7 +290,7 @@ static void mixer_input(void){
     if(e&J_B){nav=0;b_used=1;return;}
     if(e&J_START){transport();return;}
     if(e&(J_LEFT|J_RIGHT)){strip=(strip+5+(e&J_RIGHT?1:-1))%5;field=0;}
-    if(e&J_A){if(strip){holding=1;pressed_at=clock_read();}return;}
+    if(e&J_A){if(strip){holding=1;pressed_at=clock_read();}else{nav=16;run(10,9);}return;}
     if(!d)return;
     if(!strip){if((d>0&&master<15)||(d<0&&master))master+=d;return;}
     i=strip-1;

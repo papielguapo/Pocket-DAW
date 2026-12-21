@@ -25,6 +25,10 @@ partial class Kit {
             string dir=Path.Combine(root,i.ToString());
             FlBundle(dir,basic,p,bank,false);
             var file=Path.Combine(dir,"Pocket DAW.flp");
+            int bars=0;
+            for(int b=0;b<p[1064];b++)bars+=1+(p[2483+b]>>6);
+            var rows=File.ReadAllLines(Path.Combine(dir,"Playlist.csv"));
+            if(rows.Length!=bars+1||rows.Any(line=>line.Split(';').Length!=8))throw new Exception("Playlist map");
             if(!ReadFl(file,p).SequenceEqual(p))throw new Exception("round trip");
             if(i==0){
                 Console.WriteLine(root);

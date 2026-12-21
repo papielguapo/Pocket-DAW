@@ -85,9 +85,9 @@ static void plugg(void){
 static void chord(uint8_t strum){
     uint8_t i,n=base+root,t,x;
     for(i=0;i<4;i++){
-        x=cursor+i*(strum?1:2);t=i&1;
+        x=cursor+i*(strum?1+(value>>1):2);t=i&1;
         if(x>=16)break;
-        note(t,x,n+offsets[tone][i],strum?2:3);
+        note(t,x,n+offsets[tone][strum&&(value&1)?3-i:i],strum?2:3);
     }
 }
 static void step_fx(void){
@@ -218,6 +218,7 @@ static void input(void){
     if(choice==11)return;
     if(!choice){if(d)variant=wrap(variant,d,4);if(dy)lead=wrap(lead,dy,4);}
     if(choice==1||choice==2){
+        if(choice==2&&(e&J_SELECT)){value=(value+1)%6;alert=0;return;}
         if(d)tone=wrap(tone,d,6);
         if(dy)base=base==37?25:37;
     }
@@ -252,6 +253,7 @@ static void draw(uint8_t color){
             text(2,9,PAD_LR ":VAR " PAD_UD ":PART");text(1,11,"KEEPS KEY AND BPM");
         }else if(choice<3){
             text(2,4,tones[tone]);text(2,6,"ROOT");number(8,6,base+root);
+            if(choice==2){text(2,7,"SEL:");text(6,7,value&1?"DOWN":"UP");text(11,7,"GAP");tile(15,7,17+(value>>1));}
             text(2,9,"START STEP");number(14,9,cursor+1);text(1,11,PAD_LR ":TYPE " PAD_UD ":OCTAVE");text(1,12,"USES BOTH PULSES");
         }else if(choice<=5){
             text(2,5,choice==3?"SCALE RANDOM":choice==4?fxnames[fxPick]:styles[C[15]]);

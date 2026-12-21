@@ -414,6 +414,26 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(3);frames(185);snap("playlistHelp");expectText(0,16,"B+,:LENGTH");
    console.log("PASS rotating rack, piano, playlist hints");return;
  }
+ if(process.argv.includes("phaseThree")){
+   press("down");press("A");press("A");finishSetup();selectThenB();go("down",2);press("A");go("select",3);
+   expectText(6,7,"DOWN");expectText(15,7,"2");snap("strum126");
+   press("A");press("A");expectText(0,13,"APPLIED");
+   const p=projectAddress;assert.deepEqual([0,18,4,22].map(x=>read(p+x)),[49,44,40,37]);
+   console.log("PASS descending strum gap two with alternating pulse channels");return;
+ }
+ if(process.argv.includes("phaseFour")){
+   press("down");press("A");press("A");finishSetup();bar(3);press("A");
+   combo(["select","right"]);check("cursor",1);press("left");combo(["select","left"]);
+   check("cursor",2);assert.equal(read(projectAddress+1056),4);assert.equal(read(projectAddress+1076),0);snap("part126");
+   press("select",65);press("left");assert.equal(read(projectAddress+1056),2);
+   console.log("PASS append two bars together and undo");return;
+ }
+ if(process.argv.includes("phaseFive")){
+   press("down");press("A");press("A");finishSetup();bar(4);press("left");check("strip",0);expectText(0,16,"A:MONITOR");
+   press("start");press("A");check("nav",16);check("playing",1);snap("master126");
+   press("B");check("nav",6);check("strip",0);check("playing",1);
+   console.log("PASS master monitor and back during playback");return;
+ }
  if(process.argv.includes("creator")){
    press("down");press("A");press("A");finishSetup();selectThenB();check("nav",25);snap("createMenu");
    press("A");snap("pluggLab");press("A");press("A");expectText(0,13,"APPLIED");

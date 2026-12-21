@@ -275,10 +275,25 @@ partial class Kit {
         string tmp=dir+"-"+Guid.NewGuid().ToString("N");Directory.CreateDirectory(tmp);
         for(int i=0;i<Tracks.Length;i++)Sound(tmp,i,p,bank);
         File.WriteAllBytes(Path.Combine(tmp,"Base.pdaw"),p);
+        // Expand repeats exactly as FlNotes does, keeping linked pattern IDs.
+        var marks=new[]{"","INTRO","VERSE","HOOK","BREAK","OUTRO","BUILD","DROP"};
+        var map=new StringBuilder("FL bar;DAW bar;Repeat;Section;Harmony;Melody;Bass;Drums");
+        int pos=0;
+        for(int bar=0;bar<p[1064];bar++){
+            int tag=(p[2483+272+bar]>>6)|(((p[2483+544+bar]>>6)&1)<<2);
+            for(int r=0;r<=(p[2483+bar]>>6);r++){
+                map.AppendLine().Append(++pos).Append(';').Append(bar+1).Append(';').Append(r+1).Append(';').Append(marks[tag]);
+                for(int ch=0;ch<4;ch++){
+                    int id=(p[1083+8*ch+bar/2]>>(bar%2==0?4:0))&15;
+                    map.Append(';').Append(id<8?"P"+(id+1).ToString("00"):"-");
+                }
+            }
+        }
+        File.WriteAllText(Path.Combine(tmp,"Playlist.csv"),map.ToString(),Encoding.UTF8);
         string file=Path.Combine(tmp,"Pocket DAW.flp");
         WriteFl(file,template,p,blank?new List<int[]>():FlNotes(p));
         if(!ReadFl(file,p).SequenceEqual(p))throw new Exception("Fallo al comprobar FLP");
-        File.WriteAllText(Path.Combine(tmp,"LEEME.txt"),"FL Studio 2026 - Pocket DAW\r\nEdita solo Pattern 1 en Piano Roll. Guarda el FLP junto a Base.pdaw y los WAV. Usa 1/16 y hasta 16 compases editados con 8 patrones distintos por pista. Evita acordes por canal. En percusion, rolls de 2/3/4 equidistantes. La vuelta importa notas y tempo, no plugins, Playlist, mezcla, automatizaciones ni cambios a los WAV. El proyecto base conserva el banco original. En Studio importa el FLP y despues importa el .pdaw a una copia del SAV.");
+        File.WriteAllText(Path.Combine(tmp,"LEEME.txt"),"FL Studio 2026 - Pocket DAW\r\nConsulta Playlist.csv para localizar las secciones y patrones de cada compas. Edita solo Pattern 1 en Piano Roll. Guarda el FLP junto a Base.pdaw y los WAV. Usa 1/16 y hasta 16 compases editados con 8 patrones distintos por pista. Evita acordes por canal. En percusion, rolls de 2/3/4 equidistantes. La vuelta importa notas y tempo, no plugins, Playlist, mezcla, automatizaciones ni cambios a los WAV. El proyecto base conserva el banco original. En Studio importa el FLP y despues importa el .pdaw a una copia del SAV.");
         Directory.Move(tmp,dir);
     }
     void FlButtons(NumericUpDown slot){
@@ -290,7 +305,7 @@ partial class Kit {
                 byte[] p=File.ReadAllBytes(f.FileName);
                 if(p.Length==131072)p=TransferSong(p,(int)slot.Value-1,null);
                 FlBundle(dest.FileName,Basic(),p,rom,blank);
-                MessageBox.Show("Proyecto creado en "+dest.FileName+". Edita Pattern 1. Lee LEEME.txt antes de volver a importar.");
+                MessageBox.Show("Proyecto creado en "+dest.FileName+". Consulta Playlist.csv y edita Pattern 1. Lee LEEME.txt antes de volver a importar.");
             }
         };
         B("Exportar FLP",32,604,316,delegate{export(false);});

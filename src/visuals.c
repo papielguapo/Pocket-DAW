@@ -4,6 +4,7 @@
 extern uint8_t arpnote[3];
 uint8_t is_noise(uint8_t k);
 #include "monitor.h"
+#include "detail.h"
 
 // Palette indexes are also used by the raised lettering in CGB VRAM bank 1.
 #define ROW(bg,well,edge,ink) bg,well,edge,ink
@@ -80,19 +81,46 @@ static const uint8_t roll_guides[]={
     0,0,126,0,126,0,126,0,126,126,126,0,126,0,126,0,
     0,0,127,0,127,0,127,0,127,127,127,0,127,0,127,0,
     0,0,0,0,0,0,0,0,60,0,0,0,0,0,0,0,
-    0,0,126,0,126,0,126,0,126,0,126,0,126,0,126,0
+    // Column guide, single hit, onset, sustain, end, selected sustain, ghost.
+    24,0,126,24,126,24,126,24,126,24,126,24,126,24,24,0,
+    0,0,126,126,126,66,126,126,126,126,126,126,0,126,0,0,
+    0,0,127,127,127,64,127,127,127,127,127,127,0,127,0,0,
+    0,0,255,255,255,0,255,255,255,255,255,255,0,255,0,0,
+    0,0,254,254,254,2,254,254,254,254,254,254,0,254,0,0,
+    24,24,255,255,195,0,195,0,195,0,195,0,255,255,24,24,
+    0,0,0,0,0,126,0,66,0,66,0,126,0,0,0,0
 };
+static void note_info(void){
+    uint8_t h=cursor,n,len,v,p;
+    while(h&&!project.notes[pattern][track][h])--h;
+    n=project.notes[pattern][track][h];
+    len=project.lengths[pattern][track][h];
+    if(!n||cursor>=h+len)return;
+    PRO_BANK(4);v=MIX->pat[pattern].velocity[track][h];PRO_BANK(3);
+    p=(n-1)%12;
+    memset(screen+44,0,16);
+    tile(4,2,"CCDDEFFGGAAB"[p]-32);
+    if(p==1||p==3||p==6||p==8||p==10)tile(5,2,3);
+    tile(screen[45]?6:5,2,17+(n-1)/12);
+    text(8,2,"L");number(9,2,len);
+    text(12,2,"V");number(13,2,VEL(v));
+    text(16,2,"X");tile(17,2,17+(v>>6));
+}
 static void roll(uint8_t color){
     uint8_t i,x,y,n,next,shape,c=drum_piano?4:colors[track];
     if(!color){
         text(0,3,"S");number(1,3,cursor+1);
         if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
-        if(!EX[0x1f82]){set_bkg_data(167,4,roll_guides);EX[0x1f82]=1;}
+        if(!EX[0x1f82]){set_bkg_data(167,10,roll_guides);EX[0x1f82]=1;}
+        if(!drum_piano&&track<3)note_info();
         for(i=0;i<12;i++){
             uint8_t *line=screen+84+20u*i;
             for(x=0;x<16;x++){
                 uint8_t v=line[x];
-                if(v==100||v==106)line[x]=169;
+                if(v==103)line[x]=x<15&&line[x+1]==107?172:171;
+                else if(v==107)line[x]=x==cursor&&i==row?175:x<15&&line[x+1]==107?173:174;
+                else if(v==110)line[x]=176;
+                else if(v==100||v==106)line[x]=169;
                 else if(v==108||v==109||v==111){
                     if(i==row)line[x]=x%4?167:168;
                     else if(x==cursor)line[x]=170;
@@ -101,6 +129,10 @@ static void roll(uint8_t color){
         }
     }
     if(color){
+        if(!drum_piano&&screen[48]==44&&screen[52]==54){
+            memset(attributes+44,c,3);memset(attributes+48,0,3);
+            memset(attributes+52,3,3);memset(attributes+56,1,2);
+        }
         memset(attributes+60,8,20);
         memset(attributes+60,8+c,3);
         attributes[64+cursor]=9;
@@ -111,7 +143,9 @@ static void roll(uint8_t color){
                 uint8_t t=screen[pos+x];
                 if(t==103||t==107||t>=130&&t<=132)attributes[pos+x]=c;
                 if(t==98||t==104)attributes[pos+x]=0;
-                if(t==110)attributes[pos+x]=6;
+                if(t>=171&&t<=174)attributes[pos+x]=c;
+                if(t==175)attributes[pos+x]=1;
+                if(t==176||t==110||t==169)attributes[pos+x]=6;
                 if(t==167||t==168)attributes[pos+x]=6;
                 if(t==170)attributes[pos+x]=c;
                 if(x==cursor+4&&t==98)attributes[pos+x]=1;

@@ -21,17 +21,20 @@ static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
     }
     rack_fire(kind);hat_lag=0;
 }
-static uint8_t seed,mods[3][3],cycle;
+#include "arp_table.h"
+uint8_t notice;
+static uint8_t seed,mods[3][4],cycle;
+static uint8_t note_start[3];
 uint8_t arpnote[3];
-// Only the arp and octave bits are needed by playback. SRAM stays unchanged.
+
 static void cache_mod(uint8_t ch){
     uint8_t *m=MIX->mod[ch];
-    mods[ch][0]=m[0];mods[ch][1]=m[1];mods[ch][2]=(m[2]&3)|(m[3]<<2);
+    mods[ch][0]=m[0];mods[ch][1]=m[1];mods[ch][2]=m[2];mods[ch][3]=m[3];
 }
 void modulate(void){
     uint8_t i,n,t,pwm,arp,tune;int16_t f;
     if(!playing){
-        if(staff>=2||!studio||tab!=12||mod_page!=1||(uint16_t)(clock_read()-preview_time)>180)return;
+        if(staff>2||!studio||tab!=12||(mod_page!=1&&mod_page!=3)||(uint16_t)(clock_read()-preview_time)>180)return;
         PRO_BANK(4);cache_mod(staff);PRO_BANK(3);
     }
     cycle++;
@@ -39,11 +42,15 @@ void modulate(void){
         if(playing?!remaining[i]:i!=staff)continue;
         // Upper nibbles store pulse extensions. Existing songs have zeros.
         pwm=mods[i][0]>>4;tune=mods[i][1]>>4;arp=mods[i][2]&3;
-        if(!mods[i][0]&&!arp&&!tune)continue;
-        if(i<2&&project.inst[i].wave)continue;
+        if(!(mods[i][0]&247)&&!arp&&!tune)continue;
+        if(i<2&&(project.inst[i].wave||(!i&&PU_LOCK)))continue;
         if(i==2&&(project.inst[2].wave>=3&&project.inst[2].wave<=8))continue;
-        n=playing?arpnote[i]:(mods[i][2]>>2)==1?49:(mods[i][2]>>2)==2?25:37;if(!n||n>96)continue;
-        if(arp&&n<90){
+        n=playing?arpnote[i]:i==2?25:(mods[i][3]&3)==1?49:(mods[i][3]&3)==2?25:37;if(!n||n>96)continue;
+        if(arp==3){
+            uint8_t elapsed=clock_read()-(playing?note_start[i]:preview_time);
+            t=table_pitch(mods[i],(elapsed>>(3+table_rate(mods[i])))&3);
+            if(n+t<=96)n+=t;
+        }else if(arp&&n<90){
             t=(cycle>>2)%3;
             if(t)n+=t==2?7:arp==1?3:4;
         }
@@ -177,10 +184,10 @@ void play_bank(void) {
                 }
             }
             if(i<3){
-                if((mods[i][2]>>2)==1&&note<=84)note+=12;
-                if((mods[i][2]>>2)==2&&note>(i==2?12:24))note-=12;
+                if((mods[i][3]&3)==1&&note<=84)note+=12;
+                if((mods[i][3]&3)==2&&note>(i==2?12:24))note-=12;
                 if(i==2&&PU_LOCK&&note<13)note+=12;
-                arpnote[i]=note;
+                arpnote[i]=note;note_start[i]=clock_read();
             }
             trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
             if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||project.inst[i].wave>=3)){
@@ -351,7 +358,71 @@ static void erase_range(uint8_t p,uint8_t t,uint8_t start){
     }
     PRO_BANK(4);memset(MIX->pat[p].velocity[t]+start,0,phrase_count);PRO_BANK(3);
 }
-void monitor(uint8_t op){run(21,op);}
+static void preset(uint8_t save){
+    // Keep the 29-byte preset off the small DMG interrupt stack.
+    uint8_t *buf=wave_plot+1984,*slot=EX+128+32*staff;
+    if(save){
+        memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
+        PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);PRO_BANK(15);
+        memcpy(slot+1,buf,29);slot[0]=182;PRO_BANK(3);notice=1;
+    }else{
+        PRO_BANK(15);if(slot[0]!=181&&slot[0]!=182){PRO_BANK(3);notice=3;return;}
+        memset(buf+25,0,4);memcpy(buf,slot+1,slot[0]==181?25:29);PRO_BANK(3);remember_change();mark_changed();
+        memcpy(project.inst+staff,buf,4);if(staff==2)memcpy(project.user_wave,buf+4,16);
+        PRO_BANK(4);memcpy(MIX->adsr[staff],buf+20,5);memcpy(MIX->mod[staff],buf+25,4);PRO_BANK(3);notice=2;
+    }
+}
+static void mod_edit(int8_t dx){
+    uint8_t e=proedges,*p,n,v;
+    Instrument *in=project.inst+staff;
+    notice=0;
+    uint8_t count=staff<2?11:8,id;
+    if(e&J_DOWN)focus=(focus+1)%count;
+    if(e&J_UP)focus=(focus+count-1)%count;
+    id=staff<2?(focus+8)%11:focus;
+    if(id==2&&(e&J_A)&&(staff<2||in->wave<3||in->wave>8)){
+        PRO_BANK(4);v=MIX->mod[staff][2]&3;PRO_BANK(3);
+        if(v==3){mod_page=3;focus=0;return;}
+    }
+    if(id>=6&&id<8&&(e&J_A)){preset(id==6);return;}
+    if(id>=8&&dx){
+        if(!gesture){remember_change();gesture=1;}mark_changed();
+        PRO_BANK(4);p=MIX->mod[staff]+(id==8?2:id-9);
+        v=((*p>>4)+dx+(id==10?15:16))%(id==10?15:16);
+        if(id==8){proarg=v;run(11,21);}else *p=(*p&15)|(v<<4);
+        PRO_BANK(3);
+    }
+    if(id<4&&dx){
+        if(!gesture){remember_change();gesture=1;}mark_changed();
+        PRO_BANK(4);p=MIX->mod[staff]+id;n=id<2?8:id==2?4:3;
+        if(staff==2&&in->wave==3&&id<3){
+            p=id==0?&MIX->drive:id==1?&MIX->glide:&MIX->decay;
+            n=id==0?8:id==1?9:13;
+            if(id==2&&MIX->adsr[staff][0]){p=MIX->adsr[staff]+2;n=16;}
+        }
+        if(staff==2&&in->wave==3&&id<3)*p=(*p+n+dx)%n;
+        else{
+            uint8_t mask=id<2?7:3;
+            *p=(*p&~mask)|(((*p&mask)+n+dx)%n);
+            if(id==2&&(*p&3)==3&&!(p[1]&252))p[1]|=0xe4;
+        }
+        PRO_BANK(3);
+    }
+    if((e&J_A)&&(id==4||id==5)){
+        remember_change();mark_changed();v=clock_read();
+        in->duty=id==4?v&3:2;in->decay=id==4?(v>>2)&7:3;in->volume=12;
+        in->wave=staff==2&&id==4?v%3:0;
+        PRO_BANK(4);p=MIX->adsr[staff];memset(p,0,5);p[2]=3;p[3]=10;p[4]=3;
+        memset(MIX->mod[staff],0,4);PRO_BANK(3);
+    }
+    if(!playing&&((e&J_A)||(dx&&staff<2))){silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
+}
+void monitor(uint8_t op){
+    if(op==10)mod_edit(proedges&J_RIGHT?1:proedges&J_LEFT?-1:0);
+    else if(op==11)table_edit();
+    else if(op==12)table_view();
+    else run(21,op);
+}
 void clipboard(uint8_t op){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
     uint8_t t=drum_piano?3+drum_kind:page==7?3+rack_row+(track==2?0:6):track;

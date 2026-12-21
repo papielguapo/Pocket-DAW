@@ -259,7 +259,7 @@ static void input(void){
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
     if(!studio){studio=1;selected=tab=gesture=0;dirty=1;return;}
     if(!k)gesture=0;
-    if(!playing&&tab==12&&mod_page==1&&staff<2)run(10,1);
+    if(!playing&&tab==12&&(mod_page==1||mod_page==3)&&staff<3)run(10,1);
     if(tab==10){
         n=(e&(J_B|J_START))?0:(k&J_A)?1:(k&J_LEFT)?2:(k&J_RIGHT)?3:(k&J_UP)?4:0;
         if(live!=n){
@@ -273,7 +273,7 @@ static void input(void){
         shifting=2;target_mode=scale;key_preview=delta=limit=degree_preview=0;degrees();return;
     }
     if(tab==6&&focus==3&&(e&J_A)){shifting=1;key_preview=delta=limit=0;return;}
-    if(e&J_B){if(tab==9&&mixpage){studio=0;nav=6;b_used=1;return;}if(tab==12&&mod_page){mod_page=focus=0;return;}if(tab==12&&selected==2){studio=tab=0;selected=4;b_used=1;return;}if(tab)tab=0;else studio=0;return;}
+    if(e&J_B){if(tab==9&&mixpage){studio=0;nav=6;b_used=1;return;}if(tab==12&&mod_page==3){mod_page=1;focus=staff<2?5:2;return;}if(tab==12&&mod_page){mod_page=focus=0;return;}if(tab==12&&selected==2){studio=tab=0;selected=4;b_used=1;return;}if(tab)tab=0;else studio=0;return;}
     if(e&J_START){studio_start=1;return;}
     if(!tab){
         selected=(selected+12+dy)%12;

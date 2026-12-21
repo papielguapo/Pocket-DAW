@@ -695,6 +695,23 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");check("nav",22);press("A");check("message",2);write(0x4000,4);assert.equal(read(mod)>>4,7);write(0x4000,3);
    console.log("PASS 16 tones, PWM and detune");return;
  }
+ if(process.argv.includes("arpTable")){
+   const ch=Number(process.argv[4]||0);
+   press("down");press("A");press("A");finishSetup();
+   if(ch===2)write(projectAddress+1027+ch*4,0);
+   go("down",ch);press("A");go("down",2);press("A");expectText(1,1,"OSC / ADSR");
+   press("select");go("down",ch===2?2:5);
+   press("left");snap("arpMenu"+ch);expectText(15,13,"TBL");
+   press("A");check("mod_page",3);expectText(1,1,"ARP TABLE");
+   snap("arpEditor"+ch);press("right");expectText(12,9,"MAJOR");
+   press("down");press("right");expectText(12,10,"1/16S");
+   go("down",2);press("left");snap("arpCustom"+ch);
+   expectText(12,12,"+04");press("A");press("B");check("mod_page",1);
+   go("down",4);press("A");expectText(1,17,"SAVED");
+   press("up");press("A");go("down",2);press("A");expectText(1,17,"LOADED");
+   go("up",5);press("A");expectText(12,12,"+04");expectText(12,10,"1/16S");
+   console.log("PASS arp edit and preset recall",ch);return;
+ }
  if(process.argv.includes("wavebank")){
    press("A");press("A");go("down",2);press("A");expectText(1,1,"OSC / ADSR");
    press("select");expectText(1,1,"MOD / PRESET");snap("modNew");

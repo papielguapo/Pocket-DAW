@@ -137,7 +137,7 @@ static void sound_edit(int8_t d){
     uint8_t i,x,*p;
     remember_gesture();PRO_BANK(4);p=MIX->adsr[ch];p[0]=1;
     if(id<4)p[id+1]=wrap(p[id+1],d,16);
-    else if(id==4){p=MIX->mod[ch];p[0]=(p[0]&240)|wrap(p[0]&7,d,8);}
+    else if(id==4){p=MIX->mod[ch];p[0]=(p[0]&248)|wrap(p[0]&7,d,8);}
     else if(id==5){
         depth=wrap(depth,d,8);
         for(i=0;i<16;i++){

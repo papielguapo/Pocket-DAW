@@ -322,6 +322,12 @@ In the **808 Piano Roll**, hold Select and tap A anywhere along a note to toggle
 
 ## Piano roll
 
+Move over any part of a melodic note to read its pitch, programmed length in steps (**L**), velocity (**V**) and repeat count (**X**). For example, **C3 L04 V15 X3** means a four-step C3 at full velocity with three triggers. The sample itself may finish sooner. A shaded tail marks the end of a sustained note. The hollow guide shows a note from another track.
+
+| Color | Monochrome |
+|---|---|
+| ![808 with a roll and slide](previews/guide/melRoll23.png) | ![The same 808 in DMG mode](previews/guide/melRoll23-dmg.png) |
+
 ### Record a live take
 
 | Game Boy input | MIDI keyboard |
@@ -455,6 +461,24 @@ In **OSC / ADSR**, move with ↑ ↓, change a value with ← → and audition w
 | ![PULSE LAB](previews/guide/pulseLab.png) | ![PULSE TUNE](previews/guide/pulseTune.png) | ![SIMPLE DRAW](previews/guide/simpleDraw.png) |
 
 PU1 and PU2 have four pulse widths (12.5%, 25%, 50%, 75%). Try a tone preset, then adjust PWM, detune, vibrato, LFO rate, arpeggio and octave. Random generates settings. Reset restores defaults. Save Preset and Load Preset reuse a sound.
+
+### Design a four-step arpeggio
+
+Open **OSC / ADSR** on PU1, PU2 or a synthesized bass. Press **Select**, move to **ARP**, choose **TBL** with ← → and press **A**. For a sampled 808, switch the bass engine to WAV first.
+
+| Modulation | Minor arpeggio | Custom bass |
+|---|---|---|
+| ![Choose TBL](previews/guide/arpMenu0.png) | ![Minor chord](previews/guide/arpEditor0.png) | ![Bass voicing](previews/guide/arpCustom2.png) |
+
+1. Choose **Minor**, **Major**, **Sus 4** or **Open 7**. The first step always plays the note you painted. The numbers above the bars are semitone offsets.
+2. Set **Time** from 1/32 to 1/4 second per step. This clock uses seconds, independently of BPM.
+3. Edit steps 2, 3 and 4 with ← →. Try **Minor**, **1/16S** and **+00 +03 +07 +12** on a long note. Short envelopes can cut the sequence off early.
+4. Press **A** to audition while stopped. **B** returns to ARP. Use **Save Preset** to reuse the sound. Choosing another tone replaces the modulation settings.
+
+Each note restarts the pitch sequence. The four pitches share one hardware voice. This editor controls pitch, with PWM and vibrato available in the modulation panel.
+
+![Arpeggio editor in monochrome](previews/guide/arpCustom0-dmg.png)
+
 
 | WAVE SINE | WAVE TRI | WAVE EDIT |
 |---|---|---|

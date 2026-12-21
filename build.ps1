@@ -19,10 +19,11 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
     if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/breaks.h,src/lane_art.h}
+    if ($unit -eq 'engine') {$deps+=Get-Item src/arp_table.h}
     if ($unit -eq 'visuals') {$deps+=Get-Item src/monitor.h,src/bass.h}
     if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude arp_table.h,theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         $extraFlags=@()
         if($unit -in 'width','create','perform'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}

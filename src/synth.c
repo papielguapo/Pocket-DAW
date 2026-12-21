@@ -79,59 +79,10 @@ static void preview(void){
     }
 }
 uint8_t mod_page;
-static uint8_t notice;
+extern uint8_t notice;
 static const char * const modnames[]={"VIBRATO","LFO RATE","ARP","OCTAVE","RANDOM","RESET","SAVE PRESET","LOAD PRESET","TONE","PWM","DETUNE"};
 static const char * const tones[]={"CLEAN","SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE"};
-static const char * const arpnames[]={"OFF","MIN","MAJ"};
-static void preset(uint8_t save){
-    // Keep the 29-byte preset off the small DMG interrupt stack.
-    uint8_t *buf=wave_plot+1984,*slot=EX+128+32*staff;
-    if(save){
-        memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
-        PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);PRO_BANK(15);
-        memcpy(slot+1,buf,29);slot[0]=182;PRO_BANK(3);notice=1;
-    }else{
-        PRO_BANK(15);if(slot[0]!=181&&slot[0]!=182){PRO_BANK(3);notice=3;return;}
-        memset(buf+25,0,4);memcpy(buf,slot+1,slot[0]==181?25:29);PRO_BANK(3);remember_change();mark_changed();
-        memcpy(project.inst+staff,buf,4);if(staff==2)memcpy(project.user_wave,buf+4,16);
-        PRO_BANK(4);memcpy(MIX->adsr[staff],buf+20,5);memcpy(MIX->mod[staff],buf+25,4);PRO_BANK(3);notice=2;
-    }
-}
-static void mod_edit(int8_t dx){
-    uint8_t e=proedges,*p,n,v;
-    Instrument *in=project.inst+staff;
-    notice=0;
-    uint8_t count=staff<2?11:8,id;
-    if(e&J_DOWN)focus=(focus+1)%count;
-    if(e&J_UP)focus=(focus+count-1)%count;
-    id=staff<2?(focus+8)%11:focus;
-    if(id>=6&&id<8&&(e&J_A)){preset(id==6);return;}
-    if(id>=8&&dx){
-        if(!gesture){remember_change();gesture=1;}mark_changed();
-        PRO_BANK(4);p=MIX->mod[staff]+(id==8?2:id-9);
-        v=((*p>>4)+dx+(id==10?15:16))%(id==10?15:16);
-        if(id==8){proarg=v;run(11,21);}else *p=(*p&15)|(v<<4);
-        PRO_BANK(3);
-    }
-    if(id<4&&dx){
-        if(!gesture){remember_change();gesture=1;}mark_changed();
-        PRO_BANK(4);p=MIX->mod[staff]+id;n=id<2?8:3;
-        if(staff==2&&in->wave==3&&id<3){
-            p=id==0?&MIX->drive:id==1?&MIX->glide:&MIX->decay;
-            n=id==0?8:id==1?9:13;
-            if(id==2&&MIX->adsr[staff][0]){p=MIX->adsr[staff]+2;n=16;}
-        }
-        *p=(*p&240)|(((*p&15)+n+dx)%n);PRO_BANK(3);
-    }
-    if((e&J_A)&&(id==4||id==5)){
-        remember_change();mark_changed();v=clock_read();
-        in->duty=id==4?v&3:2;in->decay=id==4?(v>>2)&7:3;in->volume=12;
-        in->wave=staff==2&&id==4?v%3:0;
-        PRO_BANK(4);p=MIX->adsr[staff];memset(p,0,5);p[2]=3;p[3]=10;p[4]=3;
-        memset(MIX->mod[staff],0,4);PRO_BANK(3);
-    }
-    if(!playing&&((e&J_A)||(dx&&staff<2))){silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
-}
+static const char * const arpnames[]={"OFF","MIN","MAJ","TBL"};
 static void osc_panel(void){
     static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
@@ -179,10 +130,10 @@ static void osc_panel(void){
                 number(15,y,v);
             }else if(id>=4){tile(17,y,30);continue;}
             else if(id==3){
-                text(15,y,m[3]==1?"+1":m[3]==2?"-1":" 0");
-                fill=m[3]==1?15:m[3]==2?0:8;
+                text(15,y,(m[3]&3)==1?"+1":(m[3]&3)==2?"-1":" 0");
+                fill=(m[3]&3)==1?15:(m[3]&3)==2?0:8;
             }else if(!bass&&id==2){
-                text(15,y,arpnames[(m[2]&3)%3]);fill=(m[2]&3)==2?15:(m[2]&1)*8;
+                text(15,y,arpnames[m[2]&3]);fill=(m[2]&3)*5;
             }else{
                 v=bass?(id==0?MIX->drive:id==1?MIX->glide:env[0]?env[2]:MIX->decay):m[id]&7;
                 number(15,y,v);
@@ -210,7 +161,7 @@ static void osc_panel(void){
         }
     }
     if(mod_page){
-        text(1,17,notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
+        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"LR:EDIT     B:OSC");
     }else{
     text(0,17,staff==2&&!sample&&focus==7?"LR:ENGINE A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENGINE LR:SET B:X":"SEL:FX A:TEST B:BACK");
     }
@@ -225,6 +176,7 @@ static void edit_osc(void){
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0;
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,n=staff==2&&w>=4&&w<=8?3:7,*p;
+    if(mod_page==3){run(10,11);return;}
     if(mod_page==2){
         if(dx)focus=(focus+13+dx)%13;
         if(e&J_A)run(11,20);
@@ -237,7 +189,7 @@ static void edit_osc(void){
         return;
     }
     if(e==J_SELECT){mod_page^=1;focus=notice=0;return;}
-    if(mod_page){mod_edit(dx);return;}
+    if(mod_page){run(10,10);return;}
     if(staff==2&&n==7)n=8;
     if(e&J_DOWN)focus=(focus+1)%n;
     if(e&J_UP)focus=(focus+n-1)%n;
@@ -278,7 +230,7 @@ void synth_bank(uint8_t op){
     }else if(op>=10)begin(op-10);
     else if(op>=5)release(op-5);
     else if(op==4)preview();else if(op==1)tick();
-    else if(op==2){if(mod_page==2)run(11,19);else osc_panel();}
+    else if(op==2){if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
     else if(op==3)edit_osc();
 }
 

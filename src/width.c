@@ -9,7 +9,7 @@ void audible_widths(void){
         size=bass_sample_size();
         if(_cpu!=CGB_TYPE)size=size+size;
     }
-    oct=wave_plot[49];
+    oct=wave_plot[49]&3;
     for(x=0;x<16;x++){
         n=notes[x];if(!n)continue;
         len=project.lengths[pattern][2][x]*8;

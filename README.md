@@ -10,7 +10,7 @@
 
 **Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
 
-The gray controls stay on screen until you move or change editors. From the rack, piano roll or playlist, **tap Select twice** for **More / Shortcuts**. You can also choose **More** below Settings in the window list. The guide opens on the current editor. Use **← →** to browse 32 topics and **↑ ↓** to flip pages within a topic. **B** returns to the beat. Read the button combination on the left and the action on the right.
+The gray controls stay on screen until you move or change editors. From the rack, piano roll or playlist, **tap Select twice** for **More / Shortcuts**. You can also choose **More** below Settings in the window list. The guide opens on the current editor. Use **← →** to browse 33 topics and **↑ ↓** to flip pages within a topic. **B** returns to the beat. Read the button combination on the left and the action on the right.
 
 | Windows | Drum shortcuts | Guide settings |
 |---|---|---|
@@ -174,9 +174,9 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-Choose **Open Song** from Home or **Songs → Open Song** while editing. **Select** switches between 17 writable slots and 11 included songs. **A** on a built-in opens a working copy. Choose **Save Song** to keep it in a personal slot.
+Choose **Open Song** from Home or **Songs → Open Song** while editing. Saved projects (**SAV**, up to 17) and the 11 included songs (**ROM**) share one list. Empty slots are hidden. **Select** jumps between your save and the first included song. **A** on a built-in opens a working copy. Choose **Save Song** to keep it in a personal slot.
 
-| Home | Your songs | Included songs |
+| Home | Songs | Included song selected |
 |---|---|---|
 | ![Home](previews/guide/newHome.png) | ![Slots](previews/guide/mySongs.png) | ![Built-in](previews/guide/includedSongs.png) |
 
@@ -601,6 +601,10 @@ Use **Off** for standalone playback. GB Host sends clock and GB Follow listens. 
 
 ## Pocket Worm
 
+Open **More / Shortcuts** and use ← → to reach **Pocket Worm** (topic 33). From topic 01, press ← once. You can enter the code right on that page.
+
+![Pocket Worm shortcut](previews/guide/wormShortcut.png)
+
 | FRUIT | PAUSE | FRUIT DMG |
 |---|---|---|
 | ![FRUIT](previews/guide/fruit.png) | ![PAUSE](previews/guide/pause.png) | ![FRUIT DMG](previews/guide/fruit-dmg.png) |
@@ -677,9 +681,9 @@ Use these alongside the walkthrough above. Hold **Select** in the ROM for shortc
 | --- | --- | --- |
 | ![Songs shortcut](previews/guide/toolbarProject.png) | ![Settings shortcut](previews/guide/toolbarSettings.png) | ![Song menu](previews/guide/savePage.png) |
 
-| My Songs | Pattern contents | Tempo |
+| Songs | Pattern contents | Tempo |
 | --- | --- | --- |
-| ![My Songs](previews/guide/songCopy.png) | ![Pattern contents](previews/guide/patterns.png) | ![Tempo](previews/guide/tempo.png) |
+| ![Songs](previews/guide/songCopy.png) | ![Pattern contents](previews/guide/patterns.png) | ![Tempo](previews/guide/tempo.png) |
 
 | Mixer |
 | --- |

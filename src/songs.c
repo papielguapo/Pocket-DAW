@@ -266,7 +266,7 @@ static void render_scope(void){
     if(nav==7)level=12;
     if(kind<6&&!noisy)scope_bytes(kind);
     if(!kind){PRO_BANK(4);amount=MIX->drive;PRO_BANK(3);}
-    memset(wave_plot,0,1856);
+    memset(wave_plot,0,SCOPE_BYTES);
     // Fine dotted grid and center reference.
     for(x=0;x<18;x++)for(y=0;y<6;y++){
         uint8_t *p=wave_plot+288u*y+16u*x;
@@ -276,7 +276,7 @@ static void render_scope(void){
     for(x=0;x<144;x++){
         k=(x>>1)&31;
         if(kind<6&&!noisy){
-            v=wave_plot[1856+x];
+            v=SCOPE_RAW[x];
             raw=(int16_t)(v>>4)+(v&15)-16;
             if(amount)raw=raw*(amount+2)/2;
         }else if(kind<10){

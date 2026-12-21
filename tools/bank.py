@@ -161,7 +161,7 @@ start=sym('__divsuchar')
 assert sym('_main') < start
 assert sym('_rack_hidden')<0x4000, 'rack_hidden must be callable from all banks'
 assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
-assert sym('s__HEAP')<=0xdf38, 'Insufficient WRAM for stack'
+assert sym('s__HEAP')<=0xdeb8, 'Reserve at least 328 bytes for editor calls and audio interrupts'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
 for b in (9,10,11,12,13,14,15,16,17,18,19,20,21):
     n=sym('l__CODE_'+str(b))

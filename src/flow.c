@@ -22,15 +22,27 @@ static uint8_t slot_label(uint8_t n,uint8_t y){
 }
 static const char * const songs[]={"MASK OFF      150","DIOR          142","DESPACITO      89","NY STATE       84","MTG CORAL     133","GASSED UP     149","SHINE N PEACE 162","AMEN CUTS     174","CHOPPA DARK   155","BONGOLOGIE    150","LAVANDA RKT    96"};
 static const char * const styles17[]={"TRAP","DRILL","REGGAETON","BOOM BAP","CHIPTUNE","PLUGG","JERK","JUNGLE","HARD TECHNO","BONGOLOGIE","RKT CUMBIA DARK"};
+// Keep field as the real save / ROM ID. Only the visible index is compacted.
+static uint8_t song_rows(uint8_t *ids,uint8_t *pos){
+    uint8_t n=0,i;
+    *pos=0;
+    for(i=0;i<28;i++)if(i>=17||slot_label(i,0)){
+        if(i==field)*pos=n;
+        ids[n++]=i;
+    }
+    return n;
+}
 static void browse(void){
-    uint8_t e=proedges,prev=save_slot;
+    uint8_t e=proedges,prev=save_slot,ids[28],pos,count;
     if(!e)return;
     dirty=1;message=0;
-    if(e&J_SELECT){field=field<17?17:save_slot;return;}
-    if(e&J_UP)field=(field+27)%28;
-    if(e&J_DOWN)field=(field+1)%28;
-    if(e&J_LEFT)field=field>8?field-9:0;
-    if(e&J_RIGHT)field=field<19?field+9:27;
+    count=song_rows(ids,&pos);
+    if(e&J_SELECT){field=field<17?17:slot_label(save_slot,0)?save_slot:ids[0];return;}
+    if(e&J_UP)pos=pos?pos-1:count-1;
+    if(e&J_DOWN)pos=pos+1<count?pos+1:0;
+    if(e&J_LEFT)pos=pos>8?pos-9:0;
+    if(e&J_RIGHT)pos=pos+9<count?pos+9:count-1;
+    field=ids[pos];
     if(!(e&J_A))return;
     if(field>=17){proarg=field-16;return;}
     if(!slot_label(field,0)){message=3;message_time=clock_read();return;}
@@ -399,6 +411,19 @@ static void help_input(void){
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 void flow_bank(uint8_t op){
+    if(op==21){
+        EX[0x1f01]=1;
+        text(1,2,"POCKET WORM");
+        text(1,4,"U/U/D/D/L/R/L/R");
+        text(1,6,"UP UP DOWN DOWN");
+        text(1,8,"LEFT RIGHT");
+        text(1,10,"LEFT RIGHT");
+        text(1,12,"START    MUSIC");
+        text(1,14,"B        EXIT GAME");
+        text(1,16,"L/R:CHANGE TOPIC");
+        text(1,17,"SEL:SELECT  B:BACK");
+        return;
+    }
     if(op==19){record_take(2);return;}
     if(op==20){release_key();return;}
     if(op==18){help_input();return;}
@@ -407,7 +432,7 @@ void flow_bank(uint8_t op){
     if(op>=12){drum_lab(op);return;}
     if(op>=8){windows(op);return;}
     static const char * const items[]={"SAVE SLOT","SAVE SONG","OPEN SONG","RENAME","SONG SETUP","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW SONG","DJ / LINK"};
-    uint8_t i,start=field>=17?(field<26?17:19):field>=9?8:0,sel=nav==9?choice:row==3?2:1;
+    uint8_t i,sel=nav==9?choice:row==3?2:1;
     if(op>=5){delete_channel(op);return;}
     if(op>=3){modal(op==4);return;}
     if(!op){browse();return;}
@@ -415,31 +440,39 @@ void flow_bank(uint8_t op){
         memset(attributes+20,0,340);memset(attributes+20,8,20);
         memset(attributes+40,3,20);
         if(nav==22){
-            for(i=0;i<9;i++)memset(attributes+100+i*20,screen[106+i*20]==13?6:0,20);
-            memset(attributes+100+20*(field-start),9,20);
+            for(i=0;i<9;i++){
+                uint16_t at=100+20*i;
+                if(screen[at]==30)memset(attributes+at,9,20);
+                else memset(attributes+at+1,screen[at+1]==51?3:2,3);
+            }
+            memset(attributes+280,3,20);memset(attributes+300,8,20);
         }else memset(attributes+80+20*sel,9,20);
         memset(attributes+320,8,40);return;
     }
     memset(screen+20,0,340);
     if(nav==22){
-        text(1,1,"OPEN SONG");number(14,1,field+1);text(16,1,"/28");
+        uint8_t ids[28],pos,count=song_rows(ids,&pos),start=pos>4?pos-4:0;
+        if(start+9>count)start=count-9;
+        field=ids[pos];
+        text(1,1,"OPEN SONG");number(14,1,pos+1);tile(16,1,15);number(17,1,count);
         text(1,2,"NOW");text(6,2,project.name);
-        text(2,4,field<17?"#   MY SONGS":"# BUILT IN     BPM");
+        text(1,4,"TYPE SONG");
         for(i=0;i<9;i++){
-            uint8_t id=start+i;
-            number(2,5+i,id+1);
-            if(id<17){if(!slot_label(id,5+i))text(6,5+i,"- EMPTY -");}
+            uint8_t id=ids[start+i];
+            text(1,5+i,id<17?"SAV":"ROM");
+            if(id<17)slot_label(id,5+i);
             else{
                 uint8_t j;const char *name=songs[id-17];
-                for(j=0;j<13;j++)tile(4+j,5+i,name[j]-32);
-                text(17,5+i,name+14);
+                for(j=0;j<13;j++)tile(6+j,5+i,name[j]-32);
             }
             if(id==field)tile(0,5+i,30);
         }
-        text(1,14,field>=17?styles17[field-17]:message==3?"EMPTY OR INVALID":"SAVED SONG");
+        if(field>=17){text(1,14,styles17[field-17]);text(17,14,songs[field-17]+14);}
+        else if(message==3)text(1,14,"INVALID SAVE");
+        else{text(1,14,"SAVE SLOT");number(11,14,field+1);}
         text(1,15,"U/D:PICK L/R:PAGE");
-        text(1,16,field>=17?"SEL:MY SONGS":"SEL:BUILT IN");
-        text(1,17,field>=17?"A:COPY    B:BACK":"A:OPEN    B:BACK");
+        text(1,16,"SEL:QUICK JUMP");
+        text(1,17,"A:OPEN    B:BACK");
     }else{
         text(1,1,"SONGS");text(11,1,song_mode?"SONG":"LOOP");
         text(1,2,project.name);
@@ -447,6 +480,6 @@ void flow_bank(uint8_t op){
         for(i=0;i<11;i++)text(2,4+i,items[i]);
         number(16,4,save_slot+1);tile(0,4+sel,30);
         text(1,16,sel==0?"L/R:SLOT A:LIST":sel==4?"L/R:BPM  A:SETUP":"A:OPEN    B:BACK");
-        text(1,17,sel==2?"SAVES AND BUILT IN":sel==0||sel==4?"U/D:CHOOSE B:BACK":"U/D:CHOOSE");
+        text(1,17,sel==2?"ALL SONGS":sel==0||sel==4?"U/D:CHOOSE B:BACK":"U/D:CHOOSE");
     }
 }

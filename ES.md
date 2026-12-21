@@ -2,6 +2,8 @@
 
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
 
+- **Songs → Open Song** reúne tus canciones (SAV) y las incluidas (ROM). A abre la canción y Select salta entre los dos grupos. Las ranuras vacías quedan ocultas.
+- **Shortcuts → Pocket Worm** muestra el código `U/U/D/D/L/R/L/R`. Pulsa las direcciones en orden. Start controla la música y B sale del juego.
 - En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en **Songs**.
 - **Project → Song Setup** permite cambiar BPM, tonalidad, escala, guía y swing. Solo Transpose y Adapt Scale cambian las notas al confirmar.
 - En la rejilla, derecha desde el paso 16 salta al paso 1 del patrón siguiente. B devuelve el foco al canal. En el selector de samples, Select abre las diez categorías.

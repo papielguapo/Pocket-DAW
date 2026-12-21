@@ -2,7 +2,7 @@
 #include "bass.h"
 #include "bass_tables.h"
 static const uint16_t ui_palette[]={RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(28,29,30),RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(31,18,4)};
-uint8_t wave_plot[2048];
+uint8_t wave_plot[PLOT_BYTES];
 uint8_t drum_piano,drum_kind,repeat_mode,playing_mod;
 uint8_t roll_triggered;
 volatile uint8_t delays[5],reloads[5],reps[5];
@@ -347,7 +347,7 @@ void scope_bytes(uint8_t kind){
     uint16_t addr=0x4008+6u*(rack_voice(kind)+(_cpu==CGB_TYPE?0:7)),n;
     const volatile Slot *slot;
     const volatile uint8_t *src;
-    uint8_t *dst=wave_plot+1856;
+    uint8_t *dst=SCOPE_RAW;
     if(v){
         --v;bank=3+(v>>1);
         addr=(v>=10?0x5900:0x4180)+6u*(rack_voice(kind)+(v&1?6:0)+(_cpu==CGB_TYPE?0:12));

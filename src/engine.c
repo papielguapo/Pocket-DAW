@@ -360,7 +360,7 @@ static void erase_range(uint8_t p,uint8_t t,uint8_t start){
 }
 static void preset(uint8_t save){
     // Keep the 29-byte preset off the small DMG interrupt stack.
-    uint8_t *buf=wave_plot+1984,*slot=EX+128+32*staff;
+    uint8_t *buf=PRESET_BUF,*slot=EX+128+32*staff;
     if(save){
         memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
         PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);PRO_BANK(15);

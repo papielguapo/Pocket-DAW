@@ -317,8 +317,8 @@ static void footer(uint8_t redraw){
     }
 }
 static void more(uint8_t op){
-    static const uint8_t pages[]={16,6,17,2,3,69,4,5,7,14,60,8,9,10,66,35,13,44,58,25,12,22,32,46,47,48,49,50,51,55,56,57};
-    static const char * const titles[]={"CHANNEL RACK","KICK","DRUMS","PIANO ROLL","808 ROLL","BASS ROLL","SAMPLE ROLL","NOISE ROLL","PLAYLIST","BROWSER","BASS ENGINE","OSC / ADSR","MOD / PRESET","MIXER","SONGS","SETTINGS","LIVE","NOISE","KICK ENGINE","DRAW WAVE","NOTE EDIT","PAT BARS","BANKS","PLUGG","CHORDS","RANDOM","STEP FX","GROOVE","SOUND","SONG FORM","QUEUE","TAKE"};
+    static const uint8_t pages[]={16,6,17,2,3,69,4,5,7,14,60,8,9,10,66,35,13,44,58,25,12,22,32,46,47,48,49,50,51,55,56,57,255};
+    static const char * const titles[]={"CHANNEL RACK","KICK","DRUMS","PIANO ROLL","808 ROLL","BASS ROLL","SAMPLE ROLL","NOISE ROLL","PLAYLIST","BROWSER","BASS ENGINE","OSC / ADSR","MOD / PRESET","MIXER","SONGS","SETTINGS","LIVE","NOISE","KICK ENGINE","DRAW WAVE","NOTE EDIT","PAT BARS","BANKS","PLUGG","CHORDS","RANDOM","STEP FX","GROOVE","SOUND","SONG FORM","QUEUE","TAKE","POCKET WORM"};
     uint8_t i,e=proedges,id=EX[0x1f00],p=0;
     for(i=0;i<sizeof(pages);i++)if(pages[i]==id)p=i;
     if(!op){
@@ -326,25 +326,26 @@ static void more(uint8_t op){
         dirty=1;
         if(e&(J_B|J_SELECT)){nav=0;b_used=1;return;}
         if(e&J_START)transport();
-        if(e&J_LEFT)choice=(choice+sizeof(pages)-1)%sizeof(pages);
-        if(e&J_RIGHT)choice=(choice+1)%sizeof(pages);
+        if(e&J_LEFT)choice=((choice&63)+sizeof(pages)-1)%sizeof(pages);
+        if(e&J_RIGHT)choice=((choice&63)+1)%sizeof(pages);
         if(e&(J_UP|J_DOWN|J_A)){
-            uint8_t count=EX[0x1f01],part=choice>>5;
-            if(count)choice=(choice&31)|(((part+(e&J_UP?count-1:1))%count)<<5);
+            uint8_t count=EX[0x1f01],part=choice>>6;
+            if(count)choice=(choice&63)|(((part+(e&J_UP?count-1:1))%count)<<6);
         }
         return;
     }
-    p=(p+choice)%sizeof(pages);if(op<13)id=pages[p];
+    p=(p+(choice&63))%sizeof(pages);if(op<13)id=pages[p];
     if(op==2){
         uint8_t c=p==1||p==2||p==6||p==7||p==17||p==18?4:p==4||p==5||p==10?5:p==3?2:3;
         memset(attributes,0,360);memset(attributes,8,20);memset(attributes+40,c,20);
         for(i=0;i<6;i++)memset(attributes+81+40*i,c,8);
         memset(attributes+320,8,40);return;
     }
-    memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/32");
+    memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/33");
+    if(id==255){run(18,21);return;}
     text(1,2,pages[p]==id?titles[p]:"THIS WINDOW");
     {
-        uint8_t n=0,x,y,start=(choice>>5)*6;
+        uint8_t n=0,x,y,start=(choice>>6)*6;
         const char *q,*r,*end;
         for(i=0;i<11;i++){
             q=i?tips[id][i-1]:id==6||id==17?"A:HIT HOLD A:STEP FX":id==16?"A:OPEN B:CHANNEL":id==7?"A:PAINT HOLD:CLIP":"";
@@ -367,7 +368,7 @@ static void more(uint8_t op){
             }
         }
         EX[0x1f01]=(n+5)/6;
-        if(n>6){tile(16,2,17+(choice>>5));tile(17,2,15);tile(18,2,16+EX[0x1f01]);}
+        if(n>6){tile(16,2,17+(choice>>6));tile(17,2,15);tile(18,2,16+EX[0x1f01]);}
         text(1,16,n>6?"U/D:PAGE L/R:TOPIC":"L/R:CHANGE TOPIC");
     }
     text(1,17,"SEL:SELECT  B:BACK");
@@ -463,7 +464,7 @@ static void bass_control(int8_t d){
 void perform_bank(uint8_t op){
     if(op==13){
         uint8_t save=choice;
-        choice=EX[0x1f03]<<5;more(13);more(2);choice=save;return;
+        choice=EX[0x1f03]<<6;more(13);more(2);choice=save;return;
     }
     if(nav==29&&op<=2){more(op);return;}
     if(op==11||op==12){bass_control(op==11?1:-1);return;}

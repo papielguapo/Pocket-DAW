@@ -28,7 +28,7 @@ static uint8_t *lane(void){
 static void tint(uint8_t y,uint8_t color){memset(attributes+20*y+2,color,16);}
 const char *kit_name(uint8_t kind);
 // The channel mixer and scope are mutually exclusive.
-#define strips (wave_plot+2020)
+#define strips MIX_STRIPS
 static uint8_t count,first;
 static void channels(int8_t dy){
     uint8_t i,j=0;

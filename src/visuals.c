@@ -71,12 +71,12 @@ static void home_view(uint8_t color){
         memset(attributes+320,8,40);
     }
 }
-// Slide onset with a separated upper-right triangle, also for rolls x2..x4.
+// Filled slide key with a dark rising triangle, recessed base and optional roll digit.
 static const uint8_t slide_art[]={
-    15,15,231,231,243,243,249,249,252,252,254,254,254,254,254,254,
-    15,15,231,231,131,131,233,233,140,140,190,190,142,142,254,254,
-    15,15,231,231,131,131,233,233,140,140,238,238,142,142,254,254,
-    15,15,231,231,163,163,169,169,140,140,238,238,238,238,254,254
+    126,126,253,253,249,249,241,241,225,225,255,255,255,129,126,126,
+    126,126,141,141,233,233,129,129,191,191,143,143,255,129,126,126,
+    126,126,141,141,233,233,129,129,239,239,143,143,255,129,126,126,
+    126,126,173,173,169,169,129,129,239,239,239,239,255,129,126,126
 };
 // Keep locked pitch slots muted, with a thin guide to the active key and step.
 static const uint8_t roll_guides[]={

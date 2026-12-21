@@ -78,13 +78,13 @@ static void batch(void){
 static uint8_t head_at(uint8_t step){
     uint8_t i=step;
     while(!active(i)&&i)--i;
-    return active(i)&&i+project.lengths[pattern][2][i]>step?i:step;
+    return active(i)&&i+project.lengths[pattern][track][i]>step?i:step;
 }
 static void adjust(int8_t d){
     uint8_t a,v,m,p,*b;
     if(tool==11){
         p=head_at(cursor);if(!active(p))return;
-        remember_change();project.fx[pattern][1]^=1u<<p;mark_changed();return;
+        uint16_t bits;remember_change();GET_SLIDES(bits,pattern,track);bits^=1u<<p;SET_SLIDES(pattern,track,bits);mark_changed();return;
     }
     if(!active(cursor)){notice=3;return;}
     a=read_level(cursor);v=VEL(a);m=MODE(a);
@@ -123,7 +123,7 @@ static void controls(void){
         nav=origin;plot_step=1;b_used=1;return;
     }
     if(e&J_START){transport();return;}
-    if(e&J_SELECT){tool=kind?(tool+1)%11:track==2&&!tool?11:0;return;}
+    if(e&J_SELECT){tool=kind?(tool+1)%11:track<3&&!tool?11:0;return;}
     if(d&&!(k&J_A)){cursor=(cursor+16+d)&15;return;}
     if(tool>=6&&tool<=10){if(e&J_A)batch();return;}
     if(e&(J_UP|J_DOWN))adjust(e&J_UP?1:-1);
@@ -370,7 +370,76 @@ static void setup(uint8_t op){
     else text(2,15,choice>=5?"PITCH PREVIEW":"NOTES UNCHANGED");
     text(1,16,"U/D:ROW   L/R:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
 }
+// Within bank 4, after the pattern clipboard. One temporary comparison per voice.
+typedef char clip_guard[(3*sizeof(Mix)+sizeof(Changes)<=0x1d94)?1:-1];
+static void lab_bytes(uint8_t *saved,uint8_t *current,uint8_t n,uint8_t swap){
+    while(n--){uint8_t v=*current;if(swap)*current=*saved;*saved++=v;current++;}
+}
+static void sound_lab(uint8_t draw){
+    static const char * const clocks[]={"FREE","1/16","1/8","1/4"};
+    static const char * const actions[]={"CAPTURE A","SWAP A/B","CLOCK","EVOLVE","REVERSE","AUDITION"};
+    uint8_t *slot=EX+0x1da0+40*staff,*a=MIX->adsr[staff],i,j,v,shift=staff*2;
+    uint8_t e=proedges,w=project.inst[staff].wave,pcm=staff==2&&w>=3&&w<=8;
+    uint8_t sync,pulse=staff<2||PU_LOCK;
+    int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
+    if(draw){
+        run(13,4);memset(screen+20,0,340);memset(attributes+20,0,340);
+        text(1,1,"SOUND LAB");text(12,1,staff==0?"PU1":staff==1?"PU2":pcm?"808":PU_LOCK?"BAS PU1":"BAS WAV");
+        memset(attributes+20,9,20);
+        proarg=staff;propmode=staff==2&&pcm?w-3:10;PRO_BANK(3);run(11,14);PRO_BANK(4);
+        for(i=0;i<6;i++)for(j=0;j<18;j++)tile(1+j,2+i,128+i*18+j);
+        memset(attributes+40,staff==0?2:staff==1?3:5,120);
+        for(i=0;i<6;i++)if(!pcm||i<2||i==5)text(2,9+i,actions[i]);
+        text(14,9,*slot?"SET":"--");text(14,10,*slot==1?"B":*slot==2?"A":"--");
+        if(!pcm){
+            text(14,11,clocks[(MIX->motionClock>>shift)&3]);
+            text(11,12,pulse?"DUTY":"WAVE");
+            for(i=0;i<4;i++){v=i?(a[0]>>(i*2))&3:0;tile(16+i,12,pulse?17+((v+project.inst[staff].duty)&3):"OSTQ"[v]-32);}
+            text(14,13,"SEQ");
+        }
+        tile(0,9+focus,30);memset(attributes+180+20*focus,9,20);
+        text(0,16,focus==2?"L/R:CLOCK A:TEST":focus==3?"A:APPLY L/R:VARY":focus==1&&!*slot?"CAPTURE A FIRST":"U/D:ROW A:APPLY");
+        text(0,17,"B:OSC START:PLAY");memset(attributes+320,8,40);return;
+    }
+    if(e&(J_UP|J_DOWN)){
+        do{focus=(focus+(e&J_UP?5:1))%6;}while(pcm&&focus>1&&focus<5);
+        return;
+    }
+    if(!(e&J_A)&&!(d&&(focus==2||focus==3)))return;
+    PRO_BANK(4);v=*slot;PRO_BANK(3);
+    if(focus==1&&!v)return;
+    if(focus&&focus<5&&(focus!=2||d)){remember_change();mark_changed();}
+    PRO_BANK(4);sync=(MIX->motionClock>>shift)&3;
+    if(focus<2){
+        lab_bytes(slot+1,(uint8_t*)&project.inst[staff],4,focus);
+        lab_bytes(slot+5,a,5,focus);lab_bytes(slot+10,MIX->mod[staff],4,focus);
+        if(staff==2){
+            lab_bytes(slot+14,project.user_wave,16,focus);
+            lab_bytes(slot+30,project.song+8,1,focus);
+            lab_bytes(slot+31,&MIX->drive,3,focus);
+        }
+        if(focus)MIX->motionClock=(MIX->motionClock&~(3u<<shift))|(slot[34]<<shift);
+        slot[34]=sync;*slot=focus?3-v:1;
+    }else if(focus==2&&d){
+        MIX->motionClock=(MIX->motionClock&~(3u<<shift))|(((sync+d)&3)<<shift);a[0]|=2;
+    }else if(focus==3){
+        v=d<0?108:d>0?156:228;
+        a[0]=(a[0]&1)|v|2;
+    }else if(focus==4){
+        v=a[2];a[2]=(a[2]&15)|(a[4]&240);a[4]=(a[4]&15)|(v&240);
+        a[0]=(a[0]&51)|((a[0]&12)<<4)|((a[0]&192)>>4)|2;
+    }
+    PRO_BANK(3);
+    if(!playing){silence();preview_time=clock_read();trigger(staff,staff<2?37:project.inst[2].wave==3?1:25);}
+}
 void detail(uint8_t op){
+    if(op==25||op==26){
+        uint8_t idx=op==25?pattern:proarg;
+        lab_bytes(EX+0x1d94,(uint8_t*)MIX->pulseSlides[idx],4,op==26);
+        if(op==26)lab_bytes(EX+0x1d94,(uint8_t*)MIX->pulseSlides[idx],4,0);
+        return;
+    }
+    if(op==23||op==24){sound_lab(op==24);return;}
     if(op==18){
         set_bkg_data(128,sizeof(lane_art)/16,lane_art);
         origin=0;kind=drum_kind;tool=notice=0;nav=18;dirty=1;return;

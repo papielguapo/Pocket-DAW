@@ -4,6 +4,16 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Sound Lab and melodic slides
+
+Open **OSC** on Harmony, Melody or Bass and press **Select + Up**. Choose **Capture A**, change the sound, then use **Swap A/B** to compare. Audition with playback stopped. The comparison buffer is temporary and clears on song load. Save the version you want to keep.
+
+- **Clock** locks motion to sixteenths, eighths or quarter notes during playback. Free uses the patch rate.
+- **Evolve** applies a four-step duty sequence on pulses or switches native WAV shapes (original, sine, triangle, square). Use left/right for variations. **Reverse** swaps steps 2 and 4. PCM supports comparison and audition.
+- **Select + A** on a Piano Roll note toggles slide. The next note in the pattern gets a triangle at its right edge. A native slide takes about 63 ms and rises an octave if there is no target. Keep the original SAV when exporting with older Studio builds.
+
+![Sound Lab](previews/guide/soundLab.png) ![PU1](previews/guide/nativeSlide0.png) ![PU2](previews/guide/nativeSlide1.png) ![Bass WAV](previews/guide/nativeSlide2.png)
+
 ## Reading the controls
 
 ![Direction labels in Settings shortcuts](previews/guide/moreSettings.png)
@@ -399,7 +409,7 @@ Dim scale rows cannot be painted.
 | B + ↑ ↓ | Change note length |
 | Select + ← → | Set the brush to 1, 2, 4, 8 or 16 steps |
 | Select + ↑ ↓ | Shift the melodic view by an octave |
-| Select + A | Cycle the pulse effect. On 808, toggle slide on a note or cycle sounds on an empty step. |
+| Select + A | Toggle slide on a melodic note. On an empty step, cycle the sound where available. |
 | B + ← → | Change pattern |
 | B + Start | Open Pattern Bars |
 | B + Select | Open Edit Tools |

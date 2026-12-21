@@ -25,6 +25,7 @@ static void unique_clip(uint8_t src){
     memset(project.chain[dest],0,8);for(i=1;i<=4;i++)project.chain[dest][i]=project.chain[src][i]&136;
     PRO_BANK(4);
     memcpy(wave_plot,MIX->pat[dest].velocity[3],16);
+    memcpy(MIX->pulseSlides[dest],MIX->pulseSlides[src],4);
     memcpy(&MIX->pat[dest],&MIX->pat[src],sizeof(Changes));
     for(i=0;i<16;i++)MIX->pat[dest].velocity[3][i]=(MIX->pat[dest].velocity[3][i]&63)|(wave_plot[i]&192);
     memcpy(MIX->names[dest],MIX->names[src],7);
@@ -254,10 +255,10 @@ static uint8_t clashes_at_start(uint8_t kind){
     for(i=4;i<10;i++)if(is_noise(i)&&i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
     return project.notes[pattern][3][cursor]||(project.fx[pattern][0]&bit);
 }
-static uint8_t bass_head(void){
+static uint8_t note_head(void){
     uint8_t x=cursor;
-    while(x&&!project.notes[pattern][2][x])--x;
-    return project.notes[pattern][2][x]&&x+project.lengths[pattern][2][x]>cursor?x:16;
+    while(x&&!project.notes[pattern][track][x])--x;
+    return project.notes[pattern][track][x]&&x+project.lengths[pattern][track][x]>cursor?x:16;
 }
 extern uint8_t drum_brush;
 static void handle(void){
@@ -310,9 +311,9 @@ static void handle(void){
             cmd=255;b_used=1;run(16,18);return;
         }
         if(!drum_piano&&track<3&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){run(18,16);return;}
-        if(track==2&&!drum_piano&&project.inst[2].wave==3&&(k&J_SELECT)&&(e&J_A)){
-            uint8_t h=bass_head();
-            if(h<16){remember_gesture();project.fx[pattern][1]^=1u<<h;cmd=255;dirty=1;return;}
+        if(track<3&&!drum_piano&&(k&J_SELECT)&&(e&J_A)){
+            uint8_t h=note_head();
+            if(h<16){uint16_t bits;remember_gesture();GET_SLIDES(bits,pattern,track);bits^=1u<<h;SET_SLIDES(pattern,track,bits);cmd=255;dirty=1;return;}
         }
         if((k&J_B)&&(e&(J_LEFT|J_RIGHT))&&!drum_piano)baridx=0;
         if(!(k&(J_B|J_SELECT))&&(e&(J_LEFT|J_RIGHT))){
@@ -512,11 +513,10 @@ void arrangement(uint8_t op){
         }
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
-        if(track==2&&project.inst[2].wave==3){
-            uint8_t h=bass_head();
-            if(h<16)text(0,16,project.fx[pattern][1]&(1u<<h)?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
-            else text(0,16,"A:NOTE SEL+A:SOUND");
-        }else text(0,16,track==2&&bass_head()<16?"SLIDE:808 PCM ONLY":"A:NOTE HOLD:EDIT");
+        if(track<3&&note_head()<16){
+            uint16_t bits;GET_SLIDES(bits,pattern,track);
+            text(0,16,bits&(1u<<note_head())?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
+        }else text(0,16,track==2&&project.inst[2].wave==3?"A:NOTE SEL+A:SOUND":"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){set_bkg_data(130,3,rack_lock+32);run(18,17);}
     }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL+B:FORM");}

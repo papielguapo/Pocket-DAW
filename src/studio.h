@@ -38,8 +38,15 @@ typedef struct{
     // Optional label trailer fits inside the existing 0x980-byte slot.
     uint8_t labelTag[4];
     char labels[9][9];
+    uint16_t pulseSlides[8][2];
+    uint8_t motionClock; // two bits per melodic channel, zero = free-running
+
+
 } Mix;
 #define BASE_MIX 2314u
+// Read while bank 3 is selected and always restore it after accessing Mix.
+#define GET_SLIDES(out,p,t) do { if((t)==2){(out)=project.fx[p][1];}else{PRO_BANK(4);(out)=MIX->pulseSlides[p][t];PRO_BANK(3);} } while(0)
+#define SET_SLIDES(p,t,bits) do { if((t)==2){project.fx[p][1]=(bits);}else{PRO_BANK(4);MIX->pulseSlides[p][t]=(bits);PRO_BANK(3);} } while(0)
 #define OLD_MIX (BASE_MIX-77)
 #define DRUM_LABEL(k) (MIX->labels[(k)-1])
 

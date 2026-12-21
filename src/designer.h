@@ -55,7 +55,11 @@ static void design_edit(void){
         a[0]|=2;
         if(r==2){
             v=(((m[0]>>3)&1)|((m[1]>>2)&2));
-            v=(v+d)&3;
+            i=2*staff;
+            if((MIX->motionClock>>i)&3)v=3+((MIX->motionClock>>i)&3);
+            v=(v+7+d)%7;
+            MIX->motionClock=(MIX->motionClock&~(3u<<i))|((v>=4?v-3:0)<<i);
+            if(v>=4)v=2;
             m[0]=(m[0]&247)|((v&1)<<3);m[1]=(m[1]&247)|((v&2)<<2);
         }else if(r==3)a[1+step]-=d*64;
         else if(r==4){v=a[1+step];a[1+step]=(v&207)|((v+d*16)&48);}
@@ -102,7 +106,7 @@ static void design_panel(void){
     static const char * const env_names[]={"ADSR","ATTACK","DECAY","SUSTAIN","RELEASE"};
     static const char * const fx_names[]={"PING PONG","CHOP","PUMP","ORBIT","CLEAR SEQ","ACID BASS","PLUGG KEY","TRAP SUB"};
     static const char * const seq_names[]={"MOTION","STEP","TIME","LEVEL","PAN","DUTY"};
-    static const char * const times[]={"1/32S","1/16S","1/8S","1/4S"};
+    static const char * const times[]={"1/32S","1/16S","1/8S","1/4S","1/16","1/8","1/4"};
     static const char * const vols[]={"FULL","HALF","1/4","CUT"};
     static const char * const pans[]={"BASE","LEFT","RIGHT","CTR"};
     static const char * const wave_names[]={"BASE","SINE","SAW","SQR"};
@@ -168,7 +172,8 @@ static void design_panel(void){
         }else{
             for(i=0;i<6;i++)text(2,i+9,i==5&&!pulse_lane()?"WAVE":seq_names[i]);
             text(13,9,a[0]&2?"ON":"OFF");number(13,10,step+1);
-            text(13,11,times[((m[0]>>3)&1)|((m[1]>>2)&2)]);
+            v=(MIX->motionClock>>(staff+staff))&3;
+            text(13,11,times[v?3+v:((m[0]>>3)&1)|((m[1]>>2)&2)]);
             text(13,12,vols[a[step+1]>>6]);text(13,13,pans[(a[step+1]>>4)&3]);
             v=step?(a[0]>>(step*2))&3:0;
             if(pulse_lane())text(13,14,duty_names[(project.inst[staff].duty+v)&3]);
@@ -177,5 +182,5 @@ static void design_panel(void){
     }
     tile(0,9+r,30);memset(attributes+180+20*r,9,20);
     text(0,16,mod_page==6?"U/D:PICK A:STAMP":"U/D:ROW L/R:SET A:GO");
-    text(0,17,"SEL:TAB    B:OSC");memset(attributes+320,8,40);
+    text(0,17,mod_page==6?"SEL:LAB    B:OSC":"SEL:TAB    B:OSC");memset(attributes+320,8,40);
 }

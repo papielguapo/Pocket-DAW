@@ -37,7 +37,7 @@ static void wipe(uint8_t t){
     memset(project.notes[pat][t],0,16);memset(project.lengths[pat][t],1,16);
     PRO_BANK(4);v=MIX->pat[pat].velocity[t];if(t<3)memset(v,0,16);
     memset(MIX->pat[pat].automation[t],0,16);PRO_BANK(3);
-    if(t==2)project.fx[pat][1]=0;
+    if(t<3)SET_SLIDES(pat,t,0);
 }
 static void drums(uint8_t s){
     uint8_t pat=target;
@@ -111,7 +111,7 @@ static void step_fx(void){
     if(effect>=7&&effect<=9){
         for(i=0;i<16;i++)MIX->pat[pat].automation[t][i]=effect==7?i+1:effect==8?16-i:4+(i&3)*4;
     }else if(effect==1||effect==10){
-        uint16_t slides=0;
+        uint16_t slides=0,old=t<2?MIX->pulseSlides[pat][t]:project.fx[pat][1];
         memcpy(wave_plot,notes,16);memcpy(wave_plot+16,length,16);memcpy(wave_plot+32,v,16);
         memset(notes,0,16);memset(length,1,16);memset(v,0,16);
         for(i=0;i<16;i++)if(wave_plot[i]){
@@ -119,9 +119,9 @@ static void step_fx(void){
             j=effect==1?16-i-l:(i^4);
             if(effect==10&&l>4-(j&3))l=4-(j&3);
             notes[j]=wave_plot[i];length[j]=l;v[j]=wave_plot[32+i];
-            if(t==2&&(project.fx[pat][1]&(1u<<i)))slides|=1u<<j;
+            if(t<3&&(old&(1u<<i)))slides|=1u<<j;
         }
-        if(t==2)project.fx[pat][1]=slides;
+        if(t==2)project.fx[pat][1]=slides;else if(t<2)MIX->pulseSlides[pat][t]=slides;
     }else if(!effect){
         for(i=14;i;i--)if(notes[i-1]&&!notes[i+1]&&!notes[i]&&length[i-1]<=2){
             notes[i+1]=notes[i-1];length[i+1]=1;v[i+1]=7;

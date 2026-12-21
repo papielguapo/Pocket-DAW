@@ -5,7 +5,7 @@ extern uint8_t guide_off;
 #include "lanes.h"
 uint16_t checksum(const uint8_t *bytes,uint16_t size);
 static void defaults(void){
-    PRO_BANK(4);memset(MIX,0,sizeof(Mix));memset(MIX->level,15,13);run(12,0);PRO_BANK(3);
+    PRO_BANK(4);memset(MIX,0,sizeof(Mix));memset(EX+0x1da0,0,120);memset(MIX->level,15,13);run(12,0);PRO_BANK(3);
     master=15;solo=root=guide_off=scale=drive=glide=decay=0;
 }
 /* The first seven slots keep the v8 layout. Each new save shares
@@ -79,11 +79,15 @@ uint16_t side_data(uint8_t write){
 static void label_trailer(Mix *m,uint8_t write){
     uint8_t i;
     uint16_t code=checksum((uint8_t*)m,BASE_MIX);
+    uint8_t legacy=!write&&m->labelTag[1]=='R';
     code^=checksum((uint8_t*)m->labels,81);
+    if(!legacy)code^=checksum((uint8_t*)m+2399,33);
     if(write){
-        m->labelTag[0]='D';m->labelTag[1]='R';m->labelTag[2]=code;m->labelTag[3]=code>>8;
+        m->labelTag[0]='D';m->labelTag[1]='S';m->labelTag[2]=code;m->labelTag[3]=code>>8;
     }else{
-        if(m->labelTag[0]!='D'||m->labelTag[1]!='R'||m->labelTag[2]!=(uint8_t)code||m->labelTag[3]!=(code>>8))memset(m->labels,0,81);
+        uint8_t invalid=m->labelTag[0]!='D'||(!legacy&&m->labelTag[1]!='S')||m->labelTag[2]!=(uint8_t)code||m->labelTag[3]!=(code>>8);
+        if(invalid)memset(m->labels,0,81);
+        if(invalid||legacy)memset((uint8_t*)m+2399,0,33);
         for(i=0;i<9;i++)m->labels[i][8]=0;
     }
 }
@@ -142,7 +146,7 @@ uint8_t read_song(void) {
     SWITCH_RAM_MBC5(3);
     if(ok){
         PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;master=EX[60+save_slot]&&EX[60+save_slot]<=16?EX[60+save_slot]-1:15;solo=0;PRO_BANK(3);barbase=baridx=pattern=0;memcpy(EX,wave_plot,EXTRA);if(version>=8){
-            transfer(0);PRO_BANK(4);
+            transfer(0);PRO_BANK(4);memset(EX+0x1da0,0,120);
             if(version==8){memset((uint8_t*)MIX+OLD_MIX,0,77);MIX->masterVol=15;}
             label_trailer(MIX,0);
             master=MIX->masterVol&15;PRO_BANK(3);
@@ -548,10 +552,14 @@ uint8_t song_bank(uint8_t op){
         if(op==4)memcpy(MIX+2,MIX,sizeof(Mix));
         if(op==5)memcpy(MIX,MIX+1,sizeof(Mix));
         if(op==6)memcpy(MIX,MIX+2,sizeof(Mix));
-        if(op==7)memcpy(MIX+3,MIX->pat+pattern,sizeof(Changes));
+        if(op==7){
+            memcpy(MIX+3,MIX->pat+pattern,sizeof(Changes));
+            run(16,25);
+        }
         if(op==8){
             uint8_t x,*lane=MIX->pat[proarg].velocity[3];memcpy(wave_plot,lane,16);
             memcpy(MIX->pat+proarg,MIX+3,sizeof(Changes));
+            run(16,26);
             for(x=0;x<16;x++)lane[x]=(lane[x]&63)|(wave_plot[x]&192);
         }
         guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;

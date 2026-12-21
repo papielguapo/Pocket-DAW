@@ -296,7 +296,7 @@ static void note_label(uint8_t x,uint8_t y,uint8_t n){
     tile(x+2,y,17+(n-1)/12);
 }
 static void slide_panel(uint8_t color){
-    uint8_t x,y,i,end,head=wave_plot[34],*notes=project.notes[pattern][2],h=notes[head],p;
+    uint8_t x,y,i,end,head=wave_plot[34],*notes=project.notes[pattern][track],h=notes[head],p;
     if(color){
         memset(attributes+20,0,340);memset(attributes+20,9,20);memset(attributes+40,3,20);
         memset(attributes+80,8,20);memset(attributes+100,6,120);
@@ -305,10 +305,13 @@ static void slide_panel(uint8_t color){
         memset(attributes+240,3,20);memset(attributes+260,2,20);
         attributes[82+cursor]=9;return;
     }
-    run(17,12);set_bkg_data(146,sizeof(note_tiles)/16,note_tiles);
+    uint16_t bits;GET_SLIDES(bits,pattern,track);
+    if(track==2&&project.inst[2].wave==3)run(17,12);
+    else for(x=0;x<16;x++)wave_plot[50+x]=project.lengths[pattern][track][x]*8;
+    set_bkg_data(146,sizeof(note_tiles)/16,note_tiles);
     memset(screen+20,0,340);
     text(1,1,"NOTE LANES");text(13,1,"STEP");number(17,1,cursor+1);
-    text(1,2,"808 SLIDE");text(13,2,!h?"EMPTY":(project.fx[pattern][1]&(1u<<head))?"ON":"OFF");
+    text(1,2,track==0?"PU1 SLIDE":track==1?"PU2 SLIDE":project.inst[2].wave==3?"808 SLIDE":"BASS SLIDE");text(13,2,!h?"EMPTY":(bits&(1u<<head))?"ON":"OFF");
     text(2,4,"1   2   3   4");tile(2+cursor,4,30);
     for(x=0;x<16;x++)for(y=5;y<=10;y++)tile(x+2,y,x==cursor?130:(x&3)?128:129);
     for(x=0;x<16;x++){
@@ -319,13 +322,13 @@ static void slide_panel(uint8_t color){
             tile(i+2,y,end<8?149+end:i==x?(end==8?146:147):end==8?149:148);
             end=end>8?end-8:0;
         }
-        if(project.fx[pattern][1]&(1u<<x))tile(2+x,11,30);
+        if(bits&(1u<<x))tile(2+x,11,30);
     }
     if(h){
-        end=head+project.lengths[pattern][2][head];
+        end=head+project.lengths[pattern][track][head];
         text(1,12,"FROM");number(6,12,head+1);text(10,12,"TO");number(13,12,end);
         text(1,13,"NOTE");number(6,13,end-head);
-        if(project.inst[2].wave==3){
+        if(track==2&&project.inst[2].wave==3){
             uint8_t w=wave_plot[50+head];
             text(10,13,"EST");number(14,13,w>>3);tile(16,13,14);
             tile(17,13,16+(((w&7)*10+4)>>3));

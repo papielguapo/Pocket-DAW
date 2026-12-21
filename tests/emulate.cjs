@@ -376,7 +376,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
    const checkRoll=n=>{expectText(0,17,"SEL+B:X"+n+" HOLD A:EDIT");};
    cycle();cycle();checkRoll(3);
-   if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else if(ch===2)expectText(0,16,"SLIDE:808 PCM ONLY");
+   if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else expectText(0,16,"SEL+A:SLIDE OFF");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
    snap("melRoll"+ch+w);
    const count=state("roll_triggered");press("start");assert.equal(state("roll_triggered")-count,2);press("start");
@@ -533,6 +533,28 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+1057,240);press("right");assert(Math.abs(width()-initial)<=1);
    write(p+1035,1);press("right");assert.equal(width(),96);
    console.log("PASS sample end, pitch, tempo and WAV bypass",initial);return;
+ }
+ if(process.argv.includes("nativeSlide")){
+   const ch=+process.argv[4],p=projectAddress,base=p+16*ch,from=ch===2?25:37;
+   press("down");press("A");press("A");finishSetup();
+   write(base,from);write(base+4,from-4);write(base+512,4);write(base+516,2);write(p+1027+ch*4,0);
+   go("down",ch);press("right");press("A");go("right",2);combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");snap("nativeSlide"+ch);
+   const cell=symbols._screen+20*(15+state("floor_note")-from)+4;
+   assert.equal(read(cell+85),160);
+   M._set_joyp_start(e,1);frames(4);M._set_joyp_start(e,0);frames(10);
+   assert.equal(read(0xbf47+ch),from-4);
+   console.log('PASS native bend',ch);return;
+ }
+ if(process.argv.includes("lab")){
+   press("down");press("A");press("A");finishSetup();write(projectAddress+1035,0);
+   go("down",2);press("A");go("down",2);press("A");combo(["select","up"]);check("mod_page",7);
+   press("A");go("down",2);press("right");expectText(14,11,"1/16");press("down");press("A");snap("soundLab");
+   go("up",2);press("A");expectText(14,11,"FREE");press("A");expectText(14,11,"1/16");
+   press("B");press("B");press("B");bar(5);press("down");press("A");check("message",1);
+   write(0x4000,4);assert.equal(read(0xa97f),16);write(0xa97f,0);write(0x4000,3);
+   press("down");press("A");check("nav",22);press("A");check("message",2);
+   write(0x4000,4);assert.equal(read(0xa97f),16);assert.equal(read(0xbdf0),0);write(0x4000,3);
+   console.log("PASS Lab A/B and song recall");return;
  }
  if(process.argv.includes("slideLane")){
    const p=projectAddress;press("down");press("A");press("A");finishSetup();
@@ -1195,9 +1217,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    hold();go("up",2);expectText(2,11,"PITCH");press("right");press("B");assert.equal(read(0xa041)&63,26);
    combo(["B","A"]);check("row",5);check("floor_note",20);press("B");check("page",7);
    write(p,37);write(p+32,1);write(p+544,4);write(0xa041,154);
+   write(0x4000,4);write(0xa95f,1);write(0x4000,3);
    tool(6);combo(["B","right"]);check("pattern",1);tool(7);assert.equal(read(p+64),37);
+   write(0x4000,4);assert.equal(read(0xa963),1);assert.equal(read(0xbd94),1);write(0x4000,3);
    assert.equal(read(p+96),1);assert.equal(read(p+1147),3);assert.equal(read(0xa0e1),154);
    tool(0);assert.equal(read(p+64),0);assert.equal(read(0xa0e1),0);
+   tool(7);write(0x4000,4);assert.equal(read(0xa963),1);write(0x4000,3);tool(0);
    combo(["B","left"]);check("pattern",0);restoreLanes();tool(3);go("down",2);check("rack_row",3);tool(4);check("phrase_place",1);
    press("A");check("paste_error",3);assert.equal(read(p+1125),0);press("B");
    console.log("PASS rack drag, per-hit pitch, pattern copy, undo, blocked same-voice paste");return;

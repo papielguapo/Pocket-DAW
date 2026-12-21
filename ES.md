@@ -6,7 +6,7 @@ Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de
 - **Piano Roll**. En un paso vacío, mantén Select y pulsa B para elegir el pincel de repetición. En una nota cambia solo esa nota. Al seleccionar un rango, ↑ prepara una copia y ↓ un movimiento. A confirma y B cancela.
 - **Sound Designer → FX** incluye Acid Bass, Plugg Key y Trap Sub para pulsos y WAV nativo. En Automation, A + ↑ o ↓ dibuja una rampa hasta el final del patrón.
 - **Songs → Open Song** muestra solo los proyectos del SAV. A abre Song Setup y luego el Channel Rack en modo Song. [Descarga el SAV con las 11 canciones](Pocket-DAW-Playlist.sav).
-- En el Piano Roll del 808, Select + A activa o desactiva el slide. El triángulo en la esquina superior derecha de la siguiente nota marca el destino del slide. Sin nota de destino, aparece ^ en la regla sobre el inicio.
+- En el Piano Roll de PU1, PU2, WAV y 808, Select + A activa o desactiva el slide. El triángulo en la esquina superior derecha de la siguiente nota marca el destino del slide. Sin nota de destino, aparece ^ en la regla sobre el inicio.
 - En el Piano Roll de cualquier percusión, mantén Select y pulsa B para abrir Velocity. Select cambia a Pan y B vuelve al mismo paso.
 - **Shortcuts → Pocket Worm** muestra el código `U/U/D/D/L/R/L/R`. Pulsa las direcciones en orden. Start controla la música y B sale del juego.
 - En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en el SAV.
@@ -23,6 +23,16 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 | ![Plantillas editables](previews/guide/templates.png) | ![Mezclador de cinco tiras](previews/simple-mixer.png) | ![Onda y cuatro medidores](previews/simple-monitor.png) |
 
 **Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
+
+## Sound Lab y slides melódicos
+
+En **OSC** de Harmony, Melody o Bass pulsa **Select + Arriba**. Usa **Capture A**, modifica el sonido y pulsa **Swap A/B** para comparar. Guarda la versión que prefieras. La comparación se borra al cargar otra canción.
+
+**Clock** sincroniza la secuencia a semicorcheas, corcheas o negras durante la reproducción. **Evolve** cambia el ancho del pulso o alterna cuatro ondas WAV por pasos. Izquierda y derecha ofrecen variantes. **Reverse** intercambia los pasos 2 y 4. En PCM puedes comparar y escuchar.
+
+**Select + A** sobre una nota activa el slide. El triángulo marca la llegada en la siguiente nota del patrón. El slide nativo dura unos 63 ms y sube una octava si no hay destino. Conserva el SAV original al exportar con versiones anteriores de Studio.
+
+![Sound Lab](previews/guide/soundLab.png) ![PU1](previews/guide/nativeSlide0.png) ![PU2](previews/guide/nativeSlide1.png) ![Bass WAV](previews/guide/nativeSlide2.png)
 
 ## Edición por pasos y directo
 

@@ -452,6 +452,7 @@ void flow_bank(uint8_t op){
     }
     if(op==22){
         uint8_t v=EX[0x1f84+track],*p=MIX->pat[pattern].velocity[track]+cursor;
+        uint16_t bits;GET_SLIDES(bits,pattern,track);bits&=~(1u<<cursor);SET_SLIDES(pattern,track,bits);
         PRO_BANK(4);*p=(*p&63)|(v<<6);PRO_BANK(3);return;
     }
     if(op==21){

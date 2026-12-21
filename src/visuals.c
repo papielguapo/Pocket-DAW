@@ -110,16 +110,17 @@ static void note_info(void){
     text(16,2,"X");tile(17,2,17+(v>>6));
 }
 static void slide_keys(void){
-    uint8_t x,y,n,i,c;
-    if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
+    uint8_t x,y,n=0,i,c;
+    uint16_t bits;if(track>=3||drum_piano)return;
+    GET_SLIDES(bits,pattern,track);if(!bits)return;
     set_bkg_data(160,5,slide_art);
     // Match the pitched target and half-time boundary in engine.c.
-    c=(pattern<8&&(project.chain[pattern][1]&8))?8:16;
+    c=(pattern<8&&(track==2?(project.chain[pattern][1]&8):(project.mode[pattern]&64)))?8:16;
     for(i=0;i<c;i++){
         uint8_t t;
-        if(!project.notes[pattern][2][i]||!(project.fx[pattern][1]&(1u<<i)))continue;
+        if(!project.notes[pattern][track][i]||!(bits&(1u<<i)))continue;
         for(x=i+1;x<c;x++){
-            n=project.notes[pattern][2][x];
+            n=project.notes[pattern][track][x];
             if(n&&n<=96)break;
         }
         if(x==c){tile(4+i,3,62);continue;}
@@ -127,14 +128,14 @@ static void slide_keys(void){
         y=15+floor_note-n;
         // Keep roll digits on the head and mark the last visible cell.
         t=x;
-        while(x<15&&x+1<t+project.lengths[pattern][2][t]&&!project.notes[pattern][2][x+1])x++;
+        while(x<15&&x+1<t+project.lengths[pattern][track][t]&&!project.notes[pattern][track][x+1])x++;
         if(x!=t){tile(4+x,y,160);continue;}
         t=screen[20u*y+4+x];
         tile(4+x,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:164);
     }
 }
 static void roll(uint8_t color){
-    uint8_t i,x,y,n,c=drum_piano?4:colors[track];
+    uint8_t i,x,c=drum_piano?4:colors[track];
     if(!color){
         // Carry ghost notes through their actual lengths, under the active take.
         for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){

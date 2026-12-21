@@ -816,7 +816,10 @@ void main(void) {
                 __endasm;
                 CRITICAL {if(!input_previous&&joypad()==J_A)sample_input();}
             }
-        }else wait_vbl_done();
+        }else if(!playing||_cpu==CGB_TYPE||linkmode||(uint16_t)(clock_read()-consumed)<5){
+            // After a slow DMG redraw, service overdue audio before waiting another frame.
+            wait_vbl_done();
+        }
         if(linkmode==1||linkmode==3||linkmode==5)run(11,10);now=clock_read();
         while(consumed!=now||((linkmode==3||linkmode==5)&&linkticks>=6)) {
             if(linkmode==3||linkmode==5){

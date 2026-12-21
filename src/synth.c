@@ -34,7 +34,8 @@ extern volatile uint8_t wave_hi;
 static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
     uint8_t *m=MIX->mod[ch],*a=MIX->adsr[ch],step,v,d,k;
     PRO_BANK(4);
-    step=(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)))&3;
+    v=(MIX->motionClock>>(ch+ch))&3;
+    step=playing&&v?(play_step>>(v-1))&3:(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)))&3;
     v=a[step+1]>>4;
     d=step?(a[0]>>(step*2))&3:0;
     PRO_BANK(3);
@@ -191,7 +192,7 @@ static void osc_panel(void){
     if(mod_page){
         text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"L/R:SET SEL:TAB B:X");
     }else{
-    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENG L/R:SET B:X":"SEL:TAB A:TEST B:X  ");
+    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENG L/R:SET B:X":"SEL+UP:LAB A:TEST B");
     }
     run(19,4);
     memset(attributes+340,8,20);
@@ -205,6 +206,8 @@ static void edit_osc(void){
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0;
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,n=staff==2&&w>=4&&w<=8?3:7,*p;
+    if((k&J_SELECT)&&(e&J_UP)){mod_page=7;focus=0;return;}
+    if(mod_page==7){if(e&J_SELECT){mod_page=focus=0;return;}run(16,23);return;}
     if(mod_page==3){run(10,11);return;}
     if(mod_page==2){
         if(dx)focus=(focus+13+dx)%13;
@@ -218,7 +221,7 @@ static void edit_osc(void){
         return;
     }
     if(e==J_SELECT){
-        mod_page=!mod_page?4:mod_page==4?1:mod_page==1?(staff==2&&w>=3&&w<=8?0:5):mod_page==5?6:0;
+        mod_page=!mod_page?4:mod_page==4?1:mod_page==1?(staff==2&&w>=3&&w<=8?0:5):mod_page==5?6:mod_page==6?7:0;
         focus=notice=0;return;
     }
     if(mod_page>=4){run(19,6);return;}
@@ -263,7 +266,7 @@ void synth_bank(uint8_t op){
     }else if(op>=10)begin(op-10);
     else if(op>=5)release(op-5);
     else if(op==4)preview();else if(op==1)tick();
-    else if(op==2){if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
+    else if(op==2){if(mod_page==7)run(16,24);else if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
     else if(op==3)edit_osc();
 }
 

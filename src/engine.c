@@ -31,6 +31,28 @@ static void cache_mod(uint8_t ch){
     uint8_t *m=MIX->mod[ch];
     mods[ch][0]=m[0];mods[ch][1]=m[1];mods[ch][2]=m[2];mods[ch][3]=m[3];
 }
+// Bank 3, between the undo stack and the recording scratch area.
+#define BEND_TARGET(i) EX[0x1f47+(i)]
+#define BEND_TIME(i) (*(uint16_t*)(EX+0x1f4a+2*(i)))
+static void start_bend(uint8_t i,uint8_t p,uint8_t pos,uint8_t slow,uint8_t note){
+    uint8_t x,n=0;
+    uint16_t bits;
+    bits=i==2?project.fx[p][1]:MIX->pulseSlides[p][i];
+    PRO_BANK(3);
+    if(project.inst[i].wave>=3&&project.inst[i].wave<=8)return;
+    if(!(bits&(1u<<pos)))return;
+    for(x=pos+1;x<(slow?8:16);x++)if((n=project.notes[p][i][x]))break;
+    if(!n)n=note<=84?note+12:96;
+    else{
+        if(slow&&i<2&&n>12)n-=12;
+        if(degree_preview||key_preview)n=preview_pitch(n);
+        if(i<2&&((project.mode[p]>>(i?4:2))&3)==3&&(x&1)&&n<=84)n+=12;
+        if((mods[i][3]&3)==1&&n<=84)n+=12;
+        if((mods[i][3]&3)==2&&n>(i==2?12:24))n-=12;
+        if(i==2&&PU_LOCK&&n<13)n+=12;
+    }
+    BEND_TARGET(i)=n;BEND_TIME(i)=note_start[i];
+}
 void modulate(void){
     uint8_t i,n,t,pwm,arp,tune;int16_t f;
     if(!playing){
@@ -42,19 +64,29 @@ void modulate(void){
         if(playing?!remaining[i]:i!=staff)continue;
         // Upper nibbles store pulse extensions. Existing songs have zeros.
         pwm=mods[i][0]>>4;tune=mods[i][1]>>4;arp=mods[i][2]&3;
-        if(!(mods[i][0]&247)&&!arp&&!tune)continue;
+        uint8_t dest=playing?BEND_TARGET(i):0;
+        if(!dest&&!(mods[i][0]&247)&&!arp&&!tune)continue;
         if(i<2&&(project.inst[i].wave||(!i&&PU_LOCK)))continue;
         if(i==2&&(project.inst[2].wave>=3&&project.inst[2].wave<=8))continue;
         n=playing?arpnote[i]:i==2?25:(mods[i][3]&3)==1?49:(mods[i][3]&3)==2?25:37;if(!n||n>96)continue;
+        if(dest)arp=0;
         if(arp==3){
             uint8_t elapsed=clock_read()-(playing?note_start[i]:preview_time);
-            t=table_pitch(mods[i],(elapsed>>(3+table_rate(mods[i])))&3);
+            uint8_t sync;
+            PRO_BANK(4);sync=(MIX->motionClock>>(i+i))&3;PRO_BANK(3);
+            t=table_pitch(mods[i],playing&&sync?(play_step>>(sync-1))&3:(elapsed>>(3+table_rate(mods[i])))&3);
             if(n+t<=96)n+=t;
         }else if(arp&&n<90){
             t=(cycle>>2)%3;
             if(t)n+=t==2?7:arp==1?3:4;
         }
         f=i==2&&!PU_LOCK?wave_frequencies[n-1]:frequencies[n-1];
+        if(dest&&dest<=96){
+            uint16_t age=clock_read()-BEND_TIME(i);
+            int16_t end=i==2&&!PU_LOCK?wave_frequencies[dest-1]:frequencies[dest-1];
+            if(age>=16)f=end;
+            else f+=((end-f)*(int16_t)age)>>4;
+        }
         t=(cycle*(1+(mods[i][1]&7)))&31;
         if(t>15)t=31-t;
         if(i<2&&pwm){
@@ -187,12 +219,13 @@ void play_bank(void) {
                 if((mods[i][3]&3)==1&&note<=84)note+=12;
                 if((mods[i][3]&3)==2&&note>(i==2?12:24))note-=12;
                 if(i==2&&PU_LOCK&&note<13)note+=12;
-                arpnote[i]=note;note_start[i]=clock_read();
+                arpnote[i]=note;note_start[i]=clock_read();BEND_TARGET(i)=0;
             }
             trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
             if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||project.inst[i].wave>=3)){
                 uint8_t repeats;
-                PRO_BANK(4);repeats=MIX->pat[play_pattern].velocity[i][pos]>>6;PRO_BANK(3);
+                PRO_BANK(4);repeats=MIX->pat[play_pattern].velocity[i][pos]>>6;
+                start_bend(i,play_pattern,pos,slow,note);
                 if(repeats){
                     uint8_t gap=duration/(repeats+1);
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
@@ -345,7 +378,10 @@ static void copy_row(uint8_t t){
     }
     PRO_BANK(4);memcpy(wave_plot,MIX->pat[pattern].velocity[t]+a,phrase_count);PRO_BANK(3);
     memcpy(CLIPVEL,wave_plot,phrase_count);
-    if(t<3)for(i=0;i<phrase_count;i++)CLIPROLL[i]=wave_plot[i]&192;
+    if(t<3){
+        uint16_t bits;GET_SLIDES(bits,pattern,t);
+        for(i=0;i<phrase_count;i++)CLIPROLL[i]=(wave_plot[i]&192)|((bits>>(a+i))&1);
+    }
 }
 static uint8_t clashes(uint8_t t,uint8_t x){
     uint8_t i;
@@ -366,6 +402,11 @@ static void erase_range(uint8_t p,uint8_t t,uint8_t start){
         if(t>3){project.hits[p][t-3]&=~(1u<<x);LANE(p,t-3)[x]=0;}
         else{project.notes[p][t][x]=0;project.lengths[p][t][x]=1;}
     }
+    if(t<3){
+        uint16_t bits;GET_SLIDES(bits,p,t);
+        for(i=0;i<phrase_count;i++)bits&=~(1u<<(start+i));
+        SET_SLIDES(p,t,bits);
+    }
     PRO_BANK(4);memset(MIX->pat[p].velocity[t]+start,0,phrase_count);PRO_BANK(3);
 }
 static void preset(uint8_t save){
@@ -373,13 +414,13 @@ static void preset(uint8_t save){
     uint8_t *buf=PRESET_BUF,*slot=EX+128+32*staff;
     if(save){
         memcpy(buf,project.inst+staff,4);memcpy(buf+4,project.user_wave,16);
-        PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);PRO_BANK(15);
-        memcpy(slot+1,buf,29);slot[0]=182;PRO_BANK(3);notice=1;
+        PRO_BANK(4);memcpy(buf+20,MIX->adsr[staff],5);memcpy(buf+25,MIX->mod[staff],4);buf[29]=(MIX->motionClock>>(2*staff))&3;PRO_BANK(15);
+        memcpy(slot+1,buf,30);slot[0]=183;PRO_BANK(3);notice=1;
     }else{
-        PRO_BANK(15);if(slot[0]!=181&&slot[0]!=182){PRO_BANK(3);notice=3;return;}
-        memset(buf+25,0,4);memcpy(buf,slot+1,slot[0]==181?25:29);PRO_BANK(3);remember_change();mark_changed();
+        PRO_BANK(15);if(slot[0]!=181&&slot[0]!=182&&slot[0]!=183){PRO_BANK(3);notice=3;return;}
+        memset(buf+25,0,5);memcpy(buf,slot+1,slot[0]==181?25:slot[0]==182?29:30);PRO_BANK(3);remember_change();mark_changed();
         memcpy(project.inst+staff,buf,4);if(staff==2)memcpy(project.user_wave,buf+4,16);
-        PRO_BANK(4);memcpy(MIX->adsr[staff],buf+20,5);memcpy(MIX->mod[staff],buf+25,4);PRO_BANK(3);notice=2;
+        PRO_BANK(4);memcpy(MIX->adsr[staff],buf+20,5);memcpy(MIX->mod[staff],buf+25,4);MIX->motionClock=(MIX->motionClock&~(3u<<(2*staff)))|((buf[29]&3)<<(2*staff));PRO_BANK(3);notice=2;
     }
 }
 static void mod_edit(int8_t dx){
@@ -455,11 +496,18 @@ void clipboard(uint8_t op){
     erase_range(pattern,t,cursor);
     for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
         x=cursor+i;n=phrase_notes[i]+phrase_transpose;
-        if(t>3){project.hits[pattern][t-3]|=1u<<x;LANE(pattern,t-3)[x]=n|CLIPROLL[i];}
+        if(t>3){project.hits[pattern][t-3]|=1u<<x;LANE(pattern,t-3)[x]=n|(CLIPROLL[i]&192);}
         else{project.notes[pattern][t][x]=n;project.lengths[pattern][t][x]=phrase_lengths[i];}
     }
     memcpy(wave_plot,CLIPVEL,phrase_count);
-    if(t<3)for(i=0;i<phrase_count;i++)wave_plot[i]=(wave_plot[i]&63)|CLIPROLL[i];
+    if(t<3){
+        uint16_t bits;GET_SLIDES(bits,pattern,t);
+        for(i=0;i<phrase_count;i++){
+            wave_plot[i]=(wave_plot[i]&63)|(CLIPROLL[i]&192);
+            if(phrase_notes[i]&&(CLIPROLL[i]&1))bits|=1u<<(cursor+i);
+        }
+        SET_SLIDES(pattern,t,bits);
+    }
     else if(phrase_source_track<3)for(i=0;i<phrase_count;i++)wave_plot[i]&=63;
     PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[t]+cursor,wave_plot,phrase_count);PRO_BANK(3);
     phrase_place=selection_valid=paste_error=0;mark_changed();

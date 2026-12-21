@@ -180,7 +180,7 @@ static const char * const tips[][9]={
     {"SEL:MENU START:PLAY","UD:CHANNEL LR:GRID","SEL+START:WINDOWS","SEL+B:CREATE B:HOME"},
     {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+LR:FIL","B+UD:MOVE B+LR:PAT","SEL+UP:DEL SEL+DN:ROW","B+START:SND/WIDTH","B+SEL:TOOLS"},
     {"SEL:MENU LR:SOURCE","START:PLAY B:BACK"},
-    {"SEL:CLOSE START:PLAY","LR:CHOOSE A:OPEN"},
+    {"SEL:MORE START:PLAY","LR:CHOOSE A:OPEN"},
     {"START:RACK B:BACK"},
     {"UD:CHOOSE START:PLAY"},
     {"SEL:HALF START:PLAY","A:LENGTH B:ROLL"},
@@ -278,7 +278,7 @@ static uint8_t tip_set(void){
     if(nav==10)return 24;
     if(nav==17)return 26;
     if(nav==18)return screen[321]==33?68:27;
-    if(nav==6&&mixpage)return 15;
+    if(nav==6)return mixpage?15:10;
     if(nav)return 0;
     if(tools_open)return 65;
     if(sound_dialog||confirm_action||selecting||phrase_place)return 0;
@@ -287,7 +287,7 @@ static uint8_t tip_set(void){
     if(page==1)return drum_piano?(track==3?5:4):track==2?(project.inst[2].wave==3?3:69):2;
     if(page==6)return 70;
     if(page==3)return 72;
-    if(page==7&&rack_plus)return 0;
+    if(page==7&&rack_plus)return 75;
     if(page==7)return track==3||(track==2&&rack_row&&rack_row!=4)?17:6;
     if(page==2)return 7;
     if(page==9)return 22;
@@ -329,7 +329,7 @@ static void more(uint8_t op){
         }
         return;
     }
-    p=(p+choice)%sizeof(pages);id=pages[p];
+    p=(p+choice)%sizeof(pages);if(op<13)id=pages[p];
     if(op==2){
         uint8_t c=p==1||p==2||p==6||p==7||p==17||p==18?4:p==4||p==5||p==10?5:p==3?2:3;
         memset(attributes,0,360);memset(attributes,8,20);memset(attributes+40,c,20);
@@ -337,7 +337,7 @@ static void more(uint8_t op){
         memset(attributes+320,8,40);return;
     }
     memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/32");
-    text(1,2,titles[p]);
+    text(1,2,pages[p]==id?titles[p]:"THIS WINDOW");
     {
         uint8_t n=0,x,y,start=(choice>>5)*6;
         const char *q,*r,*end;
@@ -456,6 +456,10 @@ static void bass_control(int8_t d){
     }
 }
 void perform_bank(uint8_t op){
+    if(op==13){
+        uint8_t save=choice;
+        choice=EX[0x1f03]<<5;more(13);more(2);choice=save;return;
+    }
     if(nav==29&&op<=2){more(op);return;}
     if(op==11||op==12){bass_control(op==11?1:-1);return;}
     if(nav==28&&op<=2){noise_panel(op);return;}

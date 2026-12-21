@@ -55,7 +55,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  if(process.argv.includes("timedBeat")){
    const wavKick=process.argv.includes("wavKick");
-   const route="dAAAurA"+(wavKick?"uArB":"")+"ArrrrrrrrAdlllllArrrrrrrrAdrllFABBuAAllllllllABuuAArrrruuuArrrrddArrrruuAppBslllAdA";
+   const challenge=process.argv.includes("plugRun");
+   let route="dAAAurA"+(wavKick?"uArB":"")+"ArrrrrrrrAdlllllArrrrrrrrAdrllFABBuAAllllllllABuuAArrrruuuArrrrddArrrruuAppBsllllAdA";
+   if(challenge)route=route.replace("AllllllllAB","AullllllllATB").split("BsllllAdA")[0]+"B";
    const holds=process.argv.includes("holds");
    let actions=1;
    for(let i=0;i<route.length;i++){
@@ -65,9 +67,31 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
         while(route[i+1]===c){repeat++;i++;}
       }
       if(holds&&c==="p"&&route[i-1]==="p")frames(240);
+      if(c==="T"){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");continue;}
       if(c==="F"){combo(["select","right"]);continue;}
       const key=({r:"right",l:"left",u:"up",d:"down",s:"select",p:"start"})[c]||c;
       M["_set_joyp_"+key](e,1);frames(repeat===1?10:22+4*(repeat-2));M["_set_joyp_"+key](e,0);frames(22);
+   }
+   if(challenge){
+     const p=projectAddress;check("page",0);
+     assert(read(p+34)&&read(p+42)&&read(p+34)!==read(p+42));
+     assert(read(p+1133)||read(p+1134));
+     bar(3);check("track",0);press("A");hold();go("down",3);press("A");press("right");hold();go("down",5);
+     expectText(8,10,"LINKED");
+     if(process.argv.includes("linked")){
+       press("A");check("nav",0);assert.equal(read(p+1075),0);
+       hold();go("down",7);press("A");check("page",1);check("pattern",0);
+       const before=Array.from({length:16},(_,i)=>read(p+i));
+       go("right",2);press("A");assert.notDeepEqual(before,Array.from({length:16},(_,i)=>read(p+i)));
+       assert.equal(read(p+1075),0);console.log("PASS linked clips share the edited pattern");return;
+     }
+     press("right");expectText(8,10,"NEW COPY");snap("pasteNew");press("A");check("nav",0);
+     const id=state("pattern");assert(id>0&&id<8);
+     const notes=v=>Array.from({length:16},(_,i)=>read(p+v*64+i));
+     const src=notes(0);assert.deepEqual(src,notes(id));hold();go("down",7);press("A");check("page",1);
+     go("right",2);press("A");assert.notDeepEqual(src,notes(id));assert.deepEqual(src,notes(0));
+     bar(5);press("down");press("A");check("message",1);
+     console.log("PASS scripted bass slide, hats, new clip, variation and save",M._emulator_get_ticks_f64(e)/4194304,"seconds");return;
    }
    frames(6);check("message",1);
    const p=projectAddress,mask=k=>read(p+1119+2*k)+256*read(p+1120+2*k);
@@ -91,7 +115,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("favoritesFlow")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");press("down");press("A");
-   press("down");hold();check("nav",7);press("down");press("select");press("select");expectText(15,2,"02");
+   press("down");hold();check("nav",7);press("down");press("select");
+   write(symbols._options,0);const songBefore=Array.from({length:1152},(_,i)=>read(projectAddress+i));press("select");assert(audioFrames>0);expectText(15,2,"02");
+   assert.deepEqual(songBefore,Array.from({length:1152},(_,i)=>read(projectAddress+i)));
    combo(["A","start"]);check("nav",7);check("playing",0);press("B");check("page",7);
    console.log("PASS recall sample favorite, preview and cancel");return;
  }
@@ -462,6 +488,26 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("right");press("A");check("nav",0);check("rack_row",1);
    assert.equal(read(projectAddress+1121),2);expectText(3,6,"TIN");
    console.log("PASS empty + add, duplicate hats, reorder, noise, hold to roll, piano, reload and replace");return;
+ }
+ if(process.argv.includes("quickBack")){
+   press("A");go("down",3);press("right");press("A");go("down",3);const r=state("rack_row"),t=state("track");
+   press("B");check("page",0);press("A");check("page",7);check("rack_row",r);check("track",t);
+   const p=projectAddress+1119+2*(r+(t===3?6:0)),old=read(p);
+   press("right");press("A");assert.notEqual(read(p),old);press("select",65);expectText(0,17,"LEFT:UNDO");press("left");assert.equal(read(p),old);
+   press("select",65);expectText(0,17,"RIGHT:REDO");press("right");assert.notEqual(read(p),old);console.log("PASS row recall and local undo/redo");return;
+ }
+ if(process.argv.includes("contextHelp")){
+   function help(label){
+     const vars=["nav","page","choice","track","cursor","focus","playing","pattern","tab","studio"];
+     const before=vars.map(state),notes=Array.from({length:1024},(_,i)=>read(projectAddress+i));
+     press("select",65);expectText(1,0,"MORE / SHORTCUTS");snap("help"+label);press("B");
+     assert.deepEqual(vars.map(state),before,label);
+     assert.deepEqual(Array.from({length:1024},(_,i)=>read(projectAddress+i)),notes);
+   }
+   help("Home");press("A");help("Rack");go("down",2);bar(1);press("A");press("down");help("Bass");press("B");
+   press("down");press("right");press("A");check("page",7);press("down");press("right");press("start");check("playing",1);
+   help("Snare");press("start");check("playing",0);bar(3);check("page",2);help("Playlist");bar(7);help("Settings");
+   console.log("PASS local help preserves notes, cursor, selection, transport");return;
  }
  if(process.argv.includes("guideMode")){
    press("A");bar(7);go("down",4);expectText(10,13,"FULL");press("A");expectText(10,13,"BASIC");snap("guideBasic");

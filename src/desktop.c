@@ -293,6 +293,7 @@ static void dj_panel(uint8_t op){
     }
 }
 extern uint8_t conflict;
+uint8_t rack_hidden(uint8_t kind);
 static void input(void){
     uint8_t e=proedges,k=prokeys;
     if(nav==15){cmd=255;run(14,0);return;}
@@ -306,6 +307,7 @@ static void input(void){
     if(worm_code(k&240?k:e)){cmd=255;run(14,5);return;}
     if(!k)edit_gesture=0;
     if(page!=7)rack_plus=0;
+    else if(!nav&&!studio&&e==J_B)EX[0x1f32]=1+rack_row+(track==2?0:6);
     if(page==4){zone=0;cursor=0;}
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
@@ -366,7 +368,11 @@ static void input(void){
         if(e&J_B){if(zone)zone=0;else enter(3);b_used=1;return;}
         if(e&J_A){
             if(!zone)enter(5);
-            else if(track==3){track=2;page=7;rack_row=4;rack_plus=0;}
+            else if(track==3){
+                uint8_t last=EX[0x1f32]-1;
+                if(!last||last>9||rack_hidden(last))last=4;
+                track=last<6?2:3;page=7;rack_row=last<6?last:last-6;rack_plus=0;
+            }
             else{
                 uint8_t pitch=project.notes[pattern][track][cursor];
                 if(!pitch)pitch=project.inst[track].wave==3?1:25;
@@ -530,7 +536,7 @@ void desktop(uint8_t op){
         set_bkg_palette(7,1,transport_palette?label:normal);
     }
     if(!op){input();return;}
-    if(op==3){master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&23;PRO_BANK(3);return;}
+    if(op==3){EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&23;PRO_BANK(3);return;}
     if(nav==15){run(14,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){

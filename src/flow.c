@@ -246,7 +246,64 @@ static void melodic_roll(uint8_t edit){
     }
     PRO_BANK(3);
 }
+extern volatile uint8_t input_read,input_write;
+// Leave SELECT queued until a release or chord arrives. Only a solo hold
+// consumes the press. The editor never sees an intermediate key or menu.
+static void help_input(void){
+    uint8_t *h=EX+0x1f02,e=proedges,id=EX[0x1f00],i;
+    uint16_t now;
+    uint8_t paint=!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&(page==1||page==7||page==2);
+    if(h[0]!=2){
+        if(nav==15||nav==29||old_keys||prokeys!=J_SELECT||e!=J_SELECT||input_read!=input_write){h[0]=0;return;}
+        now=clock_read();
+        if(!h[0]){h[0]=1;*(uint16_t*)(h+2)=now;}
+        if((uint16_t)(now-*(uint16_t*)(h+2))<160){
+            CRITICAL {input_read=(input_read+15)&15;}
+            cmd=255;return;
+        }
+        h[0]=2;h[1]=0;
+        memcpy(h+6,screen+320,40);
+        if(nav==1)EX[0x1f00]=id=19;
+        if(nav==2)EX[0x1f00]=id=31;
+    }else{
+        cmd=255;
+        if(e&J_B){h[0]=0;dirty=1;return;}
+        if(paint&&(e&(J_LEFT|J_RIGHT))){
+            if((e&J_LEFT)&&undo_valid){undo_change();h[0]=0;return;}
+            if((e&J_RIGHT)&&redo_valid){redo_change();h[0]=0;return;}
+            return;
+        }
+        if(!(e&(J_UP|J_DOWN|J_LEFT|J_RIGHT|J_A)))return;
+        i=EX[0x1f01];
+        if(i<2)return;
+        h[1]=(h[1]+((e&(J_LEFT|J_UP))?i-1:1))%i;
+    }
+    cmd=255;
+    if(id){
+        run(20,13);
+        if(studio&&tab==12){memset(screen+41,0,15);text(1,2,mod_page?"MOD / PRESET":staff==2?"BASS OSC":"PULSE OSC");}
+        else if(nav==3){memset(screen+41,0,15);text(1,2,"HOME");}
+        else if(nav==7){memset(screen+41,0,15);text(1,2,"SOUNDS");}
+        else if(nav==5){memset(screen+41,0,15);text(1,2,"INSTRUMENT");}
+    }
+    else{
+        EX[0x1f01]=1;
+        memset(screen,0,360);memset(attributes,0,360);
+        memset(attributes,8,20);memset(attributes+40,3,20);
+        text(1,2,"THIS WINDOW");memcpy(screen+100,h+6,20);memcpy(screen+140,h+26,20);
+        text(1,10,"UD = UP/DOWN");text(1,12,"LR = LEFT/RIGHT");
+    }
+    memset(screen,0,20);text(1,0,"MORE / SHORTCUTS");
+    memset(screen+320,0,40);memset(attributes+320,8,40);
+    text(1,16,EX[0x1f01]>1?"UD:CHANGE PAGE":"SEL = SELECT");
+    if(paint&&(undo_valid||redo_valid)){
+        text(0,17,undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
+    }else text(1,17,"B:BACK TO EDITOR");
+    set_bkg_tiles(0,0,20,18,screen);
+    if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
+}
 void flow_bank(uint8_t op){
+    if(op==18){help_input();return;}
     if(op==16||op==17){melodic_roll(op==16);return;}
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
     if(op>=12){drum_lab(op);return;}

@@ -235,7 +235,7 @@ static void browser_input(void){
         if(e&J_SELECT){
             PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
             if(bookmark&&bookmark<=count()){uint8_t old=index,g=folder();index=bookmark-1;if(folder()!=g)index=old;}
-            waiting=0;dirty=1;if(options&1)apply(1);return;
+            waiting=0;dirty=1;if(bookmark||(options&1))apply(1);return;
         }
         library_grid(0);return;
     }
@@ -286,7 +286,7 @@ static void browser_input(void){
     if(e&J_UP)index=(index+count()-1)%count();
     if(e&J_DOWN)index=(index+1)%count();
     if(e&J_A){waiting=1;since=clock_read();return;}
-    if(options&1)apply(1);
+    if((options&1)||((e&J_SELECT)&&bookmark))apply(1);
 }
 static uint8_t shown_cat,shown_index;
 static void browser_scope(void){

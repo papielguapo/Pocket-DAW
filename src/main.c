@@ -800,7 +800,7 @@ void main(void) {
     if(_cpu!=CGB_TYPE){add_LCD(band_lcd);LYC_REG=15;STAT_REG=0x40;}
     set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
     cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
-    input_read=input_write=0;input_previous=joypad();input_repeat=0;
+    EX[0x1f02]=0;input_read=input_write=0;input_previous=joypad();input_repeat=0;
     draw();SHOW_BKG; DISPLAY_ON;
     consumed=clock_read();
     while(1) {
@@ -833,6 +833,7 @@ void main(void) {
             if(input_read!=input_write){keys=input_keys[input_read];pressed=input_edges[input_read];input_read=(input_read+1)&15;}
         }
         if(env_active)run(12,1);if(playing&&(_cpu==CGB_TYPE||!(ticks&4)))run(10,1);prokeys=keys;proedges=pressed;cmd=0;
+        run(18,18);if(cmd)continue;
         run(13,0);
         if(cmd==1)open_piano();
         else if(cmd==2)open_drums(0);

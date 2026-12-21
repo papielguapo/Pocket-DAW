@@ -30,7 +30,7 @@ static void unique_clip(uint8_t src){
     memcpy(MIX->names[dest],MIX->names[src],7);
     MIX->colors[dest]=MIX->colors[src];
     PRO_BANK(3);
-    clip_set(track,cursor,dest);
+    clip_set(track,cursor,dest);if(cursor>=project.length)project.length=cursor+1;
     pattern=barbase=dest;baridx=0;
     mark_changed();done();
 }
@@ -76,10 +76,12 @@ static void prop(uint8_t e){
             }
             PRO_BANK(3);return;
         }
+        if(choice==5&&d&&(clipmode==1||clipmode==3)){clipmode=4-clipmode;block=0;return;}
         if(choice<3&&d){pattern=(pattern+8+d)&7;return;}
         if(choice==8&&d){if((d>0&&project.length<16)||(d<0&&project.length>1)){remember_change();project.length+=d;mark_changed();}return;}
         if(!(e&J_A))return;
         v=clip_get(track,cursor);
+        if(choice==5&&clipmode==3){unique_clip(clipid);return;}
         if(choice==11){if(v<8)unique_clip(v);else block=2;return;}
         if(choice==3||choice==4){if(v<8){clipmode=choice==4?2:1;fromx=cursor;fromy=track;clipid=v;}done();return;}
         if(choice==7){if(v<8){pattern=v;cmd=track==3?2:1;}done();return;}
@@ -166,10 +168,11 @@ static void panel(uint8_t color){
         }
         memset(screen+60,0,300);text(2,3,"CLIP");number(15,3,cursor+1);
         for(i=0;i<n;i++){tile(1,i+5,i==choice?30:0);text(2,i+5,clips[i]);}
+        text(8,10,clipmode==3?"NEW COPY":clipmode==2?"MOVE":clipmode?"LINKED":"-");
         number(16,5,pattern+1);number(16,13,project.length);
         PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
         if(choice==9)number(16,14,letter+1);
-        text(0,17,block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":"LR:EDIT A:OK B:BACK");return;
+        text(0,17,block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?"LR:LINK/NEW A:PASTE":"LR:EDIT A:OK B:BACK");return;
     }
     run(9,color?9:8);
 }

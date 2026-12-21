@@ -6,6 +6,8 @@
 
 ## Reading the controls
 
+**Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
+
 The gray controls stay on screen until you move or change editors. From the rack, piano roll or playlist, **tap Select twice** for **More / Shortcuts**. You can also choose **More** below Settings in the window list. The guide opens on the current editor. Use **← →** to browse 32 topics and **↑ ↓** to flip pages within a topic. **B** returns to the beat. Read the button combination on the left and the action on the right.
 
 | Windows | Drum shortcuts | Guide settings |
@@ -13,6 +15,12 @@ The gray controls stay on screen until you move or change editors. From the rack
 | ![More](previews/guide/windowsMore.png) | ![Shortcuts](previews/guide/moreDrums.png) | ![Guide](previews/guide/guideBasic.png) |
 
 **Settings → Guide** defaults to **Full**. Drums shows five scrolling instruments with four fixed help lines. Other editors show extra tips where space allows. **Basic** keeps the essential controls and restores six drum rows. Both modes include More.
+
+| Bass controls | Drum controls | Independent pattern |
+|---|---|---|
+| ![Bass](previews/guide/helpBass.png) | ![Drums](previews/guide/helpSnare.png) | ![New Copy](previews/guide/pasteNew.png) |
+
+ Back out of Drums with B and reopen it to resume on your last drum row if it still exists. Recalling a favorite while stopped previews it even with Auto Preview off. Press A to load it or B to cancel.
 
 **SEL** means Select, **ST** means Start, **UD** means Up/Down and **LR** means Left/Right. Hold the first button before tapping the second. In the piano roll, **Select + B** cycles rolls and **B + Select** opens Edit Tools.
 
@@ -73,8 +81,10 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 
 | Input | Gestures | Emulated CGB | Emulated DMG |
 |---|---:|---:|---:|
-| Individual taps | 91 | 53.2 s | 53.2 s |
-| Held directions, including four extra seconds of playback | 50 | 39.7 s | 39.7 s |
+| Individual taps | 92 | 53.7 s | 53.7 s |
+| Held directions, including four extra seconds of playback | 50 | 39.8 s | 39.8 s |
+
+The longer scripted test adds an 808 slide, copies a clip into a free pattern, changes the copy and saves. It took 83.3 seconds in CGB emulation and 84.1 seconds in DMG emulation. Run `node tests/emulate.cjs cgb timedBeat holds plugRun`. Add `linked` to test shared edits instead.
 
 **Physical hardware is unverified.** Use a backed-up test cartridge with a free save slot. On each model, time three runs from power-on to SAVED, including listening time. Use steps 1 and 9 for Kick, 5 and 13 for Snare, Fill 2 for hats, 3 and 11 for Bass and 3, 7, 11 and 15 for Key. Listen for two complete loops, then save. Power-cycle, reload by name and check all five parts. Record model, cartridge, median time, missed inputs, audio gaps and reload result. The target is under 120 seconds without missing hits.
 
@@ -449,7 +459,7 @@ On Game Boy Color, Key stays green, Pluck blue, Bass purple and Drums orange. Th
 
 Move across bars and down tracks. **A** paints, **B + A** clears a clip and **B + Start** opens it. Change pattern with B + ← → and length with B + ↑ ↓. Select opens the menu.
 
-Hold A for **Clip**. Paint Track places the linked bars on the selected track. Paint All does the same on every track. Both replace destination clips up to the end of the 16-bar playlist. Split by Channel separates parts. Copy, Move, Paste, Delete and Open Clip operate on the selected clip. Adjust Length, Name (← → changes the letter, A advances) or Color. **Make Unique** gives a repeated clip its own pattern before you change the last bar.
+Hold A for **Clip**. Paint Track places the linked bars on the selected track. Paint All does the same on every track. Both replace destination clips up to the end of the 16-bar playlist. Split by Channel separates parts. Copy, Move, Paste, Delete and Open Clip operate on the selected clip. Adjust Length, Name (← → changes the letter, A advances) or Color. After Copy, select Paste and use **← →** to choose **Linked** or **New Copy**. Linked reuses the pattern, so editing one occurrence updates both. New Copy uses a free pattern and keeps the original intact. **Make Unique** also separates an existing clip.
 
 | 808 slide | Fill every two steps | Alternate pan |
 |---|---|---|

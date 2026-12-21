@@ -4,6 +4,23 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Alpha 8
+
+[Download the ROM, starter save, Windows Studio and illustrated guide](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.8). Back up your save first. Use the bundled SAV only for a fresh library. Keep the ROM and save under the same base name.
+
+![Arp Table, Ghost Notes, Playlist, Automation, Sound Lab and Slide](previews/guide/alpha8.png)
+
+| Window | Try this |
+|---|---|
+| Arp Table | Each bar shows pitch relative to the root in semitones. With C as the root, +00, +03, +07 and +12 play C, E-flat, G and the next C. A tests the sound. A + Start loops it. |
+| Settings | Toggle Ghost Notes with A to hide or show other parts in the Piano Roll. |
+| Playlist | Press Select + A on a clip to make an independent copy in the next free position on that track. Keep a pattern slot free. |
+| Automation | Select + A cycles linear, ease-in and ease-out. Hold A and press Up or Down to draw a ramp from the cursor to the end of the pattern. |
+| Sound Lab | From OSC press Select + Up. On Preset choose Plugg, Trap or Chip with Left/Right and apply with A. Use a native synth voice. The moving marker over OSC/MOD indicates playback position. |
+| Instrument → Slide | Select + Left/Right changes the song-wide glide rate between normal, fast and slow. The slide itself is set per note. |
+
+Studio reads older projects and preserves drum labels, pulse slides and glide speed in extended project files. Use this version of Studio for the Alpha 8 ROM. WAV rendering requires Node.js.
+
 ## Playlist & Mixer
 
 **B + Start** opens the clip under the cursor. **A** paints the pattern shown beside PUT. Hold **A** for clip options. Empty cells show the length shortcut.

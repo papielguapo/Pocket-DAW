@@ -6,7 +6,7 @@ const Binjgb=require(path.join(core,'binjgb.js'));
 global.emulator={serialCallback(){}};
 const rom=fs.readFileSync(process.argv[2]),sav=fs.readFileSync(process.argv[3]),dir=process.argv[4];
 assert(sav.length===131072 && rom.length===524288);
-const addr={project:0xc8c6,playing:0xce42,mode:0xce43,step:0xce45,pos:0xce46,message:0xce53,slot:0xd13c,nav:0xdeac,icon:0xdead};
+const addr={project:0xC846,playing:0xCDC2,mode:0xCDC3,step:0xCDC5,pos:0xCDC6,message:0xCDD3,slot:0xD0BC,nav:0xDE32,icon:0xDE33};
 async function bounce(voice){
  const M=await Binjgb({wasmBinary:fs.readFileSync(path.join(core,'binjgb.wasm'))});
  const p=M._malloc(rom.length);M.HEAPU8.set(rom,p);

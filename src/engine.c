@@ -84,6 +84,8 @@ void modulate(void){
         if(dest&&dest<=96){
             uint16_t age=clock_read()-BEND_TIME(i);
             int16_t end=i==2&&!PU_LOCK?wave_frequencies[dest-1]:frequencies[dest-1];
+            if(EX[0x1f44]==1)age*=2;
+            if(EX[0x1f44]==2)age>>=1;
             if(age>=16)f=end;
             else f+=((end-f)*(int16_t)age)>>4;
         }
@@ -114,10 +116,10 @@ static uint16_t event_bit(uint8_t p,uint8_t ch){
     return 1u<<play_step;
 }
 static void mix_step(void){
-    uint8_t i,ch,p,v,a,b,h,src[4];
+    uint8_t i,ch,p,v,a,b,h,src[4],speed;
     for(i=0;i<4;i++)src[i]=source_pat(i);
     PRO_BANK(4);
-    for(i=0;i<3;i++)cache_mod(i);drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
+    speed=MIX->motionClock>>6;for(i=0;i<3;i++)cache_mod(i);drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
         ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i];
@@ -142,7 +144,7 @@ static void mix_step(void){
         if(solo&&solo!=(i==3?3:ch+1))v=0;
         levels[i]=gain(v,master);
     }
-    PRO_BANK(3);
+    PRO_BANK(3);EX[0x1f44]=speed;
 }
 extern uint8_t launch_grid;
 extern volatile uint8_t input_read,input_write;
@@ -253,6 +255,8 @@ void play_bank(void) {
             if(project.fx[p][1]&bit)for(i=0;i<4;i++)if(pcm_active[i]&&pcm_kind[i]==0&&pcm_stride[i]<32000){
                 slide_voice=i;slide_delta=pcm_stride[i]>>(_cpu==CGB_TYPE?5:3);
                 slide_left=_cpu==CGB_TYPE?16:4;
+                if(EX[0x1f44]==1){slide_left>>=1;slide_delta<<=1;}
+                if(EX[0x1f44]==2){slide_left<<=1;slide_delta>>=1;}
                 // Aim at the next pitched bass head. Old isolated bends retain their rise.
                 if(i==2){
                     uint8_t x;

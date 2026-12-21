@@ -241,7 +241,7 @@ static void panel(void){
             }
             tile(x+2,14,cursor==x?30:!(x&3)?7:8);
         }
-        text(0,17,playing?"START:STOP    B:BACK":"A+START:LOOP  B:BACK");if(tab==9)text(0,15,"A+U/D:RAMP TO END");text(0,16,"SEL+U/D:CH A+L/R:SET");
+        text(0,17,playing?"START:STOP    B:BACK":"A+START:LOOP  B:BACK");if(tab==9){text(0,15,focus==1?"SEL+A:IN  A+U/D:RAMP":focus==2?"SEL+A:OUT A+U/D:RAMP":"SEL+A:LIN A+U/D:RAMP");}text(0,16,"SEL+U/D:CH A+L/R:SET");
     }else{
         text(3,4,"HOLD TO PLAY");
         text(5,7,"A  STUTTER");text(5,9,"<  ROLL X4");text(5,11,">  TAPE STOP");text(5,13,"UP HALF TIME");
@@ -261,6 +261,14 @@ static void input(void){
     if(!studio){studio=1;selected=tab=gesture=0;dirty=1;return;}
     if(!k)gesture=0;
     if(!playing&&tab==12&&mod_page!=2&&staff<3)run(10,1);
+    // Mark playback on the waveform without regenerating the scope.
+    if(playing&&!dirty&&tab==12&&(!mod_page||mod_page==1)&&screen[61]==128){
+        uint8_t step=play_step&15,prev=EX[0x1f43]&15;
+        if(prev!=step){
+            set_bkg_tile_xy(2+prev,8,screen[162+prev]);
+            set_bkg_tile_xy(2+step,8,97);EX[0x1f43]=step;
+        }
+    }
     if(tab==10){
         n=(e&(J_B|J_START))?0:(k&J_A)?1:(k&J_LEFT)?2:(k&J_RIGHT)?3:(k&J_UP)?4:0;
         if(live!=n){
@@ -321,6 +329,7 @@ static void input(void){
         if(dx){change();i=tab==6?focus:focus+4;p=param(i);if(i==2)*p=inc(scale,caps[i],dx)|guide_off;else *p=inc(*p,caps[i],dx);scale=MIX->scale&7;root=MIX->root;}
     }else if(tab==8||tab==9){
         if(k&J_SELECT){
+            if(tab==9&&(e&J_A))focus=(focus+1)%3;
             n=tab==8?13:4;staff=(staff+n+dy)%n;pattern=(pattern+8+dx)&7;
         }else{
             old=cursor;cursor=(cursor+dx+16)&15;
@@ -330,6 +339,8 @@ static void input(void){
                     // Draw a ramp from this step to the end of the current pattern.
                     for(i=cursor;i<16;i++){
                         uint8_t distance=i-cursor,span=15-cursor;
+                        if(span&&focus==1)distance=(distance*distance+span/2)/span;
+                        if(span&&focus==2)distance=span-((span-distance)*(span-distance)+span/2)/span;
                         uint8_t value=!span?(dy<0?15:0):dy<0?v+(15-v)*distance/span:v-v*distance/span;
                         p[i]=PACK(p[i],value);
                     }

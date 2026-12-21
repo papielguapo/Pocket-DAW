@@ -271,7 +271,7 @@ partial class Kit : Form {
         RefreshGroup();
     }
     Kit(){
-        Text="Pocket DAW Studio   /   Simple";AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(1080,673);DoubleBuffered=true;BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+        Text="Pocket DAW Studio   /   Simple   /   Alpha 8";AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(1080,673);DoubleBuffered=true;BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var logo=new PictureBox{Bounds=new Rectangle(14,3,68,66),Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};Controls.Add(logo);
         L("POCKET DAW",91,10,242,20,orange);L("STUDIO   /   SIMPLE",94,42,270,10,Color.White);

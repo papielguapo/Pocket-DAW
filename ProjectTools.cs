@@ -7,7 +7,20 @@ using System.Linq;
 using System.Windows.Forms;
 
 partial class Kit {
-    const int Core=1151, Side=1284, Mix=2314;
+    const int Core=1151, Side=1284, Mix=2314, FullMix=2432, Tail=Core+Side+Mix;
+    // The v9 header covers the legacy payload. The DS trailer has its own checksum.
+    static int TrailerHash(byte[] p){
+        int h=HashPart(p,Core+Side,Mix)^HashPart(p,Tail+4,81);
+        return p[Tail+1]==83?h^HashPart(p,Tail+85,33):h;
+    }
+    static void RefreshTrailer(byte[] p){
+        if(p.Length==Tail)return;
+        int h=TrailerHash(p);
+        p[Tail+2]=(byte)h;p[Tail+3]=(byte)(h>>8);
+    }
+    static void ClearPulseSlides(byte[] p){
+        if(p.Length>Tail)Array.Clear(p,Tail+85,32);
+    }
     static int[] Offsets(int n){
         if(n>=17&&n<20){
             int a=15*8192+0x300+(n-17)*0x990;
@@ -26,21 +39,30 @@ partial class Kit {
         return HashPart(p,8,1143)^HashPart(p,Core,Side)^HashPart(p,Core+Side,Mix);
     }
     static void CheckSong(byte[] p){
-        if(p.Length!=Core+Side+Mix||Encoding.ASCII.GetString(p,0,3)!="PDA"||p[3]!=9||p[6]!=119||p[7]!=4||
+        if(p.Length!=Tail&&(p.Length!=Core+Side+FullMix||p[Tail]!=68||
+           (p[Tail+1]!=82&&p[Tail+1]!=83)||TrailerHash(p)!=p[Tail+2]+256*p[Tail+3]))
+            throw new Exception("Extension de proyecto no valida.");
+        if(Encoding.ASCII.GetString(p,0,3)!="PDA"||p[3]!=9||p[6]!=119||p[7]!=4||
            SongHash(p)!=p[4]+256*p[5]||p[1064]<1||p[1064]>16||p[1065]<40||p[1065]>240||
            (p[Core+Side+2217]&127)>6||p[Core+Side+2218]>11)throw new Exception("Proyecto v9 incompatible o dañado.");
     }
     static byte[] TransferSong(byte[] sav,int slot,byte[] input){
         if(sav.Length!=131072)throw new Exception("Se necesita un guardado de 128 KiB.");
-        int[] lengths={Core,Side,Mix},at=Offsets(slot);
-        byte[] p=input??new byte[Core+Side+Mix];
+        int[] at=Offsets(slot);
+        int tag=at[2]+Mix;
+        bool extra=sav[tag]==68&&(sav[tag+1]==82||sav[tag+1]==83);
+        byte[] p=input??new byte[extra?Core+Side+FullMix:Tail];
+        int[] lengths={Core,Side,p.Length-Core-Side};
         if(input!=null)CheckSong(p);
         for(int i=0,j=0;i<3;j+=lengths[i++]){
             if(input==null)Array.Copy(sav,at[i],p,j,lengths[i]);
             else Array.Copy(p,j,sav,at[i],lengths[i]);
         }
         CheckSong(p);
-        if(input!=null)sav[15*8192+60+slot]=(byte)(1+p[p.Length-1]);
+        if(input!=null){
+            if(input.Length==Tail)Array.Clear(sav,tag,FullMix-Mix);
+            sav[15*8192+60+slot]=(byte)(1+p[Tail-1]);
+        }
         return p;
     }
     static void Var(List<byte> dest,int v){
@@ -167,7 +189,7 @@ partial class Kit {
     }
     static void SwapTracks(byte[] sav,int a,int b){
         if(a<0||b<0||a>=17||b>=17||a==b)throw new ArgumentOutOfRangeException();
-        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,Mix};
+        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix};
         // Check both tracks first. Leave unrecognized or older records untouched.
         foreach(int slot in new[]{a,b}){
             int start=Offsets(slot)[0];
@@ -215,7 +237,7 @@ partial class Kit {
         B("Eliminar plantilla seleccionada",564,580,492,delegate{
             int n=Pick(true);
             if(MessageBox.Show("¿Eliminar la plantilla "+(n-16)+" de la copia?","Pocket DAW",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-            int[] at=Offsets(n);Array.Clear(archive,at[0],Core);Array.Clear(archive,at[1],Side);Array.Clear(archive,at[2],Mix);
+            int[] at=Offsets(n);Array.Clear(archive,at[0],Core);Array.Clear(archive,at[1],Side);Array.Clear(archive,at[2],FullMix);
             archiveDirty=true;RefreshArchive();
         }).ForeColor=Color.LightSalmon;
         L("Ordena las canciones con Subir y Bajar. Exporta una copia .sav para usar ese orden en la consola.",24,639,1032,11,Color.LightGray);

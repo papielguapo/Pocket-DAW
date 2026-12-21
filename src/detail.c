@@ -136,6 +136,12 @@ static void controls(void){
         nav=origin;plot_step=1;b_used=1;return;
     }
     if(e&J_START){transport();return;}
+    if(tool==11&&(k&J_SELECT)&&d){
+        uint8_t speed;
+        remember_change();PRO_BANK(4);speed=MIX->motionClock>>6;
+        MIX->motionClock=(MIX->motionClock&63)|(((speed+3+d)%3)<<6);
+        PRO_BANK(3);mark_changed();return;
+    }
     if(e&J_SELECT){tool=kind?(tool+1)%11:track<3&&!tool?11:0;return;}
     if(d&&!(k&J_A)){cursor=(cursor+16+d)&15;return;}
     if(tool>=6&&tool<=10){if(e&J_A)batch();return;}
@@ -413,16 +419,21 @@ static void sound_lab(uint8_t draw){
         }
         tile(0,9+focus,30);memset(attributes+180+20*focus,9,20);
         text(0,16,focus==2?"L/R:CLOCK A:TEST":focus==3?"A:APPLY L/R:VARY":focus==1?!*slot?"CAPTURE A FIRST":"A:COMPARE A/B":!focus?"A:STORE CURRENT":focus==4?"A:REVERSE STEPS":"A:TEST SOUND");
+        if(!pcm){text(2,15,"PRESET");text(11,15,slot[35]==1?"TRAP":slot[35]==2?"CHIP":"PLUGG");}
+        if(focus==6)text(0,16,"L/R:PICK A:LOAD     ");
         text(0,17,"U/D:ROW B:OSC");memset(attributes+320,8,40);return;
     }
     if(e&(J_UP|J_DOWN)){
-        do{focus=(focus+(e&J_UP?5:1))%6;}while(pcm&&focus>1&&focus<5);
+        do{focus=(focus+(e&J_UP?6:1))%7;}while(pcm&&focus!=0&&focus!=1&&focus!=5);
         return;
+    }
+    if(focus==6&&d){
+        PRO_BANK(4);slot[35]=(slot[35]+3+d)%3;PRO_BANK(3);return;
     }
     if(!(e&J_A)&&!(d&&(focus==2||focus==3)))return;
     PRO_BANK(4);v=*slot;PRO_BANK(3);
     if(focus==1&&!v)return;
-    if(focus&&focus<5&&(focus!=2||d)){remember_change();mark_changed();}
+    if(focus==6||(focus&&focus<5&&(focus!=2||d))){remember_change();mark_changed();}
     PRO_BANK(4);sync=(MIX->motionClock>>shift)&3;
     if(focus<2){
         lab_bytes(slot+1,(uint8_t*)&project.inst[staff],4,focus);
@@ -434,6 +445,16 @@ static void sound_lab(uint8_t draw){
         }
         if(focus)MIX->motionClock=(MIX->motionClock&~(3u<<shift))|(slot[34]<<shift);
         slot[34]=sync;*slot=focus?3-v:1;
+    }else if(focus==6){
+        static const uint8_t patches[3][9]={
+            {1,0,4,6,5,2,3,0,0},
+            {1,0,2,13,2,0,0,0,0},
+            {111,0,19,44,4,1,1,2,0}};
+        uint8_t style=slot[35]%3;
+        memcpy(a,patches[style],5);memcpy(MIX->mod[staff],patches[style]+5,4);
+        MIX->motionClock&=~(3u<<shift);
+        if(pulse)project.inst[staff].duty=style==2?0:style+1;
+        else project.inst[staff].wave=style==1?FIRST_BASS:style==2?2:0;
     }else if(focus==2&&d){
         MIX->motionClock=(MIX->motionClock&~(3u<<shift))|(((sync+d)&3)<<shift);a[0]|=2;
     }else if(focus==3){

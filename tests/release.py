@@ -8,6 +8,15 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CASES = """
 identity
+moveBurst
+fastClip
+ghostToggle
+curve
+newPatch
+instrumentSlide 2 pcm
+arpTable 0
+lab
+hearEdit
 main
 latency
 timedBeat holds plugRun

@@ -55,7 +55,7 @@ partial class Kit {
             }
         }
         Array.Clear(p,8,1024);Array.Clear(p,1127,24);Array.Clear(p,Core,1280);
-        Array.Clear(p,Core+Side,2176);
+        Array.Clear(p,Core+Side,2176);ClearPulseSlides(p);
         for(int j=0;j<32;j++)p[1083+j]=255;
         for(int c=0;c<8;c++)p[1048+c]=(byte)c;
         p[1066]=0;
@@ -91,7 +91,7 @@ partial class Kit {
             int ix=1083+8*ch+j/2;
             p[ix]=(byte)(j%2==0?j*16+15:(p[ix]&240)+j);
         }
-        int sum=SongHash(p);p[4]=(byte)sum;p[5]=(byte)(sum>>8);
+        RefreshTrailer(p);int sum=SongHash(p);p[4]=(byte)sum;p[5]=(byte)(sum>>8);
         CheckSong(p);return p;
     }
     void MidiButton(NumericUpDown slot){

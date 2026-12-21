@@ -1,5 +1,9 @@
 # Sustained playback
 
+## Alpha 8
+
+98/98 emulator checks passed. Studio profile, 150 BPM, 30 emulated minutes per model, 70 loops each. CGB advanced 17,999 steps with a maximum gap of 8 frames. DMG advanced 18,000 with a maximum gap of 12 frames. Neither run skipped steps or changed project data. Pulse preview took one emulated frame and recording took one to two. These measurements exclude device audio buffering and physical hardware.
+
 ## Input bursts and playback
 
 Run `node tests/emulate.cjs cgb moveBurst` or substitute `dmg`. With playback active, 12 right presses spaced four frames apart reached step 13 by frame 50 on CGB and 56 on DMG. This measures cursor state, not speaker or LCD latency.

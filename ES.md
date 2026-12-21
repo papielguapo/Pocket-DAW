@@ -2,6 +2,19 @@
 
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
 
+## Alpha 8
+
+[Descargar el paquete completo](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.8). Conserva una copia de tu SAV y usa el incluido solo si quieres empezar con la biblioteca de ejemplo.
+
+![Seis ventanas de Alpha 8](previews/guide/alpha8.png)
+
+- **Arp Table**. La altura indica semitonos desde la raíz. En do menor, +00, +03, +07 y +12 forman do, mi bemol, sol y do agudo. A prueba el sonido y A + Start lo repite.
+- **Settings → Ghost Notes**. Pulsa A para mostrar u ocultar las notas de otros canales.
+- **Playlist**. Select + A duplica el clip en el próximo hueco de la pista si queda un patrón libre.
+- **Automation**. Select + A elige la curva. A + arriba o abajo dibuja la rampa hasta el final del patrón.
+- **OSC → Select + arriba → Preset**. Elige Plugg, Trap o Chip con izquierda o derecha y aplica con A en un sintetizador nativo.
+- **Instrument → Slide**. Select + izquierda o derecha ajusta la velocidad para toda la canción. Cada nota conserva su activación individual.
+
 - **B** vuelve a la ventana anterior. Desde el editor de sonido vuelve al navegador, conservando el sonido elegido. El historial guarda cuatro pasos.
 - **Piano Roll**. En un paso vacío, mantén Select y pulsa B para elegir el pincel de repetición. En una nota cambia solo esa nota. Al seleccionar un rango, ↑ prepara una copia y ↓ un movimiento. A confirma y B cancela.
 - **Sound Designer → FX** incluye Acid Bass, Plugg Key y Trap Sub para pulsos y WAV nativo. En Automation, A + ↑ o ↓ dibuja una rampa hasta el final del patrón.

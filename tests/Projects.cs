@@ -5,6 +5,21 @@ partial class Kit {
  static void Verify(string file){
  var s=File.ReadAllBytes(file);
  var scratch=(byte[])s.Clone();
+ var old=TransferSong(s,0,null);
+ var extended=new byte[Core+Side+FullMix];Array.Copy(old,extended,old.Length);
+ extended[Tail]=68;extended[Tail+1]=83;extended[Tail+4]=75;
+ extended[Tail+85]=1;extended[Tail+117]=145;RefreshTrailer(extended);
+ for(int n=0;n<20;n++){
+    TransferSong(scratch,n,extended);
+    if(!TransferSong(scratch,n,null).SequenceEqual(extended))throw new Exception("Extension lost");
+ }
+ for(int n=0;n<20;n++)if(!TransferSong(scratch,n,null).SequenceEqual(extended))throw new Exception("Overlap");
+ TransferSong(scratch,0,old);SwapTracks(scratch,0,16);
+ if(!TransferSong(scratch,0,null).SequenceEqual(extended)||!TransferSong(scratch,16,null).SequenceEqual(old))throw new Exception("Swap");
+ extended[Tail+90]^=2;
+ bool bad=false;try{TransferSong(scratch,0,extended);}catch(Exception){bad=true;}
+ if(!bad)throw new Exception("Damaged trailer");
+ scratch=(byte[])s.Clone();
  for(int t=17;t<20;t++){
    var source=TransferSong(s,t-17,null);
    TransferSong(scratch,t,source);

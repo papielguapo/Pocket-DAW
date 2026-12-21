@@ -1,5 +1,9 @@
 # Pocket DAW Simple
 
+## Alpha 8
+
+Arp pitch bars, playback cursor, ghost note toggle, independent clip duplication, three automation curves, native synth presets and song-wide slide rate. Studio preserves extended project data and uses the Alpha 8 renderer map.
+
 - Named save browser, direct Noise snare and hat shortcuts, Fill 2/4 previews, separate group favorites and a timed beat test for DMG and CGB.
 
 - Pattern Bars previews the chain. Select cycles Half Time by pattern for Key + Pluck, Bass and Drums, alone or combined.

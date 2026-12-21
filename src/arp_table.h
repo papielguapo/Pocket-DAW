@@ -42,13 +42,23 @@ static void table_view(void){
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,"ARP TABLE");text(14,1,staff==0?"PU1":staff==1?"PU2":"BASS");
     memset(attributes+20,8,20);memset(attributes+34,8+c,4);
+    // Two pixels per semitone and a visible two-pixel root.
+    static const uint8_t bars[]={
+        0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,
+        0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,
+        0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,
+        255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255};
+    set_bkg_data(128,4,bars);
     for(i=0;i<4;i++){
-        x=2+i*4;v=table_pitch(m,i);y=7-(v+2)/4;
+        uint8_t col=i&&focus==i+1?1:c;
+        x=2+i*4;v=table_pitch(m,i);y=7;
         text(x,2,"+");number(x+1,2,v);
         memset(attributes+40+x,i&&focus==i+1?9:c,3);
-        for(;y<=7;y++){
-            memset(screen+20*y+x,97,3);
-            memset(attributes+20*y+x,i&&focus==i+1?1:c,3);
+        number(x,8,i+1);memset(attributes+160+x,col,2);
+        for(++v;v;y--){
+            memset(screen+20*y+x,v>=4?131:127+v,3);
+            memset(attributes+20*y+x,col,3);
+            v=v>4?v-4:0;
         }
     }
     text(3,9,"CHORD");text(12,9,banks[(m[2]>>2)&3]);

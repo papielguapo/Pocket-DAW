@@ -343,6 +343,8 @@ static void slide_panel(uint8_t color){
         for(i=head+1;i<16&&!notes[i];i++);
         if(i<16)note_label(7,15,notes[i]);else text(7,15,"FREE RISE");
     }else text(2,13,"SELECT A NOTE");
+    PRO_BANK(4);p=MIX->motionClock>>6;PRO_BANK(3);
+    text(1,14,"SEL+L/R:RATE");text(14,14,p==1?"FAST":p==2?"SLOW":"NORM");
     text(1,16,"L/R:STEP U/D:SLIDE");text(0,17,playing?"A:STOP SEL:NEXT B:X":"A:LOOP SEL:NEXT B:X");
 }
 

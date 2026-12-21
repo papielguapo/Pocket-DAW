@@ -1,5 +1,9 @@
 # Pocket DAW 2.0 · Gallery / Galería
 
+## Alpha 8
+
+![Alpha 8](previews/guide/alpha8.png)
+
 ## Emulated Start
 
 ![emulated-start](previews/v2-emulated-start.png)

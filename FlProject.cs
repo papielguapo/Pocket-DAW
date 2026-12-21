@@ -215,7 +215,7 @@ partial class Kit {
             if(notes.Count==0)throw new Exception("Pattern 1 vacio");
             p[1066]=0;
             for(int j=0;j<8;j++)p[1048+j]=(byte)j;
-            Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);Array.Clear(p,1127,24);
+            Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);ClearPulseSlides(p);Array.Clear(p,1127,24);
             for(int i=0;i<32;i++)p[1083+i]=255;
             for(int i=0;i<16;i++)p[2483+i]&=63;
             // The four playlist lanes can reuse patterns independently.
@@ -256,7 +256,7 @@ partial class Kit {
                 int pos=1083+8*c+b/2,id=ids[b,c];p[pos]=(byte)(b%2==0?id*16+15:(p[pos]&240)+id);
             }
         }
-        int h=SongHash(p);p[4]=(byte)h;p[5]=(byte)(h>>8);CheckSong(p);return p;
+        RefreshTrailer(p);int h=SongHash(p);p[4]=(byte)h;p[5]=(byte)(h>>8);CheckSong(p);return p;
     }
     static void FlBundle(string dir,string template,byte[] p,byte[] bank,bool blank){
         if(!Extended(bank))throw new Exception("Abre la ROM de Pocket DAW con tus samples.");
@@ -264,13 +264,13 @@ partial class Kit {
         if(Directory.Exists(dir)||File.Exists(dir))throw new Exception("Elige un nombre de carpeta nuevo.");
         if(blank){
             p=(byte[])p.Clone();
-            Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);Array.Clear(p,1127,24);
+            Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);ClearPulseSlides(p);Array.Clear(p,1127,24);
             for(int j=0;j<32;j++)p[1083+j]=255;
             for(int j=0;j<4;j++)p[1083+8*j]=15;
             for(int j=0;j<8;j++)p[1048+j]=(byte)j;
             p[1064]=1;p[1066]=0;
             Array.Copy(Encoding.ASCII.GetBytes("FL STUDIO   "),0,p,1115,12);
-            int hash=SongHash(p);p[4]=(byte)hash;p[5]=(byte)(hash>>8);
+            RefreshTrailer(p);int hash=SongHash(p);p[4]=(byte)hash;p[5]=(byte)(hash>>8);
         }
         string tmp=dir+"-"+Guid.NewGuid().ToString("N");Directory.CreateDirectory(tmp);
         for(int i=0;i<Tracks.Length;i++)Sound(tmp,i,p,bank);

@@ -140,7 +140,7 @@ static void roll(uint8_t color){
     uint8_t i,x,c=drum_piano?4:colors[track];
     if(!color){
         // Carry ghost notes through their actual lengths, under the active take.
-        for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){
+        if(!(options&8))for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){
             uint8_t end=0,pitch=0;
             for(x=0;x<16;x++){
                 uint16_t pos;

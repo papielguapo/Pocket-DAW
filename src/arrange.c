@@ -173,7 +173,7 @@ static void panel(uint8_t color){
         number(16,5,pattern+1);number(16,13,project.length);
         PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
         if(choice==9)number(16,14,letter+1);
-        text(0,17,block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?"L/R:LINK/NEW A:PASTE":"L/R:EDIT A:OK B:BACK");return;
+        text(0,17,block==4?"NO EMPTY BAR":block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?"L/R:LINK/NEW A:PASTE":"L/R:EDIT A:OK B:BACK");return;
     }
     run(9,color?9:8);
 }
@@ -265,6 +265,16 @@ extern uint8_t drum_brush;
 static void handle(void){
     uint8_t e=proedges,k=prokeys,kind=rack_row+(track==2?0:6);
     if(nav){prop(e);return;}
+    if(page==2&&(k&J_SELECT)&&(e&J_A)){
+        uint8_t src=clip_get(track,cursor),old=cursor;
+        cmd=255;dirty=1;block=0;
+        if(src<8){
+            while(cursor<15&&clip_get(track,cursor)<8)cursor++;
+            if(clip_get(track,cursor)>=8){unique_clip(src);if(!block)return;}
+            else block=4;
+        }else block=2;
+        cursor=old;nav=10;choice=11;return;
+    }
     if(page==7&&!rack_plus&&!held&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){cmd=255;nav=24;choice=0;b_used=dirty=1;return;}
     if(page==7&&!rack_plus&&!held&&(k&J_SELECT)&&(e&(J_RIGHT|J_LEFT))){
         cmd=255;run(16,e&J_RIGHT?16:17);return;
@@ -521,7 +531,7 @@ void arrangement(uint8_t op){
         }else text(0,16,track==2&&project.inst[2].wave==3?"A:NOTE SEL+A:SOUND":"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){set_bkg_data(130,3,rack_lock+32);run(18,17);}
-    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT P   HOLD:CLIP");number(7,16,pattern+1);text(0,17,"B:BACK SEL+B:FORM");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT P   HOLD:CLIP");number(7,16,pattern+1);text(0,17,"SEL+A:DUP SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

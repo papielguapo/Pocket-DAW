@@ -12,7 +12,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
@@ -23,12 +23,14 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -eq 'engine') {$deps+=Get-Item src/arp_table.h}
     if ($unit -eq 'visuals') {$deps+=Get-Item src/monitor.h,src/bass.h}
     if ($unit -eq 'library') {$deps+=Get-Item src/backstack.h}
+    if ($unit -eq 'pcm_fx') {$deps+=Get-Item src/produce.h,src/rack_panels.h,src/detail.h,src/bass.h}
+    if ($unit -eq 'workflow') {$deps+=Get-Item src/piano_polish.h,src/playlist_polish.h,src/detail.h,src/bass.h}
     if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude backstack.h,designer.h,arp_table.h,theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,theme.h,splash.h,midi_rx.h,fruit.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         $extraFlags=@()
-        if($unit -in 'width','create','perform'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}
+        if($unit -in 'width','create','perform','workflow'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}
         & $cc @extraFlags -Wf--opt-code-size -Wf--max-allocs-per-node -Wf1000 -c -o $obj "src/$unit.c"
         if ($LASTEXITCODE) {throw "Compile failed for $unit"}
     }
@@ -36,6 +38,19 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
 }
 & $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo32 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs
 if ($LASTEXITCODE -ne 0) { throw 'ROM compilation failed' }
+# Shared SDCC helpers are copied into every switchable code bank.
+# Move them past the largest bank when the fixed code ends earlier.
+$symbols=Get-Content build/pocket-daw.noi
+$shared=($symbols | Select-String '^DEF __divsuchar 0x([0-9A-Fa-f]+)').Matches[0].Groups[1].Value
+$largest=($symbols | Select-String '^DEF l__CODE_\d+ 0x([0-9A-Fa-f]+)' | ForEach-Object {[Convert]::ToInt32($_.Matches[0].Groups[1].Value,16)} | Measure-Object -Maximum).Maximum
+$gap=0x4001+$largest-[Convert]::ToInt32($shared,16)
+if($gap -gt 0){
+    "const unsigned char bank_padding[$gap]={0};" | Set-Content build/bank_padding.c -Encoding ASCII
+    & $cc -c -o build/bank_padding.o build/bank_padding.c
+    if($LASTEXITCODE){throw 'Bank alignment failed'}
+    & $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo32 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs build/bank_padding.o
+    if($LASTEXITCODE){throw 'ROM relink failed'}
+}
 python tools/bank.py @args
 if ($LASTEXITCODE) {throw "Bank failed"}
 python tools/check_rom.py build/pocket-daw.gb

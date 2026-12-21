@@ -4,9 +4,36 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
-## Alpha 8
+## Workflow & Polish · Alpha 9
 
-[Download the ROM, starter save, Windows Studio and illustrated guide](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.8). Back up your save first. Use the bundled SAV only for a fresh library. Keep the ROM and save under the same base name.
+[Download Alpha 9](https://github.com/papielguapo/Pocket-DAW/releases/download/v2.0.0-alpha.9/Pocket-DAW-Alpha-9.gb) · [Starter song library](Pocket-DAW-Playlist.sav) · [Editing guide](docs/Workflow.md)
+
+Back up your existing save before switching versions. For a fresh library, give the ROM and the starter SAV the same base name. Loading the starter save replaces the songs in that save file.
+
+![Channel Rack actions, bass slide, pulse triplet, drum pan, volume curve and linked bars](previews/guide/alpha9.png)
+
+### Try a beat
+
+1. Choose **New Song → Empty**, check the key and tempo, and press **A**. On a channel name, **Left** edits the sound. **Right** enters the steps.
+2. On **Drums**, press **A** then **Right** to add a sound. Press **B** to leave the browser. Hold **A** on a hit and choose **Roll ×**. Pick 3 for a triplet. On **Pitch**, **Velocity** or **Pan**, press **A** to open its lane.
+3. In the **Piano Roll**, hold **A** anywhere on a sustained note. Pick **Slide** and press **A** to toggle it, or use **Roll ×** to repeat the note. **B** returns to the step you held.
+4. Open **Playlist** with Select. Hold **Select** and tap **Right** to append a linked copy of the current column with all four tracks, the section and the repeat count. **Select + A** still makes an independent copy of a single clip. **B+UP:SHOW** means a hidden bar occupies the destination.
+5. Open **Songs → Save Song**. To undo or redo edits from a rack, Piano Roll or Playlist, hold **Select** until the guide appears, then press **Left** or **Right**.
+
+### Sound and automation
+
+| Instrument row | Press Right |
+|---|---|
+| Piano Roll / Drum Rack | Browse sounds or add a drum |
+| OSC / ADSR, Wave / ADSR, Engine/Edit or Drum Engine | Open LFO routing |
+| Beat FX, Drum FX or Bass FX | Compare effects in Produce FX. Select switches between processed and original playback. A commits, B cancels. |
+| Automation | Pin and join points on the volume curve. Select chooses the curve. |
+
+**Left** jumps between pages in Instrument. Hold **Select** for the current editor's shortcuts. [See the controls and limitations](docs/Workflow.md).
+
+## Studio and earlier features
+
+[Download the previous Alpha 8 bundle with Windows Studio](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.8). Back up your save first. Use the bundled SAV only for a fresh library. Keep the ROM and save under the same base name.
 
 ![Arp Table, Ghost Notes, Playlist, Automation, Sound Lab and Slide](previews/guide/alpha8.png)
 
@@ -71,7 +98,7 @@ Hold **Select** in Sound Lab to see commands for the current engine. Press **B**
 
 ![Direction labels in Settings shortcuts](previews/guide/moreSettings.png)
 
-**Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
+**Hold Select alone** for about two thirds of a second to see the current editor’s shortcuts. Use ↑ ↓ for more pages and B to return to the same control. Playback continues. For combinations, press the second button before the help opens. In the channel rack, piano roll, drum rack and playlist, **←** undoes the last edit from this help screen and **→** redoes it when offered. Either returns to the editor.
 
 **B retraces your route.** Open Playlist from Windows and B returns to Windows with Playlist highlighted. Open Change Sound from Instrument, choose a pulse or bass tone with A and tweak it. B returns to the same sound, then to Instrument. A on a drum sample lets you audition the replacement in context and keep browsing. B keeps applied changes. The navigation history stores the last four transitions.
 
@@ -130,7 +157,7 @@ In **Live Set**, press Select to arm capture and Start to play. Choose a pattern
 3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the WAV / Noise chooser.
 4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Fill skips the kicks and snares already using Noise. With a WAV kick it can add hats on steps 1 and 9 as well.
 5. Press **Start** to listen. B returns to the rack. Move up to Bass, press A on the grid and add bass notes. Repeat for Key.
-6. Press **Select**, open **Songs**, choose a save slot with ← → and press A on **Save Song**. **Open Song** lists saved names. Press **Select** there to jump to the included beats.
+6. Press **Select**, open **Songs**, choose a save slot with ← → and press A on **Save Song**. **Open Song** lists saved names. The example songs live in the starter SAV.
 
 ![Quick add](previews/guide/quickAdd.png) ![Fill preview](previews/guide/fastFill.png) ![Saved songs](previews/guide/namedSlots.png)
 
@@ -170,7 +197,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 | Windows | ↑ ↓ or ← → then A | Channel Rack, Sound Browser, Piano Roll, Playlist, Mixer, Songs, Monitor or Settings |
 | Windows | ↑ from Channel Rack | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
-| Channel Rack | ↑ ↓, then ← → | Pick a channel. Right enters step 1 and Left enters step 16. B returns to the channel name. Press B again to return Home. |
+| Channel Rack | ↑ ↓, then ← → | Pick a channel. Left opens Sound Designer. Right enters step 1. B returns to the channel name. Press B again to return Home. |
 | Channel name | A | Open Instrument actions for this channel |
 | Channel grid | A | Open the piano roll or drum rack |
 | Main editors | B + Select | Open Edit Tools |
@@ -180,7 +207,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 |---|---|---|
 | ![INSTRUMENT](previews/guide/instrument.png) | ![WINDOWS](previews/guide/windows.png) | ![PATTERN HITS](previews/guide/patternHits.png) |
 
-**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Wave / ADSR. Drums opens Drum Rack or Noise Rack. Further down are Effects, Mixer, Velocity, Slide (melodic channels), Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
+**Instrument** changes with the selected channel. Key and Pluck offer Piano Roll, Change Sound and OSC / ADSR. Bass has Bass Sound and Wave / ADSR. Drums opens Drum Rack, Add Drum or Drum Engine. Further down are Effects, Mixer, Velocity, Slide (melodic channels), Automation, Groove / Scale, Live FX, Edit Tools and Pattern Bars.
 
 **Windows** is a second route to the editors. Move with **↑ ↓**, change the pattern or channel with **← →** where available, then press **A**. **B** from a studio panel returns to this list. **Pattern** shows which of the eight patterns have Key, Pluck, Bass or Kit data. Empty means there are no notes or hits. Pick a row with **↑ ↓** and press **A** to enter the playlist.
 
@@ -424,7 +451,7 @@ Move over any part of a melodic note to read its pitch, programmed length in ste
 3. For a keyboard, first select **Settings → Link → MGB In** and connect a compatible MIDI-to-Link interface. During a take, keyboard channel 1 or the armed part’s own channel feeds that part. Key, Pluck and Bass correspond to channels 1, 2 and 3. MIDI captures pitch, velocity and held duration, limited by the next note or pattern boundary. Play one note at a time. The scale guide applies to the D-pad. MIDI keeps chromatic input within the playable range.
 4. **B** or **Start** ends the take. Hold **Select** and tap **←** after help opens to undo the whole take. Save Song to keep the result.
 
-**Undo capacity.** One full undo and one redo are always available after an edit and undo respectively. While stopped, empty song slots 16 and 17 can temporarily hold two older snapshots for up to three consecutive undos. Saving a song there takes priority. Editing during playback resets the deeper history. The history is temporary and changes of song clear it.
+**Undo capacity.** One undo and one redo use dedicated storage. Up to ten more snapshots share unoccupied song slots 8–17 across both directions. Saving songs takes priority. A new edit clears redo. Loading or creating a song clears history.
 
 **Testing.** The emulator tests inject serial Note On and Off messages and check the recorded pitch, duration and velocity. The latency probe checks pulse activation after A, excluding controller, audio buffering and speaker delay. Real Link adapters and physical consoles still need testing.
 
@@ -443,7 +470,7 @@ Drum Piano Rolls keep Select + left/right for rolls. On pitched tracks these dir
 |---|---|---|
 | ![PIANO](previews/guide/piano.png) | ![MELODY](previews/guide/melody.png) | ![PROPERTIES](previews/guide/properties.png) |
 
-Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. The triangle in the upper-right corner of the next pitched note marks the slide destination. A lone rising bend has a caret on the ruler.
+Move the cursor with the D-pad. **A** paints a note. Hold **A** anywhere on a note to edit its length, velocity, slide, roll and pitch. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. The triangle in the upper-right corner of the next pitched note marks the slide destination. A lone rising bend has a caret on the ruler.
 
 **Repeat brush**. On a free melodic step, hold Select and tap B to cycle ×1–×4 for new notes on that track. Set ×3 to paint triplets. Over an existing note the same command only changes that note. On drums use Select + Left/Right.
 

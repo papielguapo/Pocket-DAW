@@ -358,7 +358,7 @@ static void record_take(uint8_t init){
 static void help_input(void){
     uint8_t *h=EX+0x1f02,e=proedges,id=EX[0x1f00],i;
     uint16_t now;
-    uint8_t paint=!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&(page==1||page==7||page==2);
+    uint8_t paint=!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&(!page||page==1||page==7||page==2);
     uint8_t can_rec=paint&&page==1&&!drum_piano&&track<3&&!playing;
     // A deliberate edit pins the displayed pattern until transport restarts.
     if(playing&&!EX[0x1f87]&&h[0]==0&&!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&
@@ -419,7 +419,7 @@ static void help_input(void){
     text(1,16,EX[0x1f01]>1?"U/D:CHANGE PAGE":"SEL = SELECT");
     if(can_rec){memset(screen+320,0,20);text(0,16,"U/D:PAGE START:REC");}
     if(paint&&(undo_valid||redo_valid)){
-        text(0,17,undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
+        text(0,17,undo_valid&&redo_valid?"L:UNDO R:REDO B:BACK":undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
     }else text(1,17,"B:BACK TO EDITOR");
     run(21,31);set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}

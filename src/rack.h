@@ -104,18 +104,4 @@ void fx_input(uint8_t keys,uint8_t pressed){
         if(paint_on)*line|=bit;else *line&=~bit;
     }
 }
-void draw_fx(void){
-    static const char *names[]={"HAT ROLL  1/32","808 SLIDE +7","HALF STEP CUT"};
-    uint8_t r,x,y,v;
-    text(3,3,"1   2   3   4");
-    
-    for(r=0;r<3;r++){
-        y=4+r*3;text(2,y,names[r]);if(r==fx_row)tile(0,y,30);
-        for(x=0;x<16;x++){
-            v=(project.fx[pattern][r]&((uint16_t)1<<x))?97:((x/4)&1)?105:96;
-            if(x==cursor&&r==fx_row)v=v==97?104:98;
-            tile(3+x,y+1,v);
-        }
-    }
-    text(1,14,"UP/DOWN:CHOOSE FX");
-}
+void draw_fx(void){run(13,31);}

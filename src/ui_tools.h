@@ -1,6 +1,6 @@
 /* Explicit edit menu, named songs and overwrite/discard dialogs. */
 uint8_t tool_choice,confirm_yes,confirm_target,name_choice;
-static char name_buffer[12];
+char name_buffer[12];
 static const char name_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -<+";
 static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
 uint8_t slot_occupied(void){
@@ -55,13 +55,7 @@ void draw_tools(void){
     else if(phrase_count&&tool_choice<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
     else text(0,17,"UP/DOWN:EDIT TOOLS");
 }
-void draw_confirm(void){
-    panel();text(3,5,confirm_action==1?"OVERWRITE SONG?":confirm_action==2?"DISCARD CHANGES?":confirm_action==3?"REPLACE SONG?":confirm_action==5?"REPLACE DRUMS?":"REPLACE PATTERN?");
-    if(confirm_action==1||confirm_action==2){text(3,7,"SLOT");number(9,7,confirm_target+1);}
-    if(confirm_action>=4){text(3,7,"PATTERN");number(12,7,confirm_target+1);}
-    text(4,10,"CANCEL");text(4,12,"YES, CONTINUE");text(2,confirm_yes?12:10,">");
-    text(0,16,"A:CONFIRM B:CANCEL");text(0,17,"UP/DOWN:CHOOSE");
-}
+void draw_confirm(void){run(13,29);}
 uint8_t edit_tools(uint8_t keys,uint8_t pressed){
     uint8_t action,len;
     if(!keys)edit_gesture=0;
@@ -113,8 +107,4 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
     }
     return 0;
 }
-void draw_name(void){
-    uint8_t i,x,y;char label[2];label[1]=0;text(3,3,name_buffer);
-    for(i=0;i<40;++i){x=2+(i%8)*2;y=5+(i/8)*2;if(i==name_choice)text(x,y,">");label[0]=name_keys[i];text(x+1,y,label);}
-    text(1,15,"<:DELETE +:DONE");text(0,16,"A:TYPE B:CANCEL");text(0,17,"START:DONE");
-}
+void draw_name(void){run(13,30);}

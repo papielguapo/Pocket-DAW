@@ -485,15 +485,16 @@ void detail(uint8_t op){
         origin=0;kind=rack_row+(track==2?0:6);notice=0;
         tool=op==16?6:7;nav=18;dirty=1;return;
     }
+    if(op==4||op==28){
+        set_bkg_data(128,sizeof(lane_art)/16,lane_art);origin=nav;kind=nav==11?rack_row+(track==2?0:6):0;
+        tool=nav==5||(nav==8&&choice==2)?11:op==28&&kind?(choice==3?2:choice==6?1:0):0;
+        notice=0;scene_id=song_pos%project.length;nav=18;dirty=1;return;
+    }
     if(op>=12){setup(op);return;}
     if(op==10||op==11){chrome(op==11);return;}
 
     if(op==9){if(origin==14&&!dirty){uint8_t old=(play_step+15)&15;set_bkg_tile_xy(2+old,7,screen[142+old]);set_bkg_tile_xy(2+play_step,7,141);}return;}
     if(op>=5){overlay(op==6);return;}
-    if(op==4){
-        set_bkg_data(128,sizeof(lane_art)/16,lane_art);origin=nav;kind=nav==11?rack_row+(track==2?0:6):0;
-        tool=nav==5?11:0;notice=0;scene_id=song_pos%project.length;nav=18;dirty=1;return;
-    }
     if(origin==14)performance(op);
     else if(!op)controls();
     else lanes(op==2);

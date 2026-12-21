@@ -99,15 +99,7 @@ static void point(uint8_t *buf,uint8_t x,uint8_t y,uint8_t shade){
     if(shade&2)q[1]|=mask;
 }
 static void grid_init(void){
-    uint8_t i;
-    memset(gridbuf,0,576);
-    for(i=0;i<24;i++){
-        point(gridbuf,23-i,i,2);point(gridbuf,24+i,i,2);
-        point(gridbuf,i,24+i,2);point(gridbuf,47-i,24+i,2);
-        point(gridbuf,2*i,23,1);point(gridbuf,23,2*i,1);
-        point(gridbuf,i*2,i*2,1);point(gridbuf,47-i*2,i*2,1);
-    }
-    memcpy(XY,gridbuf,576);
+    run(22,121);
     set_bkg_data(164,36,XY);
 }
 static int8_t bound(int16_t v){return v>11?11:v< -11?-11:v;}
@@ -163,6 +155,25 @@ static void capture_pair(void){
         }
     }
 }
+// The DMG has no PCM tap registers. Plot one modelled stereo point per update.
+static void mono_scope(void){
+    uint8_t i,x,y,route=NR51_REG;
+    int8_t l=0,r=0,v;
+    for(i=0;i<4;i++){
+        if(source&&source!=i+1)continue;
+        v=peaks[i]>>1;
+        if(!v)continue;
+        phases[i]+=i*2+3;
+        if(phases[i]&16)v=-v;
+        if(route&(16u<<i))l+=v;
+        if(route&(1u<<i))r+=v;
+    }
+    l=bound(l);r=bound(r);
+    x=13+((r-l)>>1);y=13-((r+l)>>1);
+    dot(pathX[beam],pathY[beam],0);
+    pathX[beam]=x;pathY[beam]=y;dot(x,y,1);
+    if(++beam==72)beam=0;
+}
 static void sweep(void){
     uint8_t i,j,a,b,lo,hi,x,y,*col=scopebuf;
     int8_t v,l=0,r=0;
@@ -178,6 +189,7 @@ static void sweep(void){
     if(largeXY){
         uint8_t k=beam*4,prev=k?k-1:71;
         x=13+((r-l)*6)/11;y=13-((r+l)*6)/11;
+
         a=pathX[prev];b=pathY[prev];
         if(a==255){a=x;b=y;}
         for(i=1;i<=4;i++,k++){
@@ -233,7 +245,7 @@ static void stereo(uint8_t refresh){
     }
     for(i=0;i<4;i++){
         v=strength[i];
-        if(!playing||!(active&(1u<<i)))v=0;
+        if(!playing||((!largeXY||_cpu==CGB_TYPE)&&!(active&(1u<<i))))v=0;
         strength[i]=v;
         if(!v||(source&&source!=i+1))continue;
         if((route&(16u<<i))&&level[0]<v)level[0]=v;
@@ -264,6 +276,7 @@ static void stereo(uint8_t refresh){
     }
     headVU=(headVU+1)&7;
 }
+extern uint16_t phase,consumed;
 static void monitor_view(uint8_t op){
     uint8_t i,x,y,e=proedges;
     if(op==9){
@@ -285,12 +298,15 @@ static void monitor_view(uint8_t op){
             freeze^=1;if(largeXY){text(3,17,freeze?"LIVE":"HOLD");set_bkg_tiles(3,17,4,1,screen+343);return;}text(1,1,freeze?"HOLD ":"SCOPE");text(3,17,freeze?"LIVE":"HOLD");
             set_bkg_tiles(1,1,5,1,screen+21);set_bkg_tiles(3,17,4,1,screen+343);
         }
-        if(!dirty&&playing&&!freeze){
-            if(_cpu!=CGB_TYPE&&(largeXY?beam%3==1:beam&1)&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
+        if(!dirty&&playing&&!freeze&&!prokeys){
+            // Leave time for the next sequencer step after a long audio tick.
+            if(largeXY&&_cpu!=CGB_TYPE){if(phase<step_limit-(step_limit>>2))mono_scope();return;}
+            if(!largeXY&&((uint16_t)(clock_read()-consumed)>7||phase>step_limit-(step_limit>>2)))return;
+            if(!largeXY&&(beam&1)&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
             wave_plot[1362]=0;
-            if(_cpu==CGB_TYPE&&(!largeXY||!(beam%6)))stereo(1);
+            if(largeXY&&!(beam%3))stereo(1);
             sweep();
-            if(_cpu==CGB_TYPE)sweep();
+            if(_cpu==CGB_TYPE&&largeXY&&!(beam%2)&&(uint16_t)(clock_read()-consumed)<4)sweep();
         }
     }else if(op==7){
         memset(screen+20,0,340);memset(samples,0,16);memset(held,0,4);
@@ -298,13 +314,15 @@ static void monitor_view(uint8_t op){
         wave_plot[1362]=chip=headVU=beam=0;phases[4]=phases[5]=5;
         if(largeXY){
             memset(screen+20,0,340);
-            memset(visits,0,996);memset(pathX,255,72);
+            memset(visits,0,996);memset(pathX,13,144);
+            // Start the whole trail at stereo centre with matching reference counts.
+            visits[28*13+13]=72;dots[6*14+6]=8;
             set_bkg_data(200,54,diamondTiles);
             for(y=0;y<14;y++)for(x=0;x<14;x++){
                 i=x+y==6||x+y==20?201:x==7+y||y==7+x?200:x==6?202:y==6?203:0;
                 largeGrid[y*14+x]=i;tile(x+3,y+2,i);
             }
-            text(1,1,"XY");text(8,1,inputs[source]);text(0,4,"L");text(19,4,"R");
+            tile(9,8,214);text(1,1,"XY");text(8,1,inputs[source]);text(0,4,"L");text(19,4,"R");
             text(1,16,"L/R:SOURCE U/D:VIEW");
             text(1,17,playing?"A:HOLD      B:BACK":"START:PLAY  B:BACK");return;
         }

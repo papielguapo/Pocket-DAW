@@ -112,7 +112,7 @@ void store_song(void) {
     ram[4]=(uint8_t)sum; ram[5]=sum>>8;
     ram[6]=(1143&255);ram[7]=1143>>8;
     ram[0]='P'; SWITCH_RAM_MBC5(3);
-    PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);project_dirty=0;undo_was_dirty=redo_was_dirty=1;event_sound();message=1; message_time=clock_read();
+    PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);project_dirty=0;undo_was_dirty=redo_was_dirty=1;run(23,8);event_sound();message=1; message_time=clock_read();
 }
 uint8_t read_song(void) {
     uint16_t i, sum, size;
@@ -191,7 +191,7 @@ uint8_t noise_env(uint8_t k);
 uint8_t noise_code(uint8_t k,uint8_t note);
 static void render_scope(void){
     uint8_t x,y,k,v,z,top,bottom,last=24,level=project.inst[proarg].volume;
-    uint8_t kind=propmode,shape=project.inst[proarg].wave,amount=0;
+    uint8_t kind=propmode,shape=project.inst[proarg].wave,amount=0,begin=0,end=144,rev=0;
     uint16_t noise=0x5a31;
     uint8_t noisy=kind<10&&is_noise(kind),code=0,tail=0,period=1;
     if(noisy){
@@ -201,10 +201,16 @@ static void render_scope(void){
     }
     int16_t raw;
     uint8_t mask=128,*column=wave_plot,*dot;
-    if(proarg==3){PRO_BANK(4);level=(level*MIX->level[3+kind]+7)/15;PRO_BANK(3);}
+    if(proarg==3){PRO_BANK(4);level=(level*(MIX->level[3+kind]&15)+7)/15;PRO_BANK(3);}
     if(nav==7)level=12;
     if(kind<6&&!noisy)scope_bytes(kind);
-    if(!kind){PRO_BANK(4);amount=MIX->drive;PRO_BANK(3);}
+    if(kind<6&&!noisy){
+        uint8_t idx=kind?3+kind:2,cut;
+        PRO_BANK(4);amount=kind?(MIX->level[idx]>>4)&7:MIX->drive;
+        if(mixpage==2){cut=MIX->pan[idx]>>2;rev=MIX->level[idx]&128;
+            begin=(cut%3)*9;end=begin+((144-begin)>>((cut/3)%3));}
+        PRO_BANK(3);
+    }
     memset(wave_plot,0,SCOPE_BYTES);
     // Fine dotted grid and center reference.
     for(x=0;x<18;x++)for(y=0;y<6;y++){
@@ -215,7 +221,7 @@ static void render_scope(void){
     for(x=0;x<144;x++){
         k=(x>>1)&31;
         if(kind<6&&!noisy){
-            v=SCOPE_RAW[x];
+            v=SCOPE_RAW[rev?143-x:x];
             raw=(int16_t)(v>>4)+(v&15)-16;
             if(amount)raw=raw*(amount+2)/2;
         }else if(kind<10){
@@ -245,9 +251,14 @@ static void render_scope(void){
         for(z=top;z<=bottom+1;z++){
             dot=column+scope_rows[z];*dot|=mask;dot[1]|=mask;
         }
+        if(x<begin||x>=end)for(z=top;z<=bottom+1;z++)column[scope_rows[z]+1]&=~mask;
+        if((begin&&x==begin)||(end<144&&x==end))for(z=0;z<48;z++){
+            dot=column+scope_rows[z];*dot|=mask;dot[1]|=mask;
+        }
         mask>>=1;if(!mask){mask=128;column+=16;}
         last=y;
     }
+    if(mixpage==2&&kind<6&&!noisy)run(22,120);
     set_bkg_data(128,108,wave_plot);
     set_bkg_data(236,sizeof(panel_art)/16,panel_art);
 }
@@ -404,6 +415,7 @@ static uint8_t change_engine(void){
     MIX->mute[b]=(MIX->mute[b]&28)|(i&225);
     PRO_BANK(3);track=d<6?2:3;rack_row=d<6?d:d-6;
     if(drum_piano)drum_kind=d;
+    EX[0x1f32]=d+1;
     mark_changed();return d;
 }
 #define NAMEBUF ((char*)0xbf35)

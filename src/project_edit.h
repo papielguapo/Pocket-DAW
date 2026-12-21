@@ -24,22 +24,22 @@ void init_arrangement(void){
     for(ch=0;ch<4;++ch)for(pos=0;pos<16;++pos)clip_set(ch,pos,pos<project.length?project.song[pos]:15);
 }
 void remember_change(void){
-    run(19,10);
+    run(23,1);
     run(11,3);memcpy(EXUNDO,EX,EXTRA);memcpy(&undo_project,&project,sizeof(Project));undo_was_dirty=project_dirty;
     undo_valid=1;redo_valid=0;
 }
 void mark_changed(void){project_dirty=1;dirty=1;}
 void remember_gesture(void){if(!edit_gesture){remember_change();edit_gesture=1;}mark_changed();}
 void undo_change(void){
-    if(!undo_valid)return;silence();
+    if(!undo_valid)return;silence();run(23,2);
     run(11,4);memcpy(EXREDO,EX,EXTRA);memcpy(&redo_project,&project,sizeof(Project));redo_was_dirty=project_dirty;redo_valid=1;
     run(11,5);memcpy(EX,EXUNDO,EXTRA);memcpy(&project,&undo_project,sizeof(Project));project_dirty=undo_was_dirty;undo_valid=0;
-    run(19,11);selection_valid=selecting=phrase_place=0;dirty=1;
+    run(23,3);selection_valid=selecting=phrase_place=0;dirty=1;
 }
 void redo_change(void){
-    if(!redo_valid)return;silence();run(19,10);
+    if(!redo_valid)return;silence();run(23,4);
     run(11,3);memcpy(EXUNDO,EX,EXTRA);memcpy(&undo_project,&project,sizeof(Project));undo_was_dirty=project_dirty;undo_valid=1;
-    run(11,6);memcpy(EX,EXREDO,EXTRA);memcpy(&project,&redo_project,sizeof(Project));project_dirty=redo_was_dirty;redo_valid=0;dirty=1;
+    run(11,6);memcpy(EX,EXREDO,EXTRA);memcpy(&project,&redo_project,sizeof(Project));project_dirty=redo_was_dirty;redo_valid=0;run(23,5);dirty=1;
 }
 uint8_t pattern_used(uint8_t target){
     uint8_t ch,s;for(s=0;s<3;s++)if(project.fx[target][s])return 1;for(s=0;s<10;s++)if(project.hits[target][s])return 1;for(ch=0;ch<4;++ch)for(s=0;s<16;++s)if(project.notes[target][ch][s])return 1;return 0;

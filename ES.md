@@ -2,7 +2,22 @@
 
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.
 
-## Alpha 8
+## Workflow & Polish · Alpha 9
+
+[Descargar ROM](mobile/pocket-daw.gb) · [Canciones de ejemplo](Pocket-DAW-Playlist.sav)
+
+Haz una copia de tu SAV antes de cambiar de versión. Usa la biblioteca de ejemplo solo en una partida nueva. El archivo SAV y la ROM deben tener el mismo nombre base.
+
+![Controles de la Alpha 9](previews/guide/alpha9.png)
+
+- **Channel Rack**. Izquierda abre el sonido y derecha entra en los pasos. A abre Instrument. En la primera fila, derecha abre el navegador de sonidos o añade una batería. Izquierda salta de página.
+- **Piano Roll**. Mantén A en cualquier punto de una nota. En Slide pulsa A para activarlo y en Roll × elige 3 para un tresillo. B vuelve al paso inicial.
+- **Drum Rack**. Mantén A sobre un golpe. En Pitch, Velocity o Pan, A abre la edición por pasos.
+- **Instrument**. Pulsa derecha en OSC para abrir el LFO, en FX para comparar efectos con Select y en Automation para dibujar curvas.
+- **Playlist**. Select + derecha añade al final una copia enlazada del compás con sus cuatro pistas, sección y repeticiones. Select + A hace una copia independiente de un solo clip.
+- **Historial**. En los racks, Piano Roll o Playlist, mantén Select hasta ver la ayuda. Izquierda deshace y derecha rehace. La profundidad depende del espacio libre.
+
+## Paquete anterior · Alpha 8
 
 [Descargar el paquete completo](https://github.com/papielguapo/Pocket-DAW/releases/tag/v2.0.0-alpha.8). Conserva una copia de tu SAV y usa el incluido solo si quieres empezar con la biblioteca de ejemplo.
 

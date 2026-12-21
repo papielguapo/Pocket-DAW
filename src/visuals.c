@@ -327,6 +327,7 @@ void visuals(uint8_t op){
     if(page==2&&!color){
         if(EX[0x1f88]&&song_mode){EX[0x1f71]=0;EX[0x1f8c]=(song_pos&12)+1;EX[0x1f8b]=0;}
         else clips();
+        run(23,51);
     }
     if(!page&&!color&&!zone){
         if(!(options&16))text(0,15,"HOLD SELECT FOR HELP");

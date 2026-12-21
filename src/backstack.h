@@ -29,14 +29,15 @@ static void backstack(uint8_t after){
         nav=f[0]<32?f[0]:0;page=f[1];icon=f[2];choice=f[3];field=f[4];
         if(!(from==28&&(page==7||drum_piano))){track=f[5];rack_row=f[11];}
         cursor=f[6];row=f[7];floor_note=f[8];octave=f[9];zone=f[10];
-        drum_piano=f[12];drum_kind=f[13];repeat_mode=f[14];
+        drum_piano=f[12];if(from!=28||!drum_piano)drum_kind=f[13];repeat_mode=f[14];
         studio=f[0]==50;tab=f[15];focus=f[16];staff=f[17];mod_page=f[18];
         if(studio)selected=2;
+        if(nav==7)shown_cat=255; // The oscillator editor shares waveform tiles.
         if(nav==6)run(11,15);
         tools_open=0;b_used=dirty=1;return;
     }
     if(id==3){DEPTH=0;return;}
-    if((from==11&&(id==7||id==33||id==60))||(from==8&&id==50)||
+    if((from==32&&(id==28||id==50))||(from==11&&(id==7||id==33||id==60))||(from==8&&id==50)||
        (from==24&&id==28)||(from==17&&id==28)||from==1||from==5||from==7||from==6||
        (from==9&&(id==12||id==19||id==14||id==50||id==60))||
        (from==50&&id==37)||(from==34&&id==33)){

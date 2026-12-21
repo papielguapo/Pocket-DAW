@@ -41,12 +41,20 @@ static void vumeters(uint8_t update){
 // Keep the scope resident in VRAM while the four-row viewport scrolls.
 extern uint8_t bypass_duck,instant_duck;
 const char *kit_name(uint8_t kind);
-static uint8_t holding,scope_kind,scope_cursor[4],scope_top[4],replot;
+extern uint8_t mixer_holding,scope_kind,scope_cursor[4];
+#define holding mixer_holding
+static uint8_t scope_top[4],replot;
 static uint16_t pressed_at;
-enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL };
-static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE"};
-static const uint8_t limits[]={15,2,7,8,1,1,0,12,12,1,1,3,1,15,15,15,15};
+enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT };
+static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY"};
+static const uint8_t limits[]={15,2,7,8,1,1,0,12,12,1,1,3,1,15,15,15,15,1,2,2,5};
 static const uint8_t bass_menu[]={VOL,PAN,DRIVE,GLIDE,DUCK,FADE,AUTO,DECAY,SAMPLE,MUTE,SOLO};
+static const uint8_t pcm_fx[]={DRIVE,REV,OFFSET,GATE,GLIDE,DECAY,DUCK,FADE};
+static const uint8_t drum_fx[]={DRIVE,REV,OFFSET,GATE,CUT,VOL,PAN};
+static const uint8_t noi_fx[]={CUT,VOL,PAN,MUTE};
+uint8_t is_noise(uint8_t k);
+static const uint8_t wav_fx[]={DRIVE,DEC,ATT,SUS,REL};
+static const uint8_t pu_fx[]={DUTY,DEC,ATT,SUS,REL};
 static const uint8_t synth_menu[]={VOL,PAN,DUTY,ENV,ATT,DEC,SUS,REL,AUTO,MUTE,SOLO};
 static const uint8_t wave_menu[]={VOL,PAN,ENV,ATT,DEC,SUS,REL,AUTO,MUTE,SOLO};
 static const uint8_t drum_menu[]={VOL,PAN,SAMPLE,MUTE,SOLO,AUTO};
@@ -79,6 +87,25 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     if(d){if(!gesture){remember_change();gesture=1;}mark_changed();}
     if(id==MUTE&&strip!=4){if(d)project.muted^=1<<ch;return (project.muted>>ch)&1;}
     PRO_BANK(4);
+    if(id>=OFFSET){
+        uint8_t a=id==CUT?9:id==GATE?3:1;
+        p=&MIX->pan[lane];v=((*p>>2)/a)%(limits[id]+1);
+        if(d){
+            if(d>0?v<limits[id]:v){*p+=d*(a<<2);v+=d;}
+        }
+        PRO_BANK(3);return v;
+    }
+    if(id==REV||(strip==4&&(id==DRIVE||id==VOL))){
+        p=MIX->level+lane;
+        if(id==REV){if(d)*p^=128;v=*p>>7;}
+        else{
+            v=id==VOL?*p&15:(*p>>4)&7;
+            if(d&&(d>0?v<limits[id]:v)){
+                v+=d;*p=id==VOL?(*p&240)|v:(*p&143)|(v<<4);
+            }
+        }
+        PRO_BANK(3);return v;
+    }
     if(id==VOL)p=strip==4?&MIX->level[lane]:&in->volume;
     else if(id==PAN)p=&MIX->pan[lane];
     else if(id==DRIVE)p=&MIX->drive;
@@ -90,12 +117,12 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     else p=MIX->adsr[ch]+(id-ENV);
     if(d){
         if(limits[id]==1)*p^=1;
-        else if(id==PAN)*p=(*p+3+d)%3;
+        else if(id==PAN)*p=(*p&252)|(((*p&3)+3+d)%3);
         else if(id>=ATT){if(d>0?(*p&15)<15:(*p&15)>0)*p+=d;}
         else if((d>0&&*p<limits[id])||(d<0&&*p)) *p+=d;
         if(id>=ATT)MIX->adsr[ch][0]|=1;
     }
-    v=id==MUTE||id==ENV?(*p&1):id>=ATT?(*p&15):*p;PRO_BANK(3);
+    v=id==PAN?*p&3:id==MUTE||id==ENV?(*p&1):id>=ATT?(*p&15):*p;PRO_BANK(3);
     return v;
 }
 static void panel_draw(uint8_t color){
@@ -105,7 +132,7 @@ static void panel_draw(uint8_t color){
     uint8_t shape=project.inst[ch].wave;
     if(!color){
         memset(screen+20,0,340);
-        tile(0,1,2);text(1,1,strip==1?"PU1 MIXER":strip==2?"PU2 MIXER":strip==4?"DRUM MIXER":scope_kind?"WAV MIXER":"808 MIXER");
+        tile(0,1,2);text(1,1,mixpage==2?(strip==4?"DRUM FX":"BASS FX"):strip==1?"PU1 MIXER":strip==2?"PU2 MIXER":strip==4?"DRUM MIXER":scope_kind?"WAV MIXER":"808 MIXER");
         number(13,1,sel+1);tile(15,1,15);number(16,1,total);tile(19,1,5);
         text(1,2,scope_kind<6?kit_name(scope_kind):scope_kind<10?noise[scope_kind-6]:
              strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
@@ -118,27 +145,30 @@ static void panel_draw(uint8_t color){
             tile(1,y,first+i==sel?30:0);text(3,y,controls[id]);
             if(id==AUTO){text(14,y,"EDIT>");continue;}
             if(id==FADE&&bypass_duck){text(15,y,"---");continue;}
-            if(id==PAN)text(15,y,v==1?"L":v==2?"R":"C");
+            if(id==CUT){if(!v||v==5)text(14,y,v?"SELF":"OFF");else number(15,y,v);continue;}
+            if(id==GATE)text(14,y,v==0?"100%":v==1?" 50%":" 25%");
+            else if(id==PAN)text(15,y,v==1?"L":v==2?"R":"C");
             else if(id==DUTY)text(15,y,widths[v&3]);
             else if(limits[id]==1)text(15,y,v?"ON":"OFF");
-            else number(15,y,v+(id==SAMPLE));
+            else number(id==OFFSET?16:15,y,v+(id==SAMPLE));
             if(limits[id]==1){
                 tile(12,y,v?243:241);tile(13,y,v?244:242);
                 continue;
             }
             fill=id==PAN?(v==1?0:v==2?15:8):id==DUTY?(v==0?2:v==1?4:v==2?8:12):(15*v+(limits[id]>>1))/limits[id];
+            if(id==GATE)fill=v==0?15:v==1?7:3;
             for(x=0;x<16;x++){
                 uint8_t track_tile=x==0?250:x==15?251:(x%4==0?238:236)+(x<fill);
                 if(x==fill)track_tile=!x?252:x==15?253:240;
                 tile(2+x,y+1,track_tile);
             }
         }
-        text(1,17,menu[sel]==AUTO?"A:EDIT      B:BACK":"A:TEST L/R:SET B:X");
+        text(1,17,mixpage==2?"A:TEST SEL:FX B:X":menu[sel]==AUTO?"A:EDIT      B:BACK":"A:TEST L/R:SET B:X");
     }else{
         memset(attributes+20,0,340);
         memset(attributes+20,9,20);memset(attributes+33,8,5);
         memset(attributes+41,3,14);memset(attributes+56,1,3);
-        memset(attributes+60,2,120);
+        memset(attributes+60,mixpage==2&&scope_kind<6&&!is_noise(scope_kind)?1:2,120);
         for(i=0;i<4;i++){
             y=9+i*2;
             if(first+i==sel)memset(attributes+20*y+1,9,17);
@@ -161,6 +191,12 @@ static void panel_input(void){
     uint8_t e=proedges,ch=strip-1,*s=scope_cursor+ch,*top=scope_top+ch,id;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(!e)return;dirty=1;
+    if(mixpage==2&&(e&(J_B|J_SELECT))){
+        mixpage=0;run(11,15);b_used=1;
+        if(e&J_B){nav=5;choice=3;}
+        else{nav=0;page=8;drum_piano=fx_row=cursor=0;}
+        return;
+    }
     if(e&J_B){mixpage=0;run(11,15);b_used=1;return;}
     if(e&J_START){transport();return;}
     if(e&J_UP&&*s)--*s;
@@ -174,12 +210,12 @@ static void panel_input(void){
     }
     if(d){
         panel_value(id,d);
-        if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY)replot=1;
+        if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV)replot=1;
     }
     if(!playing&&((e&J_A)||(d&&id==SAMPLE))){
         silence();preview_time=clock_read();
         pan[strip==4?3+scope_kind:ch]=panel_value(PAN,0);
-        drive=strip==3&&!scope_kind?panel_value(DRIVE,0):0;
+        drive=strip==3?panel_value(DRIVE,0):0;
         decay=strip==3&&!scope_kind?panel_value(DECAY,0):0;
         if(!panel_value(MUTE,0)){
             if(strip==4){
@@ -196,7 +232,7 @@ static void mixer_draw(uint8_t c){
         memset(screen+40,0,320);text(0,2,"MIXER");text(9,2,fields[field]);
         if(!field)number(17,2,val(strip));
         else if(field==1){
-            PRO_BANK(4);v=MIX->pan[strip-1];PRO_BANK(3);
+            PRO_BANK(4);v=MIX->pan[strip-1]&3;PRO_BANK(3);
             text(15,2,v==1?"LEFT":v==2?"RIGHT":"CTR");
         }else if(field<4)text(17,2,(field==2?(project.muted&(1u<<(strip-1))):(solo==strip))?"ON":"OFF");
         else text(16,2,"OPEN");
@@ -207,7 +243,7 @@ static void mixer_draw(uint8_t c){
                 tile(x+1,11-y,t);tile(x+2,11-y,t+1);
             }
             number(x+1,12,v);
-            if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j];PRO_BANK(3);
+            if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j]&3;PRO_BANK(3);
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
         vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?"L/R:STRIP U/D:OPEN":field>=2?"L/R:STRIP U/D:SWITCH":"L/R:STRIP U/D:VALUE");
@@ -248,8 +284,8 @@ static void mixer_input(void){
     if(field==3){solo=solo==strip?0:strip;return;}
     if(!gesture){remember_change();gesture=1;}mark_changed();
     if(!field){p=&project.inst[i].volume;if((d>0&&*p<15)||(d<0&&*p))*p+=d;}
-    if(field==1){PRO_BANK(4);MIX->pan[i]=(MIX->pan[i]+d+3)%3;
-        if(i==3)for(j=4;j<13;j++)MIX->pan[j]=MIX->pan[i];
+    if(field==1){PRO_BANK(4);MIX->pan[i]=(MIX->pan[i]&252)|(((MIX->pan[i]&3)+d+3)%3);
+        if(i==3)for(j=4;j<13;j++)MIX->pan[j]=(MIX->pan[j]&252)|(MIX->pan[i]&3);
         PRO_BANK(3);}
     if(field==2)project.muted^=1<<i;
 }
@@ -349,6 +385,11 @@ static void slide_panel(uint8_t color){
 }
 
 void console_ui(uint8_t op){
+    if(op==10){
+        scope_cursor[strip-1]=scope_top[strip-1]=0;open_panel();
+        menu=strip==4?(is_noise(scope_kind)?noi_fx:drum_fx):!scope_kind?pcm_fx:project.inst[2].wave==PU_BASS?pu_fx:wav_fx;
+        total=strip==4?(menu==noi_fx?4:7):!scope_kind?8:5;mixpage=2;return;
+    }
     if(op>=8){slide_panel(op==9);return;}
     if(op>=6){batch_preview(op==7);return;}
     if(op==5){

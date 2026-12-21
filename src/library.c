@@ -213,6 +213,7 @@ static void browser_input(void){
     if(!waiting&&(e&J_SELECT)&&cat>=3){field=folder();waiting=3;dirty=1;return;}
     if(waiting==1&&!(k&J_A)){
         waiting=0;apply(0);
+        if(!no_room&&cat>=4)EX[0x1f32]=1+rack_row+(track==2?0:6);
         if(cat==9&&!no_room&&track==3){nav=28;choice=0;}
         else if(cat>3&&!no_room){nav=7;dirty=1;}
         else if(cat<=3){
@@ -228,7 +229,7 @@ static void browser_input(void){
     no_room=0;
 
     if(e&J_START){transport();return;}
-    if(e&J_SELECT){PRO_BANK(15);bookmark=EX[favorite_id()];if(bookmark)index=cat==2&&bookmark>=4?(bookmark==4?BASS_ROWS-1:(bookmark-2)%BASS_ROWS):(bookmark-1)%count();PRO_BANK(3);}
+    if(e&J_SELECT){PRO_BANK(15);bookmark=EX[favorite_id()];if(bookmark&&bookmark<=count())index=cat==2&&bookmark>=4?(bookmark==4?BASS_ROWS-1:(bookmark-2)%BASS_ROWS):(bookmark-1)%count();PRO_BANK(3);}
     if(cat>=4&&(e&15)){
         uint8_t g=folder(),j;
         static const uint8_t order[]={1,2,3,4,5,6,7,8,9};
@@ -253,7 +254,7 @@ static void browser_input(void){
         else if((page==7||drum_piano)&&!rack_plus)cat=track==3?9:4+(cat-4+5+d)%5;
         else if(page==7||track==3||drum_piano)cat=4+(cat-4+6+d)%6;
         else cat=5-cat;
-        PRO_BANK(15);index=EX[40+cat]?(EX[40+cat]-1)%count():0;PRO_BANK(3);
+        PRO_BANK(15);index=EX[40+cat];PRO_BANK(3);index=index&&index<=count()?index-1:0;
         if(cat>=3&&cat<9)index=project.song[cat+5];
         if(cat==2)index=bass_row(project.inst[2].wave);
     }
@@ -302,13 +303,13 @@ static void browser_draw(uint8_t c){
         for(i=0;i<4&&i<n;i++){
             y=9+2*i;v=i+first;tile(1,y,index==v?30:6);text(3,y,label(v));if(bookmark==v+1)tile(17,y,10);
         }
-        text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":cat==9?"A:SET + NOISE OSC":page==7?"A:REPLACE B:BACK":cat<=3?"A:EDIT ADSR HOLD:FAV":"A:LOAD HOLD A:FAV");
+        text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":cat==9?"A:SET + NOISE OSC":page==7?"A:REPLACE B:BACK":cat<=3?"A:EDIT   HOLD A:FAV":"A:LOAD HOLD A:FAV");
         text(0,17,no_room?"L/R:SWITCH BANK":cat>=3?"A+ST:TEST SEL:LIB":"A+ST:TEST SEL:FAV");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         memset(attributes+60,2,120);
         for(y=9;y<=15;y++)attributes[20*y+19]=1;
-        memset(attributes+181+40*(index-first),9,17);memset(attributes+320,6,40);
+        memset(attributes+181+40*(index-first),9,17);memset(attributes+320,8,40);
     }
 }
 static void samples(uint8_t op){
@@ -407,7 +408,7 @@ static void playlist_grid(uint8_t color){
                 memset(attributes+off+20,p<8?c:6,4);
                 if(sel&&p<8){
                     PRO_BANK(4);c=MIX->colors[p];PRO_BANK(3);
-                    if(c&&c<=4)attributes[275]=1+c;
+                    if(c&&c<=4)attributes[263]=1+c;
                 }
                 continue;
             }
@@ -419,7 +420,7 @@ static void playlist_grid(uint8_t color){
                 }
                 continue;
             }
-            if(sel){PRO_BANK(4);if(MIX->colors[p])tile(15,13,97);PRO_BANK(3);}
+            if(sel){PRO_BANK(4);if(MIX->colors[p])tile(3,13,97);PRO_BANK(3);}
             tile(xx,yy,sel?140:139);tile(xx+1,yy,128);
             tile(xx+2,yy,129);tile(xx+3,yy,130+p);
             beats=0;

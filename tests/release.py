@@ -8,6 +8,29 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CASES = """
 identity
+workflow
+rackHistory
+instruments
+quickRack 3
+timedBeat holds
+follow playlist
+clipReadout
+notePolish 0
+notePolish 1
+notePolish 2
+rackPolish
+drumPolish
+barPolish
+auditionFX
+deepHistory
+fullHistory
+modRoutes
+produceFx
+produceFx drumsFX
+bassFx 0
+bassFx 30
+pcmEffects
+pcmEffects drumsFX
 moveBurst
 fastClip
 ghostToggle

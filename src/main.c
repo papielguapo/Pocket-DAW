@@ -58,6 +58,8 @@ void monitor(uint8_t op);
 volatile int8_t roll_slope[2];
 volatile uint8_t pitch_drop[2];
 uint8_t drum_brush,hat_lag;
+void workflow(uint8_t op);
+void pcm_fx_bank(uint8_t op);
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
 void create_bank(uint8_t op);
@@ -66,7 +68,7 @@ void visuals(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -138,6 +140,8 @@ void sample_input(void){
 
 /* Four software PCM voices share the hardware wave channel. 32 samples per tick. */
 typedef struct {uint16_t offset,size,capacity;} Slot;
+extern volatile uint8_t gate_shift[4],trim_start[4];
+extern volatile uint8_t reversed[4],drum_amp[16],drum_sat;
 void pcm_tick(void) {
     uint8_t i,ch,a,b,c,d,any=0,fraction,hi,lo;
     uint16_t advance,position,stride,size;
@@ -147,7 +151,7 @@ void pcm_tick(void) {
     else if(cross_mix>cross_target){
         if(!--cross_mix)pcm_active[3]=0;
     }
-    for(ch=0;ch<4;++ch) if(pcm_active[ch]) any=1;
+    for(ch=0;ch<4;++ch) if(pcm_active[ch]) any=any?5:ch+1;
     if(!any) { if(pcm_was_active) NR30_REG=0; pcm_was_active=0; return; }
     for(ch=0;ch<4;++ch) {
         if(!pcm_active[ch]) { memset(pcm_blocks[ch],0x88,16); continue; }
@@ -157,16 +161,26 @@ void pcm_tick(void) {
         if(cross_mix&&ch>=2){
             uint8_t level=(pcm_gain[ch]>>4)*(ch==2?4-cross_mix:cross_mix);
             gain=(const uint8_t *)(pcm_bank[ch]==8?0x5800:0x4080)+((level>>2)<<4);
-        }else gain=(ch==2&&!borrowed[ch]&&pcm_kind[ch]==0&&drive)?amp:(const uint8_t *)(pcm_bank[ch]==8?0x5800:0x4080)+pcm_gain[ch];
+        }else if(ch==3&&drum_sat)gain=drum_amp;else gain=(ch==2&&!borrowed[ch]&&pcm_kind[ch]==0&&drive)?amp:(const uint8_t *)(pcm_bank[ch]==8?0x5800:0x4080)+pcm_gain[ch];
         *(volatile uint8_t *)0x2000=pcm_bank[ch];
         slot=(const Slot *)pcm_index[ch];
         source=(const uint8_t *)(0x4000+slot->offset);size=slot->size;
+        {
+            uint16_t skip=trim_start[ch]?size>>(trim_start[ch]==1?4:3):0;
+            if(reversed[ch])source+=size-1-skip;else source+=skip;
+            if(gate_shift[ch])size>>=gate_shift[ch];
+            size-=skip;
+        }
         if(ch==2&&cross_mix==4){
             // Advance 16 packed bytes in one operation while inaudible.
             position+=(stride>>4)+(((stride&15)+(fraction>>4))>>4);
             fraction+=stride<<4;
             *(volatile uint8_t *)0x2000=bus;
             memset(pcm_blocks[2],0x88,16);
+        }else if(reversed[ch])for(i=0;i<16;++i){
+            a=position<size?*(source-position):0x88;
+            pcm_blocks[ch][i]=(gain[a&15]<<4)|gain[a>>4];
+            advance=fraction+stride;position+=advance>>8;fraction=(uint8_t)advance;
         }else for(i=0;i<16;++i) {
             a=position<size?source[position]:0x88;
             pcm_blocks[ch][i]=(gain[a>>4]<<4)|gain[a&15];
@@ -176,7 +190,10 @@ void pcm_tick(void) {
         if(position>=size) pcm_active[ch]=0;
     }
     NR30_REG=0;
-    for(i=0;i<16;++i) {
+    // A single active voice is already centred. Mixing three silent voices
+    // produces identical bytes and wastes time in the timer interrupt.
+    if(any<=4)memcpy((void*)ram,pcm_blocks[any-1],16);
+    else for(i=0;i<16;++i) {
         a=pcm_blocks[0][i];b=pcm_blocks[1][i];c=pcm_blocks[2][i];d=pcm_blocks[3][i];
         hi=(a>>4)+(b>>4)+(c>>4)+(d>>4);lo=(a&15)+(b&15)+(c&15)+(d&15);
         hi=hi<24?0:hi>39?15:hi-24;lo=lo<24?0:lo>39?15:lo-24;
@@ -322,7 +339,8 @@ const char *kit_name(uint8_t kind){
 }
 void set_sample(uint8_t voice,uint8_t kind){
     uint8_t variant=kind==6?0:project.song[8+kind];
-    if(voice==3)kind=rack_voice(kind);
+    trim_start[voice]=gate_shift[voice]=reversed[voice]=0;
+    if(voice==3){drum_sat=0;kind=rack_voice(kind);}
     pcm_kind[voice]=kind;
     if(!variant){
         pcm_bank[voice]=2;pcm_index[voice]=0x4008+6*(kind+(_cpu==CGB_TYPE?0:7));
@@ -364,6 +382,18 @@ void scope_bytes(uint8_t kind){
         src=(const volatile uint8_t*)(0x4000+slot->offset);n=slot->size;
         *(volatile uint8_t*)0x2000=bus;
     }
+    if(mixpage==2){
+        uint16_t pos=0,step=n/144,rem=n%144,acc=0;
+        for(i=0;i<144;i++){
+            CRITICAL {
+                *(volatile uint8_t*)0x2000=bank;
+                dst[i]=n?src[pos]:0x88;
+                *(volatile uint8_t*)0x2000=bus;
+            }
+            pos+=step;acc+=rem;if(acc>=144){acc-=144;++pos;}
+        }
+        return;
+    }
     left=n>144?144:n;
     if(left<144)memset(dst+left,0x88,144-left);
     while(left){
@@ -389,23 +419,12 @@ void channel_off(uint8_t ch) {
     else if(ch==2){if(!pcm_was_active)NR30_REG=0;}
     else NR42_REG=0;
 }
-void wave_load(uint8_t kind) {
-    uint8_t i, a, b;
-    volatile uint8_t *ram = (volatile uint8_t *)0xFF30;
-    NR30_REG=0;
-    for(i=0;i<16;++i) {
-        if(kind>=FIRST_BASS&&kind<BASS_END){ram[i]=bass_cycles[kind-FIRST_BASS][i];continue;}
-        if(kind==9){ram[i]=project.user_wave[i];continue;}
-        if(kind==0) { a = i<8 ? i*2 : 30-i*2; b=a; }
-        else if(kind==1) { a=i; b=i; }
-        else { a=i<8?15:0; b=a; }
-        ram[i]=(a<<4)|b;
-    }
-}
 void route(uint8_t ch,uint8_t pos){
     uint8_t mask=0x11<<ch;
     NR51_REG=(NR51_REG&~mask)|((pos==1?16:pos==2?1:17)<<ch);
 }
+
+void wave_load(uint8_t kind){run(22,32+kind);}
 // Update the 808 gain table without changing the PCM playhead.
 void bass_gain(uint8_t vol){
     uint8_t i;
@@ -442,7 +461,7 @@ void trigger(uint8_t ch, uint8_t note) {
                 }
             }
         }
-        CRITICAL { borrowed[ch]=0;set_sample(ch,in->wave-3); pcm_position[ch]=0; pcm_fraction[ch]=0; pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1]; pcm_gain[ch]=vol<<4; pcm_active[ch]=1; }
+        CRITICAL { borrowed[ch]=0;set_sample(ch,in->wave-3); pcm_position[ch]=0; pcm_fraction[ch]=0; pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1]; pcm_gain[ch]=vol<<4;if(ch==2&&in->wave==3)run(22,0); pcm_active[ch]=1; }
         if(ch==2&&in->wave==3){
             osc_note=note;run(12,12);
             CRITICAL {
@@ -525,7 +544,7 @@ void rack_fire(uint8_t kind){
     if(!playing&&kind&&(drum_piano||page==7)){
         uint8_t a;
         PRO_BANK(4);a=MIX->pat[pattern].velocity[3+kind][cursor];
-        pan[3+kind]=(a>>6)==3?0:(a>>6)?(a>>6):MIX->pan[3+kind];
+        pan[3+kind]=(a>>6)==3?0:(a>>6)?(a>>6):(MIX->pan[3+kind]&3);
         PRO_BANK(3);
         vol=(vol*VEL(a)+7)/15;
     }
@@ -541,6 +560,7 @@ void rack_fire(uint8_t kind){
     }
     if(noisy){
         uint8_t decay=noise_env(kind)&7;
+        run(22,16+kind);
         if(!decay)decay=kind==4?1:rack_voice(kind)-5;
         route(3,pan[3+kind]);noise_choice_live=kind;
         NR41_REG=0;NR42_REG=(vol<<4)|decay;
@@ -554,7 +574,7 @@ void rack_fire(uint8_t kind){
         }else cross_target=cross_mix=0;
         native_ramp=0;
         borrowed[voice]=1;set_sample(voice,kind);pcm_position[voice]=0;pcm_fraction[voice]=0;
-        pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];pcm_gain[voice]=vol<<4;pcm_active[voice]=!schedule_hit(voice);
+        pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];pcm_gain[voice]=vol<<4;if(kind)run(22,kind);pcm_active[voice]=!schedule_hit(voice);
     }
     hit_count++;
 }

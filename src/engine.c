@@ -122,11 +122,11 @@ static void mix_step(void){
     speed=MIX->motionClock>>6;for(i=0;i<3;i++)cache_mod(i);drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
-        ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i];
-        v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]);
+        ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i]&3;
+        v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]&15);
         if(p<8&&v){
             uint8_t at=slowed(p,ch)?play_step>>1:play_step;
-            a=MIX->pat[p].velocity[i][at];b=MIX->pat[p].automation[ch][at];
+            a=MIX->pat[p].velocity[i][at];b=MIX->pat[p].automation[ch][at]&31;
             // Drum velocity bits 7:6 = follow mixer / left / right / centre.
             if(a){
                 if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;

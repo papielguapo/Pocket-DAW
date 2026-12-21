@@ -1,5 +1,14 @@
 # Pocket DAW Simple
 
+## Alpha 9 · Workflow & Polish
+
+- Added Instrument page jumps, direct sound access, contextual shortcut guides and a unified command panel.
+- Added per-note slide and roll controls on sustained notes and direct drum pitch, velocity and pan lanes.
+- Added linked full-bar append in Playlist, including repeats and section names. Occupied hidden bars are protected.
+- Added Produce FX comparison, native pitch/duty modulation, pattern volume and drum pan LFO writes, point curves, and PCM controls.
+- Expanded undo and redo with temporary snapshots in unused high slots. Fixed track routing and dirty flags after saving.
+- Retained the 512 KiB ROM and 128 KiB save format.
+
 ## Alpha 8
 
 Arp pitch bars, playback cursor, ghost note toggle, independent clip duplication, three automation curves, native synth presets and song-wide slide rate. Studio preserves extended project data and uses the Alpha 8 renderer map.

@@ -235,7 +235,10 @@ static void browser_input(void){
         if(e&(J_LEFT|J_RIGHT)){
             j=cat==9?8:g-1;
             if((page==7||drum_piano)&&!rack_plus){
-                if(track!=3)choose_group(1+(j+(e&J_LEFT?7:1))%8);
+                if(track!=3&&rack_row==4)choose_group(1+(j+(e&J_LEFT?7:1))%8);
+                else if(cat==9)choose_group(e&J_LEFT?8:1);
+                else if((j==0&&(e&J_LEFT))||(j==7&&(e&J_RIGHT))){cat=9;index=0;}
+                else choose_group(e&J_LEFT?j:j+2);
             }else{
                 j=order[(j+(e&J_LEFT?8:1))%9];
                 if(j==9){cat=9;index=0;}else choose_group(j);
@@ -528,6 +531,15 @@ static void follow_playlist(void){
     }
 }
 void library_bank(uint8_t op){
+    if(op==18||op==19){
+        waiting=no_room=0;shown_cat=255;cat=op==19?9:4;index=0;
+        if(!rack_plus){
+            uint8_t f=rack_voice(track==3?6+rack_row:rack_row);
+            if(op==19&&track==3)index=f-6;
+            if(op==18&&track==2){cat=3+f;index=project.song[8+rack_row];}
+        }
+        return;
+    }
     if(op==17){follow_playlist();return;}
     if(op==15||op==16){backstack(op==16);return;}
     if(op==13||op==14){chain_view(op==14);return;}

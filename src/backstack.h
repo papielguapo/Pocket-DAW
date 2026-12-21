@@ -27,7 +27,7 @@ static void backstack(uint8_t after){
         if(f[19]!=from)return;
         --DEPTH;
         nav=f[0]<32?f[0]:0;page=f[1];icon=f[2];choice=f[3];field=f[4];
-        if(!(nav==7&&from==28&&page==7)){track=f[5];rack_row=f[11];}
+        if(!(from==28&&(page==7||drum_piano))){track=f[5];rack_row=f[11];}
         cursor=f[6];row=f[7];floor_note=f[8];octave=f[9];zone=f[10];
         drum_piano=f[12];drum_kind=f[13];repeat_mode=f[14];
         studio=f[0]==50;tab=f[15];focus=f[16];staff=f[17];mod_page=f[18];

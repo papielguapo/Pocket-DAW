@@ -40,7 +40,7 @@ static void action(void){
     nav=0;
     if(!choice)piano();
     else if(choice==1)browser();
-    else if(choice==2&&(page==7||drum_piano)){nav=11;choice=1;run(15,5);}
+    else if(choice==2&&(page==7||drum_piano)){nav=28;choice=0;}
     else if(choice==2&&track==3)cmd=3;
     else if(choice==3){page=8;drum_piano=fx_row=cursor=0;}
     else if(choice==4)mixer();

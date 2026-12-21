@@ -200,6 +200,7 @@ static void panel(void){
             if(j<3||!v)text(2,y,voices[j]);
             else text(2,y,j<9?kit_name(j-3):voices[3+rack_voice(j-3)]);
             PRO_BANK(4);
+            if(j>=4&&DRUM_LABEL(j-3)[0]){memset(screen+20*y+2,0,10);text(2,y,DRUM_LABEL(j-3));}
             if(j==staff){tile(1,y,30);memset(attributes+20*y+1,9,18);}
             if(MIX->mute[j]&1)text(13,y,"M");else number(13,y,MIX->level[j]);
             text(17,y,MIX->pan[j]==1?"L":MIX->pan[j]==2?"R":"C");
@@ -409,9 +410,14 @@ static void assign_drum(void){
         for(i=1;i<10;i++)if((i<6)==(family<6)&&rack_hidden(i))break;
         if(i==10){proarg=0;return;}
         k=i;list[n++]=k;
-    }else if((family<6)!=(k<6)){proarg=0;return;}
+    }else if((family<6)!=(k<6)){
+        if(k==4){proarg=0;return;}
+        k=run(11,26);if(!k){proarg=0;return;}
+        goto assign;
+    }
     remember_change();mark_changed();
     if(rack_plus)rack_rank(list,n);
+assign:
     PRO_BANK(4);MIX->mute[k+3]=(MIX->mute[k+3]&(k==4?97:225))|((family<6?family:family-5)<<2);PRO_BANK(3);
     if(k<6)project.song[8+k]=propmode;
     track=k<6?2:3;rack_row=k<6?k:k-6;
@@ -457,7 +463,7 @@ static void step_panel(uint8_t color){
         for(i=0;i<4;i++){
             id=i+start;y=9+2*i;
             if(id==choice)tile(1,y,30);
-            text(2,y,nav==11?(id==1&&(track==3||rack_row==4)?(track==3?"NOISE OSC":"KICK ENGINE"):hits[id]):notes[id]);max=15;
+            text(2,y,nav==11?(id==1?"ENGINE / EDIT":hits[id]):notes[id]);max=15;
             if(id==(nav==11?4:1)){
                 PRO_BANK(4);v=MIX->pat[pattern].velocity[nav==11?k+3:track][cursor];PRO_BANK(3);v=VEL(v);
             }else if(nav==11&&id==6){

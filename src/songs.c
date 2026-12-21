@@ -20,7 +20,7 @@ static void defaults(void){
 #define MIXDATA (save_slot>=17||save_slot<7?(uint8_t*)MIX:(uint8_t*)0xA980)
 static uint16_t mix_sum(uint8_t bank,uint8_t version){
     uint16_t result;
-    PRO_BANK(bank);result=checksum(MIXDATA,version==8?OLD_MIX:sizeof(Mix));PRO_BANK(SLOTBANK);return result;
+    PRO_BANK(bank);result=checksum(MIXDATA,version==8?OLD_MIX:BASE_MIX);PRO_BANK(SLOTBANK);return result;
 }
 static void transfer(uint8_t writing){
     uint16_t i=0,n;
@@ -76,10 +76,24 @@ uint16_t side_data(uint8_t write){
     if(write)memcpy(dest,wave_plot,EXTRA);else memcpy(wave_plot,dest,EXTRA);
     sum=checksum(wave_plot,EXTRA);SWITCH_RAM_MBC5(SLOTBANK);return sum;
 }
+static void label_trailer(Mix *m,uint8_t write){
+    uint8_t i;
+    uint16_t code=checksum((uint8_t*)m,BASE_MIX);
+    code^=checksum((uint8_t*)m->labels,81);
+    if(write){
+        m->labelTag[0]='D';m->labelTag[1]='R';m->labelTag[2]=code;m->labelTag[3]=code>>8;
+    }else{
+        if(m->labelTag[0]!='D'||m->labelTag[1]!='R'||m->labelTag[2]!=(uint8_t)code||m->labelTag[3]!=(code>>8))memset(m->labels,0,81);
+        for(i=0;i<9;i++)m->labels[i][8]=0;
+    }
+}
 void store_song(void) {
     uint16_t i,sum;uint8_t *hits=((uint8_t *)&project)+1119;
     volatile uint8_t *ram=(volatile uint8_t *)SLOTPTR;
-    PRO_BANK(4);MIX->masterVol=master;PRO_BANK(3);transfer(1);memcpy(wave_plot,EX,EXTRA);SWITCH_RAM_MBC5(SLOTBANK);
+    PRO_BANK(4);MIX->masterVol=master;
+    // Keep v9 checksums readable by older ROMs. Bind optional aliases to the mix.
+    label_trailer(MIX,1);
+    PRO_BANK(3);transfer(1);memcpy(wave_plot,EX,EXTRA);SWITCH_RAM_MBC5(SLOTBANK);
     ram[0]=0;
     /* v5 stores lengths as 0..15 and uses the upper nibbles for drum steps. */
     for(i=0;i<1119;++i)ram[8+i]=((uint8_t *)&project)[i];
@@ -130,6 +144,7 @@ uint8_t read_song(void) {
         PRO_BANK(15);if(save_slot<17)EX[1]=save_slot;master=EX[60+save_slot]&&EX[60+save_slot]<=16?EX[60+save_slot]-1:15;solo=0;PRO_BANK(3);barbase=baridx=pattern=0;memcpy(EX,wave_plot,EXTRA);if(version>=8){
             transfer(0);PRO_BANK(4);
             if(version==8){memset((uint8_t*)MIX+OLD_MIX,0,77);MIX->masterVol=15;}
+            label_trailer(MIX,0);
             master=MIX->masterVol&15;PRO_BANK(3);
         }else defaults();
         PRO_BANK(4);guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;PRO_BANK(3);
@@ -353,6 +368,121 @@ static void set_pulse(void){
 }
 // Removing a strip sets the second mute bit. Its notes remain recoverable.
 const char *kit_name(uint8_t kind);
+// Swap the entire musical lane into a free physical slot. The instrument
+// settings stay in their own engine so a return can recover its timbre.
+static void swap_bytes(uint8_t *a,uint8_t *b,uint8_t n){
+    while(n--){uint8_t v=*a;*a++=*b;*b++=v;}
+}
+static uint8_t change_engine(void){
+    uint8_t k=track==3?rack_row+6:rack_row,i,p,d=0,a,b,tag;
+    if(!k||k==4||k>9)return 0;
+    tag=k>=6?k-5:k==5?4:k;
+    PRO_BANK(4);
+    for(i=1;i<=9;i++){
+        uint8_t m=MIX->mute[i+3];
+        if(i==4||(i<6)==(k<6)||!(m&2))continue;
+        if(!d)d=i;
+        if((m>>5)==tag){d=i;break;}
+    }
+    PRO_BANK(3);
+    if(!d)return 0;
+    remember_change();
+    for(p=0;p<8;p++){
+        swap_bytes((uint8_t*)&project.hits[p][k],(uint8_t*)&project.hits[p][d],2);
+        swap_bytes(LANE(p,k),LANE(p,d),16);
+    }
+    a=k+3;b=d+3;PRO_BANK(4);
+    for(p=0;p<8;p++)swap_bytes(MIX->pat[p].velocity[a],MIX->pat[p].velocity[b],16);
+    swap_bytes(MIX->level+a,MIX->level+b,1);swap_bytes(MIX->pan+a,MIX->pan+b,1);
+    swap_bytes((uint8_t*)DRUM_LABEL(k),(uint8_t*)DRUM_LABEL(d),9);
+    i=MIX->mute[a];
+    MIX->mute[a]=(MIX->mute[b]&1)|(i&28)|2|((d>=6?d-5:d==5?4:d)<<5);
+    MIX->mute[b]=(MIX->mute[b]&28)|(i&225);
+    PRO_BANK(3);track=d<6?2:3;rack_row=d<6?d:d-6;
+    if(drum_piano)drum_kind=d;
+    mark_changed();return d;
+}
+#define NAMEBUF ((char*)0xbf35)
+#define LETTER EX[0x1f33]
+#define PRESET EX[0x1f34]
+static void row_options(uint8_t op){
+    static const char * const items[]={"WAV SAMPLES","NOISE SYNTH","ENGINE/EDIT","CHANGE SOUND","RENAME","MOVE UP","MOVE DOWN"};
+    static const char * const names[]={"HI-HAT","SNARE","CLAP","PERC","CRASH","OPEN HAT","RIM","SHAKER","KICK","FX","CUSTOM","AUTO"};
+    static const char alphabet[]=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+    uint8_t k=track==3?6+rack_row:rack_row,e=proedges,i,b=choice<11?9:11,n=b==9?2:5;
+    int8_t delta=e&(J_DOWN|J_RIGHT)?1:e&(J_UP|J_LEFT)?-1:0;
+    if(op==22){
+        if(!e)return;dirty=1;
+        if(e&J_START){transport();return;}
+        if(e&J_B){
+            b_used=1;
+            if(choice==17)choice=16;
+            else if(choice==16)choice=13;
+            else{nav=choice=0;}
+            return;
+        }
+        if(choice>=16){
+            if(choice==16){
+                if(delta)PRESET=(PRESET+12+delta)%12;
+                if(!(e&J_A))return;
+                for(i=0;i<9;i++)NAMEBUF[i]=0;
+                if(PRESET==10){
+                    PRO_BANK(4);memcpy(wave_plot,DRUM_LABEL(k),9);PRO_BANK(3);
+                    for(i=0;i<8;i++)NAMEBUF[i]=wave_plot[i]?wave_plot[i]:' ';
+                    LETTER=0;choice=17;return;
+                }
+                if(PRESET<10){const char *name=names[PRESET];for(i=0;name[i];i++)NAMEBUF[i]=name[i];}
+            }else{
+                if(e&(J_LEFT|J_RIGHT))LETTER=(LETTER+8+delta)%8;
+                if(e&(J_UP|J_DOWN)){
+                    for(i=0;i<38&&alphabet[i]!=NAMEBUF[LETTER];i++);
+                    NAMEBUF[LETTER]=alphabet[(i+38-delta)%38];
+                }
+                if(!(e&J_A))return;
+                for(i=8;i&&NAMEBUF[i-1]==' ';i--)NAMEBUF[i-1]=0;
+            }
+            remember_change();for(i=0;i<9;i++)wave_plot[i]=NAMEBUF[i];
+            PRO_BANK(4);memcpy(DRUM_LABEL(k),wave_plot,9);PRO_BANK(3);
+            mark_changed();nav=choice=0;return;
+        }
+        if(delta)choice=b+(choice-b+n+delta)%n;
+        if(!(e&J_A))return;
+        if(choice==11){nav=28;choice=EX[0x1f3e]=0;return;}
+        if(choice==13){choice=16;PRESET=0;return;}
+        if(choice>=14){
+            uint8_t list[9],count=rack_list(list),j;
+            for(i=0;i<count&&list[i]!=k;i++);
+            if(!i||i==count||(choice==14?i==1:i+1==count))return;
+            j=choice==14?i-1:i+1;remember_change();
+            list[i]=list[j];list[j]=k;rack_rank(list,count);mark_changed();
+            nav=choice=0;return;
+        }
+        nav=7;
+        if(choice==12)run(14,3);else run(17,choice==9?18:19);
+        choice=0;return;
+    }
+    if(op==24){
+        memset(attributes+40,0,320);memset(attributes+40,9,20);
+        memset(attributes+280,8,80);
+        memset(attributes+20*(choice>=16?8:4+2*(choice-b)),9,20);
+        if(choice>=11&&choice<=15)memset(attributes+95,choice==11?11:3,3);
+        return;
+    }
+    memset(screen+40,0,320);text(1,2,choice>=16?"RENAME":b==9?"ADD DRUM":"DRUM CHANNEL");
+    if(choice>=16){
+        text(2,5,choice==16?"QUICK NAME":"CUSTOM NAME");
+        text(4,8,choice==16?names[PRESET]:NAMEBUF);
+        if(choice==17)tile(4+LETTER,9,62);
+        text(0,14,choice==16?"CUSTOM FOR OWN NAME":"L/R:CURSOR U/D:CHAR");
+        text(0,15,"SOUND KEPT");
+    }else{
+        for(i=0;i<n;i++)text(3,4+2*i,items[b-9+i]);
+        tile(1,4+2*(choice-b),30);
+        if(b==9){text(2,9,"WAV: SAMPLES");text(2,11,"NOISE: GB SYNTH");}
+        else{text(15,4,is_noise(k)?"NOI":"WAV");text(0,14,k==4?"KICK FIXED":"B+U/D:QUICK MOVE");}
+    }
+    text(0,16,choice==17?"A:SAVE NAME":"U/D:CHOOSE A:OK");text(0,17,"B:BACK START:PLAY");
+}
 static void channels(uint8_t op){
     static const char * const role[]={"KICK","SNARE","CLAP","PERC","CRASH","HI-HATS","+ HATS","+ CLAP","+ CRASH"};
     static const uint8_t order[]={4,1,3,7,5,2,6,8,9};
@@ -378,6 +508,7 @@ static void channels(uint8_t op){
             k=order[i];PRO_BANK(4);m=MIX->mute[k+3];PRO_BANK(3);
             f=rack_voice(k);
             text(2,4+i,!(m&28)?role[i]:k<6?kit_name(k):f==6?"HI-HAT":f==7?"SNARE":f==8?"CLAP":"CRASH");
+            PRO_BANK(4);if(DRUM_LABEL(k)[0]){memset(screen+82+20*i,0,10);text(2,4+i,DRUM_LABEL(k));}PRO_BANK(3);
             text(12,4+i,k<6&&(k!=4||!(m&128))?"W":"N");
             text(14,4+i,!i?"FIXED":m&2?"OFF":"ON");
         }
@@ -396,7 +527,8 @@ static void channels(uint8_t op){
 }
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
-    if(op>=22&&op<=24){channels(op);return 0;}
+    if(op==26){proarg=change_engine();return proarg;}
+    if(op>=22&&op<=24){if(choice>=9)row_options(op);else channels(op);return 0;}
     if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
     if(op==25){set_bkg_data(236,5,panel_art);return 0;}

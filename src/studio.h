@@ -35,8 +35,13 @@ typedef struct{
     uint8_t swing,human,scale,root,drive,glide,decay;
     uint8_t adsr[3][5];
     uint8_t mod[3][4],colors[8],names[8][7],masterVol;
+    // Optional label trailer fits inside the existing 0x980-byte slot.
+    uint8_t labelTag[4];
+    char labels[9][9];
 } Mix;
-#define OLD_MIX (sizeof(Mix)-77)
+#define BASE_MIX 2314u
+#define OLD_MIX (BASE_MIX-77)
+#define DRUM_LABEL(k) (MIX->labels[(k)-1])
 
 #define MIX ((Mix *)0xA000)
 #define PRO_BANK(n) (*(volatile uint8_t*)0x4000=(n))

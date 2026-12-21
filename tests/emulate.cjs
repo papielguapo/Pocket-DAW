@@ -326,10 +326,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("groups")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
-   press("down");press("A");press("select");expectText(2,1,"SAMPLE LIBRARY");snap("sampleLibrary");
+   press("down");press("A");press("A");press("select");expectText(2,1,"SAMPLE LIBRARY");snap("sampleLibrary");
    go("down",3);press("A");expectText(3,2,"VOCALS");snap("vocals");press("up");expectText(15,2,"03");
    press("left");expectText(3,2,"FX");snap("fxGroup");press("left");expectText(3,2,"CRASH");
-   press("left");expectText(3,2,"PERCS");press("A");check("nav",0);
+   press("left");expectText(3,2,"PERCS");press("A");check("nav",7);press("B");check("nav",0);
    check("page",7);console.log("PASS sample library and categories");return;
  }
  const selectThenB=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(12)};
@@ -376,7 +376,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
    const checkRoll=n=>{expectText(0,17,"SEL+B:X"+n+" HOLD A:EDIT");};
    cycle();cycle();checkRoll(3);
-   if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}
+   if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else if(ch===2)expectText(0,16,"SLIDE:808 PCM ONLY");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
    snap("melRoll"+ch+w);
    const count=state("roll_triggered");press("start");assert.equal(state("roll_triggered")-count,2);press("start");
@@ -612,7 +612,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("noisePan")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
-   press("down");press("A");go("left",2);press("A");check("track",3);check("nav",28);press("B");press("A");
+   press("down");press("A");press("down");press("A");press("A");check("track",3);check("nav",28);press("B");press("B");press("A");
    hold();go("up",3);press("A");check("drum_piano",1);
    hold();go("down",3);press("right");expectText(13,15,"LEFT");
    assert.equal(read(symbols._pan+3+state('drum_kind')),1);press("B");press("right");press("A");
@@ -626,17 +626,48 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert(routes.has(128)&&routes.has(8),JSON.stringify([...routes]));
    console.log("PASS independent noise routing");return;
  }
+ if(process.argv.includes("customRow")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   press("down");press("left");combo(["select","down"]);go("down",2);press("A");go("up",2);
+   press("A");check("choice",17);press("up");press("right");go("up",2);snap("customName");press("A");expectText(3,6,"AB");
+   combo(["select","down"]);press("A");press("right");check("track",2);press("B");press("B");expectText(3,6,"AB");check("track",2);
+   for(let j=0;j<4;j++){press("down");press("right");check("track",3);}
+   go("up",4);check("track",2);combo(["select","down"]);press("A");press("left");check("track",2);expectText(1,14,"OTHER BANK FULL");
+   console.log("PASS custom name, engine back, full bank");return;
+ }
+ if(process.argv.includes("rowEdit")){
+   const p=projectAddress,hit=(pat,k)=>p+1119+20*pat+2*k;
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   press("down");press("A");check("nav",17);check("choice",9);snap("addEngine");
+   press("down");press("A");check("nav",7);press("down");press("A");check("nav",28);
+   expectText(14,8,"NOI");press("down");press("right");const env=read(0xa500);
+   press("B");press("B");check("nav",0);check("track",3);check("rack_row",0);
+   press("right");press("A");assert.equal(read(hit(0,6)),2);write(hit(7,6),4);write(0xa061,90);
+   const options=()=>{combo(["select","down"]);check("nav",17);check("choice",11);};
+   options();expectText(3,4,"ENGINE/EDIT NOI");snap("rowMenu");go("down",2);press("A");check("choice",16);snap("renameDrum");press("A");expectText(3,6,"HI-HAT");
+   assert.equal(read(0xa500),env);assert.equal(read(hit(0,6)),2);
+   options();press("A");check("nav",28);press("right");check("track",2);check("rack_row",1);expectText(14,8,"WAV");snap("rowWav");
+   assert.equal(read(hit(0,1)),2);assert.equal(read(hit(7,1)),4);assert.equal(read(0xa011),90);
+   press("left");check("track",3);check("rack_row",0);expectText(14,8,"NOI");snap("rowNoise");
+   assert.equal(read(0xa500),env);assert.equal(read(hit(0,6)),2);assert.equal(read(hit(7,6)),4);assert.equal(read(0xa061),90);
+   press("B");press("B");check("nav",0);expectText(3,6,"HI-HAT");
+   press("down");press("left");options();go("down",3);press("A");expectText(3,8,"HI-HAT");
+   press("B");bar(5);press("down");press("A");check("message",1);
+   press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
+   press("up");if(!state("zone"))press("right");press("A");expectText(3,8,"HI-HAT");
+   console.log("PASS engine swap, name, reorder, undo-safe lane data and SAV reload");return;
+ }
  if(process.argv.includes("freeRack")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
    expectText(3,4,"KICK");expectText(2,6,"+ ADD");snap("emptyRack");
    hold();check("nav",11);check("choice",5);assert.equal(read(projectAddress+1127)&1,1);
    go("right",2);expectText(10,15,"TRI");snap("stepRoll");assert.equal(read(0xa040)>>6,2);
    go("up",3);press("A");check("drum_piano",1);press("B");check("nav",11);press("B");check("page",7);
-   press("down");press("A");check("nav",7);press("right");press("down");snap("pickKit");press("A");
+   press("down");press("A");press("A");check("nav",7);press("right");press("down");snap("pickKit");press("A");
    check("nav",7);press("B");check("nav",0);check("rack_row",1);expectText(3,6,"TICK");press("right");press("A");assert.equal(read(projectAddress+1121),2);
-   press("down");press("A");press("right");go("down",2);press("A");
+   press("down");press("A");press("A");press("right");go("down",2);press("A");
    check("nav",7);press("B");expectText(3,8,"TIN");combo(["B","up"]);expectText(3,6,"TIN");expectText(3,8,"TICK");
-   press("down");press("down");press("A");go("left",2);press("A");check("track",3);check("nav",28);expectText(1,0,"NOISE OSC");press("B");check("nav",7);press("B");snap("customRack");
+   press("down");press("down");press("A");press("down");press("A");press("A");check("track",3);check("nav",28);expectText(1,0,"NOISE OSC");press("B");check("nav",7);press("B");snap("customRack");
    press("B");bar(5);press("down");press("A");check("message",1);
    press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
    check("track",0);press("up");if(!state("zone"))press("right");press("A");expectText(3,6,"TIN");expectText(3,8,"TICK");

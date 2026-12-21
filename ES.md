@@ -49,13 +49,19 @@ En **Bass Sound**, ← → cambia entre 808 y WAV. Elige un sonido con ↑ ↓ y
 
 1. Pulsa **Start** y elige **New Project → Empty** para empezar con Kick. En **Songs** tienes once canciones editables, entre ellas **Bongologie** a 150 BPM en Fa menor. **Amen Cuts** (174 BPM) combina un break sincopado, cajas fantasma y rolls. **Choppa Dark** (155 BPM) usa bombo a negras, bajo a contratiempo y un parón de dos compases. Son composiciones originales de 16 compases.
 2. En **Channel Rack**, baja hasta **Drums**, pulsa **→** para seleccionar la cuadrícula y abre con **A**. Prueba a colocar el kick en los pasos 1 y 9.
-3. En **+ Add**, pulsa ← para caja Noise, → para hi-hat cerrado o **A** para la biblioteca. **Select + →** abre Fill 2 y **Select + ←** abre Fill 4. A aplica y B vuelve. Cambia de banco con **← →**, elige un sonido con **↑ ↓** y confirma con **A**. Puedes añadir varios hi-hats distintos.
+3. En **+ Add**, pulsa ← para caja Noise, → para hi-hat cerrado o **A** para elegir WAV o NOISE. **Select + →** abre Fill 2 y **Select + ←** abre Fill 4. A aplica y B vuelve. Cambia de banco con **← →**, elige un sonido con **↑ ↓** y confirma con **A**. Puedes añadir varios hi-hats distintos.
 4. Mantén **A** en un paso libre del hi-hat. Se crea el golpe y se abre **Roll X**. Pulsa **A** dos veces para pasar de 1 a 3 y escuchar un tresillo. **B** vuelve al rack.
 5. Pulsa **Start** para escuchar el bucle. Con **Select** abres la barra de ventanas. En **Project → Slot** elige una ranura y usa **Save Song**. Para recuperar la canción, entra en **Load Song** y elige su nombre. **Songs** abre los temas incluidos.
 
 ![Kick y Add](previews/guide/onlyKick.png) ![Editor de tresillos](previews/guide/triplet.png)
 
 ## Controles de Drums
+
+En **+ ADD → A**, elige WAV o NOISE. **SELECT + ↓** abre las opciones de la fila. En **ENGINE/EDIT**, cambia el motor con ←/→ y escucha con A. Se conservan los golpes y los ajustes de paso de los ocho patrones. Cada motor tiene su propio timbre y necesita una fila libre del tipo de destino, salvo el kick.
+
+**RENAME** cambia solo el nombre. Elige un nombre rápido, **AUTO** para volver al original o **CUSTOM** para escribir hasta ocho caracteres. Usa ←/→ para moverte, ↑/↓ para cambiar la letra, A para guardar y B para cancelar. Los nombres se guardan en el SAV. Las exportaciones antiguas de Studio omiten estos nombres.
+
+**MOVE UP / DOWN** mueve la fila. También puedes hacerlo con **B + ↑/↓** desde el rack. Kick queda fijo arriba.
 
 En una fila del rack, mantén **Select** y pulsa **B** para abrir **Drum Lab**. Elige con ↑ ↓ y ajusta con ← →. A prueba un golpe, Start reproduce el patrón y B vuelve al rack.
 

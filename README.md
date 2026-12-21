@@ -64,7 +64,7 @@ In **Live Set**, press Select to arm capture and Start to play. Choose a pattern
 
 1. Press **Start** at the title. Choose **New Song** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Open Song → Select → Amen Cuts** and press **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
-3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the full browser instead.
+3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the WAV / Noise chooser.
 4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Fill skips the kicks and snares already using Noise. With a WAV kick it can add hats on steps 1 and 9 as well.
 5. Press **Start** to listen. B returns to the rack. Move up to Bass, press A on the grid and add bass notes. Repeat for Key.
 6. Press **Select**, open **Songs**, choose a save slot with ← → and press A on **Save Song**. **Open Song** lists saved names. Press **Select** there to jump to the included beats.
@@ -264,7 +264,19 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 |---|---|---|
 | ![DRUM MANAGE](previews/guide/drumManage.png) | ![STEP ROLL](previews/guide/stepRoll.png) | ![RESUME](previews/guide/resume.png) |
 
-**+ Add** opens the browser. Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick stays first and cannot be deleted. A opens its engine settings. **Delete Channel** removes the selected row and clears its hits and step settings across all eight patterns. Other rows with the same sound are preserved. You can also hold Select and tap A, then choose Delete Channel at the end of Instrument.
+**+ Add → A** lets you choose **WAV Samples** or **Noise Synth** before browsing.
+
+**Select + Down** opens the selected drum row. Choose **Engine/Edit** and use **Left / Right** on Engine to switch between WAV and Noise. A auditions the sound. Changes affect all eight patterns. Hits, pitch, rolls, velocity, pan and the row name move together. Switching needs a free row of the other type, except for Kick. The two engines use different sounds.
+
+**Rename** changes the label only. Choose a quick name or **Custom** for up to eight characters. Left / Right moves the cursor, Up / Down changes a character, A saves and B cancels. **Auto** restores the instrument name. Labels are stored in the ROM's SAV. Older Studio project exports omit these optional labels.
+
+**Move Up / Down** reorders the row. Hold **B** and press **Up / Down** for the same action directly in the rack. Kick stays at the top.
+
+| Add | Row options | Rename |
+|---|---|---|
+| ![Add](previews/guide/addEngine.png) | ![Row](previews/guide/rowMenu.png) | ![Rename](previews/guide/renameDrum.png) |
+
+**Sound browser.** Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick stays first and cannot be deleted. A opens its engine settings. **Delete Channel** removes the selected row and clears its hits and step settings across all eight patterns. Other rows with the same sound are preserved. You can also hold Select and tap A, then choose Delete Channel at the end of Instrument.
 
 ![Delete a drum row](previews/guide/deleteChannel.png)
 

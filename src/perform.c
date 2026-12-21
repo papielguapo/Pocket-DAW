@@ -388,19 +388,23 @@ static void save_noise(uint8_t kind,uint8_t env,uint8_t width){
 }
 static void noise_panel(uint8_t op){
     static const char * const labels[]={"ENGINE","PITCH","TEXTURE","WIDTH","DECAY"};
-    uint8_t kind=track==3?rack_row+6:4,noise=is_noise(kind),env=noise_env(kind),width=noise_width(kind);
-    uint8_t start=kind==4?0:1,n=noise?5-start:2,x,y,t,i,e=proedges,id=choice+start;
+    uint8_t kind=track==3?rack_row+6:rack_row,noise=is_noise(kind),env=noise?noise_env(kind):0,width=noise?noise_width(kind):0;
+    uint8_t start=0,n=noise?5-start:2,x,y,t,i,e=proedges,id=choice+start;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(!op){
-        if(!e)return;dirty=1;
+        if(!e)return;dirty=1;EX[0x1f3e]=0;
         if(e&J_B){b_used=1;nav=0;choice=0;return;}
         if(e&J_START){transport();return;}
         if(e&J_UP)choice=choice?choice-1:n-1;
         if(e&J_DOWN)choice=(choice+1)%n;
-        if(d){
+        if(d&&!id&&kind!=4){
+            uint8_t dest=run(11,26);
+            if(!dest){EX[0x1f3e]=1;return;}
+            kind=dest;
+        }else if(d){
             remember_change();
             if(!id){PRO_BANK(4);MIX->mute[3+kind]^=128;PRO_BANK(3);}
-            else if(!noise)project.song[12]=(project.song[12]+13+d)%13;
+            else if(!noise)project.song[8+kind]=(project.song[8+kind]+13+d)%13;
             else{
                 if(id==1)env=(env&199)|((env+d*8)&56);
                 if(id==2)env+=d*64;
@@ -421,7 +425,7 @@ static void noise_panel(uint8_t op){
         memset(attributes+16,1,4);return;
     }
     memset(screen,0,360);
-    text(1,0,kind==4?"KICK ENGINE":"NOISE OSC");text(16,0,noise?"NOI":"WAV");
+    text(1,0,kind==4?"KICK ENGINE":noise?"NOISE OSC":"DRUM SAMPLE");text(16,0,noise?"NOI":"WAV");
     text(1,1,noise?"NOISE / PREVIEW":"SAMPLE / PREVIEW");
     proarg=3;propmode=kind;run(11,14);
     t=128;for(y=2;y<8;y++)for(x=1;x<19;x++)tile(x,y,t++);
@@ -430,7 +434,7 @@ static void noise_panel(uint8_t op){
         text(2,y,!noise&&id?"SAMPLE":labels[id]);
         if(choice==i)tile(0,y,30);
         if(!id)text(14,y,noise?"NOI":"WAV");
-        else if(!noise)number(14,y,project.song[12]+1);
+        else if(!noise)number(14,y,project.song[8+kind]+1);
         else if(id==1){t=(env>>3)&7;text(14,y,t>=4?"+":"-");tile(15,y,16+(t>=4?8-t:t));}
         else if(id==2)number(14,y,1+(env>>6));
         else if(id==3)text(14,y,(noise_code(kind,25)&8)?"7BIT":"15BIT");
@@ -438,10 +442,10 @@ static void noise_panel(uint8_t op){
     }
     id=choice+start;
     if(id){
-        t=!noise?project.song[12]*15/12:id==1?(7-(((env>>3)+4)&7))*2:id==2?(env>>6)*5:id==3?width*15:(env&7)*2;
+        t=!noise?project.song[8+kind]*15/12:id==1?(7-(((env>>3)+4)&7))*2:id==2?(env>>6)*5:id==3?width*15:(env&7)*2;
         for(x=0;x<16;x++)tile(x+2,13,x==t?240:x<t?237:236);
     }
-    text(1,14,noise?"SHARES NOISE":"SHARES BASS WAV");
+    text(1,14,EX[0x1f3e]?"OTHER BANK FULL":noise?"SHARES NOISE":"SHARES BASS WAV");
     text(1,15,"U/D:ROW L/R:CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
 }
 static void bass_control(int8_t d){

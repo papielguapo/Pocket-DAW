@@ -92,6 +92,7 @@ static void delete_channel(uint8_t op){
         memset(screen+20,0,340);text(1,1,"DELETE CHANNEL?");
         text(1,3,"ROW");number(5,3,at+1);
         v=rack_voice(k);text(1,4,k<6?"W":"N");text(3,4,k<6?kit_name(k):noise[v-6]);
+        PRO_BANK(4);if(DRUM_LABEL(k)[0]){memset(screen+83,0,16);text(3,4,DRUM_LABEL(k));}PRO_BANK(3);
         text(1,6,"ERASE ALL HITS IN");text(1,7,"ALL 8 PATTERNS");
         text(3,10,"CANCEL");text(3,12,"DELETE CHANNEL");tile(1,choice?12:10,30);
         text(1,16,"U/D:CHOOSE");text(1,17,"A:OK     B:CANCEL");return;
@@ -108,7 +109,7 @@ static void delete_channel(uint8_t op){
     s=k+3;
     PRO_BANK(4);
     for(i=0;i<8;i++)memset(MIX->pat[i].velocity[s],0,16);
-    MIX->mute[s]=2;MIX->pan[s]=0;MIX->level[s]=15;
+    memset(DRUM_LABEL(k),0,9);MIX->mute[s]=2;MIX->pan[s]=0;MIX->level[s]=15;
     PRO_BANK(3);
     if(selection_valid&&sel_track==s)selection_valid=0;
     for(i=at;i+1<n;i++)list[i]=list[i+1];

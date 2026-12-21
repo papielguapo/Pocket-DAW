@@ -323,7 +323,7 @@ static void monitor_view(uint8_t op){
                 largeGrid[y*14+x]=i;tile(x+3,y+2,i);
             }
             tile(9,8,214);text(1,1,"XY");text(8,1,inputs[source]);text(0,4,"L");text(19,4,"R");
-            text(1,16,"L/R:SOURCE U/D:VIEW");
+            text(1,16,PAD_LR ":SOURCE " PAD_UD ":VIEW");
             text(1,17,playing?"A:HOLD      B:BACK":"START:PLAY  B:BACK");return;
         }
         if(modeXY){
@@ -339,7 +339,7 @@ static void monitor_view(uint8_t op){
             text(0,y,y==9?"L":"R");text(2,y+1,"PK");text(9,y+1,"RMS");text(18,y+1,"DB");
         }
         for(i=0;i<4;i++)text(1+i*5,15,inputs[i+1]);
-        text(1,16,"L/R:SOURCE U/D:VIEW");
+        text(1,16,PAD_LR ":SOURCE " PAD_UD ":VIEW");
         text(1,17,modeXY?"A:FULL      B:BACK":playing?freeze?"A:LIVE      B:BACK":"A:HOLD      B:BACK":"START:PLAY  B:BACK");
         stereo(0);
     }else{

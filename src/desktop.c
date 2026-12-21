@@ -265,7 +265,7 @@ static void dj_panel(uint8_t op){
     if(op==1){
         memset(screen+40,0,320);text(0,2,"DJ LIVE");text(10,2,links[linkmode]);
         text(2,3,launch_grid==0?"Q 1 BAR":launch_grid==1?"Q 1/2":launch_grid==2?"Q 1/4":"Q STEP");
-        text(11,3,"U+SEL");
+        text(11,3,PAD_UP "+SEL");
         text(2,4,scene?"BAR  ":"CUE P");number(7,4,scene?scene_pos%project.length+1:dj_pat+1);
         if(dj_next){text(10,4,"NEXT");number(15,4,dj_next>8?dj_next-8:dj_next);}
         else text(10,4,playing?"PLAY":dj_hold?"HOLD":linkmode==3||linkmode==5?"WAIT":"STOP");
@@ -275,8 +275,8 @@ static void dj_panel(uint8_t op){
             text(13,y,project.muted&(1<<x)?"MUTE":"ON");
         }
         tile(0,dj_track?6+dj_track*2:4,30);
-        text(1,15,"A+SEL:PERFORM");text(0,16,dj_track?"A:MUTE L/R:PATTERN":"L/R:PAT A:QUEUE");
-        text(0,17,scene?"D+SEL:PAT B:EXIT":"D+SEL:BAR B:EXIT");
+        text(1,15,"A+SEL:PERFORM");text(0,16,dj_track?"A:MUTE " PAD_LR ":PATTERN":PAD_LR ":PAT A:QUEUE");
+        text(0,17,scene?PAD_DOWN "+SEL:PAT B:EXIT":PAD_DOWN "+SEL:BAR B:EXIT");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         for(x=0;x<4;x++)memset(attributes+160+40*x,x<2?x+2:x==2?5:4,20);
@@ -399,7 +399,7 @@ static void header(uint8_t color){
         text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1);
         if(project_dirty)tile(19,0,10);
         run(18,8);
-        text(0,2,nav==1?"WINDOWS":nav==2?"A:NEXT L/R:ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
+        text(0,2,nav==1?"WINDOWS":nav==2?"A:NEXT " PAD_LR ":ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
         if(page==1&&!nav&&drum_piano){
             static const char * const perc[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
             memset(screen+40,0,20);
@@ -414,15 +414,15 @@ static void header(uint8_t color){
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
             if(PU_LOCK){memset(screen+80,0,40);text(2,4,"HARMONY LOCKED");text(2,5,"PU1 USED BY BASS");}
             memset(screen+320,0,40);
-            text(0,16,zone?track==3?"A:DRUMS SEL+A:INST":"A:PIANO SEL+A:INST":track==3?"A:INST SEL+A:DRUMS":"A:INST SEL+A:PIANO");
-            text(0,17,zone?"L/R:STEP B:CHANNEL":"LEFT:SOUND R:GRID");
+            text(0,16,zone?track==3?"A:DRUMS SEL+A:INST":"A:PIANO SEL+A:INST":track==3?"A:INST   SEL+A:DRUMS":"A:INST   SEL+A:PIANO");
+            text(0,17,zone?PAD_LR ":STEP B:CHANNEL":PAD_LEFT ":SOUND  " PAD_RIGHT ":GRID");
             if(zone){
                 uint16_t pos=103+60*track+cursor;
                 screen[pos]=(screen[pos]==97||screen[pos]==99)?104:98;
                 text(13,2,"STEP");number(18,2,cursor+1);
             }
         }
-        if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?"UP:TEMPO MODE PAT":"UP:NEXT DOWN:ICONS");text(0,17,"A:OK B:BACK");}
+        if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?PAD_UP ":TEMPO MODE PAT":PAD_UP ":NEXT " PAD_DOWN ":ICONS");text(0,17,"A:OK B:BACK");}
     }else{
         memset(attributes,10,20);memset(attributes+20,8,20);attributes[0]=playing?10:12;
         memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:nav>=3?15:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
@@ -487,10 +487,10 @@ static void popup(uint8_t c){
 
         if(nav==12){
             memset(screen+40,0,20);text(1,2,"SETTINGS");text(11,2,"SEL:RAM");
-            text(1,16,choice<3?"U/D:ROW   A:TOGGLE":"U/D:ROW    L/R:SET");
+            text(1,16,choice<3?PAD_UD ":ROW   A:TOGGLE":PAD_UD ":ROW    " PAD_LR ":SET");
             text(1,17,"START:PLAY  B:BACK");
         }else{
-            text(1,16,nav==9?"L/R:ADJUST":"U/D:CHOOSE");text(1,17,"A:OPEN      B:BACK");
+            text(1,16,nav==9?PAD_LR ":ADJUST":PAD_UD ":CHOOSE");text(1,17,"A:OPEN      B:BACK");
         }
         if(nav!=12){tile(0,3,2);tile(19,3,4);}
         
@@ -544,7 +544,7 @@ static void draw_confirm(void){
     if(confirm_action==1||confirm_action==2){text(3,7,"SLOT");number(9,7,confirm_target+1);}
     if(confirm_action>=4){text(3,7,"PATTERN");number(12,7,confirm_target+1);}
     text(4,10,"CANCEL");text(4,12,"YES  CONTINUE");text(2,confirm_yes?12:10,">");
-    text(0,16,"A:CONFIRM B:CANCEL");text(0,17,"U/D:CHOOSE");
+    text(0,16,"A:CONFIRM B:CANCEL");text(0,17,PAD_UD ":CHOOSE");
 }
 void desktop(uint8_t op){
     if(op==29){draw_confirm();return;}
@@ -570,8 +570,8 @@ void desktop(uint8_t op){
         header(op==2);
         if(op==1){
             memset(screen+40,0,320);text(1,2,"BEAT FX");number(16,2,cursor+1);
-            draw_fx();text(1,14,"U/D:FX   L/R:STEP");text(1,15,"A:PAINT B:BACK");
-            text(1,16,"B+L/R:PATTERN");text(1,17,"START:PLAY");
+            draw_fx();text(1,14,PAD_UD ":FX   " PAD_LR ":STEP");text(1,15,"A:PAINT B:BACK");
+            text(1,16,"B+" PAD_LR ":PATTERN");text(1,17,"START:PLAY");
         }else{
             uint8_t r;
             memset(attributes+40,0,320);memset(attributes+40,8,20);
@@ -597,7 +597,7 @@ void desktop(uint8_t op){
     }else if(!nav&&(page==1||page==2||page==7)){
         run(15,op);if(page==1&&drum_piano&&!selecting&&!phrase_place)run(16,op+4);
     }
-    if(!nav&&op==1&&removable())text(0,17,"SEL+UP:DELETE B:BACK");
+    if(!nav&&op==1&&removable())text(0,17,"SEL+" PAD_UP ":DELETE B:BACK");
 
 }
 

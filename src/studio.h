@@ -127,3 +127,11 @@ void link_reset(uint8_t mode);
 #define SLOTCOUNT 17
 
 extern volatile uint8_t dj_next,dj_track,dj_pat,dj_hold;
+
+// Shortcut glyphs in the UI font. Keep PAN values and ordinary words textual.
+#define PAD_UD ","
+#define PAD_LR "="
+#define PAD_LEFT  "\x61"
+#define PAD_RIGHT "\x62"
+#define PAD_UP    "\x63"
+#define PAD_DOWN  "\x64"

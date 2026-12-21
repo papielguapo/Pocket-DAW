@@ -69,7 +69,7 @@ static void library_draw(uint8_t c){
         }
         tile(1,4+2*choice,30);
         text(2,15,choice==0?"BLANK  120 BPM":choice==4?"SONG LIBRARY":!existsHere||field==1?"SAVE CURRENT":field==2?"DELETE COPY":"OPEN COPY");
-        text(1,16,existsHere?"L/R:ACTION  A:OK":"U/D:PICK    A:OK");
+        text(1,16,existsHere?PAD_LR ":ACTION  A:OK":PAD_UD ":PICK    A:OK");
     }
     text(1,17,"B:BACK");
 }
@@ -392,7 +392,7 @@ static void playlist_grid(uint8_t color){
         text(0,13,"BAR");number(4,13,cursor+1);
         text(8,13,"LEN");number(12,13,project.length);
         if(cursor>=project.length)text(16,13,"OUT");
-        text(0,14,"B+A:CLEAR B+L/R:PAT");
+        text(0,14,"B+A:CLEAR B+" PAD_LR ":PAT");
 
     }
     for(x=0;x<4;x++){
@@ -406,7 +406,7 @@ static void playlist_grid(uint8_t color){
             yy=5+y*2;p=clip_get(y,pos);sel=!follow&&pos==cursor&&y==track;off=20*yy+xx;
             if(sel&&!color){
                 if(p<8){text(0,15,"B+START:OPEN P");number(14,15,p+1);}
-                else text(0,15,"EMPTY   B+U/D:LENGTH");
+                else text(0,15,"EMPTY   B+" PAD_UD ":LENGTH");
             }
             if(color){
                 if(!x){
@@ -498,8 +498,8 @@ static void chain_view(uint8_t color){
     if(project.chain[p][1]&128)text(17,9,"DRM");
     if(!(project.mode[p]&64)&&!(project.chain[p][1]&136))text(9,9,"OFF");
     text(1,14,"A:CHANGE LENGTH");
-    text(1,15,"L/R:CHOOSE BAR");
-    text(1,16,!bar_cursor&&(project.mode[pattern]&128)?"01:BASE PATTERN":"U/D:CHANGE PATTERN");
+    text(1,15,PAD_LR ":CHOOSE BAR");
+    text(1,16,!bar_cursor&&(project.mode[pattern]&128)?"01:BASE PATTERN":PAD_UD ":CHANGE PATTERN");
     text(1,17,"B:ROLL START:PLAY");
 }
 #include "backstack.h"

@@ -34,6 +34,11 @@ notePolish 0
 notePolish 1
 notePolish 2
 rackPolish
+arrowRack
+auditGuides
+shortcutPages
+wormShortcut
+helpPanel
 drumPolish
 barPolish
 auditionFX

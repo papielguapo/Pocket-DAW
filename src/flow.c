@@ -95,7 +95,7 @@ static void delete_channel(uint8_t op){
         PRO_BANK(4);if(DRUM_LABEL(k)[0]){memset(screen+83,0,16);text(3,4,DRUM_LABEL(k));}PRO_BANK(3);
         text(1,6,"ERASE ALL HITS IN");text(1,7,"ALL 8 PATTERNS");
         text(3,10,"CANCEL");text(3,12,"DELETE CHANNEL");tile(1,choice?12:10,30);
-        text(1,16,"U/D:CHOOSE");text(1,17,"A:OK     B:CANCEL");return;
+        text(1,16,PAD_UD ":CHOOSE");text(1,17,"A:OK     B:CANCEL");return;
     }
     if(!e)return;dirty=1;
     if(e&J_B){nav=choice=0;b_used=1;return;}
@@ -163,7 +163,7 @@ static void windows(uint8_t op){
             text(4,i+4,names[i]);
         }
         text(4,12,"MORE / SHORTCUTS");tile(0,4+icon,30);run(24,31);
-        text(1,14,"U/D/L/R:CHOOSE");text(1,15,"UP FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
+        text(1,14,PAD_UD " " PAD_LR ":CHOOSE");text(1,15,PAD_UP " FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
     }else{
         memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+260,3,20);memset(attributes+280,8,80);
     }
@@ -230,7 +230,7 @@ static void drum_lab(uint8_t op){
         else text(15,y,a?"ON":"OFF");
     }
     text(1,14,!id?"NEW HITS ONLY":id>=5?"ROW / ALL PATTERNS":id==4?"HATS ONLY":"PATTERN DRUMS");
-    text(1,15,"U/D:PICK   L/R:SET");text(1,16,"A:TEST  START:PLAY");text(1,17,noise||kind==4?"SEL:ENGINE B:BACK":"B:BACK");
+    text(1,15,PAD_UD ":PICK   " PAD_LR ":SET");text(1,16,"A:TEST  START:PLAY");text(1,17,noise||kind==4?"SEL:ENGINE B:BACK":"B:BACK");
 }
 // Melody velocity bits 7:6 hold the roll count, independent of slide and velocity.
 static void melodic_roll(uint8_t edit){
@@ -298,7 +298,7 @@ static void record_take(uint8_t init){
         text(2,11,"PATTERN");text(12,11,"STEP");
         memset(attributes+180,track==2?5:track==1?3:2,20);
         memset(attributes+40,8,20);memset(attributes+220,8,20);
-        text(0,14,"A:NOTE     U/D:PITCH");text(0,15,"L/R:QNT 1/16 1/8 1/4");
+        text(0,14,"A:NOTE     " PAD_UD ":PITCH");text(0,15,PAD_LR ":QNT 1/16 1/8 1/4");
         text(0,16,linkmode==1?"MIDI IN   START:END":"START:END TAKE");text(0,17,"B:END AND RETURN");
         memset(attributes,9,20);memset(attributes+120,1,20);
         memset(attributes+140,track==2?5:track==1?3:2,20);memset(attributes+280,8,80);
@@ -418,10 +418,10 @@ static void help_input(void){
     }
     memset(screen,0,20);text(1,0,"MORE / SHORTCUTS");
     memset(screen+320,0,40);memset(attributes+320,8,40);
-    text(1,16,EX[0x1f01]>1?"U/D:CHANGE PAGE":"SEL : SELECT");
-    if(can_rec){memset(screen+320,0,20);text(0,16,"U/D:PAGE START:REC");}
+    text(1,16,EX[0x1f01]>1?PAD_UD ":CHANGE PAGE":"SEL : SELECT");
+    if(can_rec){memset(screen+320,0,20);text(0,16,PAD_UD ":PAGE START:REC");}
     if(paint&&(undo_valid||redo_valid)){
-        text(0,17,undo_valid&&redo_valid?"L:UNDO R:REDO B:BACK":undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
+        text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO " PAD_RIGHT ":REDO B:BACK":undo_valid?PAD_LEFT ":UNDO    B:BACK":PAD_RIGHT ":REDO   B:BACK");
     }else text(1,17,"B:BACK TO EDITOR");
     run(21,31);set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
@@ -467,14 +467,12 @@ void flow_bank(uint8_t op){
     if(op==21){
         EX[0x1f01]=1;
         text(1,2,"POCKET WORM");
-        text(1,4,"U/U/D/D/L/R/L/R");
-        text(1,6,"UP UP DOWN DOWN");
-        text(1,8,"LEFT RIGHT");
-        text(1,10,"LEFT RIGHT");
+        text(1,4,PAD_UP " " PAD_UP " " PAD_DOWN " " PAD_DOWN " " PAD_LEFT " " PAD_RIGHT " " PAD_LEFT " " PAD_RIGHT);
+        text(1,6,"FOLLOW IN ORDER");
         text(1,12,"START    MUSIC");
         text(1,14,"B        EXIT GAME");
-        text(1,16,"L/R:CHANGE TOPIC");
-        text(1,17,"SEL:SELECT  B:BACK");
+        text(1,16,PAD_LR ":CHANGE TOPIC");
+        text(1,17,"SEL/B:BACK");
         return;
     }
     if(op==19){record_take(2);return;}
@@ -523,7 +521,7 @@ void flow_bank(uint8_t op){
         }
         if(message==3)text(1,14,"INVALID SAVE");
         else{text(1,14,"SAVE SLOT");number(11,14,field+1);}
-        text(1,15,"U/D:PICK L/R:PAGE");
+        text(1,15,PAD_UD ":PICK " PAD_LR ":PAGE");
         text(1,16,"SEL:CURRENT SLOT");
         text(1,17,"A:OPEN    B:BACK");
     }else{
@@ -532,7 +530,7 @@ void flow_bank(uint8_t op){
         if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
         for(i=0;i<11;i++)text(2,4+i,items[i]);
         number(16,4,save_slot+1);tile(0,4+sel,30);
-        text(1,16,sel==0?"L/R:SLOT A:LIST":sel==4?"L/R:BPM  A:SETUP":"A:OPEN    B:BACK");
-        text(1,17,sel==2?"ALL SONGS":sel==0||sel==4?"U/D:CHOOSE B:BACK":"U/D:CHOOSE");
+        text(1,16,sel==0?PAD_LR ":SLOT A:LIST":sel==4?PAD_LR ":BPM  A:SETUP":"A:OPEN    B:BACK");
+        text(1,17,sel==2?"ALL SONGS":sel==0||sel==4?PAD_UD ":CHOOSE B:BACK":PAD_UD ":CHOOSE");
     }
 }

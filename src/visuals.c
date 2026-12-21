@@ -59,8 +59,8 @@ static void home_view(uint8_t color){
             tile(2,y,228+i);tile(3,y,0);tile(4,y,0);
             tile(1,y,choice==i?30:0);tile(17,y,0);
         }
-        text(1,16,"U/D:CHOOSE  A:OPEN ");
-        text(0,17,"B:BACK HOLD SEL:HELP");
+        text(1,16,PAD_UD ":CHOOSE  A:OPEN ");
+        text(0,17,"B:BACK");
     }else{
         memset(attributes+20,0,300);memset(attributes+40,1,20);
         attributes[42]=2;attributes[43]=3;attributes[56]=5;attributes[57]=4;
@@ -193,7 +193,11 @@ static void help_panel(uint8_t op){
     uint8_t first=op==30?(footer_line+1)>>3:op==31?16:14;
     uint8_t *p=screen+20u*first,*end=screen+(op==32?320:360);
     if(_cpu!=CGB_TYPE)return;
-    while(p<end){if(*p<64)*p+=160;p++;}
+    while(p<end){
+        if(*p>=65&&*p<=68)*p+=99; // arrow copies on flat tiles 164..167
+        else if(*p<64)*p+=160;
+        p++;
+    }
 }
 // Bank 3 transient view state. Never write the playback position into a song.
 static void follow_view(uint8_t op){
@@ -305,11 +309,9 @@ void visuals(uint8_t op){
         run(23,51);
     }
     if(!page&&!color&&!zone){
-        if(!(options&16))text(0,15,"HOLD SELECT FOR HELP");
         text(14,2,track==0?"PU1":track==1?"PU2":track==2?PU_LOCK?"PU1":"WAV":"KIT");
     }
     if(!page&&color){
-        if(!zone&&!(options&16))memset(attributes+300,8,20);
         for(i=0;i<4;i++){
             uint16_t pos=80+60*i;
             c=colors[i];

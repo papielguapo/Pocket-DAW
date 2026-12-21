@@ -170,7 +170,7 @@ static void panel_draw(uint8_t color){
                 tile(2+x,y+1,track_tile);
             }
         }
-        text(0,17,menu==pcm_fx&&menu[sel]==REL?"ON RELEASE    B:BACK":menu[sel]==GATE?"L:- R:+ A:TRY B:BACK":mixpage==2?"A:TEST SEL:FX B:BACK":menu[sel]==AUTO?"A:EDIT      B:BACK":"L/R:SET A:TRY B:BACK");
+        text(0,17,menu==pcm_fx&&menu[sel]==REL?"ON RELEASE    B:BACK":menu[sel]==GATE?PAD_LEFT ":- " PAD_RIGHT ":+ A:TRY B:BACK":mixpage==2?"A:TEST SEL:FX B:BACK":menu[sel]==AUTO?"A:EDIT      B:BACK":PAD_LR ":SET A:TRY B:BACK");
     }else{
         memset(attributes+20,0,340);
         memset(attributes+20,9,20);memset(attributes+33,8,5);
@@ -260,7 +260,7 @@ static void mixer_draw(uint8_t c){
             if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j]&3;PRO_BANK(3);
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
-        vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?"L/R:STRIP U/D:OPEN":field>=2?"L/R:STRIP U/D:SWITCH":"L/R:STRIP U/D:VALUE");
+        vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?PAD_LR ":STRIP " PAD_UD ":OPEN":field>=2?PAD_LR ":STRIP " PAD_UD ":SWITCH":PAD_LR ":STRIP " PAD_UD ":VALUE");
         text(0,16,strip?"A:NEXT HOLD A:EDIT":"MASTER VOLUME");text(0,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
@@ -330,7 +330,7 @@ static void batch_preview(uint8_t color){
     else{text(1,13,"EVERY");tile(7,13,16+(2<<(t-6)));text(9,13,"STEPS");text(1,14,"X : BUSY");}
     if(status)text(1,15,status==2?"BUSY STEPS SKIPPED":status==1?"APPLIED":"NO CHANGE");
     else{number(1,15,n);text(4,15,t==9?"PAN CHANGES":"NEW HITS");}
-    text(1,16,"A:APPLY L/R:STEP");text(1,17,"SEL:NEXT B:BACK");
+    text(1,16,"A:APPLY " PAD_LR ":STEP");text(1,17,"SEL:NEXT B:BACK");
 }
 static const uint8_t note_tiles[]={
     0,0,126,126,126,126,126,126,126,126,126,126,126,126,0,0,
@@ -394,8 +394,8 @@ static void slide_panel(uint8_t color){
         if(i<16)note_label(7,15,notes[i]);else text(7,15,"FREE RISE");
     }else text(2,13,"SELECT A NOTE");
     PRO_BANK(4);p=MIX->motionClock>>6;PRO_BANK(3);
-    text(1,14,"SEL+L/R:RATE");text(14,14,p==1?"FAST":p==2?"SLOW":"NORM");
-    text(1,16,"L/R:STEP U/D:SLIDE");text(0,17,playing?"A:STOP SEL:FX B:BACK":"A:LOOP SEL:FX B:BACK");
+    text(1,14,"SEL+" PAD_LR ":RATE");text(12,14,p==1?"FAST":p==2?"SLOW":"NORM");
+    text(1,16,PAD_LR ":STEP " PAD_UD ":SLIDE");text(0,17,playing?"A:STOP SEL:FX B:BACK":"A:LOOP SEL:FX B:BACK");
 }
 
 void console_ui(uint8_t op){

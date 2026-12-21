@@ -26,7 +26,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let tries=0;tries<8;tries++){
      readable();
      const ids=Array.from({length:n},(_,i)=>read(0x9800+y*32+x+i));
-     if(ids.some(v=>v!==255))return String.fromCharCode(...ids.map(v=>32+(y>=14&&v>=160&&v<224&&process.argv.includes("cgb")?v-160:v)));
+     if(ids.some(v=>v!==255))return ids.map(v=>{
+       const flat=y>=14&&v>=160&&v<224&&process.argv.includes("cgb");
+       if(flat&&v>=164&&v<=167)v-=99;
+       else if(flat)v-=160;
+       return v>=65&&v<=68?"\u2190\u2192\u2191\u2193"[v-65]:String.fromCharCode(32+v);
+     }).join("");
      M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+128);
    }
    throw Error("Unreadable tile map at "+x+","+y);
@@ -452,7 +457,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("quickAdd")){
    press("down");press("A");press("A");finishSetup();press("up");combo(["select","A"]);
-   check("page",7);check("rack_row",4);expectText(0,17,"B+DOWN:ADD");snap("quickKick");
+   check("page",7);check("rack_row",4);expectText(0,17,"B+\u2193:ADD");snap("quickKick");
    const add=()=>{M._set_joyp_B(e,1);frames(6);press("down");M._set_joyp_B(e,0);frames(10);};
    add();check("rack_plus",1);snap("quickAdd");press("B");check("rack_plus",0);check("page",7);check("rack_row",4);
    add();press("A");check("nav",17);check("choice",9);
@@ -853,7 +858,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("recordTake")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
-   press("select",65);expectText(9,16,"START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
+   press("select",65);expectText(0,16,",:PAGE START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
    press("right",5);expectText(11,3,"1/8");const lag=[];
    for(let i=0;i<3;i++){
      if(i)press("up",5);
@@ -931,8 +936,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    go("down",3);press("right");press("A");go("down",3);const r=state("rack_row"),t=state("track");
    press("B");check("page",0);press("A");check("page",7);check("rack_row",r);check("track",t);
    const p=projectAddress+1119+2*(r+(t===3?6:0)),old=read(p);
-   press("right");press("A");assert.notEqual(read(p),old);press("select",65);expectText(0,17,"LEFT:UNDO");press("left");assert.equal(read(p),old);
-   press("select",65);expectText(0,17,"RIGHT:REDO");press("right");assert.notEqual(read(p),old);console.log("PASS row recall and local undo/redo");return;
+   press("right");press("A");assert.notEqual(read(p),old);press("select",65);expectText(0,17,"\u2190:UNDO");press("left");assert.equal(read(p),old);
+   press("select",65);expectText(0,17,"\u2192:REDO");press("right");assert.notEqual(read(p),old);console.log("PASS row recall and local undo/redo");return;
  }
  if(process.argv.includes("contextHelp")){
    function help(label){
@@ -947,11 +952,38 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    help("Snare");press("start");check("playing",0);bar(3);check("page",2);help("Playlist");bar(7);help("Settings");
    console.log("PASS local help preserves notes, cursor, selection, transport");return;
  }
+ if(process.argv.includes("auditGuides")){
+   press("A");press("select");press("select");check("nav",29);
+   const titles=new Set();let screens=0;
+   for(let j=0;j<33;j++){
+     check("nav",29);
+     const topic=text(13,0,2),title=text(1,2,14).trim();
+     assert(!titles.has(topic)&&title);titles.add(topic);
+     const pages=read(0xbf01);
+     assert(pages>=1&&pages<=4,"help count "+pages);
+     for(let k=0;k<pages;k++){
+       if(k)press("down");
+       snap("topic"+topic+"_"+k);screens++;
+       for(let row=4;row<=14;row+=2){
+         const key=text(1,row,9).trim();
+         if(title!=="POCKET WORM"&&key){
+           assert.strictEqual(text(key.length+1,row,1)," ",title+" no gap after "+key);
+           assert(text(10,row,10).trim(),title+" missing action for "+key);
+           if(key==="SEL+START")expectText(11,row,"WINDOWS");
+         }
+         assert(!/(^|[+ ])(LEFT|RIGHT|UP|DOWN|U\/D|L\/R)([+ ]|$)/.test(key),title+" "+key);
+       }
+     }
+     press("right");
+   }
+   press("B");check("nav",1);press("B");check("nav",0);
+   console.log("PASS shortcut audit",titles.size,"topics",screens,"pages");return;
+ }
  if(process.argv.includes("wormShortcut")){
    press("A");press("select");press("select");check("nav",29);
    for(let i=0;i<33&&text(1,2,11)!=="POCKET WORM";i++)press("left");
-   expectText(13,0,"33/33");expectText(1,4,"U/U/D/D/L/R/L/R");expectText(1,6,"UP UP DOWN DOWN");
-   expectText(1,8,"LEFT RIGHT");expectText(1,10,"LEFT RIGHT");snap("wormShortcut");
+   expectText(13,0,"33/33");expectText(1,4,"\u2191 \u2191 \u2193 \u2193 \u2190 \u2192 \u2190 \u2192");
+   expectText(1,6,"FOLLOW IN ORDER");snap("wormShortcut");
    press("right");expectText(13,0,"01/33");press("left");
    wormKeys.forEach(b=>press(b,dmg?12:5));check("nav",15);press("B");
    console.log("PASS Pocket Worm shortcut and launch");return;
@@ -962,8 +994,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",1);press("select");check("nav",29);
    for(let i=0;i<32&&text(1,2,8)!=="SETTINGS";i++)press("right");
    expectText(1,2,"SETTINGS");snap("moreSettings");
-   expectText(1,8,"U/D");expectText(1,16,"=:CHANGE TOPIC");
-   console.log("PASS direction separators on Settings");return;
+   expectText(1,8,",");expectText(1,16,"=:CHANGE TOPIC");
+   console.log("PASS D-pad icons on Settings");return;
  }
  if(process.argv.includes("guideMode")){
    bar(7);go("down",4);expectText(10,11,"FULL");press("A");expectText(10,11,"BASIC");snap("guideBasic");
@@ -1106,6 +1138,21 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",11);go("up",2);press("A");expectText(1,2,"VELOCITY");snap("polishVelocity");
    console.log("PASS rack add, last drum and pan/velocity lanes");return;
  }
+ if(process.argv.includes("arrowRack")){
+   press("down");press("A");press("A");finishSetup();
+   for(let i=0;i<4;i++){
+     expectText(0,15," ".repeat(20));
+     expectText(0,16,i===3?"A:INST   SEL+A:DRUMS":"A:INST   SEL+A:PIANO");
+     expectText(0,17,"\u2190:SOUND  \u2192:GRID");
+     if(!i)snap("arrowRack");
+     press("right");check("zone",1);expectText(0,17,"=:STEP B:CHANNEL");
+     press("B");check("zone",0);press("down");
+   }
+   press("select",65);expectText(1,2,"CHANNEL RACK");snap("arrowHelp");
+   expectText(1,8,"\u2190");expectText(1,10,"\u2192");
+   press("B");check("nav",0);press("left");check("tab",12);
+   console.log("PASS rack arrows, empty help row, grid, back, context help and sound editor");return;
+ }
  if(process.argv.includes("rackPolish")){
    press("down");press("A");press("A");finishSetup();
    press("A");check("nav",5);snap("polishHome");press("right");check("nav",7);press("down");press("A");check("tab",12);press("B");check("nav",7);press("B");check("nav",5);
@@ -1120,20 +1167,20 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("barPolish")){
    press("down");press("A");press("A");finishSetup();bar(3);press("A");
    for(let c=1;c<4;c++){press("down");combo(["B","right"]);press("A");}
-   expectText(10,13,"SEL+R:+BAR");snap("polishBefore");
+   expectText(10,13,"SEL+\u2192:+BAR");snap("polishBefore");
    selectThenB();press("down");press("right");press("down");press("right");press("B");
    combo(["select","right"]);check("cursor",1);assert.equal(read(projectAddress+1056),2);for(let c=0;c<4;c++)assert.equal(read(projectAddress+1075+8*c),c*17);
    snap("polishAppend");expectText(10,2,"INTRO");expectText(18,2,"X2");
-   combo(["B","down"]);press("left");expectText(10,13,"B+UP:SHOW");combo(["select","right"]);assert.equal(read(projectAddress+1056),1);
+   combo(["B","down"]);press("left");expectText(10,13,"B+\u2191:SHOW");combo(["select","right"]);assert.equal(read(projectAddress+1056),1);
    console.log("PASS append bar with section and repeat, preserve hidden clips");return;
  }
  if(process.argv.includes("rackHistory")){
    press("down");press("A");press("A");finishSetup();bar(5);press("down");press("A");check("message",1);check("project_dirty",0);
    press("B");if(state("nav")===1)press("B");check("page",0);
    press("right");press("A");press("A");press("right");press("A");
-   press("B");check("page",0);press("select",65);expectText(0,17,"LEFT:UNDO");press("left");
+   press("B");check("page",0);press("select",65);expectText(0,17,"\u2190:UNDO");press("left");
    assert.equal(read(projectAddress+1),0);assert(read(projectAddress));
-   press("select",65);expectText(0,17,"L:UNDO R:REDO");snap("polishHistory");press("right");
+   press("select",65);expectText(0,17,"\u2190:UNDO \u2192:REDO");snap("polishHistory");press("right");
    assert(read(projectAddress+1));bar(5);press("right");press("down");press("A");check("message",1);check("project_dirty",0);
    press("B");if(state("nav")===1)press("B");
    for(let j=0;j<2;j++){press("select",65);press("left");check("project_dirty",1);}
@@ -1817,7 +1864,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("helpPanel")){
    snap("welcome");press("A");snap("rack");press("select");check("nav",1);snap("windows");
-   for(const [j,label] of ["U/D/L/R:CHOOSE","UP FROM 1:TEMPO","A:OPEN","SELECT:MORE"].entries()){
+   for(const [j,label] of ["\x2c =:CHOOSE","\u2191 FROM 1:TEMPO","A:OPEN","SELECT:MORE"].entries()){
      expectText(1,14+j,label);
      assert.equal(read(0x9800+(14+j)*32),process.argv.includes("cgb")?160:0);
    }
@@ -1921,7 +1968,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    expectText(3,2,"808S");snap("bass808");press("A");check("studio",1);check("tab",12);
    expectText(0,2,"ENG:PCM");expectText(3,11,"ADSR");snap("edit808");expectText(10,2,"SEL+A:WAVE");
    if(process.argv.includes("shortcuts")){
-     expectText(0,17,"UP:ENGINE");frames(185);expectText(0,17,",:ROW");snap("oscKeys");
+     expectText(0,17,"\u2191:ENGINE");frames(185);expectText(0,17,",:ROW");snap("oscKeys");
      frames(185);expectText(0,17,"SEL+=:CHANNEL");snap("oscChannel");frames(185);expectText(0,17,"SEL+A:WAVE");snap("oscWaveKeys");
      press("down");expectText(0,17,"SEL:FX");combo(["select","A"]);expectText(1,1,"WAV DESIGN");
      console.log("PASS shortcuts and WAV design");return;

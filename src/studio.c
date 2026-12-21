@@ -165,7 +165,7 @@ static void panel(void){
         }
         text(3,9,"PU1 PU2 WAV 808");
         text(3,11,limit?"OUT OF RANGE":"START:PREVIEW");tint(11,limit?1:2);
-        text(3,16,"L/R:ADJUST");
+        text(3,16,PAD_LR ":ADJUST");
         memset(screen+340,0,20);text(1,17,limit?"B:CANCEL":"A:APPLY B:CANCEL");
         return;
     }
@@ -176,7 +176,7 @@ static void panel(void){
             else tint(y,i<4?2:0);
         }
         number(15,3,pattern+1);text(15,4,channel_names[track]);
-        text(1,16,"A:OPEN  L/R:CHANGE");
+        text(1,16,"A:OPEN  " PAD_LR ":CHANGE");
     }else if(tab==1){
         text(1,3,"PATTERN CONTENTS");tint(3,3);
         for(i=0;i<8;i++){
@@ -206,7 +206,7 @@ static void panel(void){
             text(17,y,(MIX->pan[j]&3)==1?"L":(MIX->pan[j]&3)==2?"R":"C");
             tint(y+1,2);memset(attributes+(y+1)*20+12,1,3);memset(attributes+(y+1)*20+15,5,2);
         }
-        meters(0);text(2,15,"L/R:VOL A:MUTE");text(2,16,"SELECT+L/R:PAN");
+        meters(0);text(2,15,PAD_LR ":VOL A:MUTE");text(2,16,"SELECT+" PAD_LR ":PAN");
     }else if(tab==7){
         proarg=2;propmode=project.inst[2].wave==3?0:10;
         run(11,14);PRO_BANK(4);h=128;
@@ -220,7 +220,7 @@ static void panel(void){
             slider(y,v);
             memset(attributes+22+20*y,6,16);attributes[22+20*y+v]=i==focus?1:3;
         }
-        text(2,16,"U/D:ROW L/R:EDIT");
+        text(2,16,PAD_UD ":ROW " PAD_LR ":EDIT");
     }else if(tab==6){
         for(i=0;i<4;i++){
             j=i;y=4+i*3;v=j==2?scale:*param(j);
@@ -229,7 +229,7 @@ static void panel(void){
             if(j>=2)for(x=0;x<=caps[j];x++)tile(3+x,y+1,x==v?7:8);
             tint(y,i==focus?1:0);tint(y+1,i==focus?2:3);
         }
-        text(2,16,focus==2?"A:ADAPT SCALE":focus==3?"A:TRANSPOSE":"U/D:ROW L/R:EDIT");
+        text(2,16,focus==2?"A:ADAPT SCALE":focus==3?"A:TRANSPOSE":PAD_UD ":ROW " PAD_LR ":EDIT");
     }else if(tab==8||tab==9){
         line=lane();text(3,4,voices[tab==9&&staff==3?13:staff]);number(11,4,cursor+1);
         number(15,4,VEL(line[cursor]&(tab==9?31:255)));
@@ -241,10 +241,10 @@ static void panel(void){
             }
             tile(x+2,14,cursor==x?30:!(x&3)?7:8);
         }
-        text(0,17,playing?"START:STOP    B:BACK":"A+START:LOOP  B:BACK");if(tab==9){text(0,15,focus==1?"SEL+A:IN  A+U/D:RAMP":focus==2?"SEL+A:OUT A+U/D:RAMP":"SEL+A:LIN A+U/D:RAMP");}text(0,16,"SEL+U/D:CH A+L/R:SET");
+        text(0,17,playing?"START:STOP    B:BACK":"A+START:LOOP  B:BACK");if(tab==9){text(0,15,focus==1?"SEL+A:IN  A+" PAD_UD ":RAMP":focus==2?"SEL+A:OUT A+" PAD_UD ":RAMP":"SEL+A:LIN A+" PAD_UD ":RAMP");}text(0,16,"SEL+" PAD_UD ":CH A+" PAD_LR ":SET");
     }else{
         text(3,4,"HOLD TO PLAY");
-        text(5,7,"A  STUTTER");text(5,9,"<  ROLL X4");text(5,11,">  TAPE STOP");text(5,13,"UP HALF TIME");
+        text(5,7,"A  STUTTER");text(5,9,PAD_LEFT "  ROLL X4");text(5,11,PAD_RIGHT "  TAPE STOP");text(5,13,PAD_UP "  HALF TIME");
         for(i=1;i<=4;i++){tile(3,5+2*i,live==i?7:6);tint(5+2*i,live==i?1:2);}
     }
 }

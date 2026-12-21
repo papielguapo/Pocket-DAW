@@ -108,5 +108,5 @@ static void draw_sound_dialog(void){
         if(item==sound_choice)text(2,4+y*2,">");
         text(3,4+y*2,choice_label(item));
     }
-    text(0,16,"A:CHOOSE B:CANCEL");text(0,17,sound_dialog==2?"UP/DOWN:OPTIONS":"UP/DOWN:SOUNDS");
+    text(0,16,"A:CHOOSE B:CANCEL");text(0,17,sound_dialog==2?PAD_UD ":OPTIONS":PAD_UD ":SOUNDS");
 }

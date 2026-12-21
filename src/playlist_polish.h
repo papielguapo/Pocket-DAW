@@ -102,7 +102,7 @@ static void clip_previews(void){
 
 static void playlist_polish(uint8_t op){
     static const char * const marks[]={"","INTRO","VERSE","HOOK","BREAK","OUTRO","BUILD","DROP"};
-    static const char * const status[]={"SEL+R:+BAR","OUTSIDE","EMPTY BAR","SONG FULL","B+UP:SHOW"};
+    static const char * const status[]={"SEL+" PAD_RIGHT ":+BAR","OUTSIDE","EMPTY BAR","SONG FULL","B+" PAD_UP ":SHOW"};
     uint8_t ch,at=cursor,end=project.length,state,rep,label;
     uint8_t *v;
     if(op==50){

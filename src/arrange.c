@@ -182,7 +182,7 @@ static void panel(uint8_t color){
         number(16,5,pattern+1);number(16,13,project.length);
         PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
         if(choice==9)number(16,14,letter+1);
-        text(0,17,block==4?"NO EMPTY BAR":block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?"L/R:LINK/NEW A:PASTE":"L/R:EDIT A:OK B:BACK");return;
+        text(0,17,block==4?"NO EMPTY BAR":block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?PAD_LR ":LINK/NEW A:PASTE":PAD_LR ":EDIT A:OK B:BACK");return;
     }
     run(9,color?9:8);
 }
@@ -530,31 +530,31 @@ void arrangement(uint8_t op){
     if(selecting||phrase_place){
         if(phrase_place)paste_preview();
         extern uint8_t phrase_move;
-        text(0,16,selecting?"L/R:RANGE A:COPY":phrase_move?"L/R:MOVE A:PASTE":"A:PASTE SEL+A:REPEAT");
-        text(0,17,selecting?"U:DUP D:MOVE B:BACK":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":"U/D:PITCH     B:BACK");
+        text(0,16,selecting?PAD_LR ":RANGE A:COPY":phrase_move?PAD_LR ":MOVE A:PASTE":"A:PASTE SEL+A:REPEAT");
+        text(0,17,selecting?PAD_UP ":DUP " PAD_DOWN ":MOVE B:BACK":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":PAD_UD ":PITCH     B:BACK");
         if(phrase_place&&!paste_error){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }
     }else if(page==1&&drum_piano){
-        text(0,16,note_here()?"HOLD A:EDIT  A:HIT":"A:PITCH SEL+L/R:ROLL");text(0,17,"SEL+B:VEL/PAN B:BACK");
+        text(0,16,note_here()?"HOLD A:EDIT  A:HIT":"A:PITCH SEL+" PAD_LR ":ROLL");text(0,17,"SEL+B:VEL/PAN B:BACK");
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         if(options&16){
             text(0,16,rack_plus?"A:WAV / NOISE":"A:HIT HOLD:FX B:BACK");
-            text(0,17,rack_plus?"DOWN:MANAGE B:BACK":"SEL+DOWN:ROW OPTIONS");
+            text(0,17,rack_plus?PAD_DOWN ":MANAGE B:BACK":"SEL+" PAD_DOWN ":ROW OPTIONS");
             return;
         }
         memset(screen+280,0,80);
         if(rack_plus){
             text(0,14,"A:CHOOSE WAV / NOISE");
-            text(0,15,"LEFT:SNARE RIGHT:HAT");
-            text(0,16,"DOWN:MANAGE ROWS");
-            text(0,17,"UP:LAST ROW B:BACK");
+            text(0,15,PAD_LEFT ":SNARE " PAD_RIGHT ":HAT");
+            text(0,16,PAD_DOWN ":MANAGE ROWS");
+            text(0,17,PAD_UP ":LAST ROW B:BACK");
         }else{
             text(0,14,"A:HIT HOLD:FX B:BACK");
             text(0,15,"SEL+A:INST B+A:PIANO");
-            text(0,16,"SEL+DOWN:ROW OPTIONS");
-            text(0,17,track==2&&rack_row==4?(rack_space()?"B+DOWN:ADD UP:MANAGE":"B+L/R:PAT UP:MANAGE"):"B+U/D:MOV SEL+UP:DEL");
+            text(0,16,"SEL+" PAD_DOWN ":ROW OPTIONS");
+            text(0,17,track==2&&rack_row==4?(rack_space()?"B+" PAD_DOWN ":ADD " PAD_UP ":MANAGE":"B+" PAD_LR ":PAT " PAD_UP ":MANAGE"):"B+" PAD_UD ":MOV SEL+" PAD_UP ":DEL");
         }
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}

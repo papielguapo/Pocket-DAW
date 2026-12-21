@@ -39,11 +39,11 @@ static void instrument_list(uint8_t color){
         if(j==choice)tile(1,y,30);
         text(3,y,s);tile(17,y,30);
     }
-    text(0,15,choice==(melodic?7:6)?"SEL+A:STEP EDITOR":"U/D:ROW  LEFT:PAGE");
+    text(0,15,choice==(melodic?7:6)?"SEL+A:STEP EDITOR":PAD_UD ":ROW  " PAD_LEFT ":PAGE");
     text(0,16,"B:BACK    START:PLAY");
-    text(0,17,!choice?(track==3&&!drum?"A:RACK  R:ADD DRUM":"A:PIANO R:SOUNDS"):
-              choice==2?"A:EDIT  R:LFO":choice==(melodic?7:6)?"A:MENU  RIGHT:CURVE":
-              choice==3?"A:OPEN  R:PRODUCE FX":proarg==2&&choice==11?"A:CONFIRM DELETE":"A:OPEN  RIGHT:OPEN");
+    text(0,17,!choice?(track==3&&!drum?"A:RACK  " PAD_RIGHT ":ADD DRUM":"A:PIANO " PAD_RIGHT ":SOUNDS"):
+              choice==2?"A:EDIT  " PAD_RIGHT ":LFO":choice==(melodic?7:6)?"A:MENU  " PAD_RIGHT ":CURVE":
+              choice==3?"A:OPEN  " PAD_RIGHT ":PRODUCE FX":proarg==2&&choice==11?"A:CONFIRM DELETE":"A:OPEN  " PAD_RIGHT ":OPEN");
 }
 static void save_noise(uint8_t kind,uint8_t env,uint8_t width){
     if(kind==4){
@@ -117,7 +117,7 @@ static void noise_panel(uint8_t op){
         for(x=0;x<16;x++)tile(x+2,13,x==t?240:x<t?237:236);
     }
     text(1,14,EX[0x1f3e]?"OTHER BANK FULL":noise?"SHARES NOISE":"SHARES BASS WAV");
-    text(1,15,"U/D:ROW L/R:CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
+    text(1,15,PAD_UD ":ROW " PAD_LR ":CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
 }
 static void bass_control(int8_t d){
     Instrument *in=project.inst+2;

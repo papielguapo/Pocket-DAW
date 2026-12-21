@@ -104,7 +104,7 @@ static void live_view(uint8_t c){
     text(1,12,"QUEUE PAT");number(14,12,pick+1);
     text(1,13,S[6]?"A:REPLACE SONG":armed?"RECORDING":"USE TAKE");number(17,13,used);
     tile(0,choice<4?4+2*choice:choice+8,30);
-    text(1,15,"L/R:PAT  A:ACTION");text(1,16,"SEL:REC START:PLAY");text(1,17,"B:EXIT");
+    text(1,15,PAD_LR ":PAT  A:ACTION");text(1,16,"SEL:REC START:PLAY");text(1,17,"B:EXIT");
 }
 static void form_input(void){
     uint8_t e=proedges,i,j,n,v,k,at=barAt;
@@ -156,97 +156,98 @@ static void form_view(uint8_t c){
     for(i=0;i<10;i++)text(2,3+i,rows[i]);
     number(15,6,S[5]);tile(0,3+choice,30);
     text(0,13,S[7]?"PLAYLIST FULL":choice==5||choice==6?"ALL SHARED PATTERNS":"");
-    text(1,14,"U/D:ROW   L/R:SET");text(1,15,"A:APPLY B:RETURN");text(1,16,"START:PLAY SONG");text(1,17,"PLAY");number(6,17,song_pos+1);text(10,17,"PASS");number(15,17,pass+1);
+    text(1,14,PAD_UD ":ROW   " PAD_LR ":SET");text(1,15,"A:APPLY B:RETURN");text(1,16,"START:PLAY SONG");text(1,17,"PLAY");number(6,17,song_pos+1);text(10,17,"PASS");number(15,17,pass+1);
 }
 // The native footer is always page zero. Only refresh the help rows while idle.
 extern uint8_t rack_plus,conflict;
 static const char * const tips[][10]={
-    {0},
-    {"A:OPEN SEL+A:INST","L/R:STEP U/D:CHANNEL","B:CHANNEL SEL+B:MAKE","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
-    {"A:NOTE HOLD A:EDIT","SEL+A:SLIDE SEL+B:ROLL","B+A:DELETE B:BACK","B+U/D:LENGTH B+L/R:PAT","SEL+U/D:OCTAVE","SEL+L/R:SIZE","B+SEL:TOOLS B+START:BARS","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
-    {"A:NOTE HOLD A:EDIT","SEL+A:SLIDE SEL+B:ROLL","B+A:DELETE B:BACK","B+U/D:LENGTH B+L/R:PAT","SEL+U/D:OCTAVE","SEL+L/R:SIZE","B+SEL:TOOLS B+START:BARS","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
-    {"B+A:ERASE SEL:MENU","SEL+START:WINDOWS","START:PLAY B:RACK","L/R:STEP U/D:PITCH","B+SEL:TOOLS","A:PITCH SEL+L/R:ROLL"},
-    {"SEL+A:DECAY B+ST:WID","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","L/R:STEP U/D:PITCH","B+SEL:TOOLS","START:PLAY B:RACK"},
-    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+L/R:FL","UP:MANAGE B+L/R:PAT","B+DOWN:ADD IF FREE","B+SEL:TOOLS","B+START:SND/WIDTH","A+L/R:PAINT B:BACK"},
-    {"SEL+A:DUPLICATE","B+START:OPEN CLIP","B+A:CLEAR B+L/R:PAT","B+U/D:LENGTH","SEL+B:FORM SEL:MENU","SEL+R:APPEND BAR","SEL+START:WINDOWS","START:PLAY B:BACK"},
-    {"U/D:ROW L/R:SET B:BACK","SEL+L/R:CHANNEL","SEL+A:WAVE SEL:TAB","START:PLAY A:TEST","SEL+UP:SOUND LAB"},
-    {"SEL:TAB SEL+L/R:CH","U/D:ROW L/R:SET B:BACK","SEL+A:WAVE START:PLY"},
-    {"U/D:CH SEL+L/R:PAN","L/R:VOL A:MUTE B:BACK"},
-    {"SEL+L/R:PAT","SEL+U/D:CH","A+L/R:DRAW B:BACK"},
-    {"U/D:ROW L/R:VALUE","A:ROW ACTION","SEL:LANES","START:PLAY B:BACK"},
-    {"A+SEL:PERFORM","UP+SEL:LAUNCH GRID","DOWN+SEL:MODE","SEL:SETTINGS B:BACK"},
-    {"B:BACK START:PLAY","HOLD A:FAVORITE","U/D:SOUND L/R:BANK","A+START:PREVIEW","A+UP:RECALL FAV"},
-    {"U/D:ROW START:PLAY"},
-    {"A:INST SEL+A:NOTES","LEFT:SOUND R:GRID","SEL+B:CREATE B:HOME","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
-    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+L/R:FL","B+U/D:MOVE B+L/R:PAT","SEL+UP:DEL SEL+DN:ROW","B+START:SND/WIDTH","B+SEL:TOOLS"},
-    {"SEL:MENU L/R:SOURCE","START:PLAY B:BACK","U/D:VIEW A:FULL","FULL A:HOLD B:METERS"},
-    {"SEL:MORE START:PLAY","L/R:CHOOSE A:OPEN"},
+{0},
+    {"A:OPEN SEL+A:INST",PAD_LR ":STEP " PAD_UD ":CHANNEL","B:CHANNEL SEL+B:MAKE","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
+    {"A:NOTE HOLD A:EDIT","SEL+A:SLIDE B:BACK","SEL+B:ROLL B+A:DELETE","B+" PAD_UD ":LENGTH B+" PAD_LR ":PAT","SEL+" PAD_UD ":OCTAVE","SEL+" PAD_LR ":SIZE","B+SEL:TOOLS B+START:BARS","SEL:MENU START:PLAY","SEL+START:WINDOWS","TOOLS+" PAD_LR ":ZOOM"},
+    {"A:NOTE HOLD A:EDIT","SEL+A:SLIDE B:BACK","SEL+B:ROLL B+A:DELETE","B+" PAD_UD ":LENGTH B+" PAD_LR ":PAT","SEL+" PAD_UD ":OCTAVE","SEL+" PAD_LR ":SIZE","B+SEL:TOOLS B+START:BARS","SEL:MENU START:PLAY","SEL+START:WINDOWS","TOOLS+" PAD_LR ":ZOOM"},
+    {"A:HIT SEL+" PAD_LR ":ROLL","B+A:ERASE B:RACK",PAD_LR ":STEP " PAD_UD ":PITCH","B+SEL:TOOLS","TOOLS+" PAD_LR ":ZOOM","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
+    {"SEL+A:DECAY B:RACK","B+START:WIDTH","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","TOOLS+" PAD_LR ":ZOOM",PAD_LR ":STEP " PAD_UD ":PITCH","B+SEL:TOOLS","SEL+" PAD_LR ":ROLL","START:PLAY"},
+    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+" PAD_LR ":FILL",PAD_UP ":MANAGE B+" PAD_LR ":PAT","B+" PAD_DOWN ":ADD ROW","B+SEL:TOOLS","B+START:SND/WIDTH","A+" PAD_LR ":PAINT B:BACK"},
+    {"SEL+A:DUPLICATE","B+START:OPEN CLIP","B+A:CLEAR B+" PAD_LR ":PAT","B+" PAD_UD ":LENGTH","SEL+B:FORM SEL:MENU","SEL+" PAD_RIGHT ":APPEND BAR","SEL+START:WINDOWS","START:PLAY B:BACK"},
+    {PAD_UD ":ROW " PAD_LR ":SET B:BACK","SEL+" PAD_LR ":CHANNEL","SEL+A:WAVE SEL:TAB","START:PLAY A:TEST","SEL+" PAD_UP ":SOUND LAB"},
+    {"SEL:TAB SEL+" PAD_LR ":CH",PAD_UD ":ROW " PAD_LR ":SET B:BACK","SEL+A:WAVE START:PLAY"},
+    {PAD_LR ":STRIP " PAD_UD ":ADJUST","A:NEXT HOLD A:EDIT","B:BACK START:PLAY"},
+    {"SEL+" PAD_LR ":PAT","SEL+" PAD_UD ":CH","A+" PAD_LR ":DRAW B:BACK"},
+    {PAD_UD ":ROW " PAD_LR ":VALUE","A:ROW ACTION","SEL:LANES","START:PLAY B:BACK"},
+    {"A+SEL:PERFORM",PAD_UP "+SEL:GRID",PAD_DOWN "+SEL:MODE","SEL:SETTINGS B:BACK"},
+    {"B:BACK START:PLAY","HOLD A:FAVORITE",PAD_UD ":SOUND " PAD_LR ":BANK","A+START:PREVIEW","A+" PAD_UP ":RECALL FAV"},
+    {PAD_UD ":ROW START:PLAY"},
+    {"A:INST SEL+A:EDITOR",PAD_LEFT ":SOUND " PAD_RIGHT ":GRID","SEL+B:CREATE B:HOME",PAD_UD ":CHANNEL","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
+    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+" PAD_LR ":FILL","B+" PAD_UD ":MOVE B+" PAD_LR ":PAT","SEL+" PAD_UP ":DEL SEL+" PAD_DOWN ":ROW","B+START:SND/WIDTH","B+SEL:TOOLS"},
+    {"SEL:MENU " PAD_LR ":SOURCE","START:PLAY B:BACK",PAD_UD ":VIEW A:FULL","FULL A:HOLD B:METERS"},
+    {PAD_UD " " PAD_LR ":CHOOSE","A:OPEN B:BACK","SEL:MORE START:PLAY"},
     {"START:RACK B:BACK"},
-    {"U/D:PICK LEFT:PAGE","A:OPEN B:BACK","R:SOUNDS","R/OSC:LFO","R/FX:PRODUCE FX","R/AUTO:CURVE","SEL+A:STEPS","START:PLAY"},
+    {PAD_UD ":PICK " PAD_LEFT ":PAGE","A:OPEN B:BACK",PAD_RIGHT ":SOUNDS",PAD_RIGHT "+OSC:LFO",PAD_RIGHT "+FX:PRODUCE FX",PAD_RIGHT "+AUTO:CURVE","SEL+A:STEPS","START:PLAY"},
     {"SEL:HALF START:PLAY","A:LENGTH B:ROLL"},
-    {"L/R:SHAPE A:DRAW","START:PLAY B:CANCEL"},
-    {"U/D:ROW L/R:SET","START:PLAY B:BACK"},
-    {"U/D:LEVEL L/R:POINT","A+L/R:DRAW SEL:PIANO"},
-    {"U/D:ROW START:PLAY"},
-    {"START:PLAY B:BACK","A+L/R:ADJUST"},
-    {"U/D:WIN L/R:CHANGE","A:OPEN B:BACK"},
-    {"U/D:PAT L/R:CHANNEL","A:PLAYLIST B:BACK"},
-    {"A:STUTTER UP:HALF","LEFT:ROLL RIGHT:TAPE","HOLD FX B:BACK"},
-    {"U/D:ROW L/R:SET","START:PLAY B:BACK"},
-    {"U/D/L/R:GROUP","SEL:FAVORITE B:BACK"},
-    {"U/D:SELECT A:OPEN","B:BACK"},
-    {"U/D:ROW A:APPLY","B:CANCEL"},
-    {"SEL:MEMORY B:BACK","U/D:ROW A:SET","START:PLAY"},
+    {PAD_LR ":SHAPE A:DRAW","START:PLAY B:CANCEL"},
+    {PAD_UD ":ROW " PAD_LR ":SET","START:PLAY B:BACK"},
+    {PAD_UD ":LEVEL " PAD_LR ":POINT","A+" PAD_LR ":DRAW SEL:PIANO"},
+    {PAD_UD ":ROW START:PLAY"},
+    {"START:PLAY B:BACK","A+" PAD_LR ":ADJUST"},
+    {PAD_UD ":WIN " PAD_LR ":CHANGE","A:OPEN B:BACK"},
+    {PAD_UD ":PAT " PAD_LR ":CHANNEL","A:PLAYLIST B:BACK"},
+    {"A:STUTTER " PAD_UP ":HALF",PAD_LEFT ":ROLL " PAD_RIGHT ":TAPE","HOLD FX B:BACK"},
+    {PAD_UD ":ROW " PAD_LR ":SET","START:PLAY B:BACK"},
+    {PAD_UD " " PAD_LR ":GROUP","SEL:FAVORITE B:BACK"},
+    {PAD_UD ":SELECT A:OPEN","B:BACK"},
+    {PAD_UD ":ROW A:APPLY","B:CANCEL"},
+    {"SEL:MEMORY B:BACK",PAD_UD ":ROW A:SET","START:PLAY"},
     {"SEL:AUTO START:MUSIC","PAD:TURN B:EXIT"},
-    {"U/D:ROW START:PLAY","A:OPEN B:DONE"},
-    {"A:STEP HOLD A:FX","B+L/R:PAT B:BACK"},
-    {"L/R:STEP U/D:FX","A+L/R:DRAW B+L/R:PAT"},
-    {"L/R:LINK A:CHANGE","A:CHANGE B:BACK"},
-    {"U/D:CHOOSE A:OPEN","L/R:ACTION ON COPIES"},
-    {"U/D:ROW L/R:SET","START:PREVIEW B:BACK"},
-    {"U/D:CHOOSE A:OPEN","START:PLAY B:BACK"},
-    {"A:TEST L/R:CHANGE","B:BACK START:PLAY"},
-    {"U/D:ROW L/R:SET","A:APPLY B:RETURN"},
-    {"U/D:PART L/R:VARIANT","A:APPLY TWICE B:BACK"},
-    {"L/R:TYPE U/D:OCTAVE","A:APPLY TWICE B:BACK"},
-    {"U/D:CHANNEL A:APPLY","B:BACK"},
-    {"U/D:CHANNEL L/R:FX","A:APPLY TWICE B:BACK"},
-    {"L/R:GROOVE A:APPLY","B:BACK"},
-    {"U/D:PARAM L/R:SET","A:TEST B:BACK"},
-    {"L/R:PAGE A:NEXT","B:BACK"},
-    {"L/R:THEME A:NEXT","B:BACK"},
-    {"U/D:ROW L/R:CHANGE","A:APPLY B:RETURN"},
-    {"U/D:ACTION L/R:PAT","A:MUTE SEL:RECORD"},
+    {PAD_UD ":ROW START:PLAY","A:OPEN B:DONE"},
+    {"A:STEP HOLD A:FX","B+" PAD_LR ":PAT B:BACK"},
+    {PAD_LR ":STEP " PAD_UD ":FX","A+" PAD_LR ":DRAW B+" PAD_LR ":PAT"},
+    {PAD_LR ":LINK A:CHANGE","A:CHANGE B:BACK"},
+    {PAD_UD ":CHOOSE A:OPEN",PAD_LR ":ACTION ON COPIES"},
+    {PAD_UD ":ROW " PAD_LR ":SET","START:PREVIEW B:BACK"},
+    {PAD_UD ":CHOOSE A:OPEN","START:PLAY B:BACK"},
+    {"A:TEST " PAD_LR ":CHANGE","B:BACK START:PLAY"},
+    {PAD_UD ":ROW " PAD_LR ":SET","A:APPLY B:RETURN"},
+    {PAD_UD ":PART " PAD_LR ":VARIANT","A:APPLY X2 B:BACK"},
+    {PAD_LR ":TYPE " PAD_UD ":OCTAVE","A:APPLY X2 B:BACK"},
+    {PAD_UD ":CHANNEL A:APPLY","B:BACK"},
+    {PAD_UD ":CHANNEL " PAD_LR ":FX","A:APPLY X2 B:BACK"},
+    {PAD_LR ":GROOVE A:APPLY","B:BACK"},
+    {PAD_UD ":PARAM " PAD_LR ":SET","A:TEST B:BACK"},
+    {PAD_LR ":PAGE A:NEXT","B:BACK"},
+    {PAD_LR ":THEME A:NEXT","B:BACK"},
+    {PAD_UD ":ROW " PAD_LR ":SET","A:APPLY B:RETURN","START:PLAY SONG"},
+    {PAD_UD ":ACTION " PAD_LR ":PAT","A:MUTE SEL:RECORD"},
     {"A:QUEUE SEL:RECORD","B:EXIT START:PLAY"},
-    {"A:USE TAKE TWICE","SEL:END RECORDING"},
-    {"L/R:WAV / NOI","U/D:ROW B:BACK"},
-    {"U/D:ROW L/R:SET B:BACK","SEL+L/R:CHANNEL","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY","SEL+UP:SOUND LAB"},
-    {"L/R:PCM WAV PU1","PU1 LOCKS HARMONY","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY","SEL+UP:SOUND LAB"},
+    {"A:USE X2","SEL:END REC B:EXIT"},
+    {PAD_LR ":WAV / NOI",PAD_UD ":ROW B:BACK"},
+    {PAD_UD ":ROW " PAD_LR ":SET B:BACK","SEL+" PAD_LR ":CHANNEL","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY","SEL+" PAD_UP ":SOUND LAB"},
+    {PAD_LR ":PCM/WAV/PU","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY","SEL+" PAD_UP ":SOUND LAB"},
     {"A:TOGGLE B:DONE","START:PLAY"},
-    {"U/D:ROW L/R:SET","START:PLAY B:DONE"},
+    {PAD_UD ":ROW " PAD_LR ":SET","START:PLAY B:DONE"},
     {"SEL:SETTINGS B:BACK"},
-    {"SEL:ENGINE A:TEST","U/D:ROW L/R:EDIT","B:BACK START:PLAY"},
-    {"U/D:ROW A:CHOOSE","B:BACK"},
-    {"U/D:ROW A:OPEN","B:BACK"},
+    {"SEL:ENGINE A:TEST",PAD_UD ":ROW " PAD_LR ":EDIT","B:BACK START:PLAY"},
+    {PAD_UD ":ROW A:CHOOSE","B:BACK"},
+    {PAD_UD ":ROW A:OPEN","B:BACK"},
     {"A:APPLY B:CANCEL"},
-    {"L/R:STEP A:APPLY","START:PLAY SEL:NEXT"},
-    {"A:NOTE HOLD A:EDIT","SEL+A:SLIDE SEL+B:ROLL","B+A:DELETE B:BACK","B+U/D:LENGTH B+L/R:PAT","SEL+U/D:OCTAVE","SEL+L/R:SIZE","B+SEL:TOOLS B+START:BARS","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
-    {"U/D:LETTER L/R:MOVE","A:TYPE START:DONE"},
-    {"L/R:POINT U/D:VALUE","A:PREVIEW B:BACK"},
-    {"U/D:ROW L/R:SET","START:PLAY B:BACK"},
+    {PAD_LR ":STEP A:APPLY","START:PLAY SEL:NEXT"},
+    {"A:NOTE HOLD A:EDIT","SEL+A:SLIDE B:BACK","SEL+B:ROLL B+A:DELETE","B+" PAD_UD ":LENGTH B+" PAD_LR ":PAT","SEL+" PAD_UD ":OCTAVE","SEL+" PAD_LR ":SIZE","B+SEL:TOOLS B+START:BARS","SEL:MENU START:PLAY","SEL+START:WINDOWS","TOOLS+" PAD_LR ":ZOOM"},
+    {PAD_UD ":LETTER " PAD_LR ":MOVE","A:TYPE START:DONE"},
+    {PAD_LR ":POINT " PAD_UD ":VALUE","A:PREVIEW B:BACK"},
+    {PAD_UD ":ROW " PAD_LR ":SET","START:PLAY B:BACK"},
     {"SEL+START:WINDOWS","SEL:MENU START:PLAY"},
     {"A:OPEN B:BACK","START:PLAY"},
-    {"LEFT:SNARE RIGHT:HAT","A:BROWSER DOWN:ROWS"},
-    {"U/D:ADSR ROW","L/R:SET A:TEST","SEL:MOD B:OSC","START:PLAY"},
-    {"U/D:ROW L/R:SET","STEP:PICK 1 TO 4","TIME:ARP CLOCK","PAN:BASE OR L R C","A:TEST SEL:FX","B:OSC START:PLAY"},
-    {"U/D:PICK STAMP","A:REPLACE SEQ","SEL:LAB B:OSC","START:PLAY"},
-    {"U/D:ROW A:APPLY","CAPTURE:STORE A","SWAP:HEAR A/B","L/R:TIME/VARY","B:OSC","START:PLAY"},
-    {"U/D:ROW A:APPLY","CAPTURE:STORE A","SWAP:HEAR A/B","B:OSC","START:PLAY"},
-    {"U/D:STAMP","L/R:AMOUNT","SEL:DRY / WET","A:APPLY","START:PLAY","B:CANCEL"},
-    {"U/D:PARAMETER","L/R:ADJUST","A:APPLY","START:PLAY","B:BACK"},
-    {"L/R:STEP","U/D:VOLUME","A:PIN / JOIN","SEL:CURVE","START:PLAY","B:UNPIN/BACK"},
-    {"U/D:CHOOSE","A:OPEN","B:BACK","START:PLAY"},
-    {"A:RESET VOL","B:CANCEL","START:PLAY"}
+    {PAD_LEFT ":SNARE " PAD_RIGHT ":HAT","A:ADD DRUM " PAD_DOWN ":ROWS",PAD_UP ":LAST ROW B:BACK"},
+    {PAD_UD ":ADSR ROW",PAD_LR ":SET A:TEST","SEL:MOD B:OSC","START:PLAY"},
+    {PAD_UD ":ROW " PAD_LR ":SET","STEP:PICK 1 TO 4","TIME:ARP CLOCK","PAN:BASE OR L R C","A:TEST SEL:FX","B:OSC START:PLAY"},
+    {PAD_UD ":PICK STAMP","A:REPLACE SEQ","SEL:LAB B:OSC","START:PLAY"},
+    {PAD_UD ":ROW A:APPLY","CAPTURE:STORE A","SWAP:HEAR A/B",PAD_LR ":TIME/VARY","B:OSC","START:PLAY"},
+    {PAD_UD ":ROW A:APPLY","CAPTURE:STORE A","SWAP:HEAR A/B","B:OSC","START:PLAY"},
+    {PAD_UD ":STAMP",PAD_LR ":AMOUNT","SEL:DRY / WET","A:APPLY","START:PLAY","B:CANCEL"},
+    {PAD_UD ":PARAMETER",PAD_LR ":ADJUST","A:APPLY","START:PLAY","B:BACK"},
+    {PAD_LR ":STEP",PAD_UD ":VOLUME","A:PIN / JOIN","SEL:CURVE","START:PLAY","B:UNPIN/BACK"},
+    {PAD_UD ":CHOOSE","A:OPEN","B:BACK","START:PLAY"},
+    {"A:RESET VOL","B:CANCEL","START:PLAY"},
+    {PAD_UD ":CHANNEL SEL+" PAD_LR ":PAN",PAD_LR ":VOL A:MUTE B:BACK"}
 };
 static uint8_t tip_set(void){
     if(nav==30)return 81;
@@ -262,7 +263,7 @@ static uint8_t tip_set(void){
         if(tab==12&&!mod_page&&staff==2&&project.inst[2].wave==3)return focus==7?60:59;
         if(tab==12&&!mod_page&&staff==2&&focus==7)return 60;
         if(tab==12)return mod_page==2?23:mod_page?9:8;
-        if(tab==5)return 10;
+        if(tab==5)return 86;
         if(tab==8||tab==9)return 11;
         return 0;
     }
@@ -279,6 +280,7 @@ static uint8_t tip_set(void){
         static const uint8_t help[]={46,47,47,48,49,50,51,0,0,52,53,0};
         return EX[0x1ea3]&&choice<12?help[choice]:0;
     }
+    if(nav==26)return 54;
     if(nav==27)return choice<4?55:choice==4?56:57;
     if(nav==28)return track==2&&!choice?58:44;
     if(nav==9)return 66;
@@ -314,7 +316,7 @@ static void footer(uint8_t redraw){
     if(!redraw||nav==1||nav==2||nav==29)return;
     id=tip_set();EX[0x1f00]=id;
     if(studio&&tab==12)return;
-    if(!id||(options&16)||(!nav&&!studio&&page==7))return;
+    if((!page&&!nav&&!studio)||!id||(options&16)||(!nav&&!studio&&page==7))return;
     // Only fill spare lines. Never cover notes, controls or a modal prompt.
     if(nav==15||nav==13||nav==12||nav==3||nav==11||nav==8||nav==10)return;
     for(i=0;i<40;i++)if(screen[280+i])return;
@@ -327,7 +329,7 @@ static void footer(uint8_t redraw){
     }
 }
 static void more(uint8_t op){
-    static const uint8_t pages[]={16,6,17,2,3,69,4,5,7,14,60,8,9,10,66,35,13,44,58,25,12,22,32,46,47,48,49,50,51,55,56,57,255};
+    static const uint8_t pages[]={16,6,17,2,3,69,4,5,7,14,60,8,9,10,66,35,13,44,58,25,12,22,32,46,47,48,49,50,51,54,56,57,255};
     static const char * const titles[]={"CHANNEL RACK","KICK","DRUMS","PIANO ROLL","808 ROLL","BASS ROLL","SAMPLE ROLL","NOISE ROLL","PLAYLIST","BROWSER","BASS ENGINE","OSC / ADSR","MOD / PRESET","MIXER","SONGS","SETTINGS","LIVE","NOISE","KICK ENGINE","DRAW WAVE","NOTE EDIT","PAT BARS","BANKS","PLUGG","CHORDS","RANDOM","STEP FX","GROOVE","SOUND","SONG FORM","QUEUE","TAKE","POCKET WORM"};
     uint8_t i,e=proedges,id=EX[0x1f00],p=0;
     for(i=0;i<sizeof(pages);i++)if(pages[i]==id)p=i;
@@ -348,17 +350,17 @@ static void more(uint8_t op){
     if(op==2){
         uint8_t c=p==1||p==2||p==6||p==7||p==17||p==18?4:p==4||p==5||p==10?5:p==3?2:3;
         memset(attributes,0,360);memset(attributes,8,20);memset(attributes+40,c,20);
-        for(i=0;i<6;i++)memset(attributes+81+40*i,c,8);
+        for(i=0;i<6;i++)memset(attributes+81+40*i,c,9);
         memset(attributes+320,8,40);return;
     }
     memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/33");
     if(id==255){run(18,21);return;}
-    text(1,2,id==81?"PRODUCE FX":id==82?"LFO":id==83?"VOLUME CURVE":id==84?"AUTOMATION":id==85?"RESET VOLUME":pages[p]==id?titles[p]:"THIS WINDOW");
+    text(1,2,id==86?"SUBMIX":id==55?"LIVE SET":id==81?"PRODUCE FX":id==82?"LFO":id==83?"VOLUME CURVE":id==84?"AUTOMATION":id==85?"RESET VOLUME":pages[p]==id?titles[p]:"THIS WINDOW");
     {
         uint8_t n=0,x,y,start=(choice>>6)*6;
         const char *q,*r,*end;
         for(i=0;i<11;i++){
-            q=i?tips[id][i-1]:id==6||id==17?"A:HIT HOLD A:STEP FX":id==7?"A:PAINT HOLD:CLIP":"";
+            q=i?tips[id][i-1]:id==6||id==17?"A:HIT HOLD A:STEP FX":id==7?"A:PAINT HOLD A:CLIP":"";
             if(!q)break;
             while(*q){
                 r=q;while(*r&&*r!=':')r++;
@@ -371,17 +373,17 @@ static void more(uint8_t op){
                 }
                 if(n>=start&&n<start+6){
                     y=4+2*(n-start);
-                    for(x=1;q<r&&x<9;x++)tile(x,y,*q++-32);
-                    for(x=10,q=r+1;q<end&&x<20;x++)tile(x,y,*q++-32);
+                    for(x=1;q<r&&x<10;x++)tile(x,y,*q++-32);
+                    for(x=(x==10?11:10),q=r+1;q<end&&x<20;x++)tile(x,y,*q++-32);
                 }
                 n++;q=end;if(*q)q++;
             }
         }
         EX[0x1f01]=(n+5)/6;
         if(n>6){tile(16,2,17+(choice>>6));tile(17,2,15);tile(18,2,16+EX[0x1f01]);}
-        text(1,16,n>6?"U/D:PAGE L/R:TOPIC":"L/R:CHANGE TOPIC");
+        text(1,16,n>6?PAD_UD ":PAGE " PAD_LR ":TOPIC":PAD_LR ":CHANGE TOPIC");
     }
-    text(1,17,"SEL:SELECT  B:BACK");
+    text(1,17,EX[0x1f01]>1?"A:PAGE  SEL/B:BACK":"SEL/B:BACK");
 }
 // The kick stays in its own lane, irrespective of its output voice.
 void perform_bank(uint8_t op){

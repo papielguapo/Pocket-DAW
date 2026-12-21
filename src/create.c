@@ -164,7 +164,7 @@ static void env_draw(void){
         for(x=0;x<=y;x++)tile(2+i,7-x,x==y?97:96);
     }
     text(2,9,envs[id]);number(15,9,id<4?p[id+1]&15:id==4?MIX->mod[ch][0]&7:id==5?depth:macro);
-    PRO_BANK(3);text(1,11,"U/D:ROW L/R:CHANGE");text(1,12,"A:TEST  START:PLAY");
+    PRO_BANK(3);text(1,11,PAD_UD ":ROW " PAD_LR ":CHANGE");text(1,12,"A:TEST  START:PLAY");
     text(1,13,id==5?"WRITES AUTOMATION":id==6?"DECAY RELEASE TONE":"");
 }
 static void act(void){
@@ -226,12 +226,12 @@ static void input(void){
     if(e&J_A){if(alert!=1&&alert!=8)alert=0;act();}
 }
 static const char * const guide[][4]={
- {"CREATE A BEAT","PICK PLUGG TRAP","L/R:VAR U/D:PART","A TWICE THEN START"},
- {"MAKE A MELODY","RACK:RIGHT THEN A","TAP A TO PAINT","HOLD A TO EDIT"},
- {"ROLL A NOTE","HOLD SELECT THEN B","DRUMS:SELECT L/R","808:SEL+A SLIDE"},
+ {"CREATE A BEAT","PICK PLUGG TRAP",PAD_LR ":VAR " PAD_UD ":PART","A TWICE THEN START"},
+ {"MAKE A MELODY","RACK:" PAD_RIGHT " THEN A","TAP A TO PAINT","HOLD A TO EDIT"},
+ {"ROLL A NOTE","HOLD SELECT THEN B","DRUMS:SELECT " PAD_LR,"808:SEL+A SLIDE"},
  {"ARRANGE","PLAYLIST:HOLD A","PAINT TRACK OR ALL","SEL THEN B:FORM"},
  {"SAVE A SONG","SELECT THEN PROJECT","CHOOSE A FREE SLOT","SAVE SONG WITH A"},
- {"PLAY LIVE","LIVE SET:L/R PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
+ {"PLAY LIVE","LIVE SET:" PAD_LR " PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
 static void draw(uint8_t color){
     uint8_t i,first=choice>9?choice-9:0;
     if(color){
@@ -245,20 +245,20 @@ static void draw(uint8_t color){
     text(1,1,names[channel]);
     if(!section){
         for(i=0;i<10;i++){text(3,i+3,items[first+i]);tile(18,i+3,30);}
-        tile(1,3+choice-first,30);text(1,14,"U/D:CHOOSE L/R:PAT");text(1,15,"A:OPEN  B:BACK");
+        tile(1,3+choice-first,30);text(1,14,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,15,"A:OPEN  B:BACK");
     }else{
         if(!choice){
             text(2,4,"VARIATION");number(15,4,variant+1);text(2,6,"PART");text(12,6,modes[lead]);
-            text(2,9,"L/R:VAR U/D:PART");text(1,11,"KEEPS KEY AND BPM");
+            text(2,9,PAD_LR ":VAR " PAD_UD ":PART");text(1,11,"KEEPS KEY AND BPM");
         }else if(choice<3){
             text(2,4,tones[tone]);text(2,6,"ROOT");number(8,6,base+root);
-            text(2,9,"START STEP");number(14,9,cursor+1);text(1,11,"L/R:TYPE U/D:OCTAVE");text(1,12,"USES BOTH PULSES");
+            text(2,9,"START STEP");number(14,9,cursor+1);text(1,11,PAD_LR ":TYPE " PAD_UD ":OCTAVE");text(1,12,"USES BOTH PULSES");
         }else if(choice<=5){
             text(2,5,choice==3?"SCALE RANDOM":choice==4?fxnames[fxPick]:styles[C[15]]);
-            text(2,9,choice==5?"REPLACE DRUMS":"U/D:CHANNEL");text(1,11,"L/R:CHOOSE");
+            text(2,9,choice==5?"REPLACE DRUMS":PAD_UD ":CHANNEL");text(1,11,PAD_LR ":CHOOSE");
         }else if(choice==6)env_draw();
-        else if(choice==9){for(i=0;i<4;i++)text(0,3+2*i,guide[value][i]);text(1,12,"L/R:LESSON");number(14,12,value+1);}
-        else if(choice==10){text(2,5,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");text(1,9,"L/R:THEME  CGB");}
+        else if(choice==9){for(i=0;i<4;i++)text(0,3+2*i,guide[value][i]);text(1,12,PAD_LR ":LESSON");number(14,12,value+1);}
+        else if(choice==10){text(2,5,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");text(1,9,PAD_LR ":THEME  CGB");}
         else{text(2,4,"POCKET DAW");text(2,6,"BY PAPIELGUAPO");text(2,9,"GBDK / GAME BOY");}
         if(alert)text(0,13,problems[alert]);
         text(1,14,choice<=5?"A:APPLY  B:BACK":"B:BACK");

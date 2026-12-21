@@ -211,9 +211,8 @@ static void menu_draw(uint8_t color){
         if(i==MENU_ROW)tile(1,y,30);
     }
     text(1,14,RESET_DONE?"VOLUME RESET":hints[MENU_ROW]);
-    text(1,15,"U/D:CHOOSE  A:OPEN");
+    text(1,15,PAD_UD ":CHOOSE  A:OPEN");
     text(1,16,"B:BACK  START:PLAY");
-    text(1,17,"HOLD SELECT:HELP");
 }
 static void window_hint(uint8_t update){
     static const char * const hints[]={
@@ -283,14 +282,14 @@ static void draw(uint8_t color){
     if(POINTS){
         text(1,10,"STEP");number(6,10,POS+1);text(10,10,"VOL");number(15,10,level_at(POS));
         text(1,12,curves[CURVE]);if(PIN<16){text(11,12,"FROM");number(16,12,PIN+1);}
-        text(0,14,"L/R:STEP U/D:VALUE");text(0,15,PIN<16?"A:JOIN B:UNPIN":"A:PIN B:BACK");
+        text(0,14,PAD_LR ":STEP " PAD_UD ":VALUE");text(0,15,PIN<16?"A:JOIN B:UNPIN":"A:PIN B:BACK");
         text(0,16,"SEL:CURVE START:PLAY");text(0,17,PIN<16?"JOIN WRITES CURVE":"PIN TWO ENDPOINTS");
     }else{
         text(1,2,UI[11]?"APPLIED":TARGET<2?"SYNTH / SHARED RATE":"WRITE 16 STEPS");
         text(2,10,"TARGET");text(2,11,"DEPTH");text(2,12,"RATE");text(2,13,"SHAPE");
         tile(0,10+ROW,30);text(10,10,names[TARGET]);number(10,11,DEP);number(10,12,TARGET<2?RATE+1:1<<RATE);
         text(10,13,forms[TARGET<2?0:SHAPE]);
-        text(0,14,"U/D:ROW L/R:SET");text(0,15,"A:APPLY START:PLAY");text(0,16,"B:BACK");
+        text(0,14,PAD_UD ":ROW " PAD_LR ":SET");text(0,15,"A:APPLY START:PLAY");text(0,16,"B:BACK");
         text(0,17,TARGET<2?"TRIANGLE LOCKED":"CYCLES / 16 STEPS");
     }
 }
@@ -300,7 +299,7 @@ static void browser_guide(void){
     uint8_t c=propmode;
     if(proarg)text(0,16,messages[proarg]);
     else text(0,16,rack_plus?"A:ADD   HOLD A:FAV":c==9?"A:EDIT  HOLD A:FAV":page==7||drum_piano?"A:SWAP  HOLD A:FAV":c<=3?"A:EDIT  HOLD A:FAV":"A:LOAD  HOLD A:FAV");
-    text(0,17,proarg==1?"L/R:BANK      B:BACK":c>=3?"A+UP:FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
+    text(0,17,proarg==1?PAD_LR ":BANK      B:BACK":c>=3?"A+" PAD_UP ":FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
 }
 void polish(uint8_t op){
     if(op==30){browser_guide();return;}

@@ -484,15 +484,15 @@ static void row_options(uint8_t op){
         text(2,5,choice==16?"QUICK NAME":"CUSTOM NAME");
         text(4,8,choice==16?names[PRESET]:NAMEBUF);
         if(choice==17)tile(4+LETTER,9,62);
-        text(0,14,choice==16?"CUSTOM FOR OWN NAME":"L/R:CURSOR U/D:CHAR");
+        text(0,14,choice==16?"CUSTOM FOR OWN NAME":PAD_LR ":CURSOR " PAD_UD ":CHAR");
         text(0,15,"SOUND KEPT");
     }else{
         for(i=0;i<n;i++)text(3,4+2*i,items[b-9+i]);
         tile(1,4+2*(choice-b),30);
         if(b==9){text(2,9,"WAV: SAMPLES");text(2,11,"NOISE: GB SYNTH");}
-        else{text(15,4,is_noise(k)?"NOI":"WAV");text(0,14,k==4?"KICK FIXED":"B+U/D:QUICK MOVE");}
+        else{text(15,4,is_noise(k)?"NOI":"WAV");text(0,14,k==4?"KICK FIXED":"B+" PAD_UD ":QUICK MOVE");}
     }
-    text(0,16,choice==17?"A:SAVE NAME":"U/D:CHOOSE A:OK");text(0,17,"B:BACK START:PLAY");
+    text(0,16,choice==17?"A:SAVE NAME":PAD_UD ":CHOOSE A:OK");text(0,17,"B:BACK START:PLAY");
 }
 static void channels(uint8_t op){
     static const char * const role[]={"KICK","SNARE","CLAP","PERC","CRASH","HI-HATS","+ HATS","+ CLAP","+ CRASH"};

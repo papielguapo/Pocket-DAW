@@ -105,6 +105,14 @@ glyph(109,['00000000']+['01111111']*6+['00000000'])
 # Compact vertical and horizontal D-pad pairs in guide rows.
 glyph(12,['00030000','00333000','03030300','00030000','03030300','00333000','00030000','00000000'])
 glyph(29,['00000000','00300300','03000030','33333333','03000030','00300300','00000000','00000000'])
+# Lowercase a..d are unused in the uppercase editor. Use them for single directions.
+for index, rows in enumerate((
+    [0x10,0x20,0x40,0xfe,0x40,0x20,0x10,0],
+    [0x10,0x08,0x04,0xfe,0x04,0x08,0x10,0],
+    [0x10,0x38,0x54,0x92,0x10,0x10,0x10,0],
+    [0x10,0x10,0x10,0x92,0x54,0x38,0x10,0],
+),65):
+    glyph(index,[format(row,'08b').replace('1','3') for row in rows])
 # Second CGB tile set gives button lettering a shared metal face.
 raised=bytearray(cache[:2048])
 for t in range(96):
@@ -140,6 +148,7 @@ for i,rows in [(91,["02222220","23333332","23033032","23033032","23333332","2333
 data[0x21000:0x21800]=raised
 # Flat shortcut panel alphabet (space through ? and A-Z), separate from raised UI.
 flat=bytearray(cache[:64*16])
+flat[4*16:8*16]=cache[65*16:69*16]
 for off in range(0,len(flat),2):
     flat[off] |= 255 ^ (flat[off] | flat[off+1])
 data[0x21a00:0x21e00]=flat

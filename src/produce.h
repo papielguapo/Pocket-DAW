@@ -177,5 +177,5 @@ static void produce(uint8_t op){
         else if(x+start==choice)number(16,y,f);
     }
     text(1,14,field&64?"NEED EMPTY STEPS":field&128?"APPLIED":field&32?"B / WITH FX":field&16?"A / ORIGINAL":hints[choice]);
-    text(0,15,"U/D:FX L/R:AMOUNT");text(0,16,"SEL:A/B  A:APPLY");text(0,17,"START:PLAY B:BACK");
+    text(0,15,PAD_UD ":FX " PAD_LR ":AMOUNT");text(0,16,"SEL:A/B  A:APPLY");text(0,17,"START:PLAY B:BACK");
 }

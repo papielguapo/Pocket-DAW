@@ -230,6 +230,6 @@ static void design_panel(void){
     }
     tile(0,9+r,30);memset(attributes+180+20*r,9,20);
     if(mod_page==4&&r)memset(attributes+190+20*r,1,5);
-    text(0,16,mod_page==4?"U/D:ROW L/R:SET":mod_page==6?"U/D:PICK A:STAMP":"U/D:ROW L/R:SET A:GO");
+    text(0,16,mod_page==4?PAD_UD ":ROW " PAD_LR ":SET":mod_page==6?PAD_UD ":PICK A:STAMP":PAD_UD ":ROW " PAD_LR ":SET A:GO");
     text(0,17,mod_page==4?"A:TEST SEL:TAB B:OSC":mod_page==6?"SEL:LAB    B:OSC":"SEL:TAB    B:OSC");memset(attributes+320,8,40);
 }

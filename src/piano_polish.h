@@ -134,23 +134,23 @@ static void piano_polish(uint8_t op){
     if(op==40){edit_piano_note();return;}
     // Keep the most relevant action visible while adjusting a note.
     if(nav==8){
-        if(!choice){text(0,17,copy_target()?"L/R:LEN A:DUP B:BACK":"L/R:LEN LIMIT B:BACK");return;}
-        if(choice==4){text(0,17,"L/R:SET A:TRY B:BACK");return;}
+        if(!choice){text(0,17,copy_target()?PAD_LR ":LEN A:DUP B:BACK":PAD_LR ":LEN LIMIT B:BACK");return;}
+        if(choice==4){text(0,17,PAD_LR ":SET A:TRY B:BACK");return;}
         if(choice==2){
             uint8_t speed;
             PRO_BANK(4);speed=MIX->motionClock>>6;PRO_BANK(3);
-            text(0,17,"A:ON/OFF R:ALL ");text(15,17,speed==1?"FAST":speed==2?"SLOW":"NORM");return;
+            text(0,17,"A:ON/OFF " PAD_RIGHT ":ALL ");text(15,17,speed==1?"FAST":speed==2?"SLOW":"NORM");return;
         }
         if(choice==3){text(0,17,"A:ROLL X1-4   B:BACK");return;}
-        if(choice==1){text(0,17,"L/R:+- A:LANE B:BACK");return;}
+        if(choice==1){text(0,17,PAD_LR ":+- A:LANE B:BACK");return;}
         if(choice>=7&&choice<9&&track==2&&project.inst[2].wave==3){
-            text(0,17,"L/R:SET A:TRY B:BACK");return;
+            text(0,17,PAD_LR ":SET A:TRY B:BACK");return;
         }
     }else{
-        if(choice==3||choice==4||choice==6){text(0,17,"L/R:+- A:LANE B:BACK");return;}
+        if(choice==3||choice==4||choice==6){text(0,17,PAD_LR ":+- A:LANE B:BACK");return;}
         if(choice==5){text(0,17,"A:ROLL X1-4   B:BACK");return;}
-        if(choice>=9){text(0,17,"L/R:SET A:TRY B:BACK");return;}
+        if(choice>=9){text(0,17,PAD_LR ":SET A:TRY B:BACK");return;}
     }
     if(choice==(nav==8?5:8)){text(0,17,"A:DELETE B:BACK");return;}
-    text(0,17,nav==8&&(choice<2||choice==4||choice==6)?"L/R:SET       B:BACK":"A:OPEN        B:BACK");
+    text(0,17,nav==8&&(choice<2||choice==4||choice==6)?PAD_LR ":SET       B:BACK":"A:OPEN        B:BACK");
 }

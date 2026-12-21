@@ -222,7 +222,7 @@ static void lanes(uint8_t color){
     if(tool<6&&tool!=3&&tool!=5&&!notice)text(1,15,playing?"START:STOP":"START:PLAY");
     if(notice)text(1,15,notice==2?"BUSY STEPS SKIPPED":notice==1?"APPLIED":"NO HITS");
     else if(tool==5||tool==3)text(1,15,"CHANCE OR CONTOUR");
-    text(1,16,tool>=6&&tool<=10?"A:APPLY L/R:STEP":"U/D:EDIT L/R:STEP");
+    text(1,16,tool>=6&&tool<=10?"A:APPLY " PAD_LR ":STEP":PAD_UD ":EDIT " PAD_LR ":STEP");
     text(0,17,tool>=6&&tool<=10?"SEL:NEXT B:BACK":playing?"A:STOP SEL:FX B:BACK":"A:LOOP SEL:FX B:BACK");
 }
 
@@ -258,7 +258,7 @@ static void performance(uint8_t op){
             text(4,x+9,fx[x]);tile(2,x+9,x==tool?30:140);
             tile(16,x+9,live==x+1?141:140);
         }
-        text(1,15,"L/R:SCENE SEL:CUE");text(1,16,"U/D:FX HOLD A:PLAY");text(1,17,"B:BACK START:PLAY");
+        text(1,15,PAD_LR ":SCENE SEL:CUE");text(1,16,PAD_UD ":FX HOLD A:PLAY");text(1,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+20,0,340);memset(attributes+20,9,20);memset(attributes+60,3,20);
         for(x=0;x<4;x++)memset(attributes+120+5*x,x+2,5);
@@ -303,18 +303,6 @@ static void chrome(uint8_t color){
     // A colon separates each shortcut from its action in the help rows.
     for(at=280;at<340;at++)if(screen[at]==26)break;
     footer_line=8*(at/20)-1;
-    // Keep button labels aligned. Only translate command prefixes.
-    for(i=at/20;i<18;i++){
-        uint8_t *p=screen+20u*i,j;
-        for(j=0;j<17;j++){
-            if(p[j+1]!=15||p[j+3]!=26)continue;
-            if(p[j]==53&&p[j+2]==36)p[j]=12;
-            else if(p[j]==44&&p[j+2]==50)p[j]=29;
-            else continue;
-            {uint8_t z;for(z=j+1;z<18;z++)p[z]=p[z+2];}
-            p[18]=p[19]=0;
-        }
-    }
     if(nav!=15&&studio&&tab==6&&screen[82]!=0xff&&screen[83]==51){
         run(11,25);PRO_BANK(4);fader(5,MIX->swing,12);fader(8,MIX->human,3);PRO_BANK(3);
     }else if(!studio&&!tools_open&&!sound_dialog&&!confirm_action){
@@ -400,7 +388,7 @@ static void setup(uint8_t op){
     tile(17,13,30);tile(17,14,30);
     if(!scale&&tool!=255){text(2,15,"GUESS");text(9,15,keys[tool%12]);text(12,15,modes[tool/12]);}
     else text(2,15,choice>=5?"PITCH PREVIEW":"NOTES UNCHANGED");
-    text(1,16,"U/D:ROW   L/R:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
+    text(1,16,PAD_UD ":ROW   " PAD_LR ":EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
 }
 // Within bank 4, after the pattern clipboard. One temporary comparison per voice.
 typedef char clip_guard[(3*sizeof(Mix)+sizeof(Changes)<=0x1d94)?1:-1];
@@ -430,10 +418,10 @@ static void sound_lab(uint8_t draw){
             text(14,13,"SEQ");
         }
         tile(0,9+focus,30);memset(attributes+180+20*focus,9,20);
-        text(0,16,focus==2?"L/R:CLOCK A:TEST":focus==3?"A:APPLY L/R:VARY":focus==1?!*slot?"CAPTURE A FIRST":"A:COMPARE A/B":!focus?"A:STORE CURRENT":focus==4?"A:REVERSE STEPS":"A:TEST SOUND");
+        text(0,16,focus==2?PAD_LR ":CLOCK A:TEST":focus==3?"A:APPLY " PAD_LR ":VARY":focus==1?!*slot?"CAPTURE A FIRST":"A:COMPARE A/B":!focus?"A:STORE CURRENT":focus==4?"A:REVERSE STEPS":"A:TEST SOUND");
         if(!pcm){text(2,15,"PRESET");text(11,15,slot[35]==1?"TRAP":slot[35]==2?"CHIP":"PLUGG");}
-        if(focus==6)text(0,16,"L/R:PICK A:LOAD     ");
-        text(0,17,"U/D:ROW B:OSC");memset(attributes+320,8,40);return;
+        if(focus==6)text(0,16,PAD_LR ":PICK A:LOAD     ");
+        text(0,17,PAD_UD ":ROW B:OSC");memset(attributes+320,8,40);return;
     }
     if(e&(J_UP|J_DOWN)){
         do{focus=(focus+(e&J_UP?6:1))%7;}while(pcm&&focus!=0&&focus!=1&&focus!=5);

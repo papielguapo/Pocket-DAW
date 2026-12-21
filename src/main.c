@@ -576,7 +576,7 @@ void transport(void) {
 }
 void fresh_project(void){run(11,0);}
 void save_project(void){run(11,1);}
-uint8_t load_project(void){return run(11,2);}
+uint8_t load_project(void){uint8_t ok=run(11,2);if(ok&&page==4)run(13,8);return ok;}
 // Called by multiple switchable banks, so keep this in the fixed area.
 uint8_t rack_hidden(uint8_t kind){
     uint8_t h;

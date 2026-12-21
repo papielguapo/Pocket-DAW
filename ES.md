@@ -5,9 +5,10 @@ Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de
 - **B** vuelve a la ventana anterior. Desde el editor de sonido vuelve al navegador, conservando el sonido elegido. El historial guarda cuatro pasos.
 - **Piano Roll**. En un paso vacío, mantén Select y pulsa B para elegir el pincel de repetición. En una nota cambia solo esa nota. Al seleccionar un rango, ↑ prepara una copia y ↓ un movimiento. A confirma y B cancela.
 - **Sound Designer → FX** incluye Acid Bass, Plugg Key y Trap Sub para pulsos y WAV nativo. En Automation, A + ↑ o ↓ dibuja una rampa hasta el final del patrón.
-- **Songs → Open Song** reúne tus canciones (SAV) y las incluidas (ROM). A abre la canción y Select salta entre los dos grupos. Las ranuras vacías quedan ocultas.
+- **Songs → Open Song** muestra solo los proyectos del SAV. A abre Song Setup y luego el Channel Rack en modo Song. [Descarga el SAV con las 11 canciones](Pocket-DAW-Playlist.sav).
+- En el Piano Roll de cualquier percusión, mantén Select y pulsa B para abrir Velocity. Select cambia a Pan y B vuelve al mismo paso.
 - **Shortcuts → Pocket Worm** muestra el código `U/U/D/D/L/R/L/R`. Pulsa las direcciones en orden. Start controla la música y B sale del juego.
-- En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en **Songs**.
+- En **Templates** encontrarás Empty y tres ranuras propias. Elige una fila y usa izquierda o derecha para abrir, guardar o borrar una copia. Las canciones de ejemplo están en el SAV.
 - **Project → Song Setup** permite cambiar BPM, tonalidad, escala, guía y swing. Solo Transpose y Adapt Scale cambian las notas al confirmar.
 - En la rejilla, derecha desde el paso 16 salta al paso 1 del patrón siguiente. B devuelve el foco al canal. En el selector de samples, Select abre las diez categorías.
 - Abre Pocket Worm con ↑ ↑ ↓ ↓ ← → ← →. Para proteger los ajustes, pulsa Select + B + ↑ a la vez en la primera flecha. Suelta B y mantén Select durante las demás flechas.

@@ -305,6 +305,9 @@ static void handle(void){
         }
     }
     if(page==1){
+        if(drum_piano&&(k&J_SELECT)&&(e&J_B)){
+            cmd=255;b_used=1;run(16,18);return;
+        }
         if(!drum_piano&&track<3&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){run(18,16);return;}
         if(track==2&&!drum_piano&&project.inst[2].wave==3&&(k&J_SELECT)&&(e&J_A)){
             uint8_t h=bass_head();
@@ -467,7 +470,7 @@ void arrangement(uint8_t op){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }
     }else if(page==1&&drum_piano){
-        text(0,16,"A:PITCH SEL+L/R:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
+        text(0,16,"A:PITCH SEL+L/R:ROLL");text(0,17,"SEL+B:VEL/PAN B:BACK");
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         if(options&16){

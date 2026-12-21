@@ -37,8 +37,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- if(process.argv.includes("factorySav")||process.argv.includes("readPlaylist")){
-   const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):Buffer.alloc(131072);
+ if(["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
+   const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
    write(0x4000,0);
@@ -274,8 +274,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(projectAddress+1133),68); // NOI kick owns step 1 alongside the snare on 5.
    press("B");bar(5);snap("projectMenu");press("down");press("A");check("message",1);
    press("down");press("A");check("nav",22);expectText(6,5,"UNTITLED");snap("namedSlots");
-   press("down");check("field",17);check("nav",22);check("save_slot",0);press("B");check("nav",9);
-   press("A");press("select");check("nav",22);check("field",17);press("B");check("nav",9);
+   press("down");check("field",0);check("nav",22);check("save_slot",0);press("B");check("nav",9);
+   press("A");press("select");check("nav",22);check("field",0);press("B");check("nav",9);
    press("B");if(state("page")===4)press("B");check("page",0);
    write(symbols._project_dirty,1);write(projectAddress+1057,171);
    bar(5);go("down",2);press("A");press("A");check("confirm_action",2);
@@ -587,7 +587,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("down");press("A");go("left",2);press("A");check("track",3);check("nav",28);expectText(1,0,"NOISE OSC");press("B");check("nav",7);press("B");snap("customRack");
    press("B");bar(5);press("down");press("A");check("message",1);
    press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
-   if(!state("zone"))press("right");press("A");expectText(3,6,"TIN");expectText(3,8,"TICK");
+   check("track",0);press("up");if(!state("zone"))press("right");press("A");expectText(3,6,"TIN");expectText(3,8,"TICK");
    for(let i=0;i<6&&state("rack_row")!==4;i++)press("up");go("down",2);press("right");hold();check("choice",5);go("up",5);press("A");check("nav",7);
    press("right");press("A");check("nav",7);press("B");check("nav",11);press("B");check("nav",0);check("rack_row",1);
    assert.equal(read(projectAddress+1121),2);expectText(3,6,"TIN");
@@ -989,7 +989,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    go("down",2);press("A");press("select");snap("covers");
    for(let i=0;i<4;i++){
      if(i){bar(5);go("down",5);press("A");press("up");press("A");}
-     go("down",7+i);expectText(1,14,["JUNGLE","HARD TECHNO","BONGOLOGIE","RKT CUMBIA DARK"][i]);snap(["amenPick","technoPick","bongoPick","lavandaPick"][i]);
+     go("down",i?1:7);check("field",7+i);snap(["amenPick","technoPick","bongoPick","lavandaPick"][i]);
      press("A");if(state("nav")==13){press("down");press("A");}
      finishSetup();check("song_mode",1);check("nav",0);
      const p=projectAddress;
@@ -1245,12 +1245,33 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    check("choice",0);console.log("PASS left cursor on all five home rows");return;
  }
+ if(process.argv.includes("emptySav")){
+   go("down",2);press("A");check("nav",22);expectText(2,7,"NO SAVED SONGS");
+   for(const b of ["left","right","up","down","select"])press(b);
+   check("nav",22);expectText(1,16,"A:NEW SONG");expectText(1,17,"B:BACK");
+   if(process.argv.includes("cgb"))for(let y of [16,17])assert.equal(read(0x9800+y*32),160);
+   snap("emptySongs");press("B");check("nav",3);press("A");press("A");finishSetup();
+   console.log("PASS empty SAV safe");return;
+ }
  if(process.argv.includes("songList")){
-   snap("newHome");go("down",2);press("A");check("nav",22);check("field",17);expectText(14,1,"01/11");press("right");check("field",26);snap("includedSongs");press("left");check("field",17);press("A");finishSetup();
-   bar(5);press("down");press("A");check("message",1);press("down");press("A");check("nav",22);expectText(14,1,"01/12");expectText(1,5,"SAV");expectText(1,6,"ROM");snap("mySongs");
-   press("down");check("field",17);snap("songCopy");press("up");check("field",0);
-   press("up");check("field",27);press("down");check("field",0);press("A");check("message",2);
-   console.log("PASS one song list, editable ROM copy to save slot");return;
+   snap("newHome");go("down",2);press("A");check("nav",22);expectText(14,1,"01/11");snap("mySongs");
+   for(const [i,bpm] of [150,142,89,84,133,149,162,174,155,150,96].entries()){
+     if(i){bar(5);go("down",2);press("A");press("down");}
+     check("field",i);if(i===9)snap("songCopy");
+     press("A");check("nav",19);assert.equal(read(projectAddress+1057),bpm);
+     if(!i)snap("savedSetup");finishSetup();check("song_mode",1);check("page",0);
+   }
+   console.log("PASS all 11 SAV songs through setup in Song mode");return;
+ }
+ if(process.argv.includes("drumLanes")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");restoreLanes();
+   for(let j=0;j<9;j++){
+     combo(["B","A"]);check("drum_piano",1);const step=state("cursor"),id=state("drum_kind");
+     selectThenB();check("nav",18);expectText(1,2,"VELOCITY");if(!j)snap("directVel");
+     press("select");expectText(1,2,"PAN");press("B");check("nav",0);check("drum_piano",1);check("cursor",step);check("drum_kind",id);
+     press("B");check("page",7);if(j<8)press("down");
+   }
+   console.log("PASS all nine drum piano lane shortcuts");return;
  }
  if(process.argv.includes("kickFirst")){
    const p=projectAddress;
@@ -1439,31 +1460,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("readPlaylist")){
    go("down",2);press("A");check("nav",22);
-   expectText(14,1,"11/22");go("up",10);expectText(14,1,"01/22");expectText(6,5,"LAVANDA RKT");snap("orderedSongs");
-   press("A");check("message",2);assert.equal(read(projectAddress+1057),96);
-   press("B");bar(3);snap("orderedPlaylist");
+   expectText(14,1,"11/11");go("up",10);expectText(14,1,"01/11");expectText(6,5,"LAVANDA RKT");snap("orderedSongs");
+   press("A");check("message",2);finishSetup();check("song_mode",1);assert.equal(read(projectAddress+1057),96);
+   bar(3);snap("orderedPlaylist");
    console.log("PASS Studio playlist order loaded in ROM");return;
- }
- if(process.argv.includes("factorySav")){
-   const data=Buffer.alloc(131072);
-   for(let i=0;i<11;i++){
-     if(!i){go("down",2);press("A");}
-     else{bar(5);go("down",2);press("A");press("select");}
-     check("nav",22);check("field",17);go("down",i);check("field",17+i);press("A");finishSetup();
-     bar(5);while(state("save_slot")!==i)press("right");
-     press("down");press("A");check("message",1);
-     press("B");if(state("nav")===1)press("B");
-   }
-   for(let bank=0;bank<16;bank++){
-     write(0x4000,bank);
-     for(let j=0;j<8192;j++)data[8192*bank+j]=read(0xa000+j);
-   }
-   // Only export song records and settings, never editor scratch, undo or sample cache.
-   data.fill(0,3*8192,5*8192);data.fill(0,15*8192);
-   data[15*8192]=81;data[15*8192+2]=7;
-   for(let i=0;i<11;i++)data[15*8192+60+i]=data[8192*(i<7?i+5:i-2)+(i<7?0:0x980)+2313]+1;
-   fs.writeFileSync(path.join(root,"build/Factory.sav"),data);
-   console.log("PASS exported eleven ROM projects");return;
  }
  if(process.argv.includes("slots")){
    press("A");bar(5);press("down");press("A");check("message",1);

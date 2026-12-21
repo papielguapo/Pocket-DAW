@@ -46,22 +46,9 @@ void init_song(void) {
     project.inst[1].duty=1;project.inst[1].volume=10;
     project.inst[2].wave=3;project.inst[3].volume=10;
     project.song[12]=1;
-    for(p=0;p<3;p++){
-        static const uint8_t pad[]={25,28,32,28,25,28,32,35};
-        static const uint8_t lead[]={44,40,37,35};
-        for(s=0;s<8;s++){
-            project.notes[p][0][s*2]=pad[s]-p;
-            project.lengths[p][0][s*2]=2;
-        }
-        for(s=0;s<4;s++){
-            project.notes[p][1][s*4]=lead[s]-p;
-            project.lengths[p][1][s*4]=s==0?3:2;
-        }
-        project.notes[p][2][0]=1;project.notes[p][2][6]=4;project.notes[p][2][10]=p?6:1;
-        project.lengths[p][2][0]=4;project.lengths[p][2][6]=3;project.lengths[p][2][10]=4;
-        project.hits[p][4]=0x441;project.hits[p][1]=0x100;project.hits[p][6]=p==2?0xD555:0x5555;
-    }
-    project.song[0]=0;project.song[1]=1;project.song[2]=0;project.song[3]=2;init_arrangement();project.song[8]=1;strcpy(project.name,"UNTITLED");
+    project.length=1;
+    PRO_BANK(4);for(p=4;p<13;p++)MIX->mute[p]=p==7?128:2;PRO_BANK(3);
+    init_arrangement();project.song[8]=1;strcpy(project.name,"UNTITLED");
 }
 /* A single project in battery-backed MBC5 RAM. Header committed last. */
 uint16_t checksum(const uint8_t *bytes, uint16_t size) {
@@ -149,73 +136,6 @@ uint8_t read_song(void) {
     }message=ok?2:3; message_time=clock_read(); return ok;
 }
 
-// New templates share the 16-bar playlist in desktop.c. Each note number
-// is a semitone above C1 (1). Zero marks space until the next attack.
-static void underground(uint8_t jerk){
-    static const uint8_t lead[2][4][16]={
-        {{56,0,51,0,52,0,56,0,44,0,0,0,0,52,44,0},
-         {44,0,52,0,44,0,0,0,0,0,49,0,44,0,47,0},
-         {47,51,0,0,0,0,0,0,51,0,0,0,46,0,51,0},
-         {51,0,0,46,0,51,46,0,0,0,54,51,46,0,0,0}},
-        {{51,0,54,0,51,0,47,0,44,52,51,52,49,0,0,52},
-         {44,0,0,47,44,0,56,51,0,0,0,52,44,0,47,0},
-         {52,0,44,0,0,0,0,51,0,0,0,52,0,0,44,0},
-         {44,47,51,0,0,0,0,0,51,0,0,0,47,0,52,51}}
-    };
-    static const uint8_t chords[2][4][4]={
-        {{40,39,40,44},{37,40,44,40},{39,44,47,39},{42,39,46,42}},
-        {{33,37,32,33},{37,33,37,32},{40,35,40,35},{39,42,35,40}}
-    };
-    static const uint8_t bass[2][4]={{1,1,8,3},{9,9,13,13}};
-    static const uint16_t attacks[2][4]={{0x0001,0x0410,0x1041,0x0141},{0x1041,0x0410,0x1001,0x0011}};
-    static const uint16_t hats[2][4]={{0x5455,0x5445,0x1455,0x5445},{0x1443,0x4453,0x1441,0x4451}};
-    uint8_t p,j,t,l,n,x;
-    uint16_t hits;
-    strcpy(project.name,jerk?"SHINE N PCE":"GASSED UP");
-    project.bpm=jerk?162:149;
-    project.inst[0].volume=jerk?6:7;project.inst[0].duty=jerk?2:1;
-    project.inst[0].decay=jerk?4:2;
-    project.inst[1].volume=10;project.inst[1].duty=jerk?1:0;project.inst[1].decay=jerk?3:2;
-    project.inst[2].volume=13;project.inst[3].volume=10;
-    project.song[8]=jerk?6:1;
-    for(p=0;p<8;p++){
-        j=p&3;hits=attacks[jerk][j];
-        if(p>=4)hits|=jerk?0x4000:0x1000;
-        for(t=0;t<16;t++){
-            if(!(t&3)){
-                project.notes[p][0][t]=chords[jerk][j][t>>2];
-                project.lengths[p][0][t]=jerk?4:3;
-            }
-            n=lead[jerk][j][t];
-            if(n){
-                project.notes[p][1][t]=n+(p>=4&&t>=12?12:0);
-                for(l=1;l<4&&t+l<16&&!lead[jerk][j][t+l];l++);
-                project.lengths[p][1][t]=l;
-            }
-            if(hits&(1u<<t)){
-                x=bass[jerk][j];
-                if(!jerk&&j==3&&t>=8)x=11;
-                if(p>=4&&t>=12)x+=12;
-                project.notes[p][2][t]=x;
-                for(l=1;l<(jerk?6:9)&&t+l<16&&!(hits&(1u<<(t+l)));l++);
-                project.lengths[p][2][t]=l;
-            }
-        }
-        project.hits[p][jerk?8:7]=0x0100;
-        project.hits[p][6]=hats[jerk][j];
-        if(p>=4){
-            project.hits[p][6]|=0x8000;
-            LANE(p,6)[15]=128;
-            if(jerk)project.fx[p][1]=0x4000;
-        }
-    }
-    PRO_BANK(4);
-    MIX->scale=scale=1;MIX->root=root=jerk?0:7;
-    MIX->swing=jerk?0:1;MIX->drive=jerk?2:0;
-    for(p=0;p<8;p++)for(t=0;t<16;t+=2)
-        MIX->pat[p].velocity[9][t]=(t&2)?10:14;
-    PRO_BANK(3);
-}
 // 18 x 6 tiles, followed by thin faders and a scroll rail. Only the
 // custom wave editor also uses this part of VRAM. It redraws on entry.
 void scope_bytes(uint8_t kind);
@@ -475,47 +395,7 @@ static void channels(uint8_t op){
     }
 }
 #include "midi_rx.h"
-// Lavender Town MIDI tracks 0, 1 and 2, bars 5-12. Pulse 1 leads an octave up.
-static void lavender(void){
-    static const uint8_t bell[]={37,44,48,43};
-    static const uint8_t lead[]={32,0,32,0,29,0,29,0,32,31,29,36,26,0,26,0,
-                                32,0,32,0,31,0,31,0,36,32,31,36,37,0,37,0};
-    static const uint8_t low[]={17,15,13,17};
-    static const uint8_t walk[]={17,13,12,17};
-    uint8_t p,t,i,ch;
-    strcpy(project.name,"LAVANDA RKT");project.bpm=96;
-    project.inst[0].duty=0;project.inst[0].volume=7;project.inst[0].decay=2;
-    project.inst[1].duty=2;project.inst[1].volume=9;project.inst[1].decay=3;
-    project.inst[2].wave=3;project.song[8]=6;project.inst[2].volume=14;
-    PRO_BANK(4);MIX->swing=3;MIX->drive=4;MIX->root=root=4;MIX->scale=scale=1;
-    for(i=4;i<13;i++)if(i!=7&&i!=9&&i!=10&&i!=11)MIX->mute[i]=2;
-    PRO_BANK(3);
-    for(p=0;p<8;p++){
-        project.hits[p][4]=p&1?0x0901:0x0109;
-        project.hits[p][6]=p==7?0xc444:0x4444;
-        project.hits[p][7]=p&1?0x0282:0x0880;
-        project.hits[p][8]=0x1010;
-        for(i=0;i<4;i++){
-            t=i*4;
-            project.notes[p][0][t]=bell[i];project.lengths[p][0][t]=2;
-            if(lead[p*4+i]){
-                project.notes[p][1][t]=lead[p*4+i];
-                project.lengths[p][1][t]=p%4==2?3:6;
-            }
-            t+=i==3?1:2;
-            project.notes[p][2][t]=p%4==3?walk[i]:low[p%4]+(i==1?7:0);
-            project.lengths[p][2][t]=i==3?3:(i==0&&!(p&1))||(i==2&&(p&1))?1:2;
-            LANE(p,6)[4*i+2]=i&1?29:23;
-        }
-        if(p==7)LANE(p,6)[15]=128|32;
-    }
-    for(t=0;t<16;t++){
-        p=t&7;if(t<8)project.song[t]=p;
-        for(ch=0;ch<4;ch++)clip_set(ch,t,(t<2&&ch>=2)||(t==7&&ch>=2)||(t==15&&ch==1)?15:p);
-    }
-}
 uint8_t song_bank(uint8_t op){
-    if(op==26){lavender();return 0;}
     if(op>=22&&op<=24){channels(op);return 0;}
     if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
@@ -525,7 +405,6 @@ uint8_t song_bank(uint8_t op){
     if(op==15){set_bkg_data(128,12,mixer_art);return 0;}
     if(op==16){set_bkg_data(128,34,sweep_art);return 0;}
     if(op==17){set_bkg_data(236,9,mixer_art+12*16);return 0;}
-    if(op==12||op==13){underground(op-12);return 0;}
     if(op==10){link_input();return 0;}
     if(op==11){status=have=0;return 0;}
     if(op==0)init_song();

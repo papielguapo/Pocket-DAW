@@ -49,85 +49,6 @@ static void action(void){
     else if(choice==10){page=9;bar_cursor=drum_piano=0;}
     else {synth(tabs[choice]);if(tab==8&&(page==7||drum_piano))staff=3+rack_row+(track==2?0:6);}
 }
-// Four-bar motifs with an alternate section, drums and bass on separate lanes.
-static void original_motif(uint8_t g){
-    static const char * const titles[]={"MASK OFF","DIOR","DESPACITO","NY STATE","MTG CORAL"};
-    static const uint8_t tempos[]={150,142,89,84,133};
-    static const uint8_t roots[]={2,7,11,0,2};
-    static const uint8_t bass[5][4]={{3,3,1,3},{8,8,4,6},{12,8,3,10},{1,1,1,1},{3,3,11,10}};
-    static const uint8_t lead[5][4][16]={
-        {{51,0,0,0,53,54,56,0,58,0,0,0,54,0,56,0},
-         {0,0,0,0,0,0,0,0,0,0,0,0,58,56,54,0},
-         {53,0,0,0,56,54,53,0,51,0,0,0,49,0,51,0},
-         {0,0,0,0,0,0,0,0,0,0,0,0,39,0,46,0}},
-        {{56,0,51,0,0,0,0,0,58,0,59,0,58,0,56,0},
-         {58,0,0,0,0,0,0,0,59,0,0,0,0,0,0,0},
-         {56,0,51,0,0,0,0,0,58,0,59,0,58,0,56,0},
-         {58,0,0,0,0,0,0,0,59,0,0,0,58,0,51,0}},
-        {{51,0,0,0,50,0,0,0,48,0,0,0,43,0,43,43},
-         {43,0,43,0,48,48,48,0,48,0,48,46,48,0,44,0},
-         {44,0,44,44,44,0,48,48,48,48,48,50,51,0,46,0},
-         {46,0,46,46,46,0,51,51,51,51,51,53,53,0,50,0}},
-        {{0,0,0,32,42,0,32,0,41,0,0,32,39,0,32,0},
-         {0,0,0,32,42,0,32,0,41,0,32,0,39,0,0,0},
-         {0,0,0,32,42,0,32,0,41,0,0,32,39,0,32,0},
-         {0,0,0,32,42,0,32,0,41,0,0,32,39,0,0,0}},
-        {{51,51,0,51,0,56,56,0,54,54,0,54,0,53,53,50},
-         {51,51,0,51,0,56,56,0,54,54,0,54,0,53,53,50},
-         {51,51,0,51,0,56,56,0,54,54,0,54,0,53,53,50},
-         {51,51,0,51,0,56,56,0,54,54,0,54,0,53,53,50}}
-    };
-    static const uint16_t sn[]={0x100,0x2010,0x4848,0x1010,0x1248};
-    static const uint16_t kicks[]={0x2441,0x4821,0x1111,0x0541,0x2525};
-    static const uint16_t hats[]={0x5555,0x9249,0x2222,0x5555,0xaaaa};
-    uint8_t i,j,t,l,b,v;
-    project.bpm=tempos[g];strcpy(project.name,titles[g]);
-    project.inst[1].duty=g==0?2:g==4?0:1;project.inst[1].volume=12;
-    project.inst[1].decay=g==1?1:g==3?6:3;
-    project.inst[0].volume=6;project.inst[2].volume=13;project.inst[3].volume=9;
-    if(g==4)project.inst[2].wave=0;
-    for(i=0;i<8;i++){
-        j=i&3;b=bass[g][j];
-        for(t=0;t<16;t++){
-            v=lead[g][j][t];
-            if(v){
-                project.notes[i][1][t]=v+(i>=4&&g==4?12:0);
-                for(l=1;l<6&&l+t<16&&!lead[g][j][l+t];l++);
-                project.lengths[i][1][t]=g==3?1:l;
-            }
-            if(!(t&3)){
-                project.notes[i][0][t]=b+24+(t==4?7:t==8?12:i>=4?7:0);
-                project.lengths[i][0][t]=g==2?2:3;
-            }
-            if(kicks[g]&(1u<<t)){
-                project.notes[i][2][t]=b+(i>=4&&t>=10?12:0);
-                for(l=1;l<4&&l+t<16&&!(kicks[g]&(1u<<(t+l)));l++);
-                project.lengths[i][2][t]=l;
-            }
-        }
-        project.hits[i][7]=sn[g];
-        project.hits[i][6]=(hats[g]|(i>=4?0x8000:0))&~sn[g];
-        if(i>=4)LANE(i,6)[15]=128;
-        if(g==1&&i>=4)project.fx[i][1]=0x20;
-    }
-    PRO_BANK(4);MIX->swing=g==3?5:0;MIX->root=root=roots[g];MIX->scale=scale=g==3?0:1;PRO_BANK(3);
-}
-static void cover(uint8_t g){
-    uint8_t i,v,ch;
-    memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
-    memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));
-    project.length=16;
-    if(g==10){run(11,26);return;}
-    if(g==9){run(17,5);return;}
-    if(g>=7){run(16,g);return;}
-    if(g<5)original_motif(g);
-    else run(11,12+g-5);
-    for(i=0;i<16;i++){
-        v=(i&3)+((i>=4&&i<8)||i>=12?4:0);
-        if(i<8)project.song[i]=v;
-        for(ch=0;ch<4;ch++)clip_set(ch,i,(i<2&&ch>=2)||(i==8&&ch==3)||(i==15&&ch==2)?15:v);
-    }
-}
 static void create(uint8_t n){
     if(playing)transport();
     if(n>=17){
@@ -136,8 +57,7 @@ static void create(uint8_t n){
         if(!loaded){enter(4);field=0;return;}
     }else{
     fresh_project();
-    if(n)cover(n-1);
-    else{
+    {
         memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
         memset(project.hits,0,sizeof(project.hits));memset(project.fx,0,sizeof(project.fx));project.length=1;
         project.bpm=120;strcpy(project.name,"UNTITLED");init_arrangement();
@@ -171,7 +91,7 @@ static void menus(void){
     if(e&J_B){
         b_used=1;
         if(nav==4||nav==12){uint8_t from=nav;enter(prior);choice=from==12?(prior==3?4:7):(prior==3?1:5);return;}
-        if(nav==13){enter(pending>0&&pending<=11?22:prior);return;}
+        if(nav==13){enter(prior);return;}
         if(nav==9&&page==4){rack();return;}
         nav=0;return;
     }
@@ -216,7 +136,7 @@ static void menus(void){
         else if(choice==2){prior=3;enter(22);field=save_slot;message=0;}
         else{prior=3;enter(choice==4?12:4);}
 
-    }else if(nav==13){if(choice)create(pending);else enter(pending>0&&pending<=11?22:prior);}
+    }else if(nav==13){if(choice)create(pending);else enter(prior);}
     else if(nav==5)action();
     else if(nav==12){options^=1<<choice;PRO_BANK(15);EX[2]=options;PRO_BANK(3);}
     else if(nav==9){
@@ -533,6 +453,10 @@ static void popup(uint8_t c){
 // for white transport text on the same grey as BPM and PAT.
 static uint8_t transport_palette;
 void desktop(uint8_t op){
+    if(op==8){
+        lastpage=lastcursor=zone=barbase=baridx=cursor=track=bar=play_step=song_pos=0;
+        EX[0x1f8f]=0;rack();song_mode=1;enter(19);run(16,15);return;
+    }
     if(op==6){cmd=worm_code(proedges);return;}
     if(op==7){if(cmd==1)run(14,5);secret=0;return;}
     if(op==4){header(0);header(1);return;}
@@ -566,6 +490,6 @@ void desktop(uint8_t op){
         run(15,op);if(page==1&&!selecting&&!phrase_place)run(16,op+4);
     }
     if(!nav&&op==1&&removable())text(0,17,"SEL+UP:DELETE B:BACK");
-    if((nav==8||(nav==11&&!conflict))&&op==1)text(0,17,"SEL:LANES  B:BACK   ");
+    if((nav==8||(nav==11&&!conflict))&&op==1)text(0,17,nav==11?"SEL:VEL/PAN   B:BACK":track==2&&project.inst[2].wave==3?"SEL:VEL>SLIDE B:BACK":"SEL:VELOCITY  B:BACK");
 }
 

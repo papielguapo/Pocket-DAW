@@ -4,7 +4,7 @@
 uint8_t is_noise(uint8_t k);
 #include "detail.h"
 #include "lanes.h"
-#include "breaks.h"
+
 #include "lane_art.h"
 
 extern uint8_t sel_start,sel_end,sel_track,sel_pattern,plot_step;
@@ -371,6 +371,10 @@ static void setup(uint8_t op){
     text(1,16,"U/D:ROW   L/R:EDIT");text(1,17,choice>=5?"A:OPEN     B:DONE":choice==3?"A:TOGGLE   B:DONE":"A:DONE START:PLAY");
 }
 void detail(uint8_t op){
+    if(op==18){
+        set_bkg_data(128,sizeof(lane_art)/16,lane_art);
+        origin=0;kind=drum_kind;tool=notice=0;nav=18;dirty=1;return;
+    }
     if(op==16||op==17){
         set_bkg_data(128,sizeof(lane_art)/16,lane_art);
         origin=0;kind=rack_row+(track==2?0:6);notice=0;
@@ -378,7 +382,7 @@ void detail(uint8_t op){
     }
     if(op>=12){setup(op);return;}
     if(op==10||op==11){chrome(op==11);return;}
-    if(op==7||op==8){breaks(op==8);return;}
+
     if(op==9){if(origin==14&&!dirty){uint8_t old=(play_step+15)&15;set_bkg_tile_xy(2+old,7,screen[142+old]);set_bkg_tile_xy(2+play_step,7,141);}return;}
     if(op>=5){overlay(op==6);return;}
     if(op==4){

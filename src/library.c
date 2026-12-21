@@ -30,7 +30,7 @@ static void library_input(void){
         uint8_t count=5;
         choice=(choice+count+(e&J_UP?-1:1))%count;field=0;return;
     }
-    if(choice==4){if(e&J_A){nav=22;choice=0;field=17;}return;}
+    if(choice==4){if(e&J_A){nav=22;choice=0;field=save_slot;}return;}
     if(!choice){if(e&J_A)proarg=0;return;}
     if(!exists(n))field=1;
     else if(e&(J_LEFT|J_RIGHT))field=(field+(e&J_LEFT?2:1))%3;
@@ -72,50 +72,6 @@ static void library_draw(uint8_t c){
         text(1,16,existsHere?"L/R:ACTION  A:OK":"U/D:PICK    A:OK");
     }
     text(1,17,"B:BACK");
-}
-static void bongo(void){
-    static const uint8_t form[]={0,1,2,3,4,5,4,6,0,7,2,3,4,5,6,7};
-    static const uint8_t bass[]={6,6,2,4,6,2,4,1};
-    static const uint8_t motif[]={42,49,45,44,42,40,37,40};
-    static const uint16_t kick[]={0x0411,0x0421,0x0209,0x0841,0x2441,0x1049,0x0821,0x0041};
-    static const uint16_t clap[]={0x2090,0x1090,0x2410,0x4890,0x2490,0x9090,0x4890,0x6810};
-    uint8_t p,t,x,ch,b,v,l;uint16_t bit,rim,hats;
-    strcpy(project.name,"BONGOLOGIE");project.bpm=150;
-    project.inst[0].duty=1;project.inst[0].volume=6;project.inst[0].decay=3;
-    project.inst[1].duty=0;project.inst[1].volume=10;project.inst[1].decay=1;
-    project.inst[2].volume=14;project.inst[3].volume=13;project.song[8]=6;
-    PRO_BANK(4);MIX->swing=4;MIX->drive=5;MIX->root=root=5;MIX->scale=scale=1;
-    for(x=4;x<13;x++)if(x!=7&&x!=9&&x!=10&&x!=11)MIX->mute[x]=2;
-    PRO_BANK(3);
-    for(p=0;p<8;p++){
-        b=bass[p];rim=(p&1?0x2244:0x4824)&~clap[p];
-        hats=(p>=4?0xdddd:0x5555)&~(clap[p]|rim);
-        project.hits[p][4]=kick[p];project.hits[p][6]=hats;
-        project.hits[p][7]=rim;project.hits[p][8]=clap[p];
-        for(t=0;t<16;t++){
-            bit=1u<<t;
-            if(0x0841&bit){
-                project.notes[p][0][t]=b+24+(t==6?7:0);project.lengths[p][0][t]=3;
-            }
-            if((p&1?0x5292:0x2549)&bit)
-                project.notes[p][1][t]=motif[((t>>1)+(p&2))&7]+(p==6?12:0);
-            if((0x4282&bit)&&!(kick[p]&bit)){
-                project.notes[p][2][t]=b+(t==14&&p&1?12:0);
-                for(l=1;l<4&&t+l<16&&!((kick[p]|0x4282)&(1u<<(t+l)));l++);
-                project.lengths[p][2][t]=l;
-            }
-            if(!((clap[p]|rim|hats)&bit))continue;
-            x=clap[p]&bit?8:rim&bit?7:6;
-            LANE(p,x)[t]=x==7?(t&4?31:19):x==8?25:28;
-            if(p>=4&&t>=13&&x!=8)LANE(p,x)[t]|=128;
-            v=x==8?16:x==7?12:7;
-            PRO_BANK(4);MIX->pat[p].velocity[x+3][t]=v|(x==8?0:t&4?64:128);PRO_BANK(3);
-        }
-    }
-    for(t=0;t<16;t++){
-        p=form[t];if(t<8)project.song[t]=p;
-        for(ch=0;ch<4;ch++)clip_set(ch,t,(t<2&&ch==2)||(t==8&&ch>=2)||(t==15&&ch==1)?15:p);
-    }
 }
 static const char * const voices[]={"SOFT KEYS","LEAD","PLUCK","SQUARE","BELL","BASS","SHORT","ORGAN","SAW","TRIANGLE","SQUARE","DRAW WAVE"};
 static const char * const cats[]={"PULSE 1","PULSE 2","BASS WAV","808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","NOISE"};
@@ -531,7 +487,6 @@ void library_bank(uint8_t op){
     if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);audible_widths();return;}
     if(op==10||op==11){playlist_grid(op==11);return;}
     if(op>=6){samples(op-6);return;}
-    if(op==5)bongo();
-    else if(op)library_draw(op==2);
+    if(op)library_draw(op==2);
     else library_input();
 }

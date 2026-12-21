@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 partial class Kit {
     public static void CheckPlaylist(){
-        var s=File.ReadAllBytes("build/Factory.sav");
+        var s=File.ReadAllBytes("Pocket-DAW-Playlist.sav");
         var copy=(byte[])s.Clone();
         for(int i=0;i<11;i++){
             byte[] p=TransferSong(s,i,null);

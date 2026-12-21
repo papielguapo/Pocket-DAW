@@ -70,7 +70,7 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed&(J_UP|J_DOWN))confirm_yes=!confirm_yes;
         if(pressed&J_A){action=confirm_action;confirm_action=0;if(confirm_yes){
             if(action==1){save_slot=confirm_target;save_project();}
-            else if(action==2){uint8_t prev=save_slot;save_slot=confirm_target;if(!playing&&load_project()){event_sound();row=3;}else save_slot=prev;}
+            else if(action==2){uint8_t prev=save_slot;save_slot=confirm_target;if(!playing&&load_project()){event_sound();}else save_slot=prev;}
             else if(action==5)run(10,5);else paste_pattern(confirm_target);
         }}
         if(pressed)dirty=1;return 1;

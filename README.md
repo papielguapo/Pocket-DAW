@@ -141,7 +141,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 | Live FX | Momentary effects while the song plays. |
 | DJ / Link | Queue a pattern, mute parts, launch a scene or control sync. |
 
-An asterisk in the transport means the project has changes. After Save or Open you may land on the compact song screen. Use **↑ ↓** to pick a field, **← →** to adjust it and **B** to return to the rack.
+An asterisk in the transport means the project has changes. After saving you may land on the compact song screen. Use **↑ ↓** to pick a field, **← →** to adjust it and **B** to return to the rack.
 
 ### Song Setup
 
@@ -176,15 +176,15 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-[Download the 11-song starter save](Pocket-DAW-Playlist.sav). Keep your own save separate. In Studio, open **Canciones y plantillas → Abrir .sav**, select a track, use **Subir / Bajar**, then **Exportar copia .sav**. Match the copy’s filename to your ROM. The first 11 slots hold editable tracks and six are free. The ROM originals remain available below the saved list. This orders songs for manual playback.
+[Download the 11-song starter save](Pocket-DAW-Playlist.sav). Keep your own save separate. In Studio, open **Canciones y plantillas → Abrir .sav**, select a track, use **Subir / Bajar**, then **Exportar copia .sav**. Match the copy’s filename to your ROM. The first 11 slots hold editable tracks and six are free. The ROM contains no built-in songs. Playback between songs is manual.
 
 ![Reordered tracks on Game Boy Color](previews/guide/orderedSongs.png)
 
-Choose **Open Song** from Home or **Songs → Open Song** while editing. Saved projects (**SAV**, up to 17) and the 11 included songs (**ROM**) share one list. Empty slots are hidden. **Select** jumps between your save and the first included song. **A** on a built-in opens a working copy. Choose **Save Song** to keep it in a personal slot.
+Choose **Open Song** from Home or **Songs → Open Song** while editing. Only occupied SAV slots appear. **Select** jumps to the current slot. **A** opens Song Setup with the saved tempo, key and scale. Confirm with **A** to enter the Channel Rack in Song mode. With an empty save, **A** starts a new project.
 
-| Home | Songs | Included song selected |
+| Empty save | Songs | Song Setup |
 |---|---|---|
-| ![Home](previews/guide/newHome.png) | ![Slots](previews/guide/mySongs.png) | ![Built-in](previews/guide/includedSongs.png) |
+| ![Empty save](previews/guide/emptySongs.png) | ![Slots](previews/guide/mySongs.png) | ![Setup](previews/guide/savedSetup.png) |
 
 **Amen Cuts** uses PU1 for bass and the current drum kit for the break.
 
@@ -285,7 +285,7 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 
 ![Drum rack in monochrome](previews/guide/drums-dmg.png)
 
-Hold **A** on a hit, release it, then press **Select**. The top grid shows relative pitch. Each column lines up with its control below. The highlighted column is the current step. **← →** moves, **↑ ↓** edits, **Select** cycles lanes and **B** goes back to the note menu. On a melodic note Select opens Velocity. On Bass, another Select reaches 808 Slide.
+In any drum Piano Roll, hold **Select** and tap **B** for Velocity. Tap **Select** again for Pan and keep tapping to cycle lanes. **B** returns to the same step. From the rack, hold **A** on a hit, release it, then press **Select**. The top grid shows relative pitch. Each column lines up with its control below. The highlighted column is the current step. **← →** moves, **↑ ↓** edits, **Select** cycles lanes and **B** goes back to the note menu. On a melodic note Select opens Velocity. On Bass, another Select reaches 808 Slide.
 
 In the **808 Piano Roll**, hold Select and tap A anywhere along a note to toggle its slide. The arrow marks its start. The next pitched note is the target.
 

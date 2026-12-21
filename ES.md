@@ -24,6 +24,12 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 **Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
 
+## Piano Roll
+
+En un paso vacío, **Select + B** ajusta el pincel para las notas nuevas. Sobre una nota cambia solo esa nota. **X3** indica un tresillo. Mantén **A** para editar y pulsa **Select** para abrir Velocity y otra vez para Slide. **B** vuelve un nivel y mantiene el teclado fijo mientras la nota siga visible.
+
+![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/pianoHelp0.png)
+
 ## Sound Lab y slides melódicos
 
 En **OSC** de Harmony, Melody o Bass pulsa **Select + Arriba**. Usa **Capture A**, modifica el sonido y pulsa **Swap A/B** para comparar. Guarda la versión que prefieras. La comparación se borra al cargar otra canción.

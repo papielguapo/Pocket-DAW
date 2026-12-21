@@ -374,7 +374,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   const checkRoll=n=>{expectText(0,17,"SEL+B:X"+n+" HOLD A:EDIT");};
+   const checkRoll=n=>{expectText(0,17,"SEL+B:ROLL HOLD:EDIT");expectText(18,16,"X"+n);};
    cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else expectText(0,16,"SEL+A:SLIDE OFF");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
@@ -533,6 +533,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+1057,240);press("right");assert(Math.abs(width()-initial)<=1);
    write(p+1035,1);press("right");assert.equal(width(),96);
    console.log("PASS sample end, pitch, tempo and WAV bypass",initial);return;
+ }
+ if(process.argv.includes("rollReturn")){
+   const ch=+process.argv[4],p=projectAddress;
+   press("down");press("A");press("A");finishSetup();write(p+1027+ch*4,0);
+   go("down",ch);press("right");press("A");go("right",5);go("up",2);press("A");
+   const fields=["cursor","row","floor_note","baridx","pattern","track","page"];
+   const before=fields.map(state);
+   hold();check("nav",8);press("select");check("nav",18);press("select");press("B");press("B");
+   check("nav",0);assert.deepEqual(fields.map(state),before);
+   press("select",65);snap("pianoHelp"+ch);press("B");assert.deepEqual(fields.map(state),before);
+   console.log("PASS note, lane and help return",ch);return;
  }
  if(process.argv.includes("nativeSlide")){
    const ch=+process.argv[4],p=projectAddress,base=p+16*ch,from=ch===2?25:37;
@@ -1291,7 +1302,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS pattern automation ramp");return;
  }
  if(process.argv.includes("rollPaint")){
-   press("down");press("A");press("A");finishSetup();bar(2);selectThenB();selectThenB();
+   press("down");press("A");press("A");finishSetup();bar(2);expectText(11,17,"X1");selectThenB();expectText(11,17,"X2");selectThenB();
+   expectText(11,17,"X3");snap("rollBrushEmpty");
    press("A");press("right");press("A");snap("rollPaint");write(0x4000,4);
    assert.equal(read(0xa000)>>6,2);assert.equal(read(0xa001)>>6,2);write(0x4000,3);
    console.log("PASS melodic triplet brush");return;

@@ -494,6 +494,6 @@ void desktop(uint8_t op){
         run(15,op);if(page==1&&!selecting&&!phrase_place)run(16,op+4);
     }
     if(!nav&&op==1&&removable())text(0,17,"SEL+UP:DELETE B:BACK");
-    if((nav==8||(nav==11&&!conflict))&&op==1)text(0,17,nav==11?"SEL:VEL/PAN   B:BACK":track==2&&project.inst[2].wave==3?"SEL:VEL>SLIDE B:BACK":"SEL:VELOCITY  B:BACK");
+    if((nav==8||(nav==11&&!conflict))&&op==1)text(0,17,nav==11?"SEL:VEL/PAN   B:BACK":"SEL:VEL>SLIDE B:BACK");
 }
 

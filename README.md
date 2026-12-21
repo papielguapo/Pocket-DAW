@@ -4,6 +4,12 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Piano Roll
+
+On an empty step, **Select + B** sets the roll brush for new notes. Over a note it changes just that note. **X3** means a triplet. Hold **A** to edit, then tap **Select** for Velocity and again for Slide. **B** returns one level at a time and keeps the keyboard still while the selected pitch is visible.
+
+![X3](previews/guide/rollBrushEmpty.png) ![Roll](previews/guide/rollPaint.png) ![Controls](previews/guide/pianoHelp0.png)
+
 ## Sound Lab and melodic slides
 
 Open **OSC** on Harmony, Melody or Bass and press **Select + Up**. Choose **Capture A**, change the sound, then use **Swap A/B** to compare. Audition with playback stopped. The comparison buffer is temporary and clears on song load. Save the version you want to keep.

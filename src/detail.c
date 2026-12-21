@@ -115,9 +115,12 @@ static void controls(void){
         if(!kind&&track==2)cursor=head_at(cursor);
         if(page==1&&active(cursor)){
             uint8_t n=kind?pitch(cursor):project.notes[pattern][track][cursor];
-            floor_note=n<=6?1:n-6;
-            if(kind&&floor_note>52)floor_note=52;
-            if(floor_note>85)floor_note=85;
+            // Keep the viewport stable when returning from the lane editor.
+            if(n<floor_note||n>=floor_note+12){
+                floor_note=n<=6?1:n-6;
+                if(kind&&floor_note>52)floor_note=52;
+                if(floor_note>85)floor_note=85;
+            }
             row=floor_note+11-n;
         }
         nav=origin;plot_step=1;b_used=1;return;

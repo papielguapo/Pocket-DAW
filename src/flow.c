@@ -250,9 +250,12 @@ static void melodic_roll(uint8_t edit){
         tile(4+x,15+floor_note-n,(x==cursor&&n==floor_note+11-row?17:129)+r);
     }
     if(h<16){
-        text(0,17,"SEL+B:X  HOLD A:EDIT");tile(7,17,17+(vel[h]>>6));
+        text(0,17,"SEL+B:ROLL HOLD:EDIT");
+        text(18,16,"X");tile(19,16,17+(vel[h]>>6));
     }else{
-        text(0,17,"SEL+B:BRUSH X   B:BK");tile(13,17,17+EX[0x1f84+track]);
+        // The brush belongs to the editor in bank 3, not the song in bank 4.
+        PRO_BANK(3);
+        text(0,17,"SEL+B:ROLL X  B:BACK");tile(12,17,17+EX[0x1f84+track]);
     }
     PRO_BANK(3);
 }

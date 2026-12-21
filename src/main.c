@@ -561,7 +561,7 @@ void rack_fire(uint8_t kind){
 void step_play(void){ run(10,0); }
 void transport(void) {
     uint8_t c;
-    playing=!playing;
+    playing=!playing;EX[0x1f87]=0;
     if(linkmode==4){
         CRITICAL {clockphase=0;if(playing){SB_REG=0;SC_REG=129;}}
     }
@@ -860,6 +860,6 @@ void main(void) {
         // Drain queued rack moves before an expensive full map refresh on DMG.
         // Process each edge (including releases) and keep the playback clock live.
         if(_cpu!=CGB_TYPE&&dirty&&!nav&&!studio&&page==0&&input_read!=input_write&&!tools_open&&!sound_dialog&&!confirm_action)continue;
-        if(dirty){draw();run(20,8);}else run(20,9);
+        if(dirty){run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
     }
 }

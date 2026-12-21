@@ -109,6 +109,30 @@ static void note_info(void){
     text(12,2,"V");number(13,2,VEL(v));
     text(16,2,"X");tile(17,2,17+(v>>6));
 }
+static void slide_keys(void){
+    uint8_t x,y,n,i,c;
+    if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
+    set_bkg_data(160,5,slide_art);
+    // Match the pitched target and half-time boundary in engine.c.
+    c=(pattern<8&&(project.chain[pattern][1]&8))?8:16;
+    for(i=0;i<c;i++){
+        uint8_t t;
+        if(!project.notes[pattern][2][i]||!(project.fx[pattern][1]&(1u<<i)))continue;
+        for(x=i+1;x<c;x++){
+            n=project.notes[pattern][2][x];
+            if(n&&n<=96)break;
+        }
+        if(x==c){tile(4+i,3,62);continue;}
+        if(n<floor_note||n>=floor_note+12){tile(4+x,3,n<floor_note?54:62);continue;}
+        y=15+floor_note-n;
+        // Keep roll digits on the head and mark the last visible cell.
+        t=x;
+        while(x<15&&x+1<t+project.lengths[pattern][2][t]&&!project.notes[pattern][2][x+1])x++;
+        if(x!=t){tile(4+x,y,160);continue;}
+        t=screen[20u*y+4+x];
+        tile(4+x,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:164);
+    }
+}
 static void roll(uint8_t color){
     uint8_t i,x,y,n,c=drum_piano?4:colors[track];
     if(!color){
@@ -170,27 +194,7 @@ static void roll(uint8_t color){
         }
         return;
     }
-    if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
-    set_bkg_data(160,5,slide_art);
-    // Match the pitched target and half-time boundary in engine.c.
-    c=(pattern<8&&(project.chain[pattern][1]&8))?8:16;
-    for(i=0;i<c;i++){
-        uint8_t t;
-        if(!project.notes[pattern][2][i]||!(project.fx[pattern][1]&(1u<<i)))continue;
-        for(x=i+1;x<c;x++){
-            n=project.notes[pattern][2][x];
-            if(n&&n<=96)break;
-        }
-        if(x==c){tile(4+i,3,62);continue;}
-        if(n<floor_note||n>=floor_note+12){tile(4+x,3,n<floor_note?54:62);continue;}
-        y=15+floor_note-n;
-        // Keep roll digits on the head and mark the last visible cell.
-        t=x;
-        while(x<15&&x+1<t+project.lengths[pattern][2][t]&&!project.notes[pattern][2][x+1])x++;
-        if(x!=t){tile(4+x,y,160);continue;}
-        t=screen[20u*y+4+x];
-        tile(4+x,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:164);
-    }
+    slide_keys();
 }
 // Each bar has four 8x8 tiles. Draw two pixels per step, with pitch on
 // the vertical axis and a separate tick for every drum onset.
@@ -239,8 +243,54 @@ static void help_panel(uint8_t op){
     if(_cpu!=CGB_TYPE||nav==15)return;
     while(p<end){if(*p<64)*p+=160;p++;}
 }
+// Bank 3 transient view state. Never write the playback position into a song.
+static void follow_view(uint8_t op){
+    uint8_t *v=EX+0x1f87,p;
+    if(op==28){
+        if(v[1]){cursor=v[2];pattern=v[3];v[1]=0;}
+        if(playing&&!studio&&!nav&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&
+           (page==0||page==1||page==7))set_bkg_tile_xy((page==1?4:3)+play_step,3,97);
+        return;
+    }
+    v[1]=0;
+    if(!playing||studio||nav||tools_open||sound_dialog||confirm_action||selecting||phrase_place||v[0]||
+       (page!=0&&page!=1&&page!=2&&page!=7))return;
+    v[1]=1;v[2]=cursor;v[3]=pattern;
+    if(page==2){if(song_mode)cursor=song_pos;return;}
+    p=source_pat(page==7||drum_piano?3:track);
+    if(p<8)pattern=p;
+}
+static void live_rows(void){
+    uint8_t y,x,k,p;uint16_t active;
+    for(y=0;y<4;y++){
+        if(!y&&PU_LOCK)continue;
+        p=source_pat(y);active=0;
+        if(y==3&&p<8)for(k=0;k<10;k++)active|=project.hits[p][k];
+        for(x=0;x<16;x++){
+            uint8_t hit=p<8&&(project.notes[p][y][x]||(active&(1u<<x)));
+            tile(3+x,5+y*3,zone&&track==y&&cursor==x?(hit?104:98):hit?97:x&4?105:96);
+        }
+    }
+}
 void visuals(uint8_t op){
     uint8_t i,y,x,c,color=op==2;
+    if(op==25){slide_keys();return;}
+    if(op==26){
+        uint8_t p=source_pat(page==7||drum_piano?3:track),save=pattern;
+        if(!page){
+            if(song_mode)number(17,0,song_pos+1);
+            else if(p<8)number(17,0,p+1);
+            live_rows();
+            for(i=0;i<4;i++)set_bkg_tiles(3,5+3*i,16,1,screen+103+60*i);
+        }else{
+            if(p<8){pattern=p;text(14,0,"PAT");number(17,0,p+1);}
+            else text(14,0,"REST ");
+            if(page==7)run(15,6);else run(18,23);
+            pattern=save;
+        }
+        set_bkg_tiles(14,0,5,1,screen+14);return;
+    }
+    if(op==27||op==28){follow_view(op);return;}
     if(op>=30){help_panel(op);return;}
     if(op>=6){monitor_view(op);return;}
     if(op>=3){
@@ -265,8 +315,16 @@ void visuals(uint8_t op){
         memset(attributes+300,8,60);
     }
     if(studio||nav)return;
+    if(!color&&EX[0x1f88]){
+        if(!page)live_rows();
+        if(song_mode&&(page==0||page==2)){text(14,0,"BAR");number(17,0,song_pos+1);}
+        if((page==1||page==7)&&source_pat(page==7||drum_piano?3:track)>=8)text(14,0,"REST ");
+    }
     if(page==1)roll(color);
-    if(page==2&&!color)clips();
+    if(page==2&&!color){
+        if(EX[0x1f88]&&song_mode){EX[0x1f71]=0;EX[0x1f8c]=(song_pos&12)+1;EX[0x1f8b]=0;}
+        else clips();
+    }
     if(!page&&!color&&!zone){
         if(!(options&16))text(0,15,"HOLD SELECT FOR HELP");
         text(14,2,track==0?"PU1":track==1?"PU2":track==2?PU_LOCK?"PU1":"WAV":"KIT");

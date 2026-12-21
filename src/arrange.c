@@ -439,6 +439,24 @@ static void drum_grid(uint8_t color){
     }
 }
 void arrangement(uint8_t op){
+    if(op==6){
+        uint8_t list[9],n=rack_list(list),r=options&16?6:5,k=rack_row+(track==2?0:6);
+        uint8_t i,x,y,sel=0,p=source_pat(3);
+        for(i=0;i<n;i++)if(k==list[i])sel=i;
+        if(rack_plus)sel=n;
+        for(i=sel<r?0:sel+1-r,y=5;i<n&&y<4+2*r;i++,y+=2){
+            uint8_t *line=screen+20u*y+3,*attr=attributes+20u*y+3,*lane=LANE(pattern,list[i]);
+            uint16_t hits=p<8?project.hits[p][list[i]]:0;
+            for(x=0;x<16;x++,hits>>=1){
+                uint8_t roll=lane[x]>>6;
+                line[x]=hits&1?(roll?129+roll:97):x&4?105:96;
+                attr[x]=hits&1?4:x&4?7:6;
+            }
+            set_bkg_tiles(3,y,16,1,line);
+            if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(3,y,16,1,attr);VBK_REG=0;}
+        }
+        return;
+    }
     if(op==4){drum_grid(0);return;}
     if(op==5){plot_step=1;conflict=collision(0);choice=conflict?0:5;held=block=0;return;}
     if(!op){handle();return;}

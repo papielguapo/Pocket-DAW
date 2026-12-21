@@ -253,13 +253,23 @@ void play_bank(void) {
             set_bkg_tile_xy(2+prev,6,screen[122+prev]);set_bkg_tile_xy(2+play_step,6,97);
         }
         return;}
-    if(!studio&&!dirty&&!tools_open&&!sound_dialog&&!confirm_action&&page==0){
-        if(options&2){
-            uint8_t prev=(play_step+15)&15;
-            set_bkg_tile_xy(3+prev,3,screen[63+prev]);
-            set_bkg_tile_xy(3+play_step,3,97);
+    if(!studio&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&
+       (page==0||page==1||page==7||page==2)){
+        if(page==2&&song_mode&&!EX[0x1f87]){
+            if(!dirty&&(!play_step||EX[0x1f8b]))run(17,17);
+            return;
         }
-        return;
+        if(!play_step&&!dirty&&!EX[0x1f87]&&(song_mode||bars()>1)&&page!=2)run(21,26);
+        if(page==1&&play_step==1&&_cpu!=CGB_TYPE&&!dirty&&!EX[0x1f87]&&(song_mode||bars()>1))
+            set_bkg_tiles(0,10,20,6,screen+200);
+        if(page!=2){
+            uint8_t off=page==1?4:3,prev=(play_step+15)&15;
+            if(!dirty){
+                set_bkg_tile_xy(off+prev,3,screen[60+off+prev]);
+                set_bkg_tile_xy(off+play_step,3,97);
+            }
+            return;
+        }
     }
     if(!(options&2)&&!studio)return;
     if(studio){if(tab==5&&!dirty)run(9,6);return;}

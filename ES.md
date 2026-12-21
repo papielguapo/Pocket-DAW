@@ -77,6 +77,10 @@ Kick se queda primero. Las filas que quites conservan sus pasos. El proyecto gua
 
 ## Piano Roll y Playlist
 
+**START** activa el seguimiento automático. La Playlist avanza en páginas de cuatro compases. En Channel Rack, Piano Roll y Drum Rack, un cuadrado en la regla marca el paso actual. **REST** indica que la pista no tiene clip en ese compás.
+
+Si paras sin editar, recuperas tu posición anterior. Usa la cruceta o A para tomar el control mientras suena la canción. Para volver al seguimiento automático, para y pulsa START de nuevo.
+
 En Harmony, Melody y Bass, sitúate en la nota, mantén **Select** primero y pulsa **B** para recorrer ×1, ×2, ×3 y ×4. Las repeticiones se concentran en el primer paso y el último golpe conserva la cola de la nota. ×1 desactiva el roll. En 808 puedes combinarlo con el slide de **Select + A**. En Drums se mantiene **Select + izquierda/derecha**.
 
 

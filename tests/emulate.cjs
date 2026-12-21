@@ -37,7 +37,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
+ const useSong=["follow","meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
  if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
@@ -91,10 +91,46 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    check("playing",1);assert(count[1]>0);
    console.log("PASS timing",JSON.stringify({count,max}));return;
  }
+ if(process.argv.includes("follow")){
+   const which=process.argv[4]||"rack";
+   if(which==="playlist")bar(3);
+   if(which==="drums")go("down",3);
+   if(which==="drums"||which==="piano"){press("right");press("A");}
+   check("page",{rack:0,piano:1,drums:7,playlist:2}[which]);
+   if(process.argv.includes("live"))write(symbols._options,state("options")&~2);
+   const cur=state("cursor"),pat=state("pattern");
+   const snapshot=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
+   const original=snapshot();
+   press("start");check("playing",1);
+   const seen=new Set();let matched=0;
+   for(let j=0;j<90;j++){
+     frames(10);const pos=state("song_pos"),step=state("play_step");
+     if(step>15||step<4||state("dirty"))continue;
+     if(which==="playlist"){
+       if(text(4,13,2)!==String(pos+1).padStart(2,"0"))continue;
+       if(text(7+4*(pos&3),4,1).charCodeAt(0)!==129)continue;
+     }else if(text((which==="piano"?4:3)+step,3,1).charCodeAt(0)!==129)continue;
+     if(pos===4&&!seen.has(pos))snap("follow"+which);
+     seen.add(pos);matched++;
+   }
+   assert(seen.has(4)&&matched>25,JSON.stringify([which,matched,[...seen]]));
+   press("start");check("playing",0);check("cursor",cur);check("pattern",pat);
+   assert(original.equals(snapshot()),"follow changed song");
+   if(which==="playlist"){
+     press("start");frames(460);press("right");const pinned=state("cursor");
+     frames(200);check("cursor",pinned);assert.equal(text(4,13,2),String(pinned+1).padStart(2,"0"));
+     press("start");check("playing",0);
+   }
+   console.log("PASS follow",which,matched,seen.size);return;
+ }
  if(process.argv.includes("playlistTiming")){
    const mins=Number(process.argv[4]||1),mode="studio";
    assert(Number.isInteger(mins)&&mins>0);
-   check("nav",0);bar(3);check("page",2);check("song_mode",1);
+   check("nav",0);
+   const view=process.argv[5]||"playlist";
+   if(view==="playlist"){bar(3);check("page",2);}
+   else if(view!=="rack"){if(view==="drums")go("down",3);press("right");press("A");}
+   check("song_mode",1);
    assert(state("options")&2,"Studio profile required");
    const project=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
    const before=project();press("start");check("playing",1);
@@ -140,6 +176,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("start");check("playing",0);check("nav",0);assert(before.equals(project()));
    assert.equal(skips,0);assert.equal(long,0);assert(wraps>0);
    assert(Math.abs(steps-4*bpm*mins)<5,"unexpected average tempo");
+   if(view!=="playlist"){console.log("PASS playback timing",view);return;}
    // Read actual background tiles separately to avoid perturbing frame timing.
    function markers(){
      return [7,11,15,19].map(x=>text(x,4,1).charCodeAt(0)-32);
@@ -151,7 +188,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      const pos=state("song_pos");
      frames(10);
      if(state("song_pos")===pos)
-       assert.deepEqual(markers(),[0,1,2,3].map(x=>x===pos?97:0));
+       assert.deepEqual(markers(),[0,1,2,3].map(x=>x===(pos&3)?97:0));
    }
    press("start");frames(32);assert.deepEqual(markers(),[0,0,0,0]);
    console.log("PASS Studio playlist timing and markers");return;

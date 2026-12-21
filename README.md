@@ -540,6 +540,10 @@ Each note restarts the pitch sequence. The four pitches share one hardware voice
 
 ## Playlist
 
+**Start** follows playback automatically. The Playlist switches four-bar pages as the song advances. In the Channel Rack, Piano Roll and Drum Rack, a moving square on the ruler shows the current step. Song playback follows the pattern for each track. Compact previews keep the playhead responsive. **REST** means there is no clip for this track.
+
+Stop without editing to return to your original position. Use the D-pad or A to take control while the song keeps playing. Stop and start again to resume following.
+
 | Three linked bars | Paint Track | Drum selection |
 |---|---|---|
 | ![Bar assignments](previews/guide/threeBars.png) | ![Linked clips](previews/guide/threePlaylist.png) | ![Track colors](previews/guide/colorDrums.png) |

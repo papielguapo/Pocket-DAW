@@ -356,6 +356,14 @@ static void help_input(void){
     uint16_t now;
     uint8_t paint=!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&(page==1||page==7||page==2);
     uint8_t can_rec=paint&&page==1&&!drum_piano&&track<3&&!playing;
+    // A deliberate edit pins the displayed pattern until transport restarts.
+    if(playing&&!EX[0x1f87]&&h[0]==0&&!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&
+       (e&(J_LEFT|J_RIGHT|J_UP|J_DOWN|J_A))&&!(prokeys&J_START)&&(paint||!page)){
+        uint8_t p=source_pat(page==7||drum_piano?3:track);
+        if(page==2){if(song_mode)cursor=song_pos;}
+        else if(p<8)pattern=p;
+        EX[0x1f87]=1;dirty=1;
+    }
     if(h[0]==3){record_take(0);return;}
     if(h[0]!=2){
         if(nav==15||nav==29||old_keys||prokeys!=J_SELECT||e!=J_SELECT||input_read!=input_write){h[0]=0;return;}
@@ -409,6 +417,38 @@ static void help_input(void){
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 void flow_bank(uint8_t op){
+    if(op==23){
+        uint8_t i,x,n,j,r,p=source_pat(drum_piano?3:track),*line;
+        uint8_t c=drum_piano?4:track==2?5:track+2;
+        for(i=0;i<12;i++){
+            line=screen+84+20u*i;
+            static const uint8_t grid[]={111,109,109,109,111,108,108,108,111,109,109,109,111,108,108,108};
+            memcpy(line,grid,16);
+            if(_cpu==CGB_TYPE)memset(attributes+84+20u*i,6,16);
+        }
+        if(p<8)for(x=0;x<16;x++){
+            if(drum_piano){
+                if(!(project.hits[p][drum_kind]&(1u<<x)))continue;
+                n=LANE(p,drum_kind)[x]&63;if(!n)n=25;r=LANE(p,drum_kind)[x]>>6;
+            }else{
+                n=project.notes[p][track][x];if(!n)continue;
+                PRO_BANK(4);r=MIX->pat[p].velocity[track][x]>>6;PRO_BANK(3);
+            }
+            if(n<floor_note||n>=floor_note+12)continue;
+            i=15+floor_note-n;
+            line=screen+20u*i+4;
+            for(j=x;j<16&&(j==x||(!drum_piano&&j<x+project.lengths[p][track][x]&&!project.notes[p][track][j]));j++){
+                line[j]=j==x?(r?129+r:171):173;
+                attributes[20u*i+4+j]=c;
+            }
+            if(j>x+1){if(!r)line[x]=172;line[j-1]=174;}
+        }
+        if(p<8&&track==2&&!drum_piano)run(21,25);
+        // The single-speed DMG shares its first beat with the PCM attack.
+        set_bkg_tiles(0,4,20,_cpu==CGB_TYPE?12:6,screen+80);
+        if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,4,20,12,attributes+80);VBK_REG=0;}
+        return;
+    }
     if(op==22){
         uint8_t v=EX[0x1f84+track],*p=MIX->pat[pattern].velocity[track]+cursor;
         PRO_BANK(4);*p=(*p&63)|(v<<6);PRO_BANK(3);return;

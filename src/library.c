@@ -481,7 +481,54 @@ static void chain_view(uint8_t color){
     text(1,17,"B:ROLL START:PLAY");
 }
 #include "backstack.h"
+// Playback uses fixed activity tiles so page turns never upload clip art.
+static void follow_playlist(void){
+    uint8_t x,y,b,p,col,base=song_pos&12;
+    uint8_t *line;
+    if(!play_step){
+    number(17,0,song_pos+1);number(4,13,song_pos+1);
+    set_bkg_tiles(17,0,2,1,screen+17);set_bkg_tiles(4,13,2,1,screen+264);
+    for(x=0;x<16;x++)screen[64+x]=x==song_pos?104:x<project.length?97:96;
+    for(x=0;x<4;x++){
+        col=84+4*x;
+        screen[col]=x==(song_pos&3)?30:0;number(5+4*x,4,base+x+1);
+        screen[col+3]=x==(song_pos&3)?97:0;
+        memset(attributes+col,x==(song_pos&3)?9:8,4);
+    }
+    set_bkg_tiles(4,3,16,1,screen+64);
+    set_bkg_tiles(4,4,16,1,screen+84);
+    if(_cpu==CGB_TYPE){
+        VBK_REG=1;set_bkg_tiles(4,4,16,1,attributes+84);VBK_REG=0;
+    }
+    if(EX[0x1f8c]==base+1)return;
+    EX[0x1f8c]=base+1;
+    EX[0x1f8b]=1;
+    }
+    y=EX[0x1f8b]-1;
+    if(y<4){
+        EX[0x1f8b]=y==3?0:y+2;
+        line=screen+104+40*y;
+        for(x=0;x<4;x++){
+            p=clip_get(y,base+x);col=4*x;
+            if(p>=8){memset(line+col,0,4);memset(line+col+20,0,4);continue;}
+            line[col]=139;line[col+1]=128;line[col+2]=129;line[col+3]=130+p;
+            if(y==3){
+                uint16_t hits=0;
+                for(b=0;b<10;b++)hits|=project.hits[p][b];
+                for(b=0;b<4;b++,hits>>=4)line[col+20+b]=147+(hits&15);
+                continue;
+            }
+            for(b=0;b<4;b++){
+                uint8_t *n=project.notes[p][y]+4*b;
+                line[col+20+b]=147+(n[0]?1:0)+(n[1]?2:0)+(n[2]?4:0)+(n[3]?8:0);
+            }
+        }
+        set_bkg_tiles(4,5+2*y,16,1,line);
+        set_bkg_tiles(4,6+2*y,16,1,line+20);
+    }
+}
 void library_bank(uint8_t op){
+    if(op==17){follow_playlist();return;}
     if(op==15||op==16){backstack(op==16);return;}
     if(op==13||op==14){chain_view(op==14);return;}
     if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);audible_widths();return;}

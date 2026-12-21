@@ -1216,6 +1216,20 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);
    assert.equal(read(p+1035),10);assert.deepEqual(draw(),previous);console.log("PASS 24 waves, Sine, oscillator and reload");return;
  }
+ if(process.argv.includes("homeCursor")){
+   for(let i=0;i<5;i++){
+     check("choice",i);
+     for(let j=0;j<5;j++){
+       const base=0x9800+(5+2*j)*32;
+       assert.equal(read(base+1),i===j?30:0);
+       assert.equal(read(base+2),228+j);
+       assert.equal(read(base+17),0);
+     }
+     if(process.argv.includes("cgb"))snap("homeCursor"+i);
+     press("down");
+   }
+   check("choice",0);console.log("PASS left cursor on all five home rows");return;
+ }
  if(process.argv.includes("songList")){
    snap("newHome");go("down",2);press("A");check("nav",22);check("field",17);expectText(14,1,"01/11");press("right");check("field",26);snap("includedSongs");press("left");check("field",17);press("A");finishSetup();
    bar(5);press("down");press("A");check("message",1);press("down");press("A");check("nav",22);expectText(14,1,"01/12");expectText(1,5,"SAV");expectText(1,6,"ROM");snap("mySongs");

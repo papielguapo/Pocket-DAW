@@ -167,7 +167,7 @@ static const char * const tips[][9]={
     {"SEL+B:ROLL HOLD:EDIT","SEL+UD:OCT SEL+LR:SZ","B+UD:LENGTH B+A:DEL","B+LR:PAT B+SEL:TOOLS","B+START:BARS B:BACK","SEL+START:WINDOWS","SEL:MENU START:PLAY","A:NOTE HOLD A:EDIT"},
     {"B+A:ERASE SEL:MENU","SEL+START:WINDOWS","START:PLAY B:RACK","LR:STEP UD:PITCH","B+SEL:TOOLS","A:PITCH SEL+LR:ROLL"},
     {"SEL+A:DECAY B+ST:WID","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","LR:STEP UD:PITCH","B+SEL:TOOLS","START:PLAY B:RACK"},
-    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+LR:FIL","UP:MANAGE B+LR:PAT","B+SEL:TOOLS","B+START:SND OR WIDTH","SEL+START:WINDOWS","SEL:MENU START:PLAY","A+LR:PAINT B:BACK"},
+    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+LR:FIL","UP:MANAGE B+LR:PAT","B+SEL:TOOLS","B+START:SND/WIDTH","A+LR:PAINT B:BACK"},
     {"B+UD:LENGTH SEL:MENU","B+SEL:TOOLS","SEL+START:WINDOWS","START:PLAY B:BACK"},
     {"UD:ROW LR:SET B:BACK","SEL+LR:CHANNEL","SEL+A:WAVE SEL:FX","START:PLAY A:TEST"},
     {"SEL:OSC SEL+LR:CH","UD:ROW LR:SET B:OSC","SEL+A:WAVE START:PLY"},
@@ -178,7 +178,7 @@ static const char * const tips[][9]={
     {"B:BACK START:PLAY","HOLD A:FAVORITE","UD:SOUND LR:BANK"},
     {"UD:ROW START:PLAY"},
     {"SEL:MENU START:PLAY","UD:CHANNEL LR:GRID","SEL+START:WINDOWS","SEL+B:CREATE B:HOME"},
-    {"SEL+UP:DELETE","SEL+A:INST B+A:PIANO","B+UD:MOVE B+LR:PAT","SEL+DOWN:MANAGE","B+START:SND OR WIDTH","SEL+START:WINDOWS","SEL:MENU START:PLAY","B+SEL:TOOLS A+LR:INK"},
+    {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+LR:FIL","B+UD:MOVE B+LR:PAT","SEL+UP:DEL SEL+DN:ROW","B+START:SND/WIDTH","B+SEL:TOOLS"},
     {"SEL:MENU LR:SOURCE","START:PLAY B:BACK"},
     {"SEL:CLOSE START:PLAY","LR:CHOOSE A:OPEN"},
     {"START:RACK B:BACK"},
@@ -287,42 +287,85 @@ static uint8_t tip_set(void){
     if(page==1)return drum_piano?(track==3?5:4):track==2?(project.inst[2].wave==3?3:69):2;
     if(page==6)return 70;
     if(page==3)return 72;
-    if(page==7&&rack_plus)return 73;
-    if(page==7&&!rack_plus)return track==3||(track==2&&rack_row&&rack_row!=4)?17:6;
+    if(page==7&&rack_plus)return 0;
+    if(page==7)return track==3||(track==2&&rack_row&&rack_row!=4)?17:6;
     if(page==2)return 7;
     if(page==9)return 22;
     if(page==5)return 25;
     return 0;
 }
+// Save the source editor before SELECT replaces it with the window list.
 static void footer(uint8_t redraw){
-    uint8_t *state=EX+0x1f00,id=state[0],phase=state[1];
-    uint16_t now=clock_read();
-    uint8_t pair;
-    if(id>=sizeof(tips)/sizeof(tips[0])||phase>8){state[0]=state[1]=id=phase=0;}
-    if(redraw){
-        uint8_t next=tip_set();
-        if(next!=id||proedges){state[0]=id=next;state[1]=phase=0;*(uint16_t*)(state+2)=now;}
-        if(!id)return;
-        memcpy(state+4,screen+320,40);
-    }else if(!id)return;
-    pair=(id>=1&&id<=7)||id==16||id==17||id==69;
-    if((uint16_t)(now-*(uint16_t*)(state+2))>=768){
-        *(uint16_t*)(state+2)=now;
-        phase=tips[id][phase]?phase+1+pair:0;state[1]=phase;
-    }else if(!phase||!redraw)return;
-    if(phase){
-        if(pair){
-            memset(screen+320,0,20);
-            if((id==17||id==6)&&phase==6)text(0,16,track==3||is_noise(rack_row)?"B+START:NOISE WIDTH":"B+START:NEXT SAMPLE");
-            else text(0,16,tips[id][phase-2]);
+    uint8_t id,i;
+    if(!redraw||nav==1||nav==2||nav==29)return;
+    id=tip_set();EX[0x1f00]=id;
+    if(!id||(options&16)||(!nav&&!studio&&page==7))return;
+    // Only fill spare lines. Never cover notes, controls or a modal prompt.
+    if(nav==15||nav==13||nav==12||nav==3||nav==11||nav==8||nav==10)return;
+    for(i=0;i<40;i++)if(screen[280+i])return;
+    text(0,14,tips[id][0]);
+    if(tips[id][1])text(0,15,tips[id][1]);
+    set_bkg_tiles(0,14,20,2,screen+280);
+    if(_cpu==CGB_TYPE){
+        memset(attributes+280,8,40);VBK_REG=1;
+        set_bkg_tiles(0,14,20,2,attributes+280);VBK_REG=0;
+    }
+}
+static void more(uint8_t op){
+    static const uint8_t pages[]={16,6,17,2,3,69,4,5,7,14,60,8,9,10,66,35,13,44,58,25,12,22,32,46,47,48,49,50,51,55,56,57};
+    static const char * const titles[]={"CHANNEL RACK","KICK","DRUMS","PIANO ROLL","808 ROLL","BASS ROLL","SAMPLE ROLL","NOISE ROLL","PLAYLIST","BROWSER","BASS ENGINE","OSC / ADSR","MOD / PRESET","MIXER","SONGS","SETTINGS","LIVE","NOISE","KICK ENGINE","DRAW WAVE","NOTE EDIT","PAT BARS","BANKS","PLUGG","CHORDS","RANDOM","STEP FX","GROOVE","SOUND","SONG FORM","QUEUE","TAKE"};
+    uint8_t i,e=proedges,id=EX[0x1f00],p=0;
+    for(i=0;i<sizeof(pages);i++)if(pages[i]==id)p=i;
+    if(!op){
+        if(!e)return;
+        dirty=1;
+        if(e&(J_B|J_SELECT)){nav=0;b_used=1;return;}
+        if(e&J_START)transport();
+        if(e&J_LEFT)choice=(choice+sizeof(pages)-1)%sizeof(pages);
+        if(e&J_RIGHT)choice=(choice+1)%sizeof(pages);
+        if(e&(J_UP|J_DOWN|J_A)){
+            uint8_t count=EX[0x1f01],part=choice>>5;
+            if(count)choice=(choice&31)|(((part+(e&J_UP?count-1:1))%count)<<5);
         }
-        memset(screen+340,0,20);
-        if((id==8||id==9||id==60)&&phase==3&&staff==2&&project.inst[2].wave==9)text(0,17,"SEL+A:DRAW");
-        else if(id==17&&phase==4)text(0,17,"SEL+B:LAB SEL+DN:ROW");
-        else text(0,17,tips[id][phase-1]);
-    }else memcpy(screen+320,state+4,40);
-    if(pair)set_bkg_tiles(0,16,20,2,screen+320);
-    else set_bkg_tiles(0,17,20,1,screen+340);
+        return;
+    }
+    p=(p+choice)%sizeof(pages);id=pages[p];
+    if(op==2){
+        uint8_t c=p==1||p==2||p==6||p==7||p==17||p==18?4:p==4||p==5||p==10?5:p==3?2:3;
+        memset(attributes,0,360);memset(attributes,8,20);memset(attributes+40,c,20);
+        for(i=0;i<6;i++)memset(attributes+81+40*i,c,8);
+        memset(attributes+320,8,40);return;
+    }
+    memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/32");
+    text(1,2,titles[p]);
+    {
+        uint8_t n=0,x,y,start=(choice>>5)*6;
+        const char *q,*r,*end;
+        for(i=0;i<9;i++){
+            q=i?tips[id][i-1]:id==6||id==17?"A:HIT HOLD A:STEP FX":id==16?"A:OPEN B:CHANNEL":id==7?"A:PAINT HOLD:CLIP":"";
+            if(!q)break;
+            while(*q){
+                r=q;while(*r&&*r!=':')r++;
+                if(!*r)break;
+                end=r+1;
+                while(*end&&*end!=':')end++;
+                if(*end){
+                    while(end>r+1&&*end!=' ')end--;
+                    if(end>=r+6&&end[-4]=='H'&&end[-3]=='O'&&end[-2]=='L'&&end[-1]=='D')end-=5;
+                }
+                if(n>=start&&n<start+6){
+                    y=4+2*(n-start);
+                    for(x=1;q<r&&x<9;x++)tile(x,y,*q++-32);
+                    for(x=10,q=r+1;q<end&&x<20;x++)tile(x,y,*q++-32);
+                }
+                n++;q=end;if(*q)q++;
+            }
+        }
+        EX[0x1f01]=(n+5)/6;
+        if(n>6){tile(16,2,17+(choice>>5));tile(17,2,15);tile(18,2,16+EX[0x1f01]);}
+        text(1,16,n>6?"UD:PAGE   LR:TOPIC":"LR:CHANGE TOPIC");
+    }
+    text(1,17,"SEL:SELECT  B:BACK");
 }
 // The kick stays in its own lane, irrespective of its output voice.
 static void save_noise(uint8_t kind,uint8_t env,uint8_t width){
@@ -413,6 +456,7 @@ static void bass_control(int8_t d){
     }
 }
 void perform_bank(uint8_t op){
+    if(nav==29&&op<=2){more(op);return;}
     if(op==11||op==12){bass_control(op==11?1:-1);return;}
     if(nav==28&&op<=2){noise_panel(op);return;}
     if(op==10){proarg=collision(proarg);return;}

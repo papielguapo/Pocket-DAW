@@ -6,7 +6,15 @@
 
 ## Reading the controls
 
-The gray footer shows the controls for the current editor. Leave the cursor still for three seconds to read the next page of shortcuts. The pages loop automatically. Moving the cursor brings back the main controls. **SEL** means Select, **ST** means Start, **UD** means Up/Down and **LR** means Left/Right. Hold the first button before tapping the second. In the piano roll, **Select + B** cycles rolls and **B + Select** opens Edit Tools.
+The gray controls stay on screen until you move or change editors. From the rack, piano roll or playlist, **tap Select twice** for **More / Shortcuts**. You can also choose **More** below Settings in the window list. The guide opens on the current editor. Use **← →** to browse 32 topics and **↑ ↓** to flip pages within a topic. **B** returns to the beat. Read the button combination on the left and the action on the right.
+
+| Windows | Drum shortcuts | Guide settings |
+|---|---|---|
+| ![More](previews/guide/windowsMore.png) | ![Shortcuts](previews/guide/moreDrums.png) | ![Guide](previews/guide/guideBasic.png) |
+
+**Settings → Guide** defaults to **Full**. Drums shows five scrolling instruments with four fixed help lines. Other editors show extra tips where space allows. **Basic** keeps the essential controls and restores six drum rows. Both modes include More.
+
+**SEL** means Select, **ST** means Start, **UD** means Up/Down and **LR** means Left/Right. Hold the first button before tapping the second. In the piano roll, **Select + B** cycles rolls and **B + Select** opens Edit Tools.
 
 | Channel Rack | Piano Roll | Playlist | OSC / ADSR |
 |---|---|---|---|

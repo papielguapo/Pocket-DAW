@@ -10,10 +10,10 @@ static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,sel
 
 static const char * const home[]={"CONTINUE","NEW SONG","OPEN SONG","TEMPLATES","SETTINGS"};
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS","DELETE CHANNEL"};
-static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK"};
+static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK","GUIDE"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW SONG","INSTRUMENT","","","","SONGS","","","SETTINGS","DISCARD SONG?"};
-static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,11,0,0,4,2};
+static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,11,0,0,5,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==4)field=0;if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
 static void rack(void){rack_plus=0;if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
@@ -176,11 +176,12 @@ static void menus(void){
         nav=0;return;
     }
     if(e&J_START){if(nav==3)rack();else transport();return;}
+    if(nav==1&&((e&J_SELECT)||(icon==8&&(e&J_A)))){nav=29;choice=0;return;}
     if(nav==1||nav==2){
         if(e&J_SELECT){nav=0;return;}
         if(nav==1){
             if(dy<0&&!icon){nav=2;field=0;return;}
-            icon=(icon+dx+dy)&7;
+            icon=(icon+9+dx+dy)%9;
             if(e&J_A)open_tab();
         }else{
             if(dy>0){nav=1;return;}
@@ -197,6 +198,7 @@ static void menus(void){
         if(!choice&&dx&&!playing)save_slot=(save_slot+17+dx)%17;
         if(choice==4)bpm(dx);
     }
+    if(nav==12&&choice==4&&dx)e|=J_A;
     if(nav==12&&choice==3&&(dx||(e&J_A))){
         if(playing)transport();silence();
         link_reset((linkmode+6+(dx?dx:1))%6);run(11,11);return;
@@ -501,7 +503,7 @@ static void popup(uint8_t c){
             if(n<=6)y=5+2*i;
             s=nav==3?home[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
-            if(nav==12){if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
+            if(nav==12){if(i==4)text(10,y,options&16?"BASIC":"FULL");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
 
         if(nav==12)text(2,15,"SELECT:MEMORY");text(1,16,nav==9?"LR:ADJUST":"UP/DOWN:CHOOSE");text(1,17,"A:OPEN      B:BACK");
@@ -528,7 +530,7 @@ void desktop(uint8_t op){
         set_bkg_palette(7,1,transport_palette?label:normal);
     }
     if(!op){input();return;}
-    if(op==3){master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&7;PRO_BANK(3);return;}
+    if(op==3){master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&23;PRO_BANK(3);return;}
     if(nav==15){run(14,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){

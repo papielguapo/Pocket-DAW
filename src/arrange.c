@@ -382,7 +382,7 @@ static const uint8_t rack_lock[]={
 };
 static void drum_grid(uint8_t color){
     static const char * const role[]={"808","SNARE","HI-HATS","CLAP","KICK","CRASH","+ HATS","PERC","+ CLAP","+ CRASH"};
-    uint8_t list[9],n=0,sel=0,idx;
+    uint8_t list[9],n=0,sel=0,idx,rows=options&16?6:5;
     uint8_t k=rack_row+(track==2?0:6),i,x,j,y=4,v,a;
     uint16_t bit,wav=0,noi=project.fx[pattern][0],pos;
     if(rack_hidden(k)){track=2;rack_row=k=4;}
@@ -399,7 +399,7 @@ static void drum_grid(uint8_t color){
             if(!PU_LOCK&&project.notes[pattern][2][x])for(j=x;j<16&&j<x+project.lengths[pattern][2][x];j++)wav|=1u<<j;
         }
     }
-    for(idx=sel<6?0:sel-5;y<16&&idx<n;idx++,y+=2){
+    for(idx=sel<rows?0:sel+1-rows;y<4+rows*2&&idx<n;idx++,y+=2){
         i=list[idx];
         pos=20u*y;a=4;
         if(color){
@@ -424,7 +424,7 @@ static void drum_grid(uint8_t color){
             }
         }
     }
-    if(y<16&&n<9){
+    if(y<4+rows*2&&n<9){
         if(color)memset(attributes+20*y, rack_plus?9:2,18);
         else{tile(0,y,rack_plus?30:0);text(2,y,"+ ADD");}
     }
@@ -436,7 +436,7 @@ void arrangement(uint8_t op){
     if(op==3){extend();return;}
     if(nav){panel(op==2);return;}
     if(op==2){
-        if(page==7)drum_grid(1);
+        if(page==7){drum_grid(1);if(!(options&16))memset(attributes+280,8,80);}
         if(page==2)run(17,11);
         return;
     }
@@ -464,8 +464,23 @@ void arrangement(uint8_t op){
         text(0,16,"A:PITCH SEL+LR:ROLL");text(0,17,"HOLD A:NOTE B:RACK");
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
-        text(0,16,rack_plus?"L:SNARE R:HAT A:ALL":"A:HIT HOLD:FX");
-        text(0,17,rack_plus?"B:BACK DOWN:MANAGE":"SEL+LR:FILL B:BACK");
+        if(options&16){
+            text(0,16,rack_plus?"L:SNARE R:HAT A:ALL":"A:HIT HOLD:FX B:BACK");
+            text(0,17,rack_plus?"DOWN:MANAGE B:BACK":"B+A:PIANO SEL:MENU");
+            return;
+        }
+        memset(screen+280,0,80);
+        if(rack_plus){
+            text(0,14,"A:OPEN BROWSER");
+            text(0,15,"LEFT:SNARE RIGHT:HAT");
+            text(0,16,"DOWN:MANAGE ROWS");
+            text(0,17,"UP:LAST ROW B:BACK");
+        }else{
+            text(0,14,"A:HIT HOLD:FX B:BACK");
+            text(0,15,"SEL+A:INST B+A:PIANO");
+            text(0,16,"SEL+B:LAB SEL+LR:FIL");
+            text(0,17,track==2&&rack_row==4?"B+LR:PAT UP:MANAGE":"B+UD:MOVE SEL+UP:DEL");
+        }
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}
         if(track==2&&project.inst[2].wave==3){

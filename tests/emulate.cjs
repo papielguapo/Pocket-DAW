@@ -463,11 +463,22 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(projectAddress+1121),2);expectText(3,6,"TIN");
    console.log("PASS empty + add, duplicate hats, reorder, noise, hold to roll, piano, reload and replace");return;
  }
+ if(process.argv.includes("guideMode")){
+   press("A");bar(7);go("down",4);expectText(10,13,"FULL");press("A");expectText(10,13,"BASIC");snap("guideBasic");
+   press("B");press("B");go("down",3);press("right");press("A");check("page",7);expectText(3,14,"HI-HATS");snap("basicRows");
+   press("select");press("left");check("icon",8);press("A");check("nav",29);expectText(1,2,"KICK");press("B");check("page",7);
+   console.log("PASS full/basic help and More");return;
+ }
  if(process.argv.includes("channels")){
    press("A");go("down",3);press("right");press("A");check("page",7);
    const names=["KICK","SNARE","CLAP","PERC","CRASH","HI-HATS"];
-   names.forEach((v,i)=>expectText(3,4+2*i,v));snap("drumOrder");
-   press("up");check("nav",17);press("A");expectText(14,4,"FIXED");
+   names.slice(0,5).forEach((v,i)=>expectText(3,4+2*i,v));snap("drumOrder");
+   expectText(0,14,"A:HIT HOLD:FX B:BACK");expectText(0,15,"SEL+A:INST B+A:PIANO");
+   frames(340);expectText(0,16,"SEL+B:LAB");frames(420);expectText(0,16,"SEL+B:LAB");expectText(0,14,"A:HIT");
+   press("select");check("nav",1);snap("windowsMore");press("select");check("nav",29);expectText(1,2,"KICK");snap("moreKick");
+   press("right");expectText(1,2,"DRUMS");snap("moreDrums");press("down");expectText(16,2,"2/2");snap("moreRows");press("right");expectText(1,2,"PIANO ROLL");press("up");expectText(16,2,"3/3");snap("morePiano");press("B");check("nav",0);check("page",7);
+   go("down",5);expectText(3,12,"HI-HATS");snap("drumScroll");go("up",5);
+   press("up");check("nav",17);expectText(14,4,"FIXED");
    for(let i=1;i<9;i++){press("down");press("A");expectText(14,4+i,"OFF");}
    snap("drumManage");press("B");check("rack_row",4);expectText(3,4,"KICK");snap("onlyKick");
    press("up");check("nav",17);press("down");press("A");press("B");check("rack_row",1);

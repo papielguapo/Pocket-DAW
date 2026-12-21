@@ -1,0 +1,148 @@
+#pragma bank 21
+#include "studio.h"
+#include "bass.h"
+extern uint8_t arpnote[3];
+uint8_t is_noise(uint8_t k);
+#include "monitor.h"
+
+// Palette indexes are also used by the raised lettering in CGB VRAM bank 1.
+#define ROW(bg,well,edge,ink) bg,well,edge,ink
+#define ST(c) ROW(RGB(2,3,5),RGB(7,9,12),RGB(13,16,19),c)
+#define CL(c) ROW(RGB(3,5,6),RGB(8,11,12),RGB(16,19,19),c)
+#define DM(c) ROW(RGB(3,5,3),RGB(8,11,6),RGB(17,21,10),c)
+static const uint16_t palettes[][32]={
+ {ST(RGB(29,30,31)),ST(RGB(31,18,4)),ST(RGB(17,31,9)),ST(RGB(10,26,31)),
+  ST(RGB(31,19,4)),ST(RGB(26,16,31)),RGB(2,3,5),RGB(4,6,9),RGB(8,12,16),RGB(20,25,29),
+  RGB(2,3,5),RGB(7,9,12),RGB(15,10,7),RGB(31,19,4)},
+ {CL(RGB(29,31,30)),CL(RGB(31,21,9)),CL(RGB(18,30,17)),CL(RGB(14,26,29)),
+  CL(RGB(31,19,10)),CL(RGB(27,20,30)),RGB(3,5,6),RGB(5,7,9),RGB(10,14,16),RGB(21,26,26),
+  RGB(3,5,6),RGB(8,11,12),RGB(17,11,9),RGB(31,19,10)},
+ {DM(RGB(27,31,17)),DM(RGB(31,31,22)),DM(RGB(23,30,12)),DM(RGB(26,31,17)),
+  DM(RGB(30,31,17)),DM(RGB(20,28,12)),RGB(3,5,3),RGB(5,8,4),RGB(11,15,8),RGB(18,24,10),
+  DM(RGB(26,31,14))}
+};
+static const uint8_t colors[]={2,3,5,4};
+static void palette(void){
+    uint8_t theme=(options>>5)&3,group=1+theme+(nav>=3?4:0);
+    if(_cpu!=CGB_TYPE||EX[0x1f70]==group)return;
+    EX[0x1f70]=group;
+    set_bkg_palette(0,8,palettes[theme]);
+    if(nav>=3)set_bkg_palette(7,1,palettes[theme]);
+}
+static const uint8_t slide_art[]={
+    0,0,0,0,7,7,14,14,28,28,56,56,112,112,0,0,
+    0,0,112,112,56,56,28,28,14,14,7,7,0,0,0,0,
+    0,0,63,0,63,0,255,255,255,255,63,0,63,0,0,0
+};
+static void roll(uint8_t color){
+    uint8_t i,x,y,n,next,shape,c=drum_piano?4:colors[track];
+    if(color){
+        for(i=0;i<12;i++){
+            uint16_t pos=80u+i*20;
+            if(i==row)memset(attributes+pos,8+c,4);
+            for(x=4;x<20;x++){
+                uint8_t t=screen[pos+x];
+                if(t==103||t==107||t>=130&&t<=132)attributes[pos+x]=c;
+                if(t==98||t==104)attributes[pos+x]=0;
+                if(t==110)attributes[pos+x]=6;
+            }
+        }
+        return;
+    }
+    if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
+    set_bkg_data(164,3,slide_art);
+    for(i=0;i<16;i++){
+        n=project.notes[pattern][2][i];
+        if(!n||!(project.fx[pattern][1]&(1u<<i)))continue;
+        for(x=i+1;x<16&&!project.notes[pattern][2][x];x++);
+        next=x==16?96:project.notes[pattern][2][x];
+        shape=next>n?164:next<n?165:166;
+        tile(i+4,3,shape);
+        if(n<floor_note||n>=floor_note+12||x==16)continue;
+        for(y=i+1;y<x;y++){
+            uint8_t pitch=n+((int16_t)(next-n)*(y-i))/(x-i);
+            uint16_t k;
+            if(pitch<floor_note||pitch>=floor_note+12)continue;
+            k=(15+floor_note-pitch)*20u+4+y;
+            if(screen[k]>=108&&screen[k]<=111)screen[k]=shape;
+        }
+    }
+}
+// Each bar has four 8x8 tiles. Draw two pixels per step, with pitch on
+// the vertical axis and a separate tick for every drum onset.
+static void clips(void){
+    uint8_t x,y,b,j,p,n,k,t,r,mask,lo,hi,first=cursor&12;
+    uint8_t *a=wave_plot;
+    for(y=0;y<4;y++)for(x=0;x<4;x++){
+        p=clip_get(y,first+x);
+        if(p>=8){EX[0x1f72+4*y+x]=0;continue;}
+        k=(4*y+x)*4;
+        for(b=0;b<4;b++)tile(4+4*x+b,6+2*y,164+k+b);
+        if(EX[0x1f71]==first+1&&EX[0x1f72+4*y+x]==p+1)continue;
+        EX[0x1f72+4*y+x]=p+1;
+        memset(a,0,64);
+        lo=96;hi=0;
+        for(j=0;j<16;j++){
+            n=project.notes[p][y][j];if(!n)continue;
+            if(n<lo)lo=n;if(n>hi)hi=n;
+        }
+        for(j=0;j<16;j++){
+            n=project.notes[p][y][j];
+            if(y==3){
+                r=0;
+                for(t=1;t<10;t++)if(project.hits[p][t]&(1u<<j))r|=t==4?4:t==1||t==7?2:1;
+                if(n)r|=1;
+                for(t=0;t<3;t++)if(r&(1<<t)){
+                    b=(j>>2)*16+2+4*t;mask=128>>(2*(j&3));a[b]|=mask;a[b+1]|=mask;a[b+3]|=mask;
+                }
+            }else if(n){
+                r=hi==lo?3:5-(n-lo)*4/(hi-lo);
+                for(t=j;t<16&&(t==j||t-j<project.lengths[p][y][j]);t++){
+                    b=(t>>2)*16+2*r;mask=192>>(2*(t&3));a[b]|=mask;a[b+1]|=mask;a[b+3]|=mask;
+                }
+            }
+        }
+        for(t=0;t<4;t++){a[16*t+14]=127;a[16*t]=127;}
+        set_bkg_data(164+k,4,a);
+    }
+    EX[0x1f71]=first+1;
+}
+void visuals(uint8_t op){
+    uint8_t i,y,x,c,color=op==2;
+    if(op>=6){monitor_view(op);return;}
+    if(op>=3){
+        options=(options&31)|((((options>>5)+(op==3?1:2))%3)<<5);
+        PRO_BANK(15);EX[2]=options;PRO_BANK(3);dirty=1;palette();return;
+    }
+    if(color)palette();
+    if(studio||nav||page!=2||tools_open||sound_dialog||confirm_action)EX[0x1f71]=0;
+    if(nav==15||nav==29||tools_open||sound_dialog||confirm_action||selecting||phrase_place)return;
+    if(nav==6&&!mixpage&&color){
+        for(i=0;i<5;i++){
+            x=i*4;c=i?colors[i-1]:0;
+            memset(attributes+60+x,c+8,4);
+            for(y=4;y<12;y++){
+                attributes[20*y+x+1]=attributes[20*y+x+2]=strip==i?0:c;
+                attributes[20*y+x]=y==4?4:y<7?1:2;
+            }
+            memset(attributes+240+x,strip==i?8:c,4);
+        }
+        memset(attributes+300,8,60);
+    }
+    if(studio||nav)return;
+    if(page==1)roll(color);
+    if(page==2&&!color)clips();
+    if(!page&&color){
+        for(i=0;i<4;i++){
+            uint16_t pos=80+60*i;
+            c=colors[i];
+            if(!i&&PU_LOCK)continue;
+            memset(attributes+pos,8+c,20);
+            memset(attributes+pos+10,8,10);
+            attributes[pos+9]=8+c;
+            if(i==track){attributes[pos]=8;memset(attributes+pos+10,c+8,10);}
+            if(zone&&i==track)attributes[pos+23+cursor]=0;
+        }
+    }
+    if(page==7&&color)for(y=5;y<16;y+=2)if(screen[20*y+3+cursor]==104||screen[20*y+3+cursor]==98)attributes[20*y+3+cursor]=0;
+}

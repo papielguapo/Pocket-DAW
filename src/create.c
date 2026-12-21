@@ -166,12 +166,6 @@ static void env_draw(void){
     PRO_BANK(3);text(1,11,"UD:PARAM LR:CHANGE");text(1,12,"A:TEST  START:PLAY");
     text(1,13,id==5?"WRITES AUTOMATION":id==6?"DECAY RELEASE TONE":"");
 }
-static void paint_theme(uint8_t v){
-    static const uint16_t colors[]={RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(28,29,30),
-     RGB(1,4,5),RGB(4,10,12),RGB(8,16,19),RGB(26,31,30),
-     RGB(4,2,6),RGB(10,6,14),RGB(16,12,21),RGB(31,28,30)};
-    if(_cpu==CGB_TYPE)set_bkg_palette(0,1,colors+v*4);
-}
 static void act(void){
     uint8_t i;
     if(!alert){alert=choice==1||choice==2?8:1;return;}
@@ -219,7 +213,7 @@ static void input(void){
         return;
     }
     if(choice==9){if(d||dy||(e&J_A))value=wrap(value,d?d:dy?dy:1,6);return;}
-    if(choice==10){if(d||dy||(e&J_A)){theme=wrap(theme,d?d:dy?dy:1,3);paint_theme(theme);}return;}
+    if(choice==10){if(d||dy||(e&J_A)){run(21,(d?d:dy)<0?4:3);}return;}
     if(choice==11)return;
     if(!choice){if(d)variant=wrap(variant,d,4);if(dy)lead=wrap(lead,dy,4);}
     if(choice==1||choice==2){
@@ -263,7 +257,7 @@ static void draw(uint8_t color){
             text(2,9,choice==5?"REPLACE DRUMS":"UD:CHANNEL");text(1,11,"LR:CHOOSE");
         }else if(choice==6)env_draw();
         else if(choice==9){for(i=0;i<4;i++)text(0,3+2*i,guide[value][i]);text(1,12,"LR:LESSON");number(14,12,value+1);}
-        else if(choice==10){text(2,5,theme==1?"LAGOON":theme?"PLUM":"STUDIO");text(1,9,"LR:THEME  CGB");}
+        else if(choice==10){text(2,5,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");text(1,9,"LR:THEME  CGB");}
         else{text(2,4,"POCKET DAW");text(2,6,"BY PAPIELGUAPO");text(2,9,"GBDK / GAME BOY");}
         if(alert)text(0,13,problems[alert]);
         text(1,14,choice<=5?"A:APPLY  B:BACK":"B:BACK");

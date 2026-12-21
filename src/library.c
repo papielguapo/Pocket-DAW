@@ -244,8 +244,9 @@ static void browser_input(void){
     if(!waiting&&(e&J_SELECT)&&cat>=3){field=folder();waiting=3;dirty=1;return;}
     if(waiting==1&&!(k&J_A)){
         waiting=0;apply(0);
-        if(cat==2||cat==3){
-            staff=track=2;tab=12;studio=1;focus=mod_page=gesture=0;selected=2;
+        if(cat==9&&!no_room&&track==3){nav=28;choice=0;}
+        else if(cat<=3){
+            staff=track=cat<2?cat:2;tab=12;studio=1;focus=mod_page=gesture=0;selected=2;
         }
         return;
     }
@@ -328,7 +329,7 @@ static void browser_draw(uint8_t c){
         for(i=0;i<4&&i<n;i++){
             y=9+2*i;v=i+first;tile(1,y,index==v?30:6);text(3,y,label(v));if(bookmark==v+1)tile(17,y,10);
         }
-        text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":page==7?"A:REPLACE B:BACK":cat==2||cat==3?"A:EDIT ADSR HOLD:FAV":"A:LOAD HOLD A:FAV");
+        text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":cat==9?"A:SET + NOISE OSC":page==7?"A:REPLACE B:BACK":cat<=3?"A:EDIT ADSR HOLD:FAV":"A:LOAD HOLD A:FAV");
         text(0,17,no_room?"LR:SWITCH BANK":cat>=3?"A+ST:TEST SEL:LIB":"A+ST:TEST SEL:FAV");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);

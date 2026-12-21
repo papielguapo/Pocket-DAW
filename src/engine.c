@@ -21,7 +21,8 @@ static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
     }
     rack_fire(kind);hat_lag=0;
 }
-static uint8_t seed,mods[3][3],cycle,arpnote[3];
+static uint8_t seed,mods[3][3],cycle;
+uint8_t arpnote[3];
 // Only the arp and octave bits are needed by playback. SRAM stays unchanged.
 static void cache_mod(uint8_t ch){
     uint8_t *m=MIX->mod[ch];
@@ -335,7 +336,7 @@ static void erase_range(uint8_t p,uint8_t t,uint8_t start){
     }
     PRO_BANK(4);memset(MIX->pat[p].velocity[t]+start,0,phrase_count);PRO_BANK(3);
 }
-#include "monitor.h"
+void monitor(uint8_t op){run(21,op);}
 void clipboard(uint8_t op){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
     uint8_t t=drum_piano?3+drum_kind:page==7?3+rack_row+(track==2?0:6):track;

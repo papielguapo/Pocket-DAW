@@ -1,153 +1,260 @@
-// Called from the foreground only. No drawing or extra work in the audio ISR.
+// Bank 21. The monitor owns wave_plot while it is on screen.
+// No rendering or meter work runs in an audio interrupt.
 extern uint8_t pcm_blocks[4][16];
 extern volatile uint8_t pcm_was_active;
 static const char * const inputs[]={"MIX","PU1","PU2","WAV","NOI"};
-static uint8_t source,held[4],strength[4],chip,freeze;
-static uint8_t beam,previous,lane;
-#define TRACE (wave_plot+1800)
+static uint8_t source,held[4],strength[4],chip,freeze,beam;
+#define XY wave_plot
+#define gridbuf (wave_plot+576)
+#define scopebuf (wave_plot+1152)
+#define traceL ((int8_t*)wave_plot+1200)
+#define traceR ((int8_t*)wave_plot+1220)
+#define taps (wave_plot+1250)
+#define phases (wave_plot+1300)
+#define samples (wave_plot+1320)
+#define largeXY wave_plot[1363]
+#define trail (wave_plot+1370)
+#define largeGrid (wave_plot+1400)
+static const uint8_t diamondTiles[]={
+ 128,128,64,64,32,32,16,16,8,8,4,4,2,2,1,1,
+ 1,1,2,2,4,4,8,8,16,16,32,32,64,64,128,128,
+ 0,0,0,0,60,60,126,126,126,126,60,60,0,0,0,0,
+ 0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,
+ 0,0,0,0,0,0,0,0,34,0,0,0,0,0,0,0
+};
+#define modeXY wave_plot[1360]
+#define headVU wave_plot[1361]
 #define PCM12 (*(volatile uint8_t*)0xff76)
 #define PCM34 (*(volatile uint8_t*)0xff77)
-
-// Capture a short burst before panning. A DMG and some emulators lack
-// these registers. Require variation before using their readings.
-static void scope_live(void){
-    uint8_t i,a,b,v,*pair=wave_plot+1840;
-    int16_t sum=0,s;
-    if(_cpu!=CGB_TYPE)return;
-    for(i=0;i<36;i+=2){pair[i]=PCM12;pair[i+1]=PCM34;}
-    for(i=0;i<18;i++){
-        a=pair[i*2];b=pair[i*2+1];
-        if(a!=pair[0]||b!=pair[1])chip=1;
-        v=source==1?a&15:source==2?a>>4:source==3?b&15:source==4?b>>4:
-            (a&15)+(a>>4)+(b&15)+(b>>4);
-        TRACE[i]=v;sum+=v;
-    }
-    if(!chip)return;
-    sum=(sum+9)/18;
-    for(i=0;i<18;i++){
-        s=(int16_t)TRACE[i]-sum;
-        if(!source)s>>=1;
-        TRACE[i]=s>11?0:s< -12?23:11-s;
-    }
+static const uint8_t bars_art[]={
+    0,0,126,0,126,0,126,0,126,0,126,0,126,0,0,0,
+    0,0,0,126,126,126,126,126,126,126,126,126,0,126,0,0,
+    0,0,0,126,0,66,0,66,0,66,0,66,0,126,0,0
+};
+static void point(uint8_t *buf,uint8_t x,uint8_t y,uint8_t shade){
+    uint8_t *q=buf+96u*(y>>3)+16*(x>>3)+2*(y&7),mask=128>>(x&7);
+    if(shade&1)q[0]|=mask;
+    if(shade&2)q[1]|=mask;
 }
-// Reconstruct a point from the PCM block, note pitch and noise level.
-static uint8_t model_point(uint8_t i){
+static void grid_init(void){
+    uint8_t i;
+    memset(gridbuf,0,576);
+    for(i=0;i<24;i++){
+        point(gridbuf,23-i,i,2);point(gridbuf,24+i,i,2);
+        point(gridbuf,i,24+i,2);point(gridbuf,47-i,24+i,2);
+        point(gridbuf,2*i,23,1);point(gridbuf,23,2*i,1);
+        point(gridbuf,i*2,i*2,1);point(gridbuf,47-i*2,i*2,1);
+    }
+    memcpy(XY,gridbuf,576);
+    set_bkg_data(164,36,XY);
+}
+static int8_t bound(int16_t v){return v>11?11:v< -11?-11:v;}
+// Reconstruct simultaneous left and right points when PCM taps are absent.
+static int8_t model(uint8_t j,uint8_t i){
     static const uint8_t widths[]={4,8,16,24};
-    static uint8_t pos[3],lfsr=91;
-    uint8_t j,k,w,a,n,v,wave=project.inst[2].wave;
-    int16_t s=0;
-    for(j=0;j<3;j++){
-        if(source&&source!=j+1)continue;
-        n=arpnote[j];if(n<1||n>96)n=25;
-        pos[j]+=2+(n>>3);k=pos[j]&31;
-        if(j<2){
-            s+=k<widths[project.inst[j].duty&3]?strength[j]:-(int16_t)strength[j];
-        }else if(pcm_was_active){
-            v=0;
-            for(w=0;w<4;w++){
-                a=pcm_blocks[w][i&15];v+=a>>4;
+    uint8_t v,k,a,n,w=project.inst[2].wave;
+    if(!strength[j])return 0;
+    if(j==3){
+        a=phases[3];phases[3]=(a>>1)|(((a^(a>>1))&1)<<6);
+        return (a&1)?strength[3]:-(int8_t)strength[3];
+    }
+    if(j==2&&pcm_was_active){
+        v=0;for(k=0;k<4;k++)v+=pcm_blocks[k][i&15]>>4;
+        return bound((int16_t)v-32);
+    }
+    if(!j&&PU_LOCK)j=2;
+    n=arpnote[j];if(!n||n>96)n=25;
+    phases[j]+=2+(n>>3);k=phases[j]&31;
+    if(j<2||PU_LOCK){
+        v=strength[j==2?0:j];
+        return k<widths[project.inst[j].duty&3]?v:-(int8_t)v;
+    }
+    v=k>>1;
+    if(w>=9&&w<PU_BASS){a=w==9?project.user_wave[v]:bass_cycles[w-FIRST_BASS][v];v=k&1?a&15:a>>4;}
+    else if(!w)v=v<8?2*v:30-2*v;
+    else if(w==2)v=v<8?15:0;
+    return (((int16_t)v-8)*strength[2])>>3;
+}
+static void capture_pair(void){
+    uint8_t i,j,a,b,route=NR51_REG;
+    int16_t l,r,sumL=0,sumR=0;
+    int8_t v;
+    chip=0;
+    if(_cpu==CGB_TYPE){
+        for(i=0;i<36;i+=2){taps[i]=PCM12;taps[i+1]=PCM34;}
+        for(i=0;i<18;i++){
+            a=taps[2*i];b=taps[2*i+1];l=r=0;
+            for(j=0;j<4;j++){
+                if(source&&j+1!=source)continue;
+                v=j==0?a&15:j==1?a>>4:j==2?b&15:b>>4;
+                if(route&(16u<<j))l+=v;
+                if(route&(1u<<j))r+=v;
             }
-            s+=v<24?-8:v>39?7:(int16_t)v-32;
-        }else{
-            v=k>>1;
-            if(wave==PU_BASS)v=k<widths[project.inst[2].duty]?15:0;
-            else if(wave>=9){a=wave==9?project.user_wave[v]:bass_cycles[wave-FIRST_BASS][v];v=k&1?a&15:a>>4;}
-            else if(!wave)v=v<8?2*v:30-2*v;
-            else if(wave==2)v=v<8?15:0;
-            s+=(((int16_t)v-8)*strength[2])>>3;
+            traceL[i]=l;traceR[i]=r;sumL+=l;sumR+=r;
+            if(l!=traceL[0]||r!=traceR[0])chip=1;
         }
     }
-    if(!source||source==4){
-        lfsr=(lfsr>>1)|(((lfsr^(lfsr>>1))&1)<<6);
-        s+=(lfsr&1)?strength[3]:-(int16_t)strength[3];
+    if(chip){
+        sumL=(sumL+9)/18;sumR=(sumR+9)/18;
+        for(i=0;i<18;i++){
+            traceL[i]=bound(traceL[i]-sumL);traceR[i]=bound(traceR[i]-sumR);
+        }
     }
-    if(!source)s>>=1;
-    return s>11?0:s< -12?23:11-s;
 }
-// Each column takes six tile references, leaving time for sequencer ticks.
 static void sweep(void){
-    uint8_t i,v,a,b,lo,hi,x=beam+1,*col=wave_plot+1900;
-    if(!beam&&_cpu==CGB_TYPE){
-        uint8_t was=chip;scope_live();
-        if(was!=chip){text(16,1,"APU");set_bkg_tiles(16,1,3,1,screen+36);}
+    uint8_t i,j,a,b,lo,hi,x,y,*col=scopebuf;
+    int8_t v,l=0,r=0;
+    if(!beam){uint8_t old=chip;capture_pair();if(!largeXY&&old!=chip){text(16,1,chip?"APU":"SIM");set_bkg_tiles(16,1,3,1,screen+36);}}
+    if(chip){l=traceL[beam];r=traceR[beam];}
+    else for(j=0;j<4;j++){
+        if(source&&source!=j+1)continue;
+        v=model(j,beam);
+        if(NR51_REG&(16u<<j))l+=v;
+        if(NR51_REG&(1u<<j))r+=v;
     }
-    v=chip?TRACE[beam]:model_point(beam);
-    a=previous>>2;b=v>>2;
-    memset(col,161,6);
-    if(a==b)col[a]=128+4*(previous&3)+(v&3);
-    else{
-        lo=a<b?a:b;hi=a<b?b:a;
-        for(i=lo+1;i<hi;i++)col[i]=160;
-        col[a]=(a<b?144:148)+(previous&3);col[b]=(a<b?152:156)+(v&3);
-    }
-    set_bkg_tiles(x,2,1,6,col);
-    previous=v;if(++beam==18)beam=0;
-}
-static void meter(uint8_t i,uint8_t live_update){
-    uint8_t x,y,j,t,v=0,p,*dst;
-    if(playing){
-        if(i<2)v=peaks[i];
-        else if(i==2){
-            v=peaks[2];for(j=4;j<9;j++)if(peaks[j]>v)v=peaks[j];
-        }else for(j=9;j<13;j++)if(peaks[j]>v)v=peaks[j];
-    }
-    strength[i]=v;p=held[i];
-    if(!playing)p=0;
-    else if(v>=p)p=v;
-    else --p;
-    held[i]=p;x=1+5*i;
-    dst=screen+300+x;
-    for(y=0;y<8;y++,dst-=20){
-        t=236+3*((v>2*y)+(v>2*y+1));
-        if(p>v&&p>2*y&&p<=2*y+2)t+=p-2*y;
-        if(!live_update||*dst!=t){
-            dst[0]=dst[1]=dst[2]=t;
-            if(live_update)set_bkg_tiles(x,15-y,3,1,dst);
+    l=bound(l);r=bound(r);
+    if(largeXY){
+        uint8_t pos,old=trail[beam];
+        x=10+((r-l)*3)/10;y=8-((r+l)*3)/10;
+        pos=(y-1)*15+x-3;trail[beam]=pos;
+        if(old!=255){
+            for(i=0;i<18&&trail[i]!=old;i++);
+            if(i==18)set_bkg_tiles(3+old%15,1+old/15,1,1,largeGrid+old);
         }
+        col[0]=202;set_bkg_tiles(x,y,1,1,col);
+    }else if(modeXY){
+        x=23-l+r;y=23-l-r;
+        point(XY,x,y,3);point(XY,x+1,y,3);point(XY,x,y+1,3);point(XY,x+1,y+1,3);
+        if(beam%3==2){
+            i=beam/3;set_bkg_data(164+i*6,6,XY+96u*i);
+        }
+        if(beam%3==0){memcpy(XY+96u*(beam/3),gridbuf+96u*(beam/3),96);}
+    }else{
+        memset(col,0,6);
+        for(j=0;j<2;j++,col+=3){
+            a=phases[4+j];b=(11-(j?r:l))>>1;phases[4+j]=b;
+            lo=a>>2;hi=b>>2;
+            if(lo==hi)col[lo]=128+4*(a&3)+(b&3);
+            else{
+                col[lo]=(lo<hi?144:148)+(a&3);col[hi]=(lo<hi?152:156)+(b&3);
+                if((lo==2&&!hi)||(hi==2&&!lo))col[1]=160;
+            }
+        }
+        set_bkg_tiles(1+beam,2,1,6,scopebuf);
     }
+    if(++beam==18)beam=0;
 }
-void monitor(uint8_t op){
+// Peak of routed voices and RMS of eight recent envelope readings.
+// dB reference = full 4-bit level (15). No claim of analog calibration.
+static void db(uint8_t x,uint8_t y,uint16_t energy){
+    static const uint16_t threshold[]={1605,1275,1013,805,640,508,404,321,255,203,161,128,102,81,64,51,41,33,26,21,17,13,11,9,7,6,5,4,3,2,2,2,1};
+    uint8_t d=0;
+    if(!energy){text(x,y,"-INF");return;}
+    while(d<32&&energy<threshold[d])d++;
+    text(x,y,d?" -":"  ");number(x+2,y,d);
+}
+static void stereo(uint8_t refresh){
+    uint8_t i,x,side,v,p,j,route=NR51_REG,active=NR52_REG;
+    uint8_t level[2]={0,0};
+    for(i=0;i<4;i++){
+        v=i<2?peaks[i]:i==2?(PU_LOCK?0:peaks[2]):0;
+        if(!i&&PU_LOCK)v=peaks[2];
+        if(i>=2)for(j=4;j<13;j++){
+            if(!peaks[j]||!!is_noise(j-3)!=(i==3))continue;
+            if(peaks[j]>v)v=peaks[j];
+        }
+        if(!playing||!(active&(1u<<i)))v=0;
+        strength[i]=v;
+        if(!v||(source&&source!=i+1))continue;
+        if((route&(16u<<i))&&level[0]<v)level[0]=v;
+        if((route&(1u<<i))&&level[1]<v)level[1]=v;
+    }
+    for(side=0;side<2;side++){
+        uint8_t y=side?12:9,*dst=screen+20u*y+2,*history=samples+side*8;
+        uint16_t sum=0;
+        v=level[side];if(v>15)v=15;
+        history[headVU]=v;
+        for(j=0;j<8;j++)sum+=history[j]*history[j];
+        p=held[side];
+        if(!playing){p=0;sum=0;}
+        else if(v>=p){p=v;held[side+2]=3;}
+        else if(held[side+2])--held[side+2];else --p;
+        held[side]=p;
+        if(largeXY)continue;db(4,y+1,8u*p*p);db(12,y+1,sum);
+        for(x=0;x<16;x++)dst[x]=v&&x<=v?162:p&&x==p?163:161;
+        if(refresh&&!largeXY)set_bkg_tiles(0,y,20,2,dst-2);
+    }
+    headVU=(headVU+1)&7;
+}
+static void monitor_view(uint8_t op){
     uint8_t i,x,y,e=proedges;
-    if(op==9){source=freeze=0;run(11,16);run(11,17);memset(held,0,4);return;}
+    if(op==9){
+        largeXY=source=freeze=0;run(11,16);memset(wave_plot,0,1362);
+        set_bkg_data(161,3,bars_art);modeXY=1;phases[3]=91;return;
+    }
     if(op==6){
+        if(largeXY&&(e&J_B)){largeXY=freeze=0;dirty=b_used=1;return;}
+        if(!largeXY&&modeXY&&(e&J_A)){largeXY=dirty=1;return;}
         if(e&J_B){nav=0;dirty=b_used=1;return;}
         if(e&J_SELECT){nav=1;dirty=1;return;}
         if(e&J_START){freeze=0;transport();return;}
-        if(e&(J_LEFT|J_RIGHT)){
-            source=(source+(e&J_LEFT?4:1))%5;beam=0;previous=11;
-            text(10,1,inputs[source]);set_bkg_tiles(10,1,3,1,screen+30);
-            if(_cpu==CGB_TYPE){
-                for(i=0;i<4;i++)memset(attributes+321+5*i,source==i+1?9:8,3);
-                VBK_REG=1;set_bkg_tiles(1,16,18,1,attributes+321);VBK_REG=0;
-            }
-            if(freeze)e|=J_A;
+        if(e&15){
+            if(e&(J_LEFT|J_RIGHT))source=(source+(e&J_LEFT?4:1))%5;
+            else {largeXY=0;modeXY^=1;}
+            freeze=0;dirty=1;return;
         }
         if((e&J_A)&&playing&&!dirty){
-            freeze^=1;
-            text(1,1,freeze?"HOLD ":"SCOPE");text(3,17,freeze?"LIVE":"HOLD");
+            freeze^=1;if(largeXY){text(3,17,freeze?"LIVE":"HOLD");set_bkg_tiles(3,17,4,1,screen+343);return;}text(1,1,freeze?"HOLD ":"SCOPE");text(3,17,freeze?"LIVE":"HOLD");
             set_bkg_tiles(1,1,5,1,screen+21);set_bkg_tiles(3,17,4,1,screen+343);
         }
         if(!dirty&&playing&&!freeze){
-            meter(lane,1);lane=(lane+1)&3;sweep();
+            if(_cpu!=CGB_TYPE&&beam%6==1&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
+            wave_plot[1362]=0;
+            if(_cpu==CGB_TYPE&&!(beam%6))stereo(1);
+            sweep();
             if(_cpu==CGB_TYPE)sweep();
         }
     }else if(op==7){
-        memset(screen+20,0,340);
+        memset(screen+20,0,340);memset(samples,0,16);memset(held,0,4);
         text(1,1,freeze?"HOLD ":"SCOPE");tile(8,1,28);text(10,1,inputs[source]);tile(14,1,30);
-        beam=0;previous=11;
-        for(y=2;y<8;y++)memset(screen+y*20+1,y==4?143:161,18);
-        text(16,1,chip?"APU":"SIM");
-        for(i=0;i<4;i++)text(1+i*5,16,inputs[i+1]);
-        text(1,17,playing?freeze?"A:LIVE      B:BACK":"A:HOLD      B:BACK":"START:PLAY  B:BACK");
-        for(i=0;i<4;i++)meter(i,0);
-    }else{
-        memset(attributes+20,8,20);memset(attributes+28,9,7);
-        memset(attributes+36,11,3);memset(attributes+40,2,120);
-        memset(attributes+160,0,200);
-        for(i=0;i<4;i++){
-            x=1+i*5;memset(attributes+320+x,source==i+1?9:8,3);
-            for(y=8;y<16;y++)memset(attributes+y*20+x,y==8?5:y<11?1:2,3);
+        wave_plot[1362]=chip=headVU=beam=0;phases[4]=phases[5]=5;
+        if(largeXY){
+            memset(screen+20,0,340);memset(trail,255,18);
+            set_bkg_data(200,5,diamondTiles);
+            for(y=0;y<15;y++)for(x=0;x<15;x++){
+                i=x+y==7||x+y==21?201:x==7+y||y==7+x?200:x==7?203:y==7?204:0;
+                largeGrid[y*15+x]=i;tile(x+3,y+1,i);
+            }
+            text(0,3,"L");text(19,3,"R");text(1,16,"LR:SOURCE");text(14,16,inputs[source]);
+            text(1,17,playing?"A:HOLD      B:BACK":"START:PLAY  B:BACK");return;
         }
-        memset(attributes+340,8,20);
+        if(modeXY){
+            grid_init();
+            for(y=0;y<6;y++)for(x=0;x<6;x++)tile(7+x,y+2,164+y*6+x);
+            text(3,3,"L");text(16,3,"R");text(1,6,"SIDE");text(15,6,"SIDE");
+        }else{
+            for(y=2;y<8;y++)memset(screen+y*20+1,0,18);
+            text(0,3,"L");text(0,6,"R");
+        }
+        text(16,1,chip?"APU":"SIM");
+        for(y=9;y<=12;y+=3){
+            text(0,y,y==9?"L":"R");text(2,y+1,"PK");text(9,y+1,"RMS");text(18,y+1,"DB");
+        }
+        for(i=0;i<4;i++)text(1+i*5,15,inputs[i+1]);
+        text(1,16,"LR:SOURCE  UD:VIEW");
+        text(1,17,modeXY?"A:FULL      B:BACK":playing?freeze?"A:LIVE      B:BACK":"A:HOLD      B:BACK":"START:PLAY  B:BACK");
+        stereo(0);
+    }else{
+        if(largeXY){memset(attributes+20,2,300);memset(attributes+320,8,40);return;}memset(attributes+20,8,20);memset(attributes+28,9,7);
+        memset(attributes+36,11,3);memset(attributes+40,2,120);
+        if(!modeXY)memset(attributes+100,3,60);
+        memset(attributes+160,0,200);
+        for(i=0;i<4;i++)memset(attributes+301+i*5,source==i+1?9:8,3);
+        for(y=9;y<=12;y+=3){
+            attributes[20*y]=y==9?2:3;
+            for(x=2;x<18;x++)attributes[20*y+x]=x>=16?4:x>=13?1:y==9?2:3;
+            memset(attributes+20*y+24,y==9?2:3,4);memset(attributes+20*y+32,y==9?2:3,4);
+        }
+        memset(attributes+320,8,40);
     }
 }

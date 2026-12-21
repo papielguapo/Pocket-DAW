@@ -283,6 +283,8 @@ static void record_take(uint8_t init){
         text(1,0,"REC / LIVE");text(13,0,track==2?"BASS":track?"PLUCK":"KEY");
         text(2,2,"PITCH");text(11,2,"GRID");text(2,5,"1   2   3   4");
         text(2,11,"PATTERN");text(12,11,"STEP");
+        memset(attributes+180,track==2?5:track==1?3:2,20);
+        memset(attributes+40,8,20);memset(attributes+220,8,20);
         text(0,14,"A:NOTE     UD:PITCH");text(0,15,"LR:GRID 1/16 1/8 1/4");
         text(0,16,linkmode==1?"MIDI IN   START:END":"START:END TAKE");text(0,17,"B:END AND RETURN");
         memset(attributes,9,20);memset(attributes+120,1,20);
@@ -317,6 +319,13 @@ static void record_take(uint8_t init){
         }
     }
     if(init==2){r[2]=255;return;}
+    if(init||e||linkmode==1){
+        uint8_t note=(r[0]-1)%12;
+        static const char * const keys[]={"C ","C#","D ","D#","E ","F ","F#","G ","G#","A ","A#","B "};
+        text(1,3,keys[note]);tile(3,3,17+(r[0]-1)/12);
+        for(j=0;j<16;j++)tile(2+j,9,note==j?104:(0x54a&(1u<<(j%12)))?102:101);
+        if(!init)set_bkg_tiles(2,9,16,1,screen+182);
+    }
     number(4,3,r[0]);text(11,3,r[1]==1?"1/16":r[1]==2?"1/8 ":"1/4 ");
     number(4,12,p+1);number(13,12,(a>>slow)+1);
     for(j=0;j<16;j++){

@@ -62,10 +62,11 @@ void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
 void create_bank(uint8_t op);
 void perform_bank(uint8_t op);
+void visuals(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -723,7 +724,7 @@ void draw(void) {
     if(tools_open)draw_tools();
     if(confirm_action)draw_confirm();
 paint:
-    if(nav<3)run(9,4);run(13,1);run(16,10);
+    if(nav<3)run(9,4);run(13,1);run(16,10);run(21,1);
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE) {
         if(!studio&&nav<3){
@@ -754,7 +755,7 @@ paint:
             }
         }
         }
-        if(nav<3)run(9,5);run(13,2);run(16,11);VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
+        if(nav<3)run(9,5);run(13,2);run(16,11);run(21,2);VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
     }
     dirty=0;
 }

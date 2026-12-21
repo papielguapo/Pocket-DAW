@@ -439,6 +439,8 @@ Existing notes keep their pitches and timing. Slides use the PCM 808 engine.
 |---|---|---|
 | ![OSC](previews/guide/osc.png) | ![MOD NEW](previews/guide/modNew.png) | ![MOD SAVE](previews/guide/modSave.png) |
 
+In the sound browser, ← → switches between PU1 and PU2. Tap A to load a pulse or bass preset and open OSC / ADSR. Hold A to toggle a favorite. Selecting a noise sound opens NOISE OSC after assignment.
+
 In **OSC / ADSR**, move with ↑ ↓, change a value with ← → and audition with A. Select switches to modulation and presets. Select + ← → changes the synth. Attack sets how quickly the note rises, decay brings it down to sustain, and release sets the tail.
 
 | PULSE LAB | PULSE TUNE | SIMPLE DRAW |
@@ -508,7 +510,17 @@ For **Velocity** and **Automation**, ← → selects a step, ↑ ↓ changes its
 
 ![All eight windows](previews/guide/windowList.png)
 
-**Monitor** cycles through Mix, PU1, PU2, WAV and NOI with ← →. Press A to freeze. SIM indicates a visual approximation of the synth output. Use your ears to judge clipping and balance.
+**SELECT → Monitor** opens the stereo diamond. Use ← → to choose MIX, PU1, PU2, WAV or NOI. Press ↑ or ↓ to switch between the diamond and two waveforms. Press A on the diamond to expand it. B restores the meters. In full screen or waveform view, A freezes or resumes the display while the song continues. START toggles playback and B returns.
+
+| Stereo diamond | Left and right waveforms | Full screen |
+|---|---|---|
+| ![Stereo diamond](previews/guide/monitor.png) | ![Stereo waveforms](previews/guide/stereo.png) | ![Full screen](previews/guide/diamondFull.png) |
+
+Centered sounds cluster on the vertical axis. Panned sounds spread to either side. APU indicates changing digital channel readings on CGB. SIM uses a modeled trace, including on DMG.
+
+Each bar tracks the strongest active voice routed to that side. PK holds the peak briefly. RMS uses the last eight envelope readings. Both are relative dB estimates referenced to level 15. They cannot measure clipping, calibrated output levels or sample-accurate RMS.
+
+In Settings, choose Studio, Classic or DMG under Theme to change the color scheme on CGB.
 
 ## Performance
 

@@ -346,7 +346,7 @@ static void record_take(uint8_t init){
         tile(j+2,7,project.notes[p][track][j>>slow]?97:96);
     }
     if(init){
-        set_bkg_tiles(0,0,20,18,screen);
+        run(21,33);set_bkg_tiles(0,0,20,18,screen);
         if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
     }else{
         if(e||linkmode==1)set_bkg_tiles(0,3,20,1,screen+60);
@@ -409,7 +409,7 @@ static void help_input(void){
     if(paint&&(undo_valid||redo_valid)){
         text(0,17,undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
     }else text(1,17,"B:BACK TO EDITOR");
-    set_bkg_tiles(0,0,20,18,screen);
+    run(21,31);set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 void flow_bank(uint8_t op){

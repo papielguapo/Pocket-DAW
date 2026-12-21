@@ -224,8 +224,17 @@ static void clips(void){
     }
     EX[0x1f71]=first+1;
 }
+extern volatile uint8_t footer_line;
+// Keep normal bevels in headers and selected rows. Only the help panel is flat.
+static void help_panel(uint8_t op){
+    uint8_t first=op==30?(footer_line+1)>>3:op==31?16:14;
+    uint8_t *p=screen+20u*first,*end=screen+(op==32?320:360);
+    if(_cpu!=CGB_TYPE||nav==15)return;
+    while(p<end){if(*p<64)*p+=160;p++;}
+}
 void visuals(uint8_t op){
     uint8_t i,y,x,c,color=op==2;
+    if(op>=30){help_panel(op);return;}
     if(op>=6){monitor_view(op);return;}
     if(op>=3){
         options=(options&31)|((((options>>5)+(op==3?1:2))%3)<<5);

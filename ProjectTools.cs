@@ -134,7 +134,7 @@ partial class Kit {
                 if(archive[Offsets(n)[0]]==80){
                     try{
                         byte[] p=TransferSong(archive,n,null);
-                        desc="  "+Encoding.ASCII.GetString(p,1115,11).TrimEnd((char)0,' ').PadRight(15)+p[1065].ToString().PadLeft(3)+" BPM";
+                        desc="  "+Encoding.ASCII.GetString(p,1115,11).Split((char)0)[0].TrimEnd().PadRight(15)+p[1065].ToString().PadLeft(3)+" BPM";
                     }catch(Exception){desc="  No compatible";}
                 }
                 list.Items.Add("  "+(j+1).ToString("00")+desc);
@@ -165,6 +165,29 @@ partial class Kit {
         int n=Pick(template);
         using(var f=new OpenFileDialog{Filter="Pocket DAW|*.pdaw"})if(f.ShowDialog()==DialogResult.OK)PutSong(n,File.ReadAllBytes(f.FileName));
     }
+    static void SwapTracks(byte[] sav,int a,int b){
+        if(a<0||b<0||a>=17||b>=17||a==b)throw new ArgumentOutOfRangeException();
+        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,Mix};
+        // Check both tracks first. Leave unrecognized or older records untouched.
+        foreach(int slot in new[]{a,b}){
+            int start=Offsets(slot)[0];
+            if(sav[start]==80)TransferSong(sav,slot,null);
+            else if(sav[start]!=0&&sav[start]!=255)throw new Exception("Ranura desconocida.");
+        }
+        for(int i=0;i<3;i++)for(int j=0;j<sizes[i];j++){
+            byte tmp=sav[left[i]+j];sav[left[i]+j]=sav[right[i]+j];sav[right[i]+j]=tmp;
+        }
+        int meta=15*8192+60;
+        byte level=sav[meta+a];sav[meta+a]=sav[meta+b];sav[meta+b]=level;
+        int active=15*8192+1;
+        if(sav[active]==a)sav[active]=(byte)b;
+        else if(sav[active]==b)sav[active]=(byte)a;
+    }
+    void MoveTrack(int delta){
+        int from=Pick(false),to=from+delta;
+        if(to<0||to>=17)return;
+        SwapTracks(archive,from,to);archiveDirty=true;RefreshArchive();songs.SelectedIndex=to;
+    }
     void ProjectTools(){
         int start=Controls.Count;
         B("Abrir .sav",24,90,150,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.sav"})if(f.ShowDialog()==DialogResult.OK)OpenArchive(f.FileName);});
@@ -176,7 +199,9 @@ partial class Kit {
                 archiveDirty=false;RefreshArchive();
             }
         });save.BackColor=orange;save.ForeColor=dark;
-        L("CANCIONES    /    17",24,162,450,14,lime);
+        L("PLAYLIST / 17",24,162,225,14,lime);
+        B("Subir",265,152,119,delegate{MoveTrack(-1);});
+        B("Bajar",394,152,119,delegate{MoveTrack(1);});
         L("MIS PLANTILLAS    /    03",564,162,490,14,lime);
         songs=LibraryList(24,206,489,358);templates=LibraryList(564,206,492,108);
         B("Importar .pdaw",24,580,239,delegate{ImportSong(false);});
@@ -193,7 +218,7 @@ partial class Kit {
             int[] at=Offsets(n);Array.Clear(archive,at[0],Core);Array.Clear(archive,at[1],Side);Array.Clear(archive,at[2],Mix);
             archiveDirty=true;RefreshArchive();
         }).ForeColor=Color.LightSalmon;
-        L("El archivo original se conserva. Exporta una copia .sav para usar los cambios en la consola.",24,639,1032,11,Color.LightGray);
+        L("Ordena las canciones con Subir y Bajar. Exporta una copia .sav para usar ese orden en la consola.",24,639,1032,11,Color.LightGray);
         RefreshArchive();CapturePage(1,start);start=Controls.Count;
         var slot=new NumericUpDown{Minimum=1,Maximum=17,Value=1,BackColor=slate,ForeColor=Color.White};
         slot.SetBounds(258,104,75,35);Controls.Add(slot);

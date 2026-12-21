@@ -176,6 +176,10 @@ An asterisk in the transport means the project has changes. After Save or Open y
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
+[Download the 11-song starter save](Pocket-DAW-Playlist.sav). Keep your own save separate. In Studio, open **Canciones y plantillas → Abrir .sav**, select a track, use **Subir / Bajar**, then **Exportar copia .sav**. Match the copy’s filename to your ROM. The first 11 slots hold editable tracks and six are free. The ROM originals remain available below the saved list. This orders songs for manual playback.
+
+![Reordered tracks on Game Boy Color](previews/guide/orderedSongs.png)
+
 Choose **Open Song** from Home or **Songs → Open Song** while editing. Saved projects (**SAV**, up to 17) and the 11 included songs (**ROM**) share one list. Empty slots are hidden. **Select** jumps between your save and the first included song. **A** on a built-in opens a working copy. Choose **Save Song** to keep it in a personal slot.
 
 | Home | Songs | Included song selected |

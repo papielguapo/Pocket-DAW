@@ -26,7 +26,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let tries=0;tries<8;tries++){
      readable();
      const ids=Array.from({length:n},(_,i)=>read(0x9800+y*32+x+i));
-     if(ids.some(v=>v!==255))return String.fromCharCode(...ids.map(v=>v+32));
+     if(ids.some(v=>v!==255))return String.fromCharCode(...ids.map(v=>32+(y>=14&&v>=160&&v<224&&process.argv.includes("cgb")?v-160:v)));
      M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+128);
    }
    throw Error("Unreadable tile map at "+x+","+y);
@@ -37,6 +37,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
+ if(process.argv.includes("factorySav")||process.argv.includes("readPlaylist")){
+   const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):Buffer.alloc(131072);
+   write(0,10);
+   for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
+   write(0x4000,0);
+ }
  frames(130);capture("emulated-start");assert.equal(state('sound_events'),0);
  const wormKeys=["up","up","down","down","left","right","left","right"];
  if(process.argv.includes("wormTitle")){
@@ -51,7 +57,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const bar=n=>{if(state("nav")!==1)press("select");check("nav",1);while(state("icon")!=n)press("right");press("A")};
  const hold=()=>press('A',42);
 
- const write=(a,v)=>M._emulator_write_mem(e,a,v);
+ function write(a,v){M._emulator_write_mem(e,a,v);}
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  if(process.argv.includes("meterTiming")){
    press("A");bar(3);const mix=process.argv.includes("mixer");
@@ -1216,6 +1222,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);
    assert.equal(read(p+1035),10);assert.deepEqual(draw(),previous);console.log("PASS 24 waves, Sine, oscillator and reload");return;
  }
+ if(process.argv.includes("helpPanel")){
+   snap("welcome");press("A");snap("rack");press("select");check("nav",1);snap("windows");
+   for(const [j,label] of ["U/D/L/R:CHOOSE","UP FROM 1:TEMPO","A:OPEN","SELECT:MORE"].entries()){
+     expectText(1,14+j,label);
+     assert.equal(read(0x9800+(14+j)*32),process.argv.includes("cgb")?160:0);
+   }
+   go("down",3);press("A");snap("playlist");press("B");press("B");press("up");press("right");press("A");snap("panelDrums");
+   console.log("PASS four-line help panel and transitions");return;
+ }
  if(process.argv.includes("homeCursor")){
    for(let i=0;i<5;i++){
      check("choice",i);
@@ -1421,6 +1436,34 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      assert.deepEqual(projectBytes(),original);console.log("PASS template round trip",i+1);
    }
    return;
+ }
+ if(process.argv.includes("readPlaylist")){
+   go("down",2);press("A");check("nav",22);
+   expectText(14,1,"11/22");go("up",10);expectText(14,1,"01/22");expectText(6,5,"LAVANDA RKT");snap("orderedSongs");
+   press("A");check("message",2);assert.equal(read(projectAddress+1057),96);
+   press("B");bar(3);snap("orderedPlaylist");
+   console.log("PASS Studio playlist order loaded in ROM");return;
+ }
+ if(process.argv.includes("factorySav")){
+   const data=Buffer.alloc(131072);
+   for(let i=0;i<11;i++){
+     if(!i){go("down",2);press("A");}
+     else{bar(5);go("down",2);press("A");press("select");}
+     check("nav",22);check("field",17);go("down",i);check("field",17+i);press("A");finishSetup();
+     bar(5);while(state("save_slot")!==i)press("right");
+     press("down");press("A");check("message",1);
+     press("B");if(state("nav")===1)press("B");
+   }
+   for(let bank=0;bank<16;bank++){
+     write(0x4000,bank);
+     for(let j=0;j<8192;j++)data[8192*bank+j]=read(0xa000+j);
+   }
+   // Only export song records and settings, never editor scratch, undo or sample cache.
+   data.fill(0,3*8192,5*8192);data.fill(0,15*8192);
+   data[15*8192]=81;data[15*8192+2]=7;
+   for(let i=0;i<11;i++)data[15*8192+60+i]=data[8192*(i<7?i+5:i-2)+(i<7?0:0x980)+2313]+1;
+   fs.writeFileSync(path.join(root,"build/Factory.sav"),data);
+   console.log("PASS exported eleven ROM projects");return;
  }
  if(process.argv.includes("slots")){
    press("A");bar(5);press("down");press("A");check("message",1);

@@ -87,6 +87,12 @@ void read_cache(void){
     ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(3);
     *(volatile uint8_t *)0x2000=8;
     if(_cpu==CGB_TYPE){
+        // VRAM bank 1 tiles 160..223 hold the seamless footer font.
+        s=(const uint8_t *)0x5a00;
+        while(d<(uint8_t *)0xB400)*d++=*s++;
+        *(volatile uint8_t *)0x2000=1;
+        VBK_REG=1;set_bkg_data(160,64,(uint8_t *)0xB000);VBK_REG=0;
+        *(volatile uint8_t *)0x2000=8;d=(uint8_t *)0xB000;
         s=(const uint8_t *)0x5000;
         while(d<(uint8_t *)0xB800)*d++=*s++;
         *(volatile uint8_t *)0x2000=1;
@@ -718,6 +724,7 @@ void draw(void) {
     if(confirm_action)draw_confirm();
 paint:
     if(nav<3)run(9,4);run(13,1);run(16,10);run(21,1);
+    if(_cpu==CGB_TYPE)run(21,30);
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE) {
         if(!studio&&nav<3){

@@ -135,6 +135,11 @@ for i,rows in [(91,["02222220","23333332","23033032","23033032","23333332","2333
         for plane in range(2):
             raised[i*16+y*2+plane]=sum(((int(c)>>plane)&1)<<(7-x) for x,c in enumerate(row))
 data[0x21000:0x21800]=raised
+# Flat shortcut panel alphabet (space through ? and A-Z), separate from raised UI.
+flat=bytearray(cache[:64*16])
+for off in range(0,len(flat),2):
+    flat[off] |= 255 ^ (flat[off] | flat[off+1])
+data[0x21a00:0x21e00]=flat
 from kits import labels,make
 bonus=["DUST SUB|SUB HIT","POP|BOX","CHIP HAT|RATTLE","CLICK|GHOST","KNOCK|TAP","BLIP|SPARK"]
 labels=[a+"|"+b for a,b in zip(labels,bonus)]

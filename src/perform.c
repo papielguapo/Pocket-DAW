@@ -281,7 +281,7 @@ static uint8_t tip_set(void){
     if(nav==5)return 21;
     if(nav==10)return 24;
     if(nav==17)return 26;
-    if(nav==18)return screen[321]==33?68:27;
+    if(nav==18)return (screen[321]==33||screen[321]==193)?68:27;
     if(nav==6)return mixpage?15:10;
     if(nav)return 0;
     if(tools_open)return 65;
@@ -310,7 +310,7 @@ static void footer(uint8_t redraw){
     for(i=0;i<40;i++)if(screen[280+i])return;
     text(0,14,tips[id][0]);
     if(tips[id][1])text(0,15,tips[id][1]);
-    set_bkg_tiles(0,14,20,2,screen+280);
+    run(21,32);set_bkg_tiles(0,14,20,2,screen+280);
     if(_cpu==CGB_TYPE){
         memset(attributes+280,8,40);VBK_REG=1;
         set_bkg_tiles(0,14,20,2,attributes+280);VBK_REG=0;

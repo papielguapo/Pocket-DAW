@@ -333,8 +333,11 @@ static void handle(void){
         }
         if(!drum_piano&&track<3&&(old_keys&J_SELECT)&&(k&J_SELECT)&&(e&J_B)){run(18,16);return;}
         if(track<3&&!drum_piano&&(k&J_SELECT)&&(e&J_A)){
-            uint8_t h=note_head();
-            if(h<16){uint16_t bits;remember_gesture();GET_SLIDES(bits,pattern,track);bits^=1u<<h;SET_SLIDES(pattern,track,bits);cmd=255;dirty=1;return;}
+            uint8_t h=note_head();uint16_t bits;
+            cmd=255;dirty=1;
+            if(h==16){block=255;return;}
+            remember_gesture();GET_SLIDES(bits,pattern,track);bits^=1u<<h;
+            SET_SLIDES(pattern,track,bits);return;
         }
         if((k&J_B)&&(e&(J_LEFT|J_RIGHT))&&!drum_piano)baridx=0;
         if(!(k&(J_B|J_SELECT))&&(e&(J_LEFT|J_RIGHT))){
@@ -446,20 +449,22 @@ static void drum_grid(uint8_t color){
         i=list[idx];
         pos=20u*y;a=4;
         if(color){
-            memset(attributes+pos+1,k==i?12:a,17);
+            memset(attributes+pos+1,k==i?12:a,18);
+            memset(attributes+pos+13,k==i?8:0,3);
             attributes[pos]=1;
             for(x=0;x<16;x++){
                 v=screen[pos+23+x];
                 attributes[pos+23+x]=v>=130?4:v==128||v==129?(x&4?7:6):k==i&&x==cursor?1:v<=20||v==97?a:v==105?7:6;
             }
         }else{
-            tile(0,y,k==i?30:0);a=is_noise(i);text(1,y,a?"N":"W");
+            tile(0,y,k==i?30:0);a=is_noise(i);tile(1,y,project.hits[pattern][i]?7:6);
             PRO_BANK(4);v=MIX->mute[3+i]&28;PRO_BANK(3);
             PRO_BANK(4);j=DRUM_LABEL(i)[0];if(j)text(3,y,DRUM_LABEL(i));PRO_BANK(3);
             if(j){}else if(i==4&&a)text(3,y,"KICK");else if(i>=6&&v){
                 v=rack_voice(i);
                 text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");
-            }else text(3,y,v?kit_name(i):role[i]);if(i==4&&a)text(15,y,"NOI");else number(16,y,i<6?project.song[8+i]+1:alt_noise(i-6)?2:1);
+            }else text(3,y,v?kit_name(i):role[i]);
+            text(13,y,a?"NOI":"WAV");number(17,y,i<6?(a?1:project.song[8+i]+1):alt_noise(i-6)?2:1);
             for(x=0,bit=1;x<16;x++,bit<<=1){
                 v=project.hits[pattern][i]&bit?97:(a?noi:wav)&bit?128:x&4?105:96;
                 if(v==97&&(LANE(pattern,i)[x]&192))v=(k==i&&x==cursor?129:17)+(LANE(pattern,i)[x]>>6);
@@ -473,6 +478,13 @@ static void drum_grid(uint8_t color){
         else{tile(0,y,rack_plus?30:0);text(2,y,"+ ADD");}
     }
 }
+// The roll's compact digit sits within the same baseline as other keys.
+// Keep rack art separate so tight piano rows still have a 1px separator.
+static const uint8_t piano_digits[]={
+    254,254,198,198,246,246,198,198,222,222,198,198,0,254,0,0,
+    254,254,198,198,246,246,198,198,246,246,198,198,0,254,0,0,
+    254,254,214,214,214,214,198,198,246,246,246,246,0,254,0,0
+};
 void arrangement(uint8_t op){
     if(op==6){
         uint8_t list[9],n=rack_list(list),r=options&16?6:5,k=rack_row+(track==2?0:6);
@@ -503,9 +515,9 @@ void arrangement(uint8_t op){
         return;
     }
     memset(screen+320,0,40);
+    if(page==1&&!(EX[0x1f82]&1))set_bkg_data(130,3,piano_digits);
     if(page==1&&drum_piano){
         uint8_t x,n,r;
-        set_bkg_data(130,3,rack_lock+32);
         for(x=0;x<16;x++){
             uint8_t m=LANE(pattern,drum_kind)[x];
             r=m>>6;n=(m&63)?m&63:25;
@@ -517,7 +529,8 @@ void arrangement(uint8_t op){
     }
     if(selecting||phrase_place){
         if(phrase_place)paste_preview();
-        text(0,16,selecting?"L/R:RANGE A:COPY":"L/R:MOVE A:PASTE");
+        extern uint8_t phrase_move;
+        text(0,16,selecting?"L/R:RANGE A:COPY":phrase_move?"L/R:MOVE A:PASTE":"A:PASTE SEL+A:REPEAT");
         text(0,17,selecting?"U:DUP D:MOVE B:BACK":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":"U/D:PITCH     B:BACK");
         if(phrase_place&&!paste_error){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
@@ -548,9 +561,10 @@ void arrangement(uint8_t op){
         if(track<3&&note_head()<16){
             uint16_t bits;GET_SLIDES(bits,pattern,track);
             text(0,16,bits&(1u<<note_head())?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
-        }else text(0,16,track==2&&project.inst[2].wave==3?"A:NOTE SEL+A:SOUND":"A:NOTE HOLD:EDIT");
+        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD:EDIT");
+        if(block==255)block=0;
         text(0,17,"B:BACK B+SEL:TOOLS");
-        if(track<3){set_bkg_data(130,3,rack_lock+32);run(18,17);}
+        if(track<3)run(18,17);
     }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT P   HOLD:CLIP");number(7,16,pattern+1);text(0,17,"SEL+A:DUP SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }

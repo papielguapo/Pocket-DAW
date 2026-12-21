@@ -76,9 +76,11 @@ static void home_view(uint8_t color){
 // Filled slide key with a dark rising triangle, recessed base and optional roll digit.
 static const uint8_t slide_art[]={
     0,0,254,254,250,2,242,242,226,226,254,254,0,254,0,0,
-    0,0,14,14,106,106,2,2,62,62,14,14,0,126,0,0,
-    0,0,14,14,106,106,2,2,110,110,14,14,0,126,0,0,
-    0,0,46,46,42,42,2,2,110,110,110,110,0,126,0,0,
+    // Fit a 3x5 digit and an upper-right triangle on a one-step slide.
+    // The dim pixel on row four separates the two shapes on both displays.
+    255,255,143,143,237,237,137,137,177,185,143,143,0,255,0,0,
+    255,255,143,143,237,237,137,137,225,233,143,143,0,255,0,0,
+    255,255,175,175,173,173,137,137,225,233,239,239,0,255,0,0,
     0,0,126,126,122,66,114,114,98,98,126,126,0,126,0,0
 };
 // Keep locked pitch slots muted, with a thin guide to the active key and step.
@@ -93,29 +95,14 @@ static const uint8_t roll_guides[]={
     0,0,255,255,255,0,255,255,255,255,255,255,0,255,0,0,
     0,0,254,254,254,2,254,254,254,254,254,254,0,254,0,0,
     24,24,255,255,195,0,195,0,195,0,195,0,255,255,24,24,
-    0,0,0,0,0,126,0,66,0,66,0,126,0,0,0,0
+    0,0,0,0,126,0,0,126,0,126,126,0,0,0,0,0
 };
-static void note_info(void){
-    uint8_t h=cursor,n,len,v,p;
-    while(h&&!project.notes[pattern][track][h])--h;
-    n=project.notes[pattern][track][h];
-    len=project.lengths[pattern][track][h];
-    if(!n||cursor>=h+len)return;
-    PRO_BANK(4);v=MIX->pat[pattern].velocity[track][h];PRO_BANK(3);
-    p=(n-1)%12;
-    memset(screen+44,0,16);
-    tile(4,2,"CCDDEFFGGAAB"[p]-32);
-    if(p==1||p==3||p==6||p==8||p==10)tile(5,2,3);
-    tile(screen[45]?6:5,2,17+(n-1)/12);
-    text(8,2,"L");number(9,2,len);
-    text(12,2,"V");number(13,2,VEL(v));
-    text(16,2,"X");tile(17,2,17+(v>>6));
-}
 static void slide_keys(void){
     uint8_t x,y,n=0,i,c;
     uint16_t bits;if(track>=3||drum_piano)return;
     GET_SLIDES(bits,pattern,track);if(!bits)return;
-    set_bkg_data(160,5,slide_art);
+    // Invalidate with the other piano art. Avoid uploading on every cursor move.
+    if(!(EX[0x1f82]&2)){set_bkg_data(160,5,slide_art);EX[0x1f82]|=2;}
     // Match the pitched target and half-time boundary in engine.c.
     c=(pattern<8&&(track==2?(project.chain[pattern][1]&8):(project.mode[pattern]&64)))?8:16;
     for(i=0;i<c;i++){
@@ -149,13 +136,14 @@ static void roll(uint8_t color){
                 }
                 if(x>=end||pitch<floor_note||pitch>=floor_note+12)continue;
                 pos=20u*(15+floor_note-pitch)+4+x;
-                if(screen[pos]>=108||screen[pos]==100||screen[pos]==106)screen[pos]=110;
+                // The 130..132 tiles are actual notes with repeats, never blanks.
+                if((screen[pos]>=108&&screen[pos]<=111)||screen[pos]==100||screen[pos]==106)screen[pos]=110;
             }
         }
         text(0,3,"S");number(1,3,cursor+1);
         if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
-        if(!EX[0x1f82]){set_bkg_data(167,10,roll_guides);EX[0x1f82]=1;}
-        if(!drum_piano&&track<3)note_info();
+        if(!(EX[0x1f82]&1)){set_bkg_data(167,10,roll_guides);EX[0x1f82]|=1;}
+        if(!drum_piano&&track<3)run(23,42);
         for(i=0;i<12;i++){
             uint8_t *line=screen+84+20u*i;
             for(x=0;x<16;x++){
@@ -172,9 +160,9 @@ static void roll(uint8_t color){
         }
     }
     if(color){
-        if(!drum_piano&&screen[48]==44&&screen[52]==54){
-            memset(attributes+44,c,3);memset(attributes+48,0,3);
-            memset(attributes+52,3,3);memset(attributes+56,1,2);
+        if(!drum_piano&&screen[49]==44&&screen[53]==54){
+            memset(attributes+45,c,3);memset(attributes+49,0,3);
+            memset(attributes+53,3,3);memset(attributes+57,1,2);
         }
         memset(attributes+60,8,20);
         memset(attributes+60,8+c,3);
@@ -185,58 +173,19 @@ static void roll(uint8_t color){
             for(x=4;x<20;x++){
                 uint8_t t=screen[pos+x];
                 if(t==103||t==107||t>=130&&t<=132)attributes[pos+x]=c;
-                if(t==98||t==104)attributes[pos+x]=0;
+                if(t==104||(t>=18&&t<=20))attributes[pos+x]=1;
                 if(t>=171&&t<=174)attributes[pos+x]=c;
                 if(t==175)attributes[pos+x]=1;
-                if(t>=160&&t<=164)attributes[pos+x]=(x==cursor+4&&i==row)?1:c;
+                if(t>=160&&t<=164)attributes[pos+x]=(x==((!playing&&EX[0x1f49]==1)?4+2*(cursor&7):cursor+4)&&i==row)?1:c;
                 if(t==176||t==110||t==169)attributes[pos+x]=6;
                 if(t==167||t==168)attributes[pos+x]=6;
                 if(t==170)attributes[pos+x]=c;
-                if(x==cursor+4&&t==98)attributes[pos+x]=1;
+                if(t==98)attributes[pos+x]=1;
             }
         }
         return;
     }
     slide_keys();
-}
-// Each bar has four 8x8 tiles. Draw two pixels per step, with pitch on
-// the vertical axis and a separate tick for every drum onset.
-static void clips(void){
-    uint8_t x,y,b,j,p,n,k,t,r,mask,lo,hi,first=cursor&12;
-    uint8_t *a=wave_plot;
-    for(y=0;y<4;y++)for(x=0;x<4;x++){
-        p=clip_get(y,first+x);
-        if(p>=8){EX[0x1f72+4*y+x]=0;continue;}
-        k=(4*y+x)*4;
-        for(b=0;b<4;b++)tile(4+4*x+b,6+2*y,164+k+b);
-        if(EX[0x1f71]==first+1&&EX[0x1f72+4*y+x]==p+1)continue;
-        EX[0x1f72+4*y+x]=p+1;
-        memset(a,0,64);
-        lo=96;hi=0;
-        for(j=0;j<16;j++){
-            n=project.notes[p][y][j];if(!n)continue;
-            if(n<lo)lo=n;if(n>hi)hi=n;
-        }
-        for(j=0;j<16;j++){
-            n=project.notes[p][y][j];
-            if(y==3){
-                r=0;
-                for(t=1;t<10;t++)if(project.hits[p][t]&(1u<<j))r|=t==4?4:t==1||t==7?2:1;
-                if(n)r|=1;
-                for(t=0;t<3;t++)if(r&(1<<t)){
-                    b=(j>>2)*16+2+4*t;mask=128>>(2*(j&3));a[b]|=mask;a[b+1]|=mask;a[b+3]|=mask;
-                }
-            }else if(n){
-                r=hi==lo?3:5-(n-lo)*4/(hi-lo);
-                for(t=j;t<16&&(t==j||t-j<project.lengths[p][y][j]);t++){
-                    b=(t>>2)*16+2*r;mask=192>>(2*(t&3));a[b]|=mask;a[b+1]|=mask;a[b+3]|=mask;
-                }
-            }
-        }
-        for(t=0;t<4;t++){a[16*t+14]=127;a[16*t]=127;}
-        set_bkg_data(164+k,4,a);
-    }
-    EX[0x1f71]=first+1;
 }
 extern volatile uint8_t footer_line;
 // Keep normal bevels in headers and selected rows. Only the help panel is flat.
@@ -323,10 +272,36 @@ void visuals(uint8_t op){
         if(song_mode&&(page==0||page==2)){text(14,0,"BAR");number(17,0,song_pos+1);}
         if((page==1||page==7)&&source_pat(page==7||drum_piano?3:track)>=8)text(14,0,"REST ");
     }
-    if(page==1)roll(color);
+    if(page==1){
+        uint8_t zoom=!playing&&EX[0x1f49]==1;
+        roll(color);
+        if(zoom&&!color){
+            for(y=3;y<16;y++){
+                uint8_t *line=screen+20u*y+4;
+                // Copy in the direction that never overwrites unread steps.
+                for(i=0;i<8;i++){
+                    uint8_t a,b;
+                    x=cursor<8?7-i:i;
+                    a=b=line[(cursor&8)+x];
+                    if(y==3)b=0;
+                    else if(a==171){a=172;b=174;}
+                    else if(a==172||a==175)b=173;
+                    else if(a==174)a=173;
+                    else if(a>=160&&a<=164){if(a>=161&&a<=163)a-=31;else a=172;b=160;}
+                    else if((a>=130&&a<=132)||(a>=18&&a<=20)||a==104)b=174;
+                    else if(a==98)b=167;
+                    line[x+x]=a;line[x+x+1]=b;
+                }
+            }
+        }
+        if(zoom&&color){
+            memset(attributes+64,8,16);
+            attributes[64+2*(cursor&7)]=9;
+            attributes[65+2*(cursor&7)]=9;
+        }
+    }
     if(page==2&&!color){
         if(EX[0x1f88]&&song_mode){EX[0x1f71]=0;EX[0x1f8c]=(song_pos&12)+1;EX[0x1f8b]=0;}
-        else clips();
         run(23,51);
     }
     if(!page&&!color&&!zone){

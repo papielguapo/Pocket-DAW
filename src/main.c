@@ -40,7 +40,6 @@ volatile uint8_t cross_mix,cross_target,native_ramp,native_level;
 uint8_t bypass_duck,instant_duck;
 
 uint8_t pcm_blocks[4][16];
-static const char *sample_names[6]={"808","SNARE","HI-HAT","CLAP","PERC","CRASH"};
 /* Capture transitions during VBlank so rendering cannot swallow short presses. */
 volatile uint8_t input_keys[16],input_edges[16],input_read,input_write;
 uint8_t input_previous,input_repeat;
@@ -59,6 +58,7 @@ volatile int8_t roll_slope[2];
 volatile uint8_t pitch_drop[2];
 uint8_t drum_brush,hat_lag;
 void workflow(uint8_t op);
+void polish(uint8_t op);
 void pcm_fx_bank(uint8_t op);
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
@@ -68,7 +68,7 @@ void visuals(uint8_t op);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op>=2)clipboard(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -142,9 +142,10 @@ void sample_input(void){
 typedef struct {uint16_t offset,size,capacity;} Slot;
 extern volatile uint8_t gate_shift[4],trim_start[4];
 extern volatile uint8_t reversed[4],drum_amp[16],drum_sat;
+volatile __at (0xFFCF) uint8_t drum_fades;
 void pcm_tick(void) {
     uint8_t i,ch,a,b,c,d,any=0,fraction,hi,lo;
-    uint16_t advance,position,stride,size;
+    uint16_t advance,position,stride,size,position_start;
     const uint8_t *source,*gain; const Slot *slot;
     volatile uint8_t *ram=(volatile uint8_t *)0xFF30;
     if(cross_mix<cross_target)++cross_mix;
@@ -155,7 +156,7 @@ void pcm_tick(void) {
     if(!any) { if(pcm_was_active) NR30_REG=0; pcm_was_active=0; return; }
     for(ch=0;ch<4;++ch) {
         if(!pcm_active[ch]) { memset(pcm_blocks[ch],0x88,16); continue; }
-        position=pcm_position[ch];fraction=pcm_fraction[ch];stride=pcm_stride[ch];
+        position_start=position=pcm_position[ch];fraction=pcm_fraction[ch];stride=pcm_stride[ch];
         // SDCC may call its multiply helper in the mirrored ROM tail.
         // Resolve gain before paging in a PCM bank. It has no code mirror.
         if(cross_mix&&ch>=2){
@@ -187,6 +188,18 @@ void pcm_tick(void) {
             advance=fraction+stride;position+=advance>>8;fraction=(uint8_t)advance;
         }
         *(volatile uint8_t *)0x2000=bus;pcm_position[ch]=position;pcm_fraction[ch]=fraction;
+        if(ch==3&&drum_fades){
+            // Evaluate both edges from the trimmed block midpoint. Scale
+            // packed samples around 0x88 after saturation and crossfade.
+            uint16_t at=(position+position_start)>>1,edge=size;
+            if(drum_fades&1)edge=at;
+            if((drum_fades&2)&&at<=size&&size-at<edge)edge=size-at;
+            if(edge<(size>>2)){
+                if(edge<(size>>3)){
+                    for(i=0;i<16;i++)pcm_blocks[3][i]=0x66+((pcm_blocks[3][i]>>2)&0x33);
+                }else for(i=0;i<16;i++)pcm_blocks[3][i]=0x44+((pcm_blocks[3][i]>>1)&0x77);
+            }
+        }
         if(position>=size) pcm_active[ch]=0;
     }
     NR30_REG=0;
@@ -333,14 +346,18 @@ void rack_rank(uint8_t *list,uint8_t n){
     for(i=1;i<n;i++)MIX->mute[3+list[i]]=(MIX->mute[3+list[i]]&31)|((i-1)<<5);
     PRO_BANK(3);
 }
+// These labels are read from the rack, mixer and piano in separate ROM
+// banks. Keep the actual bytes in fixed ROM, not just the pointers.
+const char kit_labels[6][8]={"808","SNARE","HI-HAT","CLAP","PERC","CRASH"};
 const char *kit_name(uint8_t kind){
     uint8_t variant=project.song[kind+8];kind=rack_voice(kind);
-    return variant?(const char *)(0xBB00+144u*kind+12u*(variant-1)):sample_names[kind];
+    if(kind>=6)return kit_labels[0];
+    return variant&&variant<=12?(const char *)(0xBB00+144u*kind+12u*(variant-1)):kit_labels[kind];
 }
 void set_sample(uint8_t voice,uint8_t kind){
     uint8_t variant=kind==6?0:project.song[8+kind];
     trim_start[voice]=gate_shift[voice]=reversed[voice]=0;
-    if(voice==3){drum_sat=0;kind=rack_voice(kind);}
+    if(voice==3){drum_fades=drum_sat=0;kind=rack_voice(kind);}
     pcm_kind[voice]=kind;
     if(!variant){
         pcm_bank[voice]=2;pcm_index[voice]=0x4008+6*(kind+(_cpu==CGB_TYPE?0:7));
@@ -873,7 +890,9 @@ void main(void) {
         else if(!cmd)edit(prokeys,proedges);
         if(pressed||keys!=old_keys)run(17,16);
         old_keys=keys; now=clock_read();
-        if(!playing && !(linkmode==1&&(heldmidi[0]||heldmidi[1]||heldmidi[2]||heldmidi[3])) && !(studio&&tab==12&&(uint16_t)(now-preview_time)<384) && !(pcm_active[0]&&pcm_kind[0]==6) && !keys && (uint16_t)(now-preview_time)>64) silence();
+        // A short tap in PCM FX must play the whole selected window.
+        // Leave the last wave block enabled until the audio ISR retires it.
+        if(!playing && !(nav==6&&mixpage==2&&pcm_was_active) && !(linkmode==1&&(heldmidi[0]||heldmidi[1]||heldmidi[2]||heldmidi[3])) && !(studio&&tab==12&&(uint16_t)(now-preview_time)<384) && !(pcm_active[0]&&pcm_kind[0]==6) && !keys && (uint16_t)(now-preview_time)>64) silence();
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
         // Coalesce intermediate sequencer redraws during bursts of input.
         // Process each edge (including releases) and keep the playback clock live.

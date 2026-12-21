@@ -40,12 +40,32 @@ static void browser(void){
     enter(7);run(14,3);
 }
 static void mixer(void){enter(6);run(11,15);strip=page==7||drum_piano?4:track+1;mixpage=field=0;}
+// Volatile workspace in SRAM bank 4, between the audition and history buffers.
+// The explicit grid and clip entries still use their own step.
+#define VIEW (EX+0x1fa0)
+static void clear_views(void){
+    PRO_BANK(4);memset(VIEW,0,12);PRO_BANK(3);
+}
+static void save_view(void){
+    uint8_t *p=VIEW+4*track;
+    PRO_BANK(4);p[0]=cursor+1;p[1]=row;p[2]=floor_note;p[3]=octave;PRO_BANK(3);
+}
+static uint8_t recall_view(void){
+    uint8_t *p=VIEW+4*track;
+    PRO_BANK(4);lastpage=p[0];lastrow=p[1];lastfloor=p[2];lasttrack=p[3];PRO_BANK(3);
+    if(!lastpage)return 0;
+    page=1;row=lastrow;floor_note=lastfloor;cursor=lastpage-1;octave=lasttrack;
+    return 1;
+}
 static void piano(void){
     if(page==7||drum_piano){
-        drum_kind=rack_row+(track==2?0:6);drum_piano=1;repeat_mode=LANE(pattern,drum_kind)[cursor]>>6;floor_note=19;row=5;page=1;
+        uint8_t note;
+        drum_kind=rack_row+(track==2?0:6);drum_piano=1;
+        note=LANE(pattern,drum_kind)[cursor];repeat_mode=note>>6;
+        note&=63;if(!note)note=25;
+        floor_note=note<7?1:note>58?52:note-6;row=floor_note+11-note;page=1;
     }else if(track==3)drum_target(1);
-    else if(lastpage&&lasttrack==track){page=1;row=lastrow;floor_note=lastfloor;cursor=lastpage-1;}
-    else cmd=1;
+    else if(!recall_view())cmd=1;
     nav=0;dirty=1;
 }
 static uint8_t removable(void){
@@ -72,6 +92,7 @@ static void action(void){
     else if(item==3&&((track==2&&has_slide())||pcm_row())){mixer();run(14,10);}
     else if(item==3){page=8;drum_piano=fx_row=cursor=0;}
     else if(item==4)mixer();
+    else if(item==6&&!(prokeys&J_SELECT)){nav=31;run(24,19);}
     else if(item==9){tools_open=1;tool_choice=0;}
     else if(item==11&&removable()){delete_prompt();}
     else if(item==10){page=9;bar_cursor=drum_piano=0;}
@@ -98,7 +119,7 @@ static void create(uint8_t n){
         {uint8_t i;PRO_BANK(4);for(i=4;i<13;i++)MIX->mute[i]=i==7?128:2;PRO_BANK(3);}
     }
     }
-    lastpage=lastcursor=zone=pattern=barbase=baridx=cursor=track=song_mode=undo_valid=redo_valid=selection_valid=solo=0;
+    clear_views();lastpage=lastcursor=zone=pattern=barbase=baridx=cursor=track=song_mode=undo_valid=redo_valid=selection_valid=solo=0;
     rack();song_mode=n!=0;mark_changed();enter(19);run(16,15);
 }
 static void open_tab(void){
@@ -122,7 +143,7 @@ static void menus(void){
         n++;
         if(dx<0){choice=choice<6?6:choice<12&&n>12?12:0;return;}
         if(dx>0&&!choice){browser();return;}
-        if(dx>0&&(choice==2||choice==(has_slide()?7:6))){nav=31;run(23,choice==2?20:21);return;}
+        if(dx>0&&(choice==2||choice==(has_slide()?7:6))){nav=31;run(24,choice==2?20:21);return;}
         if(choice==3&&dx>0){nav=30;field=2;choice=0;return;}
         // Right opens safe rows. Removing a drum still requires A and confirmation.
         if(dx>0&&!(choice==11&&removable())){action();return;}
@@ -147,9 +168,9 @@ static void menus(void){
             icon=(icon+9+dx+dy)%9;
             if(e&J_A)open_tab();
             else if(_cpu!=CGB_TYPE&&!refresh){
-                // Only the cursor moves in the monochrome window list.
+                // Update the cursor and the single context line on DMG.
                 tile(0,4+old_icon,0);tile(0,4+icon,30);
-                set_bkg_tile_xy(0,4+old_icon,0);set_bkg_tile_xy(0,4+icon,30);
+                set_bkg_tile_xy(0,4+old_icon,0);set_bkg_tile_xy(0,4+icon,30);run(24,32);
                 dirty=0;
             }
         }else{
@@ -258,7 +279,7 @@ static void dj_panel(uint8_t op){
         text(0,17,scene?"D+SEL:PAT B:EXIT":"D+SEL:BAR B:EXIT");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
-        for(x=0;x<4;x++)memset(attributes+160+40*x,x+2,20);
+        for(x=0;x<4;x++)memset(attributes+160+40*x,x<2?x+2:x==2?5:4,20);
         memset(attributes+(dj_track?120+40*dj_track:80),9,18);
         memset(attributes+122,2,16);
     }
@@ -283,7 +304,7 @@ static void input(void){
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
-    if(nav==31){run(23,22);return;}
+    if(nav==31){run(24,22);return;}
     if(nav==30){run(22,128);return;}
     if(nav>=25){run(nav==25?19:20,0);return;}
     if(nav==24){run(18,12);return;}
@@ -307,6 +328,7 @@ static void input(void){
         else menus();
         return;
     }
+    if(page==1&&!drum_piano&&track<3&&(e||k!=old_keys))save_view();
     if((k&J_SELECT)&&(e&J_START)){selectwait=0;cmd=0;return;}
     if(page==9&&e==J_SELECT&&k==J_SELECT){uint8_t p=part(bar_cursor);remember_gesture();project.mode[p]^=64;if(!(project.mode[p]&64)){project.chain[p][1]^=8;if(!(project.chain[p][1]&8))project.chain[p][1]^=128;}dirty=1;return;}
     if(e==J_SELECT&&!(k&J_B)){selectwait=1;return;}
@@ -316,7 +338,6 @@ static void input(void){
             selectwait=0;icon=page==1?2:page==2?3:page==4?5:0;enter(1);return;
         }else return;
     }
-    if(page==1&&!drum_piano){lastrow=row;lastfloor=floor_note;lasttrack=track;lastpage=cursor+1;}
     if(e&J_START&&(linkmode==3||linkmode==5)&&!(k&J_B)){
         dj_hold^=1;linkticks=0;if(playing)transport();dirty=1;return;
     }
@@ -349,6 +370,7 @@ static void input(void){
             // Select + A opens the other action without moving the rack cursor.
             if(zone ? (k&J_SELECT) : !(k&J_SELECT))enter(5);
             else if(track==3)drum_target(1);
+            else if(!zone&&recall_view())return;
             else{
                 uint8_t head=cursor,pitch;
                 while(head&&!project.notes[pattern][track][head])--head;
@@ -521,7 +543,7 @@ static void draw_confirm(void){
     panel();text(3,5,confirm_action==1?"OVERWRITE SONG?":confirm_action==2?"DISCARD CHANGES?":confirm_action==3?"REPLACE SONG?":confirm_action==5?"REPLACE DRUMS?":"REPLACE PATTERN?");
     if(confirm_action==1||confirm_action==2){text(3,7,"SLOT");number(9,7,confirm_target+1);}
     if(confirm_action>=4){text(3,7,"PATTERN");number(12,7,confirm_target+1);}
-    text(4,10,"CANCEL");text(4,12,"YES, CONTINUE");text(2,confirm_yes?12:10,">");
+    text(4,10,"CANCEL");text(4,12,"YES  CONTINUE");text(2,confirm_yes?12:10,">");
     text(0,16,"A:CONFIRM B:CANCEL");text(0,17,"U/D:CHOOSE");
 }
 void desktop(uint8_t op){
@@ -529,7 +551,7 @@ void desktop(uint8_t op){
     if(op==30){draw_name();return;}
     if(op==31){draw_fx();return;}
     if(op==8){
-        lastpage=lastcursor=zone=barbase=baridx=cursor=track=bar=play_step=song_pos=0;
+        clear_views();lastpage=lastcursor=zone=barbase=baridx=cursor=track=bar=play_step=song_pos=0;
         EX[0x1f8f]=0;rack();song_mode=1;enter(19);run(16,15);return;
     }
     if(op==6){cmd=worm_code(proedges);return;}
@@ -537,7 +559,7 @@ void desktop(uint8_t op){
     if(op==4){header(0);header(1);return;}
     if(op==2)sync_transport_palette();
     if(!op){input();return;}
-    if(op==3){EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}
+    if(op==3){clear_views();EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}
     if(nav==15){run(14,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){
@@ -558,7 +580,7 @@ void desktop(uint8_t op){
         }
         return;
     }
-    if(nav==31){header(op==2);run(23,22+op);return;}
+    if(nav==31){header(op==2);run(24,22+op);return;}
     if(nav==30){header(op==2);run(22,128+op);return;}
     if(nav>=25){run(nav==25?19:20,op);return;}
     if(nav==24){header(op==2);run(18,12+op);return;}
@@ -573,7 +595,7 @@ void desktop(uint8_t op){
         else if(nav==8||nav==10||nav==11)run(15,op);
         else popup(op==2);
     }else if(!nav&&(page==1||page==2||page==7)){
-        run(15,op);if(page==1&&!selecting&&!phrase_place)run(16,op+4);
+        run(15,op);if(page==1&&drum_piano&&!selecting&&!phrase_place)run(16,op+4);
     }
     if(!nav&&op==1&&removable())text(0,17,"SEL+UP:DELETE B:BACK");
 

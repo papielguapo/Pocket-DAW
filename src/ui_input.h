@@ -28,7 +28,13 @@ void drum_edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_LEFT)cursor=(cursor+15)&15;
         if(pressed&J_UP){if(row)row--;else if(floor_note<52)floor_note++;}
         if(pressed&J_DOWN){if(row<11)row++;else if(floor_note>1)floor_note--;}
-        if(!(keys&J_A))return;
+        if(!(keys&J_A)){
+            if(!playing&&(options&1)&&(pressed&(J_UP|J_DOWN))){
+                silence();playing_mod=floor_note+11-row;
+                rack_fire(drum_kind);playing_mod=0;preview_time=clock_read();
+            }
+            return;
+        }
         scan_rack();if(!rack_free())return;
         remember_gesture();if(baridx)run(15,3);*line|=(uint16_t)1<<cursor;
         m=LANE(pattern,drum_kind)+cursor;*m=(repeat_mode<<6)|(floor_note+11-row);
@@ -152,6 +158,9 @@ void edit(uint8_t keys,uint8_t pressed){
         if(page==1){
             if(pressed&J_UP)move_pitch(1);
             if(pressed&J_DOWN)move_pitch(-1);
+            // Audition after scale snapping and before any edit gesture.
+            if(!(keys&J_A)&&(options&1)&&(pressed&(J_UP|J_DOWN)))
+                audition(floor_note+11-row);
             octave=(floor_note+10-row)/12;
         }else if(pressed&(J_UP|J_DOWN))track=(track+((pressed&J_UP)?3:1))%4;
         if((pressed&J_A)||((keys&J_A)&&(pressed&(J_LEFT|J_RIGHT|J_UP|J_DOWN)))){

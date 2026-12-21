@@ -102,6 +102,54 @@ static const uint8_t fader_art[]={
     48,192,48,192,48,192,48,192,0,254,254,254,254,254,254,0,
     98,98,100,100,8,8,16,16,38,38,70,70,0,0,0,0,
 };
+// Five tile rows in the existing waveform buffer. The hold is illustrative.
+static void env_dot(uint8_t x,uint8_t y,uint8_t ink){
+    uint8_t *p=wave_plot+((uint16_t)(y>>3)<<8)+((uint16_t)(x&248)<<1)+((y&7)<<1);
+    uint8_t b=128>>(x&7);
+    if(ink&1)p[0]|=b;else p[0]&=~b;
+    if(ink&2)p[1]|=b;else p[1]&=~b;
+}
+static void env_graph(uint8_t *a,uint8_t r,uint8_t c){
+    uint8_t px[5],py[5],i,x,y,j,k,v;
+    int16_t h,inc;
+    px[0]=2;px[1]=7+2*(a[1]&15);px[2]=px[1]+6+2*(a[2]&15);
+    px[3]=119-2*(a[4]&15);px[4]=124;
+    py[0]=py[4]=36;py[1]=3;py[2]=py[3]=34-2*(a[3]&15);
+    memset(wave_plot,0,1280);
+    for(x=4;x<128;x+=8)for(y=4;y<40;y+=8)env_dot(x,y,1);
+    for(i=1;i<=4;i++){
+        h=py[i-1]*128;inc=((int16_t)py[i]-py[i-1])*128/(px[i]-px[i-1]);
+        for(x=px[i-1];x<px[i];x++,h+=inc){
+            y=(h+64)>>7;
+            if(!(x&1))for(j=y+3;j<38;j+=3)env_dot(x,j,1);
+            k=(h+inc+64)>>7;
+            if(y>k){v=k;k=y;y=v;}
+            do{env_dot(x,y,3);env_dot(x,y+1,3);}while(++y<=k);
+        }
+    }
+    for(i=1;i<=4;i++){
+        v=r==i?3:2;
+        for(x=px[i]-v;x<=px[i]+v;x++)for(y=py[i]-v;y<=py[i]+v;y++)
+            env_dot(x,y,x==px[i]-v||x==px[i]+v||y==py[i]-v||y==py[i]+v?3:r==i?2:0);
+    }
+    // Four 40-pixel sliders using a shared set of ten tile shapes.
+    memset(wave_plot+1280,0,160);
+    for(i=0;i<9;i++){
+        uint8_t *p=wave_plot+1280+16*i;
+        p[8]=255;
+        if(i<8){
+            v=128>>i;
+            for(j=1;j<=6;j++)p[2*j+1]=v|(v>>1)|(v<<1);
+            p[9]|=(uint8_t)(255u<<(7-i));
+        }
+    }
+    wave_plot[1432]=wave_plot[1433]=255;
+    set_bkg_data(128,90,wave_plot);
+    for(y=0;y<5;y++)for(x=0;x<16;x++){
+        tile(x+2,y+3,128+16*y+x);
+        attributes[62+20*y+x]=r&&x*8<=px[r]&&x*8+7>=px[r-1]?1:c;
+    }
+}
 static void design_panel(void){
     static const char * const env_names[]={"ADSR","ATTACK","DECAY","SUSTAIN","RELEASE"};
     static const char * const fx_names[]={"PING PONG","CHOP","PUMP","ORBIT","CLEAR SEQ","ACID BASS","PLUGG KEY","TRAP SUB"};
@@ -111,23 +159,23 @@ static void design_panel(void){
     static const char * const pans[]={"BASE","LEFT","RIGHT","CTR"};
     static const char * const wave_names[]={"BASE","SINE","SAW","SQR"};
     static const char * const duty_names[]={"12.5%","25%","50%","75%"};
-    uint8_t r=focus&7,step=focus>>3,i,x,y,v,h,c=staff==2?5:staff+2;
+    uint8_t r=focus&7,step=focus>>3,i,x,y,v,c=staff==2?5:staff+2;
     uint8_t *a=MIX->adsr[staff],*m=MIX->mod[staff];
     run(13,4);memset(screen+20,0,340);memset(attributes+20,0,340);
     designer_tabs();
     text(1,2,staff==0?"PU1":staff==1?"PU2":PU_LOCK?"BASS PU1":designer_pcm()?"808 PCM":"BASS WAV");
     memset(attributes+40,c,9);
     if(mod_page==4){
-        uint8_t attack=1+((a[1]&15)>>2),dec=1+((a[2]&15)>>2),sus=((a[3]&15)*4+7)/15,rel=1+((a[4]&15)>>2);
         text(11,2,"ENVELOPE");
-        for(x=0;x<16;x++){
-            h=x<=attack?x*4/attack:x<attack+dec?4-(x-attack)*(4-sus)/dec:x<16-rel?sus:(15-x)*sus/rel;
-            for(y=0;y<=h;y++){tile(2+x,7-y,y==h?97:96);attributes[142+x-20*y]=y==h?c:6;}
-        }
+        env_graph(a,r,c);
         for(i=0;i<5;i++){
             y=9+i;text(2,y,env_names[i]);v=a[i]&15;
             if(!i)text(15,y,v&1?"ON":"OFF");
-            else{number(16,y,v);for(x=0;x<5;x++)tile(10+x,y,x*3<v?97:96);}
+            else{
+                uint8_t pos=2+(v*7)/3;
+                number(16,y,v);
+                for(x=0;x<5;x++)tile(10+x,y,x<(pos>>3)?217:x==(pos>>3)?208+(pos&7):216);
+            }
         }
     }else{
         text(10,2,mod_page==6?"SEQ STAMP":"4 STEPS");
@@ -182,6 +230,6 @@ static void design_panel(void){
     }
     tile(0,9+r,30);memset(attributes+180+20*r,9,20);
     if(mod_page==4&&r)memset(attributes+190+20*r,1,5);
-    text(0,16,mod_page==6?"U/D:PICK A:STAMP":"U/D:ROW L/R:SET A:GO");
-    text(0,17,mod_page==6?"SEL:LAB    B:OSC":"SEL:TAB    B:OSC");memset(attributes+320,8,40);
+    text(0,16,mod_page==4?"U/D:ROW L/R:SET":mod_page==6?"U/D:PICK A:STAMP":"U/D:ROW L/R:SET A:GO");
+    text(0,17,mod_page==4?"A:TEST SEL:TAB B:OSC":mod_page==6?"SEL:LAB    B:OSC":"SEL:TAB    B:OSC");memset(attributes+320,8,40);
 }

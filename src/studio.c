@@ -261,14 +261,6 @@ static void input(void){
     if(!studio){studio=1;selected=tab=gesture=0;dirty=1;return;}
     if(!k)gesture=0;
     if(!playing&&tab==12&&mod_page!=2&&staff<3)run(10,1);
-    // Mark playback on the waveform without regenerating the scope.
-    if(playing&&!dirty&&tab==12&&(!mod_page||mod_page==1)&&screen[61]==128){
-        uint8_t step=play_step&15,prev=EX[0x1f43]&15;
-        if(prev!=step){
-            set_bkg_tile_xy(2+prev,8,screen[162+prev]);
-            set_bkg_tile_xy(2+step,8,97);EX[0x1f43]=step;
-        }
-    }
     if(tab==10){
         n=(e&(J_B|J_START))?0:(k&J_A)?1:(k&J_LEFT)?2:(k&J_RIGHT)?3:(k&J_UP)?4:0;
         if(live!=n){
@@ -284,6 +276,9 @@ static void input(void){
     if(tab==6&&focus==3&&(e&J_A)){shifting=1;key_preview=delta=limit=0;return;}
     // Retain the OSC row across designer tabs, including a held Select chord.
     if(tab==12&&!mod_page)EX[0x1f41]=focus;
+    if((e&J_B)&&tab==9&&selected==253){
+        studio=tab=selected=0;nav=31;b_used=1;run(24,25);return;
+    }
     if(e&J_B){if(tab==9&&mixpage){studio=0;nav=6;b_used=1;return;}if(tab==12&&mod_page==3){mod_page=1;focus=staff<2?5:2;return;}if(tab==12&&mod_page){focus=mod_page==7?EX[0x1f41]:0;mod_page=0;return;}if(tab==12&&selected==2){studio=tab=0;selected=4;b_used=1;return;}if(tab&&EX[0x1f8f]&&EX[0x1f8f]<=4&&EX[0x1f90+22*EX[0x1f8f]+19]==50)studio=tab=0;else if(tab)tab=0;else studio=0;return;}
     if((e&J_START)&&(k&J_A)&&(tab==8||tab==9||(tab==12&&mod_page==3))){run(16,27);return;}
     if(e&J_START){studio_start=1;return;}
@@ -452,7 +447,7 @@ static void step_panel(uint8_t color){
         if(nav==11&&choice>=3&&choice<=6)start=drum_piano||choice==6?3:2;
         if(color){
             memset(attributes+20,0,340);memset(attributes+20,9,20);memset(attributes+33,8,5);
-            memset(attributes+40,3,20);memset(attributes+60,2,120);
+            memset(attributes+40,3,20);memset(attributes+60,nav==11?4:track==2?5:track+2,120);
             for(i=0;i<4;i++){
                 y=9+2*i;
                 if(start+i==choice)memset(attributes+20*y+1,9,17);
@@ -473,7 +468,9 @@ static void step_panel(uint8_t color){
         }
         memset(screen+20,0,340);text(1,1,nav==11?drum_piano?"DRUM NOTE":"DRUM STEP":"PIANO NOTE");
         number(13,1,choice+1);tile(15,1,15);number(16,1,n);tile(19,1,5);
-        text(1,2,"STEP");number(6,2,cursor+1);text(11,2,nav==11?is_noise(k)?"NOISE":"SAMPLE":track==2?"BASS":"PULSE");
+        text(0,2,"S");number(1,2,cursor+1);
+        text(4,2,nav==11?is_noise(k)?"NOISE":"SAMPLE":track==2?"BASS":track?"PU2":"PU1");
+        text(11,2,"SEL:LANES");
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         for(y=9;y<17;y++)tile(19,y,y==9?248:y==16?249:245);
         tile(19,at,246);tile(19,at+1,247);

@@ -45,12 +45,12 @@ extern uint8_t mixer_holding,scope_kind,scope_cursor[4];
 #define holding mixer_holding
 static uint8_t scope_top[4],replot;
 static uint16_t pressed_at;
-enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT };
-static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY"};
-static const uint8_t limits[]={15,2,7,8,1,1,0,12,12,1,1,3,1,15,15,15,15,1,2,2,5};
+enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT, FIN, FOUT };
+static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY","FADE IN","FADE OUT"};
+static const uint8_t limits[]={15,2,7,8,1,1,0,12,12,1,1,3,1,15,15,15,15,1,2,2,5,1,1};
 static const uint8_t bass_menu[]={VOL,PAN,DRIVE,GLIDE,DUCK,FADE,AUTO,DECAY,SAMPLE,MUTE,SOLO};
-static const uint8_t pcm_fx[]={DRIVE,REV,OFFSET,GATE,GLIDE,DECAY,DUCK,FADE};
-static const uint8_t drum_fx[]={DRIVE,REV,OFFSET,GATE,CUT,VOL,PAN};
+static const uint8_t pcm_fx[]={DRIVE,REV,OFFSET,GATE,GLIDE,DECAY,DUCK,FADE,ENV,ATT,REL};
+static const uint8_t drum_fx[]={DRIVE,REV,OFFSET,GATE,CUT,VOL,PAN,FIN,FOUT};
 static const uint8_t noi_fx[]={CUT,VOL,PAN,MUTE};
 uint8_t is_noise(uint8_t k);
 static const uint8_t wav_fx[]={DRIVE,DEC,ATT,SUS,REL};
@@ -87,6 +87,13 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     if(d){if(!gesture){remember_change();gesture=1;}mark_changed();}
     if(id==MUTE&&strip!=4){if(d)project.muted^=1<<ch;return (project.muted>>ch)&1;}
     PRO_BANK(4);
+    if(id==FIN||id==FOUT){
+        // Bits 3..7 in the first two melodic mute bytes store PCM lanes 1..5.
+        uint8_t bit=4u<<scope_kind;
+        p=MIX->mute+(id-FIN);
+        if(d)*p^=bit;
+        v=(*p&bit)!=0;PRO_BANK(3);return v;
+    }
     if(id>=OFFSET){
         uint8_t a=id==CUT?9:id==GATE?3:1;
         p=&MIX->pan[lane];v=((*p>>2)/a)%(limits[id]+1);
@@ -142,7 +149,7 @@ static void panel_draw(uint8_t color){
         scroll_rail(8,sel,total);
         for(i=0;i<4;i++){
             y=9+i*2;id=menu[first+i];v=panel_value(id,0);
-            tile(1,y,first+i==sel?30:0);text(3,y,controls[id]);
+            tile(1,y,first+i==sel?30:0);text(3,y,menu==pcm_fx&&id==ATT?"FADE IN":menu==pcm_fx&&id==REL?"FADE OUT":controls[id]);
             if(id==AUTO){text(14,y,"EDIT>");continue;}
             if(id==FADE&&bypass_duck){text(15,y,"---");continue;}
             if(id==CUT){if(!v||v==5)text(14,y,v?"SELF":"OFF");else number(15,y,v);continue;}
@@ -163,12 +170,12 @@ static void panel_draw(uint8_t color){
                 tile(2+x,y+1,track_tile);
             }
         }
-        text(1,17,mixpage==2?"A:TEST SEL:FX B:X":menu[sel]==AUTO?"A:EDIT      B:BACK":"A:TEST L/R:SET B:X");
+        text(0,17,menu==pcm_fx&&menu[sel]==REL?"ON RELEASE    B:BACK":menu[sel]==GATE?"L:- R:+ A:TRY B:BACK":mixpage==2?"A:TEST SEL:FX B:BACK":menu[sel]==AUTO?"A:EDIT      B:BACK":"L/R:SET A:TRY B:BACK");
     }else{
         memset(attributes+20,0,340);
         memset(attributes+20,9,20);memset(attributes+33,8,5);
         memset(attributes+41,3,14);memset(attributes+56,1,3);
-        memset(attributes+60,mixpage==2&&scope_kind<6&&!is_noise(scope_kind)?1:2,120);
+        memset(attributes+60,strip==4?4:strip==3?5:strip+1,120);
         for(i=0;i<4;i++){
             y=9+i*2;
             if(first+i==sel)memset(attributes+20*y+1,9,17);
@@ -209,10 +216,17 @@ static void panel_input(void){
         return;
     }
     if(d){
+        // Stored as a right shift: zero is full length, two is a quarter.
+        // Match the horizontal fader and do not spend undo at its stops.
+        if(id==GATE){
+            uint8_t shift=panel_value(GATE,0);
+            if(d<0?shift==2:!shift)return;
+            d=-d;
+        }
         panel_value(id,d);
         if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV)replot=1;
     }
-    if(!playing&&((e&J_A)||(d&&id==SAMPLE))){
+    if(!playing&&((e&J_A)||(d&&(id==SAMPLE||(id==GATE&&(options&1)))))){
         silence();preview_time=clock_read();
         pan[strip==4?3+scope_kind:ch]=panel_value(PAN,0);
         drive=strip==3?panel_value(DRIVE,0):0;
@@ -312,8 +326,8 @@ static void batch_preview(uint8_t color){
         if(a!=b&&b!=255)n++;
         tile(2+x,6,a?a:(x&4?105:96));tile(2+x,11,b==255?56:b?b:(x&4?105:96));
     }
-    if(t==9){text(1,13,"LEFT / RIGHT");text(1,14,"A=AUTO  C=CENTER");}
-    else{text(1,13,"EVERY");tile(7,13,16+(2<<(t-6)));text(9,13,"STEPS");text(1,14,"X = BUSY");}
+    if(t==9){text(1,13,"LEFT / RIGHT");text(1,14,"A:AUTO  C:CENTER");}
+    else{text(1,13,"EVERY");tile(7,13,16+(2<<(t-6)));text(9,13,"STEPS");text(1,14,"X : BUSY");}
     if(status)text(1,15,status==2?"BUSY STEPS SKIPPED":status==1?"APPLIED":"NO CHANGE");
     else{number(1,15,n);text(4,15,t==9?"PAN CHANGES":"NEW HITS");}
     text(1,16,"A:APPLY L/R:STEP");text(1,17,"SEL:NEXT B:BACK");
@@ -381,14 +395,14 @@ static void slide_panel(uint8_t color){
     }else text(2,13,"SELECT A NOTE");
     PRO_BANK(4);p=MIX->motionClock>>6;PRO_BANK(3);
     text(1,14,"SEL+L/R:RATE");text(14,14,p==1?"FAST":p==2?"SLOW":"NORM");
-    text(1,16,"L/R:STEP U/D:SLIDE");text(0,17,playing?"A:STOP SEL:NEXT B:X":"A:LOOP SEL:NEXT B:X");
+    text(1,16,"L/R:STEP U/D:SLIDE");text(0,17,playing?"A:STOP SEL:FX B:BACK":"A:LOOP SEL:FX B:BACK");
 }
 
 void console_ui(uint8_t op){
     if(op==10){
         scope_cursor[strip-1]=scope_top[strip-1]=0;open_panel();
         menu=strip==4?(is_noise(scope_kind)?noi_fx:drum_fx):!scope_kind?pcm_fx:project.inst[2].wave==PU_BASS?pu_fx:wav_fx;
-        total=strip==4?(menu==noi_fx?4:7):!scope_kind?8:5;mixpage=2;return;
+        total=strip==4?(menu==noi_fx?4:sizeof(drum_fx)):!scope_kind?sizeof(pcm_fx):5;mixpage=2;return;
     }
     if(op>=8){slide_panel(op==9);return;}
     if(op>=6){batch_preview(op==7);return;}

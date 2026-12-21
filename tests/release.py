@@ -10,6 +10,21 @@ CASES = """
 identity
 workflow
 rackHistory
+viewRecall
+duplicateNote
+chainPhrase
+zoomRoll
+envGraph
+bassFades
+designer 0
+designer 1
+designer 2
+designer 2 pcm
+fastPhrase
+previewCurve
+automationMenu
+tryNote
+oscClean
 instruments
 quickRack 3
 timedBeat holds
@@ -29,6 +44,8 @@ produceFx
 produceFx drumsFX
 bassFx 0
 bassFx 30
+gateLength
+sampleEnd
 pcmEffects
 pcmEffects drumsFX
 moveBurst

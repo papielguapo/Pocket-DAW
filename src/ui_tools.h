@@ -51,6 +51,7 @@ void draw_tools(void){
     uint8_t i,n,first=(tool_choice/6)*6;panel();
     for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
     text(0,16,"A:CHOOSE B:CANCEL");
+    if(page==1){text(0,17,EX[0x1f49]==1?"L/R:ZOOM 08  PAUSED":"L/R:ZOOM 16  PAUSED");return;}
     if((tool_choice==4&&!phrase_count)||(tool_choice==12&&!drums_clipboard))text(0,17,"COPY FIRST");
     else if(phrase_count&&tool_choice<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
     else text(0,17,"UP/DOWN:EDIT TOOLS");
@@ -70,6 +71,9 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed)dirty=1;return 1;
     }
     if(tools_open){
+        if(page==1&&(pressed&(J_LEFT|J_RIGHT))){
+            EX[0x1f49]=EX[0x1f49]!=1;tools_open=0;dirty=1;return 1;
+        }
         if(pressed&J_B){tools_open=0;b_used=1;dirty=1;return 1;}
         if(pressed&J_UP)tool_choice=(tool_choice+12)%13;
         if(pressed&J_DOWN)tool_choice=(tool_choice+1)%13;

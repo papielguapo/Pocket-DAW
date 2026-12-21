@@ -191,7 +191,7 @@ uint8_t noise_env(uint8_t k);
 uint8_t noise_code(uint8_t k,uint8_t note);
 static void render_scope(void){
     uint8_t x,y,k,v,z,top,bottom,last=24,level=project.inst[proarg].volume;
-    uint8_t kind=propmode,shape=project.inst[proarg].wave,amount=0,begin=0,end=144,rev=0;
+    uint8_t kind=propmode,shape=project.inst[proarg].wave,amount=0;
     uint16_t noise=0x5a31;
     uint8_t noisy=kind<10&&is_noise(kind),code=0,tail=0,period=1;
     if(noisy){
@@ -203,13 +203,12 @@ static void render_scope(void){
     uint8_t mask=128,*column=wave_plot,*dot;
     if(proarg==3){PRO_BANK(4);level=(level*(MIX->level[3+kind]&15)+7)/15;PRO_BANK(3);}
     if(nav==7)level=12;
-    if(kind<6&&!noisy)scope_bytes(kind);
     if(kind<6&&!noisy){
-        uint8_t idx=kind?3+kind:2,cut;
-        PRO_BANK(4);amount=kind?(MIX->level[idx]>>4)&7:MIX->drive;
-        if(mixpage==2){cut=MIX->pan[idx]>>2;rev=MIX->level[idx]&128;
-            begin=(cut%3)*9;end=begin+((144-begin)>>((cut/3)%3));}
-        PRO_BANK(3);
+        uint8_t idx=kind?3+kind:2;
+        scope_bytes(kind);
+        // The clip renderer handles reverse, start and gate in one pass.
+        if(mixpage==2){run(22,120);goto upload_scope;}
+        PRO_BANK(4);amount=kind?(MIX->level[idx]>>4)&7:MIX->drive;PRO_BANK(3);
     }
     memset(wave_plot,0,SCOPE_BYTES);
     // Fine dotted grid and center reference.
@@ -221,7 +220,7 @@ static void render_scope(void){
     for(x=0;x<144;x++){
         k=(x>>1)&31;
         if(kind<6&&!noisy){
-            v=SCOPE_RAW[rev?143-x:x];
+            v=SCOPE_RAW[x];
             raw=(int16_t)(v>>4)+(v&15)-16;
             if(amount)raw=raw*(amount+2)/2;
         }else if(kind<10){
@@ -251,14 +250,10 @@ static void render_scope(void){
         for(z=top;z<=bottom+1;z++){
             dot=column+scope_rows[z];*dot|=mask;dot[1]|=mask;
         }
-        if(x<begin||x>=end)for(z=top;z<=bottom+1;z++)column[scope_rows[z]+1]&=~mask;
-        if((begin&&x==begin)||(end<144&&x==end))for(z=0;z<48;z++){
-            dot=column+scope_rows[z];*dot|=mask;dot[1]|=mask;
-        }
         mask>>=1;if(!mask){mask=128;column+=16;}
         last=y;
     }
-    if(mixpage==2&&kind<6&&!noisy)run(22,120);
+upload_scope:
     set_bkg_data(128,108,wave_plot);
     set_bkg_data(236,sizeof(panel_art)/16,panel_art);
 }

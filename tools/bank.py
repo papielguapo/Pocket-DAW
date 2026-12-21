@@ -102,6 +102,9 @@ glyph(110,['00000000','00222220','02000002','00000000','00000000','02000002','00
 glyph(111,['20000000']+['21111111']*6+['11111111'])
 glyph(108,['00000000']+['01111111']*7)
 glyph(109,['00000000']+['01111111']*6+['00000000'])
+# Compact vertical and horizontal D-pad pairs in guide rows.
+glyph(12,['00030000','00333000','03030300','00030000','03030300','00333000','00030000','00000000'])
+glyph(29,['00000000','00300300','03000030','33333333','03000030','00300300','00000000','00000000'])
 # Second CGB tile set gives button lettering a shared metal face.
 raised=bytearray(cache[:2048])
 for t in range(96):
@@ -164,11 +167,12 @@ def sym(name):
 # main runs only in bank 1. Mirror its trailing SDCC helpers in UI banks.
 start=sym('__divsuchar')
 assert sym('_main') < start
+assert sym('_kit_labels')+48<=0x4000, 'Drum names must be readable from all banks'
 assert sym('_rack_hidden')<0x4000, 'rack_hidden must be callable from all banks'
 assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
 assert sym('s__HEAP')<=0xdeb8, 'Reserve at least 328 bytes for editor calls and audio interrupts'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
-for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23):
+for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]

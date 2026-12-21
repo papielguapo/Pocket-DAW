@@ -12,7 +12,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
@@ -24,6 +24,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -eq 'visuals') {$deps+=Get-Item src/monitor.h,src/bass.h}
     if ($unit -eq 'library') {$deps+=Get-Item src/backstack.h}
     if ($unit -eq 'pcm_fx') {$deps+=Get-Item src/produce.h,src/rack_panels.h,src/detail.h,src/bass.h}
+    if ($unit -eq 'polish') {$deps+=Get-Item src/detail.h,src/bass.h}
     if ($unit -eq 'workflow') {$deps+=Get-Item src/piano_polish.h,src/playlist_polish.h,src/detail.h,src/bass.h}
     if ($unit -eq 'console') {$deps+=Get-Item src/fruit.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h}

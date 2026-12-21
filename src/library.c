@@ -76,7 +76,7 @@ static void library_draw(uint8_t c){
 static const char * const voices[]={"SOFT KEYS","LEAD","PLUCK","SQUARE","BELL","BASS","SHORT","ORGAN","SAW","TRIANGLE","SQUARE","DRAW WAVE"};
 static const char * const cats[]={"PULSE 1","PULSE 2","BASS WAV","808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","NOISE"};
 static const char * const noise[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
-static uint8_t cat,index,waiting,bookmark,no_room;
+static uint8_t cat,index,waiting,bookmark,browser_status;
 static uint16_t since;
 static const char * const folders[]={"808S","KICKS","SNARES","HATS","CLAPS","PERCS","CRASH","FX","VOCALS","STARTUP"};
 static const uint8_t firstId[]={0,0,0,0,0,6,0,4,10,0};
@@ -112,7 +112,7 @@ static void library_grid(uint8_t op){
             if(!field){track=2;page=drum_piano=rack_plus=0;}
             else if(page!=7&&!drum_piano){track=3;page=0;}
             else if(track==3&&!rack_plus){rack_plus=1;page=7;drum_piano=0;}
-            choose_group(field);nav=7;waiting=no_room=0;if(options&1)apply(1);
+            choose_group(field);nav=7;waiting=browser_status=0;if(options&1)apply(1);
         }
         return;
     }
@@ -156,7 +156,7 @@ static void apply(uint8_t test){
     if((page==7||drum_piano)&&cat>=4){
         if(!test){
             proarg=cat==9?6+index:kind;propmode=index;run(9,7);
-            no_room=!proarg;dirty=1;return;
+            browser_status=!proarg;dirty=1;return;
         }
         rack_preview=1;
     }
@@ -200,36 +200,43 @@ static uint8_t favorite_number(void){
 }
 static void browser_input(void){
     uint8_t e=proedges,k=prokeys;
-    if(waiting==3){
-        if(e&J_SELECT){
-            PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
-            if(bookmark&&bookmark<=count()){uint8_t old=index,g=folder();index=bookmark-1;if(folder()!=g)index=old;}
-            waiting=0;dirty=1;if(bookmark||(options&1))apply(1);return;
-        }
-        library_grid(0);return;
+    // Recall a favorite directly in any bank, including split PCM groups.
+    // Suppress the A release so previewing cannot apply or overwrite a sound.
+    if((waiting==3&&(e&J_SELECT))||(waiting<2&&(k&J_A)&&(e&J_UP))||
+       (!waiting&&cat<3&&(e&J_SELECT))){
+        uint8_t old=index,g=folder();
+        PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
+        if(bookmark&&bookmark<=count()){
+            index=cat==2&&bookmark>=4?(bookmark==4?BASS_ROWS-1:bookmark-2):bookmark-1;
+            if(folder()!=g){index=old;bookmark=0;}
+        }else bookmark=0;
+        waiting=k&J_A?2:0;dirty=1;browser_status=bookmark?4:5;
+        if(bookmark)apply(1);
+        return;
     }
+    if(waiting==3){library_grid(0);return;}
     if(e&J_B){nav=waiting=0;b_used=dirty=1;return;}
-    if((e&J_START)&&(k&J_A)&&!playing){waiting=2;apply(1);dirty=1;return;}
+    if((e&J_START)&&(k&J_A)&&!playing){waiting=2;browser_status=6;apply(1);dirty=1;return;}
     if(!waiting&&(e&J_SELECT)&&cat>=3){field=folder();waiting=3;dirty=1;return;}
     if(waiting==1&&!(k&J_A)){
-        waiting=0;apply(0);
-        if(!no_room&&cat>=4)EX[0x1f32]=1+rack_row+(track==2?0:6);
-        if(cat==9&&!no_room&&track==3){nav=28;choice=0;}
-        else if(cat>3&&!no_room){nav=7;dirty=1;}
+        waiting=browser_status=0;apply(0);
+        if(!browser_status&&cat>=4)EX[0x1f32]=1+rack_row+(track==2?0:6);
+        if(cat==9&&!browser_status&&track==3){nav=28;choice=0;}
+        else if(cat>3&&!browser_status){nav=7;browser_status=7;dirty=1;}
         else if(cat<=3){
             staff=track=cat<2?cat:2;tab=12;studio=1;focus=mod_page=gesture=0;selected=2;
         }
         return;
     }
     if(waiting==1&&(uint16_t)(clock_read()-since)>100){
-        waiting=2;PRO_BANK(15);EX[favorite_id()]=EX[favorite_id()]==favorite_number()?0:favorite_number();PRO_BANK(3);dirty=1;return;
+        waiting=2;PRO_BANK(15);bookmark=EX[favorite_id()]==favorite_number()?0:favorite_number();
+        EX[favorite_id()]=bookmark;PRO_BANK(3);browser_status=bookmark?2:3;dirty=1;return;
     }
-    if(waiting==2&&!(k&J_A))waiting=0;
+    if(waiting==2){if(k&J_A)return;waiting=0;}
     if(!e)return;dirty=1;
-    no_room=0;
+    browser_status=0;
 
     if(e&J_START){transport();return;}
-    if(e&J_SELECT){PRO_BANK(15);bookmark=EX[favorite_id()];if(bookmark&&bookmark<=count())index=cat==2&&bookmark>=4?(bookmark==4?BASS_ROWS-1:(bookmark-2)%BASS_ROWS):(bookmark-1)%count();PRO_BANK(3);}
     if(cat>=4&&(e&15)){
         uint8_t g=folder(),j;
         static const uint8_t order[]={1,2,3,4,5,6,7,8,9};
@@ -303,18 +310,17 @@ static void browser_draw(uint8_t c){
         for(i=0;i<4&&i<n;i++){
             y=9+2*i;v=i+first;tile(1,y,index==v?30:6);text(3,y,label(v));if(bookmark==v+1)tile(17,y,10);
         }
-        text(0,16,no_room?"BANK FULL":rack_plus?"A:ADD  B:CANCEL":cat==9?"A:SET + NOISE OSC":page==7?"A:REPLACE B:BACK":cat<=3?"A:EDIT   HOLD A:FAV":"A:LOAD HOLD A:FAV");
-        text(0,17,no_room?"L/R:SWITCH BANK":cat>=3?"A+ST:TEST SEL:LIB":"A+ST:TEST SEL:FAV");
+        proarg=browser_status;propmode=cat;run(24,30);
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
-        memset(attributes+60,2,120);
+        memset(attributes+60,cat<2?cat+2:cat<4?5:4,120);
         for(y=9;y<=15;y++)attributes[20*y+19]=1;
         memset(attributes+181+40*(index-first),9,17);memset(attributes+320,8,40);
     }
 }
 static void samples(uint8_t op){
     if(op==3){
-        shown_cat=255;waiting=no_room=0;cat=page==7||drum_piano?track==3?9:3+rack_row:track==3?7:track==2?project.inst[2].wave==3?3:2:track;
+        shown_cat=255;waiting=browser_status=0;cat=page==7||drum_piano?track==3?9:3+rack_row:track==3?7:track==2?project.inst[2].wave==3?3:2:track;
         index=cat>=3&&cat<9?project.song[cat+5]:cat==9?rack_row:0;
         if(page==7||drum_piano){
             uint8_t f=rack_voice(rack_row+(track==2?0:6));
@@ -340,7 +346,8 @@ static const uint8_t playlist_art[]={
     0,0,254,254,226,226,222,222,198,198,218,218,230,230,254,254,
     0,0,254,254,194,194,250,250,246,246,238,238,238,238,254,254,
     0,0,254,254,230,230,218,218,230,230,218,218,230,230,254,254,
-    0,0,254,254,230,230,218,218,226,226,250,250,198,198,254,254,
+    // Tile 138 is a chain link. Pattern numbers use only 130..137.
+    0,0,113,113,238,238,210,210,165,165,151,151,187,187,199,199,
     0,0,127,127,255,255,255,255,255,255,255,255,255,255,255,255,
     0,0,95,95,207,207,199,199,195,195,199,199,207,207,223,223,
     0,0,255,0,128,0,128,0,128,0,128,0,128,0,128,0,
@@ -370,13 +377,16 @@ static void playlist_grid(uint8_t color){
     static const char * const labels[]={"KEY","PLK","BAS","DRM"};
     uint8_t x,y,b,j,p,pos,xx,yy,mask,sel,c;
     uint16_t beats,off;
+    uint8_t follow=EX[0x1f88]&&song_mode;
     if(color){
         memset(attributes+60,6,20);memset(attributes+80,8,20);
-        for(x=0;x<16;x++)attributes[64+x]=x==cursor?1:x<project.length?2:6;
+        for(x=0;x<16;x++)attributes[64+x]=!follow&&x==cursor?1:x<project.length?2:6;
         memset(attributes+84+4*(cursor&3),9,4);
         memset(attributes+260,0,20);memset(attributes+260,3,7);
     }else{
-        set_bkg_data(128,sizeof(playlist_art)/16,playlist_art);
+        // The editor uses pitch thumbnails. Only transport needs the
+        // sixteen fixed rhythm masks at the end of the tile set.
+        set_bkg_data(128,follow?sizeof(playlist_art)/16:19,playlist_art);
         text(0,3,"MAP");text(0,4,"BAR");
         for(x=0;x<16;x++)tile(4+x,3,x==cursor?104:x<project.length?97:96);
         text(0,13,"BAR");number(4,13,cursor+1);
@@ -393,7 +403,7 @@ static void playlist_grid(uint8_t color){
             if(playing&&song_mode&&song_pos==pos)tile(xx+3,4,97);
         }
         for(y=0;y<4;y++){
-            yy=5+y*2;p=clip_get(y,pos);sel=pos==cursor&&y==track;off=20*yy+xx;
+            yy=5+y*2;p=clip_get(y,pos);sel=!follow&&pos==cursor&&y==track;off=20*yy+xx;
             if(sel&&!color){
                 if(p<8){text(0,15,"B+START:OPEN P");number(14,15,p+1);}
                 else text(0,15,"EMPTY   B+U/D:LENGTH");
@@ -404,8 +414,10 @@ static void playlist_grid(uint8_t color){
                     memset(attributes+off+16,6,4);
                 }
                 c=2+(y<2?y:5-y);
-                memset(attributes+off,p<8||sel?c:6,4);
-                memset(attributes+off+20,p<8?c:6,4);
+                // Follow redraws data only. Give even empty slots their track
+                // palette now, so a page turn never leaves a clip grey.
+                memset(attributes+off,p<8||sel||follow?c:6,4);
+                memset(attributes+off+20,p<8||follow?c:6,4);
                 if(sel&&p<8){
                     PRO_BANK(4);c=MIX->colors[p];PRO_BANK(3);
                     if(c&&c<=4)attributes[263]=1+c;
@@ -414,6 +426,7 @@ static void playlist_grid(uint8_t color){
             }
             if(!x)text(0,yy,labels[y]);
             if(p>=8){
+                if(follow)continue;
                 for(b=0;b<4;b++){
                     tile(xx+b,yy,sel?(b==0?30:0):141+(b==0?0:b==3?2:1));
                     tile(xx+b,yy+1,144+(b==0?0:b==3?2:1));
@@ -423,6 +436,7 @@ static void playlist_grid(uint8_t color){
             if(sel){PRO_BANK(4);if(MIX->colors[p])tile(3,13,97);PRO_BANK(3);}
             tile(xx,yy,sel?140:139);tile(xx+1,yy,128);
             tile(xx+2,yy,129);tile(xx+3,yy,130+p);
+            if(!follow)continue;
             beats=0;
             if(y==3)for(j=0;j<10;j++)beats|=project.hits[p][j];
             for(b=0;b<4;b++){
@@ -495,7 +509,8 @@ static void follow_playlist(void){
     uint8_t *line;
     if(!play_step){
     number(17,0,song_pos+1);number(4,13,song_pos+1);
-    set_bkg_tiles(17,0,2,1,screen+17);set_bkg_tiles(4,13,2,1,screen+264);
+    run(23,52);
+    set_bkg_tiles(17,0,2,1,screen+17);set_bkg_tiles(4,13,16,1,screen+264);
     for(x=0;x<16;x++)screen[64+x]=x==song_pos?104:x<project.length?97:96;
     for(x=0;x<4;x++){
         col=84+4*x;
@@ -537,7 +552,7 @@ static void follow_playlist(void){
 }
 void library_bank(uint8_t op){
     if(op==18||op==19){
-        waiting=no_room=0;shown_cat=255;cat=op==19?9:4;index=0;
+        waiting=browser_status=0;shown_cat=255;cat=op==19?9:4;index=0;
         if(!rack_plus){
             uint8_t f=rack_voice(track==3?6+rack_row:rack_row);
             if(op==19&&track==3)index=f-6;

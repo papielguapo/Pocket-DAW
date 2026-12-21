@@ -24,6 +24,7 @@ static void load_native(uint8_t kind) {
 volatile __at (0xFFB0) uint8_t reversed[4];
 volatile __at (0xFFB4) uint8_t drum_amp[16];
 extern volatile uint8_t drum_sat;
+#define drum_fades (*(volatile uint8_t *)0xFFCF)
 volatile __at (0xFFC5) uint8_t gate_shift[4];
 volatile __at (0xFFC9) uint8_t trim_start[4];
 volatile __at (0xFFCD) uint8_t cut_id[2];
@@ -33,6 +34,7 @@ static void pcm_controls(uint8_t k){
     if(playing&&p<8&&(project.chain[p][1]&(k?128:8)))x>>=1;
     PRO_BANK(4);v=MIX->level[k?3+k:2];
     if(p<8&&(playing||nav==8||nav==11))fx=MIX->pat[p].automation[ch][x];
+
     if(k&&p<8)crush=(MIX->pat[p].automation[1][x]>>5)&3;
     PRO_BANK(3);
     PRO_BANK(4);trim=MIX->pan[k?3+k:2]>>2;PRO_BANK(3);
@@ -49,6 +51,7 @@ static void pcm_controls(uint8_t k){
     reversed[ch]=(v^fx)&128;
     i=(fx>>5)&3;
     if(!k){if(i)drive=i*2+1;return;}
+
     drum_sat=i?i*2+1:(v>>4)&7;
     if(drum_sat||crush)for(i=0;i<16;i++){
         int16_t n=((int16_t)i-8)*(drum_sat+2);
@@ -95,5 +98,14 @@ void pcm_fx_bank(uint8_t op){
     if(op>=128){produce(op-128);return;}
     if(op==120){clip_view();return;}
     if(op>=32)load_native(op-32);
-    else pcm_controls(op);
+    else {
+        pcm_controls(op);
+        if(op>0&&op<=5){
+            uint8_t m[3];
+            PRO_BANK(4);
+            memcpy(m,MIX->mute,3);
+            drum_fades=((m[0]>>(op+2))&1)|((m[1]>>(op+1))&2);
+            PRO_BANK(3);
+        }
+    }
 }

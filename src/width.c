@@ -1,12 +1,22 @@
 #pragma bank 17
 #include "studio.h"
 uint16_t bass_sample_size(void);
+static uint16_t window_size(void){
+    uint8_t trim,panBytes[3];
+    uint16_t size=bass_sample_size(),skip=0;
+    PRO_BANK(4);memcpy(panBytes,MIX->pan,3);PRO_BANK(3);trim=panBytes[2]>>2;
+    // Gate and start are absolute positions, even for reversed playback.
+    if(trim%3==1)skip=size>>4;
+    if(trim%3==2)skip=size>>3;
+    return (size>>((trim/3)%3))-skip;
+}
+
 static uint16_t stride_for(uint8_t n){return pcm_tuning[n-1];}
 void audible_widths(void){
     uint8_t x,n,j,oct,*notes=project.notes[pattern][2],len;
     uint16_t size=0,left,speed,width,ramp,next;
     if(project.inst[2].wave==3){
-        size=bass_sample_size();
+        size=window_size();
         if(_cpu!=CGB_TYPE)size=size+size;
     }
     oct=wave_plot[49]&3;

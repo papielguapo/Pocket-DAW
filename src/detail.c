@@ -223,7 +223,7 @@ static void lanes(uint8_t color){
     if(notice)text(1,15,notice==2?"BUSY STEPS SKIPPED":notice==1?"APPLIED":"NO HITS");
     else if(tool==5||tool==3)text(1,15,"CHANCE OR CONTOUR");
     text(1,16,tool>=6&&tool<=10?"A:APPLY L/R:STEP":"U/D:EDIT L/R:STEP");
-    text(0,17,tool>=6&&tool<=10?"SEL:NEXT B:BACK":playing?"A:STOP SEL:NEXT B:X":"A:LOOP SEL:NEXT B:X");
+    text(0,17,tool>=6&&tool<=10?"SEL:NEXT B:BACK":playing?"A:STOP SEL:FX B:BACK":"A:LOOP SEL:FX B:BACK");
 }
 
 static void performance(uint8_t op){
@@ -303,6 +303,18 @@ static void chrome(uint8_t color){
     // A colon separates each shortcut from its action in the help rows.
     for(at=280;at<340;at++)if(screen[at]==26)break;
     footer_line=8*(at/20)-1;
+    // Keep button labels aligned. Only translate command prefixes.
+    for(i=at/20;i<18;i++){
+        uint8_t *p=screen+20u*i,j;
+        for(j=0;j<17;j++){
+            if(p[j+1]!=15||p[j+3]!=26)continue;
+            if(p[j]==53&&p[j+2]==36)p[j]=12;
+            else if(p[j]==44&&p[j+2]==50)p[j]=29;
+            else continue;
+            {uint8_t z;for(z=j+1;z<18;z++)p[z]=p[z+2];}
+            p[18]=p[19]=0;
+        }
+    }
     if(nav!=15&&studio&&tab==6&&screen[82]!=0xff&&screen[83]==51){
         run(11,25);PRO_BANK(4);fader(5,MIX->swing,12);fader(8,MIX->human,3);PRO_BANK(3);
     }else if(!studio&&!tools_open&&!sound_dialog&&!confirm_action){

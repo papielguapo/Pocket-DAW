@@ -486,6 +486,14 @@ void clipboard(uint8_t op){
     if(op>=4){drum_buffer(op==5);return;}
     if(op==2){copy_row(t);return;}
     if(!phrase_count||cursor+phrase_count>16)return;
+    // Chained paste must also protect notes under rests in the source.
+    if(page==1&&!phrase_move&&(prokeys&J_SELECT)){
+        for(i=cursor;i<cursor+phrase_count;i++){
+            if(t<3?project.notes[pattern][t][i]:(project.hits[pattern][t-3]&(1u<<i))){
+                paste_error=3;return;
+            }
+        }
+    }
     for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
         n=(int16_t)phrase_notes[i]+phrase_transpose;
         if(n<(t<2?13:1)||n>(t>3?63:96)){paste_error=1;return;}
@@ -515,4 +523,7 @@ void clipboard(uint8_t op){
     else if(phrase_source_track<3)for(i=0;i<phrase_count;i++)wave_plot[i]&=63;
     PRO_BANK(4);memcpy(MIX->pat[pattern].velocity[t]+cursor,wave_plot,phrase_count);PRO_BANK(3);
     phrase_place=selection_valid=paste_error=0;mark_changed();
+    if(page==1&&!phrase_move&&(prokeys&J_SELECT)&&cursor+2*phrase_count<=16){
+        cursor+=phrase_count;phrase_place=1;
+    }
 }

@@ -137,7 +137,7 @@ static void osc_panel(void){
     }else text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     if(!mod_page&&staff==2&&focus==7)memset(attributes+40,9,9);
-    memset(attributes+50,1,10);memset(attributes+60,2,120);
+    memset(attributes+50,1,10);memset(attributes+60,staff<2?staff+2:staff==2?5:4,120);
     for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
     if(mod_page||(!sample&&staff!=2)){
         for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
@@ -190,9 +190,9 @@ static void osc_panel(void){
         }
     }
     if(mod_page){
-        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"L/R:SET SEL:TAB B:X");
+        text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"L/R:EDIT     B:BACK");
     }else{
-    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENG SEL+UP:LAB":"SEL+UP:LAB A:TEST B");
+    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TRY B:BACK":staff==2&&!sample&&!focus?"UP:ENG SEL+UP:LAB":"A:TEST SEL:FX B:BACK");
     }
     run(19,4);
     memset(attributes+340,8,20);

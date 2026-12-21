@@ -1,7 +1,7 @@
 #include "detail.h"
 uint8_t is_noise(uint8_t k);
 static void clip_view(void){
-    uint8_t x,y,lo,hi,env=0,last=0,k=propmode,id=k?k+3:2;
+    uint8_t x,y,lo,hi,k=propmode,id=k?k+3:2;
     uint8_t t,begin,end,rev,v,amount,mask=128,*col=wave_plot;
     PRO_BANK(4);t=MIX->pan[id]>>2;rev=MIX->level[id]&128;
     amount=k?(MIX->level[id]>>4)&7:MIX->drive;PRO_BANK(3);
@@ -13,26 +13,25 @@ static void clip_view(void){
         v=SCOPE_RAW[rev?143-x:x];h=(v>>4)+(v&15)-16;
         if(h<0)h=-h;
         h=h*(amount+2)*3/4;if(h>21)h=21;
-        if(h>=env)env=h;else if(!(x&3)&&env)--env;
         lo=23-(uint8_t)h;hi=24+(uint8_t)h;
         for(y=lo;y<=hi;y++){
             dot=col+(y>>3)*288u+(y&7)*2;
             if(x<begin||x>=end)*dot|=mask;else dot[1]|=mask;
         }
-        if(x==begin||x==end-1){
+
+        mask>>=1;if(!mask){mask=128;col+=16;}
+    }
+    x=begin;col=wave_plot+16u*(begin>>3);mask=128>>(begin&7);
+    do{
+        uint8_t *dot;
+        col[0]|=mask;col[1]|=mask;
+        if(x==begin||x+1==end){
             for(y=0;y<48;y++){
                 dot=col+(y>>3)*288u+(y&7)*2;*dot|=mask;dot[1]|=mask;
             }
         }
-        if(x>=begin&&x<end){
-            col[0]|=mask;col[1]|=mask;
-            if(x==begin)last=env;
-            for(y=last<env?last:env;y<=(last>env?last:env);y++){
-                v=23-y;dot=col+(v>>3)*288u+(v&7)*2;*dot|=mask;dot[1]|=mask;
-            }
-        }
-        last=env;mask>>=1;if(!mask){mask=128;col+=16;}
-    }
+        mask>>=1;if(!mask){mask=128;col+=16;}
+    }while(++x<end);
 }
 
 enum { DROP,ECHO,RATCH,PICKUP,CRUSH,TREM,PANFX,STOPFX,GATEFX,OCT,STUTTER,RAMP,DUTYFX,ACID,PUMP,BUILD };

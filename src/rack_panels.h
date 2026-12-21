@@ -39,10 +39,11 @@ static void instrument_list(uint8_t color){
         if(j==choice)tile(1,y,30);
         text(3,y,s);tile(17,y,30);
     }
-    text(0,16,"U/D:ROW L:PG B:BACK");
+    text(0,15,choice==(melodic?7:6)?"SEL+A:STEP EDITOR":"U/D:ROW  LEFT:PAGE");
+    text(0,16,"B:BACK    START:PLAY");
     text(0,17,!choice?(track==3&&!drum?"A:RACK  R:ADD DRUM":"A:PIANO R:SOUNDS"):
-              choice==2?"A:EDIT  R:LFO":choice==(melodic?7:6)?"A:STEPS R:CURVE":
-              choice==3?"A:OPEN  R:PRODUCE FX":proarg==2&&choice==11?"A:CONFIRM DELETE":"A/R:OPEN START:PLAY");
+              choice==2?"A:EDIT  R:LFO":choice==(melodic?7:6)?"A:MENU  RIGHT:CURVE":
+              choice==3?"A:OPEN  R:PRODUCE FX":proarg==2&&choice==11?"A:CONFIRM DELETE":"A:OPEN  RIGHT:OPEN");
 }
 static void save_noise(uint8_t kind,uint8_t env,uint8_t width){
     if(kind==4){
@@ -90,7 +91,7 @@ static void noise_panel(uint8_t op){
         return;
     }
     if(op==2){
-        memset(attributes,0,360);memset(attributes,8,40);memset(attributes+40,2,120);
+        memset(attributes,0,360);memset(attributes,8,40);memset(attributes+40,4,120);
         memset(attributes+160+20*choice,9,20);memset(attributes+300,8,60);
         memset(attributes+16,1,4);return;
     }

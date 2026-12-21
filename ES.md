@@ -46,7 +46,7 @@ En **Bass Sound**, ← → cambia entre 808 y WAV. Elige un sonido con ↑ ↓ y
 4. Mantén **A** en un paso libre del hi-hat. Se crea el golpe y se abre **Roll X**. Pulsa **A** dos veces para pasar de 1 a 3 y escuchar un tresillo. **B** vuelve al rack.
 5. Pulsa **Start** para escuchar el bucle. Con **Select** abres la barra de ventanas. En **Project → Slot** elige una ranura y usa **Save Song**. Para recuperar la canción, entra en **Load Song** y elige su nombre. **Songs** abre los temas incluidos.
 
-![De Kick y Add al editor de tresillos](previews/simple-rack.png)
+![Kick y Add](previews/guide/onlyKick.png) ![Editor de tresillos](previews/guide/triplet.png)
 
 ## Controles de Drums
 
@@ -78,7 +78,7 @@ En **Pattern Bars**, A recorre 1, 2, 3, 4, 8 y 16 compases. Selecciona cada comp
 
 | Editar una nota | Organizar la canción |
 |---|---|
-| ![Longitud, velocidad y altura](previews/simple-note.png) | ![Patrones por pista](previews/simple-playlist.png) |
+| ![Longitud, velocidad y altura](previews/guide/properties.png) | ![Patrones por pista](previews/guide/playlist.png) |
 
 - **Piano Roll** · A dibuja una nota. Mantén A para editarla. Cruza el paso 16 con → para continuar en otro patrón. En **Groove / Scale** puedes limitar las notas a una escala.
 - **Copiar frases** · Pulsa B + Select y elige **Select + Copy**. Marca el final con ← → y confirma con A. En el canal de destino abre **Paste Here**, ajusta la posición y altura con la cruceta y confirma con A.
@@ -88,11 +88,11 @@ En **Pattern Bars**, A recorre 1, 2, 3, 4, 8 y 16 compases. Selecciona cada comp
 
 Selecciona el nombre del instrumento con **A** y abre **OSC / ADSR**. Usa **↑ ↓** para desplazarte, **← →** para ajustar y **A** para escuchar con la canción parada.
 
-![Modulación, presets y diseño de ondas](previews/simple-waves.png)
+![Modulación, presets y diseño de ondas](previews/guide/waveEdit.png)
 
 | Golpe individual | Canales activos | Efectos del bajo |
 |---|---|---|
-| ![Drum Note](previews/simple-drum-note.png) | ![Mixer](previews/simple-active-mix.png) | ![Bass FX](previews/simple-bass-fx.png) |
+| ![Drum Note](previews/guide/stepWindow.png) | ![Mixer](previews/guide/submix.png) | ![Bass FX](previews/guide/bassFx.png) |
 
 - **PU1 y PU2** · Pulsa Select para abrir **MOD / PRESET**. En **Tone** puedes elegir entre 16 timbres y ajustar PWM, afinación, vibrato y arpegio.
 - **WAV Design** · Desde un pulso, Select + A abre doce formas y tu dibujo de 32 puntos. B cancela. A aplica la selección al canal del bajo y abre el editor. Elegir otra forma sustituye el dibujo anterior y cambia el sonido del bajo, incluido el 808.
@@ -103,7 +103,7 @@ Selecciona el nombre del instrumento con **A** y abre **OSC / ADSR**. Usa **↑ 
 
 | Mezclador del 808 | Ajustes de transición |
 |---|---|
-| ![Volumen y panorama](previews/simple-808.png) | ![Ducking y crossfade](previews/simple-scroll.png) |
+| ![Volumen y panorama](previews/guide/scope808.png) | ![Ducking y crossfade](previews/guide/scopeScroll.png) |
 
 ## Directo y archivos
 

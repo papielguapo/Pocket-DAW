@@ -2,7 +2,7 @@
 
 **A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform up to 64 bars from 16 playlist positions. The same ROM runs in monochrome and color.
 
-[Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Changelog](CHANGELOG.md)
+[Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
 ## Reading the controls
 
@@ -274,6 +274,8 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 
 ![Game Boy Color, velocity, pan and performance](previews/lanes-cgb.png)
 ![Game Boy monochrome views](previews/lanes-dmg.png)
+
+![Drum rack in monochrome](previews/guide/drums-dmg.png)
 
 Hold **A** on a hit, release it, then press **Select**. The top grid shows relative pitch. Each column lines up with its control below. The highlighted column is the current step. **← →** moves, **↑ ↓** edits, **Select** cycles lanes and **B** goes back to the note menu. On a melodic note Select opens Velocity. On Bass, another Select reaches 808 Slide.
 
@@ -575,7 +577,7 @@ From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. Wit
 
 In **Canciones y plantillas**, choose **Abrir .sav** or **Nuevo**. Select a row on each side to copy in either direction. Each list has its own **Importar .pdaw** and **Extraer .pdaw**. **Eliminar plantilla seleccionada** removes only that template in memory. Click **Exportar copia .sav** to write a new save. Keep the original as a backup.
 
-![MIDI and LSDj](previews/studio-2.png)
+![MIDI, FLP and LSDj](previews/studio-2.png)
 
 ### Export WAV stems on Windows
 
@@ -613,3 +615,64 @@ node tests/emulate.cjs dmg lanes
 ```
 
 The ROM is written to **build/pocket-daw.gb**. The Windows editor uses the .NET Framework compiler and writes **build/SampleStudio.exe**. The public build uses the project's public audio assets.
+
+## Screen reference
+
+Use these alongside the walkthrough above. Hold **Select** in the ROM for shortcuts specific to the current editor.
+
+[Back to controls](#reading-the-controls)
+
+
+### Navigation and projects
+
+| Songs shortcut | Settings shortcut | Song menu |
+| --- | --- | --- |
+| ![Songs shortcut](previews/guide/toolbarProject.png) | ![Settings shortcut](previews/guide/toolbarSettings.png) | ![Song menu](previews/guide/savePage.png) |
+
+| My Songs | Pattern contents | Tempo |
+| --- | --- | --- |
+| ![My Songs](previews/guide/songCopy.png) | ![Pattern contents](previews/guide/patterns.png) | ![Tempo](previews/guide/tempo.png) |
+
+| Mixer |
+| --- |
+| ![Mixer](previews/guide/mixer.png) |
+
+### Drum editing
+
+| Empty kit | Amen kit | Lower rows |
+| --- | --- | --- |
+| ![Empty kit](previews/guide/onlyKick.png) | ![Amen kit](previews/guide/amenDrums.png) | ![Lower rows](previews/guide/drumScroll.png) |
+
+| Noise decay | WAV conflict | Roll brush |
+| --- | --- | --- |
+| ![Noise decay](previews/guide/kickDecay.png) | ![WAV conflict](previews/guide/conflict.png) | ![Roll brush](previews/guide/drumLab.png) |
+
+| Painted rolls | Hit controls | Roll counts |
+| --- | --- | --- |
+| ![Painted rolls](previews/guide/hatRoll.png) | ![Hit controls](previews/guide/stepWindow.png) | ![Roll counts](previews/guide/rollNumbers.png) |
+
+### Sound editing
+
+| Acid | Draw Wave | Sine |
+| --- | --- | --- |
+| ![Acid](previews/guide/bassAcid.png) | ![Draw Wave](previews/guide/bassDrawList.png) | ![Sine](previews/guide/sineOsc.png) |
+
+| Pulse bass | Modulation |
+| --- | --- |
+| ![Pulse bass](previews/guide/pulseBass.png) | ![Modulation](previews/guide/mod.png) |
+
+### Shortcut pages
+
+| Kick | Drum rows | Piano roll |
+| --- | --- | --- |
+| ![Kick](previews/guide/moreKick.png) | ![Drum rows](previews/guide/moreRows.png) | ![Piano roll](previews/guide/morePiano.png) |
+
+### Stereo monitor
+
+| Stopped | Master mix | Pulse 1 |
+| --- | --- | --- |
+| ![Stopped](previews/guide/monitorOff.png) | ![Master mix](previews/guide/xyMIX.png) | ![Pulse 1](previews/guide/xyPU1.png) |
+
+| Pulse 2 | Wave | Noise |
+| --- | --- | --- |
+| ![Pulse 2](previews/guide/xyPU2.png) | ![Wave](previews/guide/xyWAV.png) | ![Noise](previews/guide/xyNOI.png) |

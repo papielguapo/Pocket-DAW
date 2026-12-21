@@ -53,6 +53,71 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
 
  const write=(a,v)=>M._emulator_write_mem(e,a,v);
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
+ if(process.argv.includes("playlistTiming")){
+   const mins=Number(process.argv[4]||1),mode="studio";
+   assert(Number.isInteger(mins)&&mins>0);
+   press("A");check("nav",0);bar(3);check("page",2);check("song_mode",1);
+   assert(state("options")&2,"Studio profile required");
+   const project=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
+   const before=project();press("start");check("playing",1);
+   const started=M._emulator_get_ticks_f64(e),wall=Date.now(),hz=4194304;
+   let wraps=0,oldPos=state("song_pos");let prev=state("play_step"),last=0,steps=0,max=0,min=999,skips=0,long=0,silent=0,quiet=0,report=1,hist={};
+   const bpm=read(projectAddress+1057);
+   for(let f=1;;f++){
+     frames(1);
+     const t=M._emulator_get_ticks_f64(e)-started;
+     const pos=state("song_pos"),now=state("play_step");
+     if(pos===0&&oldPos!==0)wraps++;
+     oldPos=pos;
+     // Step 16 is transient while the engine wraps back to zero.
+     assert(now<=16);
+     if(now<16&&now!==prev){
+       const diff=(now-prev+16)%16;
+       steps+=diff;
+       skips+=diff-1;
+       prev=now;
+       if(last){
+         const gap=f-last;
+         max=Math.max(max,gap);
+         min=Math.min(min,gap);
+         if(gap>12)long++;
+         hist[gap]=(hist[gap]||0)+1;
+       }
+       last=f;
+     }
+     quiet=(read(0xff26)&15)?0:quiet+1;
+     silent=Math.max(quiet,silent);
+     assert(f-last<120,"clock stalled");
+     assert(quiet<600,"APU inactive");
+     if(t>=report*hz*60){
+       check("playing",1);
+       check("nav",0);
+       assert(before.equals(project()),"project changed");
+       console.log(JSON.stringify({model:process.argv[2],mode,minutes:report,seconds:t/hz,
+         wall:(Date.now()-wall)/1000,bpm,steps,wraps,effectiveBpm:steps*15*hz/t,
+         min,max,skips,long,silent,hist}));
+       if(report++>=mins)break;
+     }
+   }
+   press("start");check("playing",0);check("nav",0);assert(before.equals(project()));
+   assert.equal(skips,0);assert.equal(long,0);assert(wraps>0);
+   assert(Math.abs(steps-4*bpm*mins)<5,"unexpected average tempo");
+   // Read actual background tiles separately to avoid perturbing frame timing.
+   function markers(){
+     return [7,11,15,19].map(x=>text(x,4,1).charCodeAt(0)-32);
+   }
+   frames(32);assert.deepEqual(markers(),[0,0,0,0]);
+   press("start");
+   for(let i=0;i<12;i++){
+     frames(47);
+     const pos=state("song_pos");
+     frames(10);
+     if(state("song_pos")===pos)
+       assert.deepEqual(markers(),[0,1,2,3].map(x=>x===pos?97:0));
+   }
+   press("start");frames(32);assert.deepEqual(markers(),[0,0,0,0]);
+   console.log("PASS Studio playlist timing and markers");return;
+ }
  if(process.argv.includes("timedBeat")){
    const wavKick=process.argv.includes("wavKick");
    const challenge=process.argv.includes("plugRun");

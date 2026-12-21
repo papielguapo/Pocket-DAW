@@ -256,6 +256,21 @@ void play_bank(void) {
     }
     if(!(options&2)&&!studio)return;
     if(studio){if(tab==5&&!dirty)run(9,6);return;}
+    // Playlist playback only changes the marker after each bar. Keep edits
+    // on the normal redraw path and handle jumps across four-bar pages.
+    if(page==2){
+        if(!play_step&&!dirty&&!tools_open&&!confirm_action&&!sound_dialog){
+            uint8_t x;
+            for(x=7;x<20;x+=4){
+                uint8_t mark=song_mode&&song_pos==(cursor&12)+(x>>2)-1?97:0;
+                if(screen[80+x]!=mark){
+                    screen[80+x]=mark;
+                    set_bkg_tile_xy(x,4,mark);
+                }
+            }
+        }
+        return;
+    }
     if(!dirty&&!tools_open&&!confirm_action&&!sound_dialog&&(page==1||page==7||page==8)){
         uint8_t off=page==1?4:3,prev=(play_step+15)&15;
         set_bkg_tile_xy(off+prev,3,screen[60+off+prev]);

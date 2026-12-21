@@ -1,6 +1,26 @@
 # Sustained playback
 
-**Use Settings → Profile → Live for Playlist playback.** At 140 BPM a sixteenth takes about 6.4 frames. The Studio profile showed uneven step timing on the Playlist, even though transport kept running. Switching to Live from Settings reduced the longest observed interval to 8 frames in CGB mode and 10 in DMG mode over 20 minutes.
+## Studio Playlist after the redraw fix
+
+Keep the Studio profile enabled. During playback the Playlist now updates only the bar indicator, leaving the grid intact. Edits still use the normal redraw path.
+
+The same four-bar song at 140 BPM ran for one emulated hour per model in binjgb. Each run completed 525 loops, responded to Stop and retained the original project bytes at the minute checks. No step positions were skipped by the sampler. The longest gaps improved on both models.
+
+| Model | Before, frames | After, frames | Gaps over 12 frames before | After |
+|---|---:|---:|---:|---:|
+| GBC | 28 | 8 | 6,298 | 0 |
+| DMG | 42 | 12 | 2,720 | 0 |
+
+[Studio results per minute](playlist-studio.csv) use the public ROM. The earlier baseline used a custom startup sound. These measurements track sequencer progress at frame resolution. They do not measure analog audio, input latency or physical consoles. DMG still has more timing variation than GBC.
+
+After building, run these checks with the local binjgb configuration. The optional final argument sets the number of emulated minutes. Omit it for a one-minute check. The test also checks the position marker and its removal after Stop.
+
+```sh
+node tests/emulate.cjs cgb playlistTiming 60
+node tests/emulate.cjs dmg playlistTiming 60
+```
+
+## Baseline before the fix
 
 Tests used binjgb with the Producer build at b490c4b and a custom startup sound. These are accelerated emulation results. Physical consoles, analog audio quality and input-to-audio latency remain unverified.
 

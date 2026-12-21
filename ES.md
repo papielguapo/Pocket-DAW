@@ -32,7 +32,9 @@ En **OSC** de Harmony, Melody o Bass pulsa **Select + Arriba**. Usa **Capture A*
 
 **Select + A** sobre una nota activa el slide. El triángulo marca la llegada en la siguiente nota del patrón. El slide nativo dura unos 63 ms y sube una octava si no hay destino. Conserva el SAV original al exportar con versiones anteriores de Studio.
 
-![Sound Lab](previews/guide/soundLab.png) ![PU1](previews/guide/nativeSlide0.png) ![PU2](previews/guide/nativeSlide1.png) ![Bass WAV](previews/guide/nativeSlide2.png)
+Mantén **Select** en Sound Lab para ver los comandos del motor actual. Pulsa **B** para cerrar la ayuda y otra vez **B** para volver a la fila original de OSC.
+
+![Sound Lab](previews/guide/soundLab.png) ![WAV](previews/guide/labHelp2.png) ![PCM](previews/guide/labHelp2PCM.png) ![PU1](previews/guide/nativeSlide0.png) ![PU2](previews/guide/nativeSlide1.png) ![Bass WAV](previews/guide/nativeSlide2.png)
 
 ## Edición por pasos y directo
 

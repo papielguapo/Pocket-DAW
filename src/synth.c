@@ -192,7 +192,7 @@ static void osc_panel(void){
     if(mod_page){
         text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":"L/R:SET SEL:TAB B:X");
     }else{
-    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENG L/R:SET B:X":"SEL+UP:LAB A:TEST B");
+    text(0,17,staff==2&&!sample&&focus==7?"L/R:ENG A:TEST B:X":staff==2&&!sample&&!focus?"UP:ENG SEL+UP:LAB":"SEL+UP:LAB A:TEST B");
     }
     run(19,4);
     memset(attributes+340,8,20);
@@ -207,7 +207,7 @@ static void edit_osc(void){
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,n=staff==2&&w>=4&&w<=8?3:7,*p;
     if((k&J_SELECT)&&(e&J_UP)){mod_page=7;focus=0;return;}
-    if(mod_page==7){if(e&J_SELECT){mod_page=focus=0;return;}run(16,23);return;}
+    if(mod_page==7){if(e&J_SELECT){mod_page=0;focus=EX[0x1f41];return;}run(16,23);return;}
     if(mod_page==3){run(10,11);return;}
     if(mod_page==2){
         if(dx)focus=(focus+13+dx)%13;

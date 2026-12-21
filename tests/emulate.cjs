@@ -545,6 +545,16 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(0xbf47+ch),from-4);
    console.log('PASS native bend',ch);return;
  }
+ if(process.argv.includes("labNav")){
+   const ch=Number(process.argv[4]),pcm=process.argv.includes("pcm");
+   press("down");press("A");press("A");finishSetup();
+   if(ch===2)write(projectAddress+1035,pcm?3:0);
+   go("down",ch);press("A");go("down",2);press("A");press("down");check("focus",1);
+   combo(["select","up"]);check("mod_page",7);press("A");press("down");
+   press("select",65);snap("labHelp"+ch+(pcm?"PCM":""));expectText(1,2,"SOUND LAB");
+   press("B");check("mod_page",7);check("focus",1);press("B");check("mod_page",0);check("focus",1);
+   console.log("PASS lab navigation",ch,pcm);return;
+ }
  if(process.argv.includes("lab")){
    press("down");press("A");press("A");finishSetup();write(projectAddress+1035,0);
    go("down",2);press("A");go("down",2);press("A");combo(["select","up"]);check("mod_page",7);

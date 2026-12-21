@@ -169,7 +169,7 @@ static const char * const tips[][10]={
     {"SEL+A:DECAY B+ST:WID","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","L/R:STEP U/D:PITCH","B+SEL:TOOLS","START:PLAY B:RACK"},
     {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+L/R:FL","UP:MANAGE B+L/R:PAT","B+SEL:TOOLS","B+START:SND/WIDTH","A+L/R:PAINT B:BACK"},
     {"B+U/D:LEN SEL:MENU","B+SEL:TOOLS","SEL+START:WINDOWS","START:PLAY B:BACK"},
-    {"U/D:ROW L/R:SET B:X","SEL+L/R:CHANNEL","SEL+A:WAVE SEL:TAB","START:PLAY A:TEST"},
+    {"U/D:ROW L/R:SET B:X","SEL+L/R:CHANNEL","SEL+A:WAVE SEL:TAB","START:PLAY A:TEST","SEL+UP:SOUND LAB"},
     {"SEL:TAB SEL+L/R:CH","U/D:ROW L/R:SET B:X","SEL+A:WAVE START:PLY"},
     {"U/D:CH SEL+L/R:PAN","L/R:VOL A:MUTE B:X"},
     {"SEL+L/R:PAT","SEL+U/D:CH","A+L/R:DRAW B:BACK"},
@@ -220,8 +220,8 @@ static const char * const tips[][10]={
     {"A:QUEUE SEL:RECORD","B:EXIT START:PLAY"},
     {"A:USE TAKE TWICE","SEL:END RECORDING"},
     {"L/R:WAV / NOI","U/D:ROW B:BACK"},
-    {"U/D:ROW L/R:SET B:X","SEL+L/R:CHANNEL","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY"},
-    {"L/R:PCM WAV PU1","PU1 LOCKS HARMONY","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY"},
+    {"U/D:ROW L/R:SET B:X","SEL+L/R:CHANNEL","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY","SEL+UP:SOUND LAB"},
+    {"L/R:PCM WAV PU1","PU1 LOCKS HARMONY","SEL+A:WAVE SEL:TAB","A:TEST START:PLAY","SEL+UP:SOUND LAB"},
     {"A:TOGGLE B:DONE","START:PLAY"},
     {"U/D:ROW L/R:SET","START:PLAY B:DONE"},
     {"SEL:SETTINGS B:BACK"},
@@ -239,7 +239,9 @@ static const char * const tips[][10]={
     {"LEFT:SNARE RIGHT:HAT","A:BROWSER DOWN:ROWS"},
     {"U/D:ADSR ROW","L/R:SET A:TEST","SEL:MOD B:OSC","START:PLAY"},
     {"U/D:ROW L/R:SET","STEP:PICK 1 TO 4","TIME:ARP CLOCK","PAN:BASE OR L R C","A:TEST SEL:FX","B:OSC START:PLAY"},
-    {"U/D:PICK STAMP","A:REPLACE SEQ","SEL:OSC B:OSC","START:PLAY"}
+    {"U/D:PICK STAMP","A:REPLACE SEQ","SEL:LAB B:OSC","START:PLAY"},
+    {"U/D:ROW A:APPLY","CAPTURE:STORE A","SWAP:HEAR A/B","L/R:TIME/VARY","B:OSC","START:PLAY"},
+    {"U/D:ROW A:APPLY","CAPTURE:STORE A","SWAP:HEAR A/B","B:OSC","START:PLAY"}
 };
 static uint8_t tip_set(void){
     if(nav==15)return 36;
@@ -248,6 +250,7 @@ static uint8_t tip_set(void){
         if(tab==1)return 29;
         if(tab==10)return 30;
         if(tab==7)return 31;
+        if(tab==12&&mod_page==7&&staff==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8)return 80;
         if(tab==12&&mod_page>=4)return 72+mod_page;
         if(tab==12&&!mod_page&&staff==2&&project.inst[2].wave==3)return focus==7?60:59;
         if(tab==12&&!mod_page&&staff==2&&focus==7)return 60;

@@ -12,7 +12,9 @@ Open **OSC** on Harmony, Melody or Bass and press **Select + Up**. Choose **Capt
 - **Evolve** applies a four-step duty sequence on pulses or switches native WAV shapes (original, sine, triangle, square). Use left/right for variations. **Reverse** swaps steps 2 and 4. PCM supports comparison and audition.
 - **Select + A** on a Piano Roll note toggles slide. The next note in the pattern gets a triangle at its right edge. A native slide takes about 63 ms and rises an octave if there is no target. Keep the original SAV when exporting with older Studio builds.
 
-![Sound Lab](previews/guide/soundLab.png) ![PU1](previews/guide/nativeSlide0.png) ![PU2](previews/guide/nativeSlide1.png) ![Bass WAV](previews/guide/nativeSlide2.png)
+Hold **Select** in Sound Lab to see commands for the current engine. Press **B** to close help, then **B** again to return to the original OSC row.
+
+![Sound Lab](previews/guide/soundLab.png) ![WAV](previews/guide/labHelp2.png) ![PCM](previews/guide/labHelp2PCM.png) ![PU1](previews/guide/nativeSlide0.png) ![PU2](previews/guide/nativeSlide1.png) ![Bass WAV](previews/guide/nativeSlide2.png)
 
 ## Reading the controls
 

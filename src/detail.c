@@ -398,8 +398,8 @@ static void sound_lab(uint8_t draw){
             text(14,13,"SEQ");
         }
         tile(0,9+focus,30);memset(attributes+180+20*focus,9,20);
-        text(0,16,focus==2?"L/R:CLOCK A:TEST":focus==3?"A:APPLY L/R:VARY":focus==1&&!*slot?"CAPTURE A FIRST":"U/D:ROW A:APPLY");
-        text(0,17,"B:OSC START:PLAY");memset(attributes+320,8,40);return;
+        text(0,16,focus==2?"L/R:CLOCK A:TEST":focus==3?"A:APPLY L/R:VARY":focus==1?!*slot?"CAPTURE A FIRST":"A:COMPARE A/B":!focus?"A:STORE CURRENT":focus==4?"A:REVERSE STEPS":"A:TEST SOUND");
+        text(0,17,"U/D:ROW B:OSC");memset(attributes+320,8,40);return;
     }
     if(e&(J_UP|J_DOWN)){
         do{focus=(focus+(e&J_UP?5:1))%6;}while(pcm&&focus>1&&focus<5);

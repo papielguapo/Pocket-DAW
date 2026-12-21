@@ -4,5 +4,5 @@ New-Item -ItemType Directory -Force build | Out-Null
 if ($LASTEXITCODE) {throw 'Logo compilation failed'}
 & ./build/StudioIcon.exe
 if ($LASTEXITCODE) {throw 'Logo generation failed'}
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /win32icon:build/studio.ico /out:build/SampleStudio.exe SampleStudio.cs ProjectTools.cs MidiImport.cs Lsdj.cs FlProject.cs
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /resource:tools\render.cjs,render.cjs /resource:mobile\binjgb.js,binjgb.js /resource:mobile\binjgb.wasm,binjgb.wasm /resource:mobile\binjgb-LICENSE.txt,binjgb-LICENSE.txt /win32icon:build/studio.ico /out:build/SampleStudio.exe SampleStudio.cs ProjectTools.cs MidiImport.cs Lsdj.cs FlProject.cs Render.cs
 if ($LASTEXITCODE) {throw 'Compilation failed'}

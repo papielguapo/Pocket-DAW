@@ -177,9 +177,12 @@ static void library_grid(uint8_t op){
 static uint8_t bass_row(uint8_t w){
     return w==1?0:w==0?1:w==2?2:w==9?BASS_ROWS-1:w>=FIRST_BASS&&w<BASS_END?w-FIRST_BASS+3:0;
 }
-static uint8_t count(void){return cat<2?8:cat==2?BASS_ROWS:cat==9?4:13;}
+// Duty, volume, attack, decay, sustain and release for both pulse voices.
+static const char * const pulse_extra[]={"SOFT PAD","GLASS","BRASS","STAB"};
+static const uint8_t pulse_env[][6]={{2,11,8,8,11,12},{0,10,0,9,2,7},{3,13,3,5,12,4},{1,15,0,3,0,1}};
+static uint8_t count(void){return cat<2?12:cat==2?BASS_ROWS:cat==9?4:13;}
 static const char *label(uint8_t v){
-    if(cat<2)return voices[v];
+    if(cat<2)return v<8?voices[v]:pulse_extra[v-8];
     if(cat==2)return v<3?voices[v+8]:v==BASS_ROWS-1?"DRAW WAVE":bass_names[v-3];
     if(cat==9)return noise[v];
     if(!v)return cat==7?"KICK":cats[cat];
@@ -187,12 +190,13 @@ static const char *label(uint8_t v){
 }
 static uint8_t shape(void){
     if(cat==2)return index==0?1:index==1?0:index==2?2:index==BASS_ROWS-1?9:index+FIRST_BASS-3;
-    if(cat<2)return index==0?0:index==1||index==2?1:index==6?3:2;
+    if(cat<2)return index>=8?pulse_env[index-8][0]:index==0?0:index==1||index==2?1:index==6?3:2;
     return cat;
 }
 static void apply(uint8_t test){
     uint8_t ch=cat<2?cat:cat==9?3:2,kind=cat-3,w=shape(),prev=0;
     Instrument original=project.inst[ch],*in=project.inst+ch;
+    uint8_t saved_env[5];
     if((page==7||drum_piano)&&cat>=4){
         if(!test){
             proarg=cat==9?6+index:kind;propmode=index;run(9,7);
@@ -208,6 +212,14 @@ static void apply(uint8_t test){
         prev=project.song[kind+8];project.song[kind+8]=index;
         if(page!=7&&track!=3&&!drum_piano)in->wave=cat;
     }
+    if(cat<2&&index>=8){
+        const uint8_t *patch=pulse_env[index-8];
+        in->volume=patch[1];in->decay=0;
+        PRO_BANK(4);
+        if(test)memcpy(saved_env,MIX->adsr[ch],5);
+        MIX->adsr[ch][0]=1;memcpy(MIX->adsr[ch]+1,patch+2,4);
+        PRO_BANK(3);
+    }
     if(!playing&&(test||!(options&1))){
         silence();preview_time=clock_read();
         if(cat==9)rack_fire(6+index);
@@ -215,6 +227,7 @@ static void apply(uint8_t test){
         else if(cat>3)rack_fire(kind);
         else trigger(ch,ch==2?25:37);
     }
+    if(test&&cat<2&&index>=8){PRO_BANK(4);memcpy(MIX->adsr[ch],saved_env,5);PRO_BANK(3);}
     if(test){rack_preview=0;*in=original;if(cat>=3&&cat<9)project.song[kind+8]=prev;}
     else{
         PRO_BANK(15);EX[40+cat]=index+1;PRO_BANK(3);
@@ -347,6 +360,7 @@ static void samples(uint8_t op){
             cat=f<6?3+f:9;index=f<6?project.song[8+rack_row]:f-6;
             if(rack_plus){cat=4;index=0;}
         }
+        if(cat<2){PRO_BANK(15);index=EX[40+cat];PRO_BANK(3);index=index&&index<=12?index-1:0;}
         if(cat==2){index=bass_row(project.inst[2].wave);}
         return;
     }

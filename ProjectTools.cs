@@ -198,7 +198,8 @@ partial class Kit {
         var slot=new NumericUpDown{Minimum=1,Maximum=17,Value=1,BackColor=slate,ForeColor=Color.White};
         slot.SetBounds(258,104,75,35);Controls.Add(slot);
         L("Ranura de canción",32,104,215,13,Color.White);
-        L("Cada conversión abre su propio archivo de origen.",365,105,690,11,Color.LightGray);
+        L("Origen: .sav o .pdaw",365,105,350,11,Color.LightGray);
+        RenderButton(slot);
         L("MIDI",32,180,480,18,lime);L("LSDj",566,180,480,18,lime);
         L("MIDI  >  Pocket DAW",32,250,475,14,Color.White);
         L("Elige un .sav base y un MIDI.",32,292,470,11,Color.LightGray);

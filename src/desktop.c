@@ -161,7 +161,7 @@ static void bpm(int8_t dx){
     if((dx<0&&project.bpm>40)||(dx>0&&project.bpm<240)){project.bpm+=dx;mark_changed();}
 }
 static void menus(void){
-    uint8_t e=proedges,n=nav==5&&removable()?12:counts[nav];
+    uint8_t e=proedges,n=nav==5&&removable()?12:counts[nav],old_icon=icon,refresh=dirty;
     int8_t dx=e&J_LEFT?-1:e&J_RIGHT?1:0,dy=e&J_UP?-1:e&J_DOWN?1:0;
     if(!e)return;dirty=1;
     if(nav==12){
@@ -183,6 +183,12 @@ static void menus(void){
             if(dy<0&&!icon){nav=2;field=0;return;}
             icon=(icon+9+dx+dy)%9;
             if(e&J_A)open_tab();
+            else if(_cpu!=CGB_TYPE&&!refresh){
+                // Only the cursor moves in the monochrome window list.
+                tile(0,4+old_icon,0);tile(0,4+icon,30);
+                set_bkg_tile_xy(0,4+old_icon,0);set_bkg_tile_xy(0,4+icon,30);
+                dirty=0;
+            }
         }else{
             if(dy>0){nav=1;return;}
             if(dy<0)field=(field+1)%3;

@@ -218,12 +218,28 @@ partial class Kit {
             Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);Array.Clear(p,1127,24);
             for(int i=0;i<32;i++)p[1083+i]=255;
             for(int i=0;i<16;i++)p[2483+i]&=63;
-            int bars=1;int[] ends=new int[4];
+            // The four playlist lanes can reuse patterns independently.
+            int bars=1+notes.Max(n=>n[0])/384;
+            if(bars>16)throw new Exception("Maximo 16 compases editados.");
+            int[] ends=new int[4];
+            var ids=new int[bars,4];
+            for(int lane=0;lane<4;lane++){
+                var known=new List<string>();
+                for(int b=0;b<bars;b++){
+                    var local=notes.Where(n=>n[0]/384==b&&Math.Min(n[1],3)==lane)
+                        .OrderBy(n=>n[0]).ThenBy(n=>n[1]).Select(n=>new[]{n[0]%384,n[1],n[2],n[3],n[4]}).ToList();
+                    if(local.Count==0){ids[b,lane]=15;continue;}
+                    string key=Convert.ToBase64String(NoteData(local));
+                    if(!known.Contains(key))known.Add(key);
+                    if(known.Count>8)throw new Exception("Mas de 8 patrones distintos en "+(lane==3?"Drums":Tracks[lane])+". Repite o simplifica un compas.");
+                    ids[b,lane]=known.IndexOf(key);
+                }
+            }
             foreach(var group in notes.GroupBy(n=>n[0]/24*16+n[1]).OrderBy(g=>g.Key)){
                 var ns=group.OrderBy(n=>n[0]).ToList();int[] n0=ns[0];int step=n0[0]/24,bar=step/16,t=step%16,c=n0[1],key=n0[2]-23;
-                if(bar>=8||key<1||key>(c<4?84:63)||ns.Count>(c==3?1:4))throw new Exception("Max. 8 compases editados, una nota por voz y 4 golpes por paso. Paso "+(step+1));
+                if(key<(c<2?13:1)||key>(c>=4?63:c==2&&p[1043]>=3&&p[1043]<=8?84:96)||ns.Count>(c==3?1:4))throw new Exception("Una nota por voz y 4 golpes por paso. Paso "+(step+1));
                 for(int r=0;r<ns.Count;r++)if(ns[r][0]!=step*24+r*24/ns.Count||ns[r][2]!=n0[2])throw new Exception("Ajusta a 1/16 o roll uniforme en el paso "+(step+1));
-                bars=Math.Max(bars,bar+1);
+                bar=ids[bar,Math.Min(3,c)];
                 int ix=bar*64+c*16+t;
                 if(c<4){
                     int len=Math.Max(1,(n0[3]+12)/24);
@@ -237,7 +253,7 @@ partial class Kit {
             }
             p[1064]=(byte)bars;
             for(int b=0;b<bars;b++)for(int c=0;c<4;c++){
-                int pos=1083+8*c+b/2;p[pos]=(byte)(b%2==0?b*16+15:(p[pos]&240)+b);
+                int pos=1083+8*c+b/2,id=ids[b,c];p[pos]=(byte)(b%2==0?id*16+15:(p[pos]&240)+id);
             }
         }
         int h=SongHash(p);p[4]=(byte)h;p[5]=(byte)(h>>8);CheckSong(p);return p;
@@ -262,7 +278,7 @@ partial class Kit {
         string file=Path.Combine(tmp,"Pocket DAW.flp");
         WriteFl(file,template,p,blank?new List<int[]>():FlNotes(p));
         if(!ReadFl(file,p).SequenceEqual(p))throw new Exception("Fallo al comprobar FLP");
-        File.WriteAllText(Path.Combine(tmp,"LEEME.txt"),"FL Studio 2026 - Pocket DAW\r\nEdita solo Pattern 1 en Piano Roll. Guarda el FLP junto a Base.pdaw y los WAV. Usa 1/16 y hasta 8 compases editados. Evita acordes por canal. En percusion, rolls de 2/3/4 equidistantes. La vuelta importa notas y tempo, no plugins, Playlist, mezcla, automatizaciones ni cambios a los WAV. El proyecto base conserva el banco original. En Studio importa el FLP y despues importa el .pdaw a una copia del SAV.");
+        File.WriteAllText(Path.Combine(tmp,"LEEME.txt"),"FL Studio 2026 - Pocket DAW\r\nEdita solo Pattern 1 en Piano Roll. Guarda el FLP junto a Base.pdaw y los WAV. Usa 1/16 y hasta 16 compases editados con 8 patrones distintos por pista. Evita acordes por canal. En percusion, rolls de 2/3/4 equidistantes. La vuelta importa notas y tempo, no plugins, Playlist, mezcla, automatizaciones ni cambios a los WAV. El proyecto base conserva el banco original. En Studio importa el FLP y despues importa el .pdaw a una copia del SAV.");
         Directory.Move(tmp,dir);
     }
     void FlButtons(NumericUpDown slot){

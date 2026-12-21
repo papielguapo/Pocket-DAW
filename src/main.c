@@ -762,9 +762,9 @@ paint:
 #include "ui_input.h"
 void startup_image(void){
     static const uint16_t logo[]={
-        RGB(2,4,5),0,RGB(31,12,0),RGB(31,29,24),
-        RGB(2,4,5),0,RGB(13,26,0),RGB(31,29,24),
-        RGB(2,4,5),0,RGB(31,12,0),RGB(13,26,0)};
+        RGB(2,3,5),0,RGB(31,12,0),RGB(31,29,24),
+        RGB(2,3,5),0,RGB(13,26,0),RGB(31,29,24),
+        RGB(2,3,5),0,RGB(31,12,0),RGB(13,26,0)};
     disable_interrupts();read_boot();
     set_bkg_data(0,80,(uint8_t *)&undo_project);
     set_bkg_data(80,67,(uint8_t *)&redo_project);
@@ -843,6 +843,9 @@ void main(void) {
         old_keys=keys; now=clock_read();
         if(!playing && !(linkmode==1&&(heldmidi[0]||heldmidi[1]||heldmidi[2]||heldmidi[3])) && !(studio&&tab==12&&(uint16_t)(now-preview_time)<384) && !(pcm_active[0]&&pcm_kind[0]==6) && !keys && (uint16_t)(now-preview_time)>64) silence();
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
+        // Drain queued rack moves before an expensive full map refresh on DMG.
+        // Process each edge (including releases) and keep the playback clock live.
+        if(_cpu!=CGB_TYPE&&dirty&&!nav&&!studio&&page==0&&input_read!=input_write&&!tools_open&&!sound_dialog&&!confirm_action)continue;
         if(dirty){draw();run(20,8);}else run(20,9);
     }
 }

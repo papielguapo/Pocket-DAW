@@ -1,0 +1,72 @@
+"""Run headless CGB and DMG checks without writing over the guide captures."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = """
+identity
+main
+latency
+timedBeat holds plugRun
+monitor runningSwitch
+recordTake
+midiTake
+history
+protectHistory
+autoDraw
+hatBrush
+guideMode
+channels
+freeRack
+engines
+link
+panStep
+halfAll
+slideLane
+melRoll 0
+melRoll 1
+melRoll 2 3
+favoritesFlow
+quickBack
+contextHelp
+drumpaint
+patterncopy
+save
+wormGlobal
+dj
+bassWaves
+threeBars
+horizontal
+scales
+setup
+noisePan
+rollNumbers
+paint
+repeatpaint
+guide
+""".strip().splitlines()
+
+
+def run(case):
+    model, name = case
+    with tempfile.TemporaryDirectory() as output:
+        env = dict(os.environ, POCKET_PREVIEWS=output)
+        result = subprocess.run(
+            ["node", "tests/emulate.cjs", model, *name.split()],
+            cwd=ROOT, env=env, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=160, text=True, errors="replace"
+        )
+    log = result.stdout.strip()
+    passed = result.returncode == 0 and ("PASS " in log or "sync passed" in log)
+    print(model, name, log.splitlines()[-1] if passed else "FAILED\n" + log, flush=True)
+    return passed
+
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        results = list(pool.map(run, [(model, case) for case in CASES for model in ("cgb","dmg")]))
+    print(f"{sum(results)}/{len(results)} passed")
+    raise SystemExit(0 if all(results) else 1)

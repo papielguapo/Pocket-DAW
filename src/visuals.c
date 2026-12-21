@@ -29,14 +29,81 @@ static void palette(void){
     set_bkg_palette(0,8,palettes[theme]);
     if(nav>=3)set_bkg_palette(7,1,palettes[theme]);
 }
+// Home is its own screen. Keep the transport visible and reserve the last
+// two rows for controls. The five symbols follow the action order in desktop.
+static const uint8_t home_art[]={
+    0,0,64,64,112,112,124,124,112,112,64,64,0,0,0,0,
+    0,0,24,24,24,24,126,126,126,126,24,24,24,24,0,0,
+    0,0,112,112,136,136,254,254,130,130,130,130,254,254,0,0,
+    0,0,238,238,238,238,238,238,0,0,238,238,238,238,0,0,
+    0,0,24,24,90,90,126,126,231,231,126,126,90,90,24,24,
+    0,0,8,8,10,10,42,42,170,170,170,170,170,170,0,0,
+    0,0,32,32,160,160,168,168,170,170,170,170,170,170,0,0,
+    0,0,0,0,0,0,255,255,0,0,0,0,0,0,0,0,
+};
+static void home_view(uint8_t color){
+    static const uint8_t tint[]={2,3,4,5,0};
+    uint8_t i,y;
+    if(!color){
+        set_bkg_data(228,8,home_art);
+        memset(screen+20,0,80);
+        tile(2,2,233);tile(3,2,234);text(5,2,"POCKET DAW");
+        tile(16,2,233);tile(17,2,234);
+        for(i=1;i<19;i++)tile(i,3,235);
+        for(i=0;i<5;i++){
+            y=5+2*i;
+            {uint8_t j;for(j=13;j>3;j--)screen[y*20+j+1]=screen[y*20+j-1];}
+            tile(2,y,228+i);tile(3,y,0);tile(4,y,0);
+            tile(1,y,0);tile(17,y,choice==i?30:0);
+        }
+        text(1,16,"UD:CHOOSE  A:OPEN ");
+        text(0,17,"B:BACK HOLD SEL:HELP");
+    }else{
+        memset(attributes+20,0,300);memset(attributes+40,1,20);
+        attributes[42]=2;attributes[43]=3;attributes[56]=5;attributes[57]=4;
+        memset(attributes+60,6,20);
+        for(i=0;i<5;i++){
+            y=5+2*i;
+            if(choice==i)memset(attributes+y*20,9,20);
+            attributes[y*20+2]=tint[i];
+        }
+        memset(attributes+320,8,40);
+    }
+}
 static const uint8_t slide_art[]={
     0,0,0,0,7,7,14,14,28,28,56,56,112,112,0,0,
     0,0,112,112,56,56,28,28,14,14,7,7,0,0,0,0,
     0,0,63,0,63,0,255,255,255,255,63,0,63,0,0,0
 };
+// Keep locked pitch slots muted, with a thin guide to the active key and step.
+static const uint8_t roll_guides[]={
+    0,0,126,0,126,0,126,0,126,126,126,0,126,0,126,0,
+    0,0,127,0,127,0,127,0,127,127,127,0,127,0,127,0,
+    0,0,0,0,0,0,0,0,60,0,0,0,0,0,0,0,
+    0,0,126,0,126,0,126,0,126,0,126,0,126,0,126,0
+};
 static void roll(uint8_t color){
     uint8_t i,x,y,n,next,shape,c=drum_piano?4:colors[track];
+    if(!color){
+        text(0,3,"S");number(1,3,cursor+1);
+        if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
+        if(!EX[0x1f82]){set_bkg_data(167,4,roll_guides);EX[0x1f82]=1;}
+        for(i=0;i<12;i++){
+            uint8_t *line=screen+84+20u*i;
+            for(x=0;x<16;x++){
+                uint8_t v=line[x];
+                if(v==100||v==106)line[x]=169;
+                else if(v==108||v==109||v==111){
+                    if(i==row)line[x]=x%4?167:168;
+                    else if(x==cursor)line[x]=170;
+                }
+            }
+        }
+    }
     if(color){
+        memset(attributes+60,8,20);
+        memset(attributes+60,8+c,3);
+        attributes[64+cursor]=9;
         for(i=0;i<12;i++){
             uint16_t pos=80u+i*20;
             if(i==row)memset(attributes+pos,8+c,4);
@@ -45,6 +112,9 @@ static void roll(uint8_t color){
                 if(t==103||t==107||t>=130&&t<=132)attributes[pos+x]=c;
                 if(t==98||t==104)attributes[pos+x]=0;
                 if(t==110)attributes[pos+x]=6;
+                if(t==167||t==168)attributes[pos+x]=6;
+                if(t==170)attributes[pos+x]=c;
+                if(x==cursor+4&&t==98)attributes[pos+x]=1;
             }
         }
         return;
@@ -64,7 +134,7 @@ static void roll(uint8_t color){
             uint16_t k;
             if(pitch<floor_note||pitch>=floor_note+12)continue;
             k=(15+floor_note-pitch)*20u+4+y;
-            if(screen[k]>=108&&screen[k]<=111)screen[k]=shape;
+            if((screen[k]>=108&&screen[k]<=111)||screen[k]==167||screen[k]==168||screen[k]==170)screen[k]=shape;
         }
     }
 }
@@ -115,7 +185,9 @@ void visuals(uint8_t op){
         PRO_BANK(15);EX[2]=options;PRO_BANK(3);dirty=1;palette();return;
     }
     if(color)palette();
+    if(studio||nav||page!=1||tools_open||sound_dialog||confirm_action)EX[0x1f82]=0;
     if(studio||nav||page!=2||tools_open||sound_dialog||confirm_action)EX[0x1f71]=0;
+    if(nav==3&&!studio){home_view(color);return;}
     if(nav==15||nav==29||tools_open||sound_dialog||confirm_action||selecting||phrase_place)return;
     if(nav==6&&!mixpage&&color){
         for(i=0;i<5;i++){
@@ -132,7 +204,12 @@ void visuals(uint8_t op){
     if(studio||nav)return;
     if(page==1)roll(color);
     if(page==2&&!color)clips();
+    if(!page&&!color&&!zone){
+        if(!(options&16))text(0,15,"HOLD SELECT FOR HELP");
+        text(14,2,track==0?"PU1":track==1?"PU2":track==2?PU_LOCK?"PU1":"WAV":"KIT");
+    }
     if(!page&&color){
+        if(!zone&&!(options&16))memset(attributes+300,8,20);
         for(i=0;i<4;i++){
             uint16_t pos=80+60*i;
             c=colors[i];
@@ -140,7 +217,7 @@ void visuals(uint8_t op){
             memset(attributes+pos,8+c,20);
             memset(attributes+pos+10,8,10);
             attributes[pos+9]=8+c;
-            if(i==track){attributes[pos]=8;memset(attributes+pos+10,c+8,10);}
+            if(i==track){attributes[pos]=9;memset(attributes+pos+10,c+8,10);}
             if(zone&&i==track)attributes[pos+23+cursor]=0;
         }
     }

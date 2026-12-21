@@ -48,9 +48,23 @@ partial class Kit {
                 bool rejected=false;
                 try{ReadFl(chord,p);}catch(Exception){rejected=true;}
                 if(!rejected)throw new Exception("Chord should be rejected");
+                var longSong=new System.Collections.Generic.List<int[]>();
+                for(int bar=0;bar<16;bar++){
+                    longSong.Add(new[]{bar*384,0,50+bar%8,24,100});
+                    if(bar%3!=0)longSong.Add(new[]{bar*384+24,1,71+bar/8,24,80});
+                }
+                string longFile=Path.Combine(dir,"Long.flp");
+                WriteFl(longFile,basic,p,longSong);
+                var result=ReadFl(longFile,empty);
+                if(result[1064]!=16||!NoteData(FlNotes(result)).SequenceEqual(NoteData(longSong)))throw new Exception("16 bar round trip");
+                longSong.Add(new[]{15*384+48,0,71,24,100});
+                WriteFl(longFile+".overflow",basic,p,longSong);
+                rejected=false;
+                try{ReadFl(longFile+".overflow",empty);}catch(Exception){rejected=true;}
+                if(!rejected)throw new Exception("Ninth pattern should be rejected");
             }
         }
-        Console.WriteLine("PASS 17 slots, edited pattern, triplet and template");
+        Console.WriteLine("PASS 17 slots, triplet, template, 16 bars, chord and overflow guards");
     }
 }
 class VerifyFl {public static void Main(string[] args){Kit.CheckFl(args);}}

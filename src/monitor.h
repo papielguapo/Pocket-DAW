@@ -221,19 +221,22 @@ static void db(uint8_t x,uint8_t y,uint16_t energy){
 static void stereo(uint8_t refresh){
     uint8_t i,x,side,v,p,j,route=NR51_REG,active=NR52_REG;
     uint8_t level[2]={0,0};
+    strength[0]=peaks[PU_LOCK?2:0];strength[1]=peaks[1];
+    strength[2]=PU_LOCK?0:peaks[2];strength[3]=0;
+    for(j=4;j<13;j++){
+        if(!peaks[j])continue;
+        i=(j>=9||(j==7&&is_noise(4)))?3:2;
+        if(peaks[j]>strength[i])strength[i]=peaks[j];
+    }
     for(i=0;i<4;i++){
-        v=i<2?peaks[i]:i==2?(PU_LOCK?0:peaks[2]):0;
-        if(!i&&PU_LOCK)v=peaks[2];
-        if(i>=2)for(j=4;j<13;j++){
-            if(!peaks[j]||!!is_noise(j-3)!=(i==3))continue;
-            if(peaks[j]>v)v=peaks[j];
-        }
+        v=strength[i];
         if(!playing||!(active&(1u<<i)))v=0;
         strength[i]=v;
         if(!v||(source&&source!=i+1))continue;
         if((route&(16u<<i))&&level[0]<v)level[0]=v;
         if((route&(1u<<i))&&level[1]<v)level[1]=v;
     }
+    if(largeXY)return;
     for(side=0;side<2;side++){
         uint8_t y=side?12:9,*dst=screen+20u*y+2,*history=samples+side*8;
         uint16_t sum=0;
@@ -245,9 +248,9 @@ static void stereo(uint8_t refresh){
         else if(v>=p){p=v;held[side+2]=3;}
         else if(held[side+2])--held[side+2];else --p;
         held[side]=p;
-        if(largeXY)continue;db(4,y+1,8u*p*p);db(12,y+1,sum);
+        db(4,y+1,8u*p*p);db(12,y+1,sum);
         for(x=0;x<16;x++)dst[x]=v&&x<=v?162:p&&x==p?163:161;
-        if(refresh&&!largeXY)set_bkg_tiles(0,y,20,2,dst-2);
+        if(refresh)set_bkg_tiles(0,y,20,2,dst-2);
     }
     headVU=(headVU+1)&7;
 }
@@ -273,7 +276,7 @@ static void monitor_view(uint8_t op){
             set_bkg_tiles(1,1,5,1,screen+21);set_bkg_tiles(3,17,4,1,screen+343);
         }
         if(!dirty&&playing&&!freeze){
-            if(_cpu!=CGB_TYPE&&beam%6==1&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
+            if(_cpu!=CGB_TYPE&&beam%3==1&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
             wave_plot[1362]=0;
             if(_cpu==CGB_TYPE&&!(beam%6))stereo(1);
             sweep();

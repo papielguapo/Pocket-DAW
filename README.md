@@ -350,7 +350,7 @@ Drum Piano Rolls keep Select + left/right for rolls. On pitched tracks these dir
 |---|---|---|
 | ![PIANO](previews/guide/piano.png) | ![MELODY](previews/guide/melody.png) | ![PROPERTIES](previews/guide/properties.png) |
 
-Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. Ghost marks show other parts. Dim scale rows cannot be painted.
+Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks show other parts. Dim scale rows cannot be painted.
 
 | Shortcut | Action |
 |---|---|
@@ -395,6 +395,11 @@ The same menu handles undo, redo, pattern copy, paste and duplication, drum rack
 Use ↑ ↓ to choose Swing, Human, Scale or Key and ← → to adjust. For key or scale changes, open the preview with A. **Transpose All** moves pitched parts by semitones. **Adapt Scale** maps notes by scale degree. Press Start to hear the result, A to apply or B to cancel. These changes cover the pulses and pitched WAV bass, including the 808.
 
 ## Sound design
+
+**Pulse patches.** PU1 and PU2 each offer twelve sounds. Soft Pad, Glass, Brass and Stab combine a pulse width with their own attack, decay, sustain and release settings. Scroll to audition with Auto Preview on. Press A to load and edit, or B to leave without replacing the current envelope. Hold A to favorite a patch. The browser remembers the last loaded pulse selection per voice.
+
+![Pulse presets](previews/guide/pulsePad.png)
+
 
 | BROWSER | BASS808 | BASSWAV |
 |---|---|---|
@@ -572,13 +577,19 @@ In **Canciones y plantillas**, choose **Abrir .sav** or **Nuevo**. Select a row 
 
 ![MIDI and LSDj](previews/studio-2.png)
 
+### Export WAV stems on Windows
+
+Open the matching 512 KiB ROM in Samples. In **MIDI / FLP / LSDj**, choose the slot, click **WAV / Mix + 4 pistas**, select a .sav or .pdaw and name a new folder. Wait for the completion message before closing Studio. This function requires Node.js under Program Files. The emulator and its license are embedded in the EXE.
+
+Studio plays one song cycle through the bundled CGB emulator and writes Mix, PU1, PU2, WAV and NOI as synchronized 44.1 kHz 16-bit stereo WAVs. Use the mix or the four stems, not all five simultaneously. These are hardware voices. A sample kick and a WAV bass may share a stem. All five passes run locally against a temporary copy. Use the ROM from this release or a sample-patched copy with the same memory layout.
+
 ### FL Studio 2026 bridge (experimental, Windows EXE)
 
 1. Open the exact ROM used for your song in Samples. In **MIDI / FLP / LSDj**, choose a save slot and click **Exportar FLP**. Select a .sav or .pdaw and give the output folder a new name. **Plantilla FL 26** starts a blank Pattern 1 with the selected song's instruments. Studio reads the installed Minimal / Basic template from FL Studio 2026.
 2. Keep the .flp, Base.pdaw and all WAV files together. Open the FLP and edit **Pattern 1** in the Piano Roll. Keep the 14 channel names intact. The drum rows share GB voices. The WAV and noise rows can interrupt other sounds on the same hardware voice.
 3. Save in FL Studio and select **FLP > .pdaw** in Studio. Import the resulting .pdaw into a spare slot in a copy of your save. Audition it in the ROM.
 
-**Limits.** Edited patterns support up to eight 4/4 bars at 40–240 BPM. Use a sixteenth-note grid, monophonic voices and notes ending within a bar. Even subdivisions of 2, 3 or 4 strikes use the same pitch and first velocity. Drum hits share one velocity per step. Lengths round to sixteenths. Unchanged note data keeps the original song from Base.pdaw. Editing notes rebuilds the sequence and replaces its arrangement, per-step effects and automation. Playlist edits, plugins, mixer moves and edited WAVs do not transfer. PCM files use the loaded ROM bank. Pulse, wavetable and noise samples approximate the hardware. Playback envelopes, slides, timing and shared-channel cuts may differ.
+**Limits.** Edited patterns support up to 16 4/4 bars at 40–240 BPM, using up to eight distinct patterns per playlist lane. Identical bars share a pattern. Use a sixteenth-note grid, monophonic voices and notes ending within a bar. Even subdivisions of 2, 3 or 4 strikes use the same pitch and first velocity. Drum hits share one velocity per step. Lengths round to sixteenths. Unchanged note data keeps the original song from Base.pdaw. Editing notes rebuilds the sequence and replaces its arrangement, per-step effects and automation. Playlist edits, plugins, mixer moves and edited WAVs do not transfer. PCM files use the loaded ROM bank. Pulse, wavetable and noise samples approximate the hardware. Playback envelopes, slides, timing and shared-channel cuts may differ.
 
 Tested with an FL Studio 26.2.1 resave and the local fixture suite. The bridge reads FLP events directly. See the [PyFLP event reference](https://pyflp.readthedocs.io/en/stable/reference/events.html) for background on event types.
 

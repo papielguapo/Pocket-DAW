@@ -394,6 +394,30 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("page",7);press("select");go("right",5);check("icon",5);snap("toolbarProject");go("right",2);snap("toolbarSettings");
    console.log("PASS numbered drum rolls and cursor");return;
  }
+ if(process.argv.includes("quickAdd")){
+   press("down");press("A");press("A");finishSetup();press("up");combo(["select","A"]);
+   check("page",7);check("rack_row",4);expectText(0,17,"B+DOWN:ADD");snap("quickKick");
+   const add=()=>{M._set_joyp_B(e,1);frames(6);press("down");M._set_joyp_B(e,0);frames(10);};
+   add();check("rack_plus",1);snap("quickAdd");press("B");check("rack_plus",0);check("page",7);check("rack_row",4);
+   add();press("A");check("nav",17);check("choice",9);
+   console.log("PASS Kick to Add, cancel and engine picker");return;
+ }
+ if(process.argv.includes("quickRack")){
+   const ch=Number(process.argv[4]);
+   press("down");press("A");press("A");finishSetup();go("down",ch);
+   snap("rackQuick"+ch);
+   const quick=()=>{M._set_joyp_select(e,1);frames(7);press("A");M._set_joyp_select(e,0);frames(10);};
+   quick();check("page",ch===3?7:1);check("nav",0);
+   press("B");check("page",0);check("zone",0);check("track",ch);
+   press("right");go("right",2);check("cursor",2);snap("rackGrid"+ch);
+   quick();check("nav",5);press("B");check("nav",0);check("zone",1);check("cursor",2);
+   if(ch<3){
+     write(projectAddress+ch*16,49);write(projectAddress+512+ch*16,4);
+     press("A");check("page",1);check("cursor",2);
+     assert.equal(state("floor_note")+11-state("row"),49);
+   }
+   console.log("PASS quick rack",ch);return;
+ }
  if(process.argv.includes("rackHeaders")){
    press("A");press("down");press("right");press("right");check("zone",1);check("cursor",1);
    snap("rackHeaders");

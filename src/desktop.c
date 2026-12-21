@@ -294,14 +294,18 @@ static void input(void){
         }
         if(e&J_B){if(zone)zone=0;else enter(3);b_used=1;return;}
         if(e&J_A){
-            if(!zone)enter(5);
+            // Select + A opens the other action without moving the rack cursor.
+            if(zone ? (k&J_SELECT) : !(k&J_SELECT))enter(5);
             else if(track==3){
                 uint8_t last=EX[0x1f32]-1;
                 if(!last||last>9||rack_hidden(last))last=4;
                 track=last<6?2:3;page=7;rack_row=last<6?last:last-6;rack_plus=0;
             }
             else{
-                uint8_t pitch=project.notes[pattern][track][cursor];
+                uint8_t head=cursor,pitch;
+                while(head&&!project.notes[pattern][track][head])--head;
+                pitch=project.notes[pattern][track][head];
+                if(head!=cursor&&head+project.lengths[pattern][track][head]<=cursor)pitch=0;
                 if(!pitch)pitch=project.inst[track].wave==3?1:25;
                 page=1;floor_note=pitch>6?pitch-6:1;if(floor_note>85)floor_note=85;
                 row=floor_note+11-pitch;octave=(pitch-1)/12;
@@ -339,8 +343,9 @@ static void header(uint8_t color){
                 tile(9,y,peaks[i]?7:6);
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
             if(PU_LOCK){memset(screen+80,0,40);text(2,4,"HARMONY LOCKED");text(2,5,"PU1 USED BY BASS");}
-            memset(screen+320,0,40);text(0,16,zone?track==3?"A:STEP RACK":"A:PIANO ROLL":"A:INST SEL+B:CREATE");
-            text(0,17,zone?"L/R:STEP B:CHANNEL":"L/R:GRID B:HOME");
+            memset(screen+320,0,40);
+            text(0,16,zone?track==3?"A:DRUMS SEL+A:INST":"A:PIANO SEL+A:INST":track==3?"A:INST SEL+A:DRUMS":"A:INST SEL+A:PIANO");
+            text(0,17,zone?"L/R:STEP B:CHANNEL":"L/R:GRID SEL+B:MAKE");
             if(zone){
                 uint16_t pos=103+60*track+cursor;
                 screen[pos]=(screen[pos]==97||screen[pos]==99)?104:98;

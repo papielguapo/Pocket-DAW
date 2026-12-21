@@ -24,6 +24,14 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 **Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
 
+## Quick Rack
+
+Sobre el nombre del canal, **A** abre el menú del instrumento y **Select + A** abre Piano Roll o Drums. En la cuadrícula se invierten las dos acciones. Al abrir una nota larga desde la cuadrícula se conserva el paso y se muestra el tono que está sonando.
+
+En Kick, mantén **B** y pulsa **Abajo** para saltar a **+ ADD** si queda espacio. Pulsa **A** para elegir WAV o Noise, o **B** para volver a Kick.
+
+![Channel](previews/guide/rackQuick0.png) ![Grid](previews/guide/rackGrid0.png) ![Kick](previews/guide/quickKick.png) ![Add](previews/guide/quickAdd.png)
+
 ## Piano Roll
 
 En un paso vacío, **Select + B** ajusta el pincel para las notas nuevas. Sobre una nota cambia solo esa nota. **X3** indica un tresillo. Mantén **A** para editar y pulsa **Select** para abrir Velocity y otra vez para Slide. **B** vuelve un nivel y mantiene el teclado fijo mientras la nota siga visible.

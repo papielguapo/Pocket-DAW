@@ -255,6 +255,7 @@ static uint8_t clashes_at_start(uint8_t kind){
     for(i=4;i<10;i++)if(is_noise(i)&&i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
     return project.notes[pattern][3][cursor]||(project.fx[pattern][0]&bit);
 }
+static uint8_t rack_space(void){uint8_t rows[9];return rack_list(rows)<9;}
 static uint8_t note_head(void){
     uint8_t x=cursor;
     while(x&&!project.notes[pattern][track][x])--x;
@@ -291,6 +292,7 @@ static void handle(void){
             dirty=1;cmd=255;
             if(k&J_B){
                 b_used=1;
+                if(!j&&n<9&&(e&J_DOWN)){rack_plus=1;return;}
                 if(!j||(j==1&&(e&J_UP))||(j+1==n&&(e&J_DOWN)))return;
                 z=e&J_UP?j-1:j+1;remember_gesture();
                 list[j]=list[z];list[z]=kind;rack_rank(list,n);mark_changed();return;
@@ -509,7 +511,7 @@ void arrangement(uint8_t op){
             text(0,14,"A:HIT HOLD:FX B:BACK");
             text(0,15,"SEL+A:INST B+A:PIANO");
             text(0,16,"SEL+DOWN:ROW OPTIONS");
-            text(0,17,track==2&&rack_row==4?"B+L/R:PAT UP:MANAGE":"B+U/D:MOV SEL+UP:DEL");
+            text(0,17,track==2&&rack_row==4?(rack_space()?"B+DOWN:ADD UP:MANAGE":"B+L/R:PAT UP:MANAGE"):"B+U/D:MOV SEL+UP:DEL");
         }
     }else if(page==1&&!drum_piano){
         if(baridx&&baridx>=bars()){memset(screen+50,0,10);text(10,2,"NEW BAR");}

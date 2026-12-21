@@ -4,6 +4,14 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Quick Rack
+
+On a channel name, **A** opens the instrument menu and **Select + A** opens Piano Roll or Drums. On the step grid those actions swap. Opening a sustained note from the grid keeps the selected step and shows the sounding pitch.
+
+From Kick, hold **B** and tap **Down** to jump to **+ ADD** when there is room. Press **A** to choose WAV or Noise, or **B** to return to Kick.
+
+![Channel](previews/guide/rackQuick0.png) ![Grid](previews/guide/rackGrid0.png) ![Kick](previews/guide/quickKick.png) ![Add](previews/guide/quickAdd.png)
+
 ## Piano Roll
 
 On an empty step, **Select + B** sets the roll brush for new notes. Over a note it changes just that note. **X3** means a triplet. Hold **A** to edit, then tap **Select** for Velocity and again for Slide. **B** returns one level at a time and keeps the keyboard still while the selected pitch is visible.

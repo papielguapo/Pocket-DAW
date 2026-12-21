@@ -160,13 +160,14 @@ void edit(uint8_t keys,uint8_t pressed){
                 full=0;if(!PU_LOCK)for(level=0;level<6;level++)if(!is_noise(level)&&!rack_hidden(level))full|=project.hits[pattern][level];
                 if(full&((uint16_t)1<<cursor))return;
             }
-            if(page==1&&(!playable(floor_note+11-row)||tail()))return;remember_gesture();if(page==2){clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
+            if(page==1){if(!playable(floor_note+11-row)||tail())return;audition(floor_note+11-row);}
+            remember_gesture();if(page==2){clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
             else{
                 if(baridx)run(15,3);
                 max=floor_note+11-row;project.notes[pattern][track][cursor]=max;
                 for(level=1;level<brush&&cursor+level<16&&!(track==2&&(full&((uint16_t)1<<(cursor+level))))&&!project.notes[pattern][track][cursor+level];level++);
                 project.lengths[pattern][track][cursor]=level;
-                audition(max);
+
             }
         }
     }else if(page==3){

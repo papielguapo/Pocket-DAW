@@ -22,13 +22,17 @@ static void link_input(void){
         if(!have){first=b;have=1;continue;}
         have=0;c=status&15;
         if(c>=4)continue;
+        if(EX[0x1f02]==3){
+            if(c&&c!=track)continue;
+            c=track;
+        }
         if((status&240)==176){
             if(first==123||first==120){channel_off(c);heldmidi[c]=0;env_active&=~(1<<c);}
             continue;
         }
         if((status&240)!=144&&(status&240)!=128)continue;
         if((status&240)==128||!b){
-            if(heldmidi[c]==first){heldmidi[c]=0;env_active&=~(1<<c);channel_off(c);}
+            if(heldmidi[c]==first){if(EX[0x1f02]==3)run(18,20);heldmidi[c]=0;env_active&=~(1<<c);channel_off(c);}
             continue;
         }
         n=first<24?1:first>119?96:first-23;
@@ -38,6 +42,7 @@ static void link_input(void){
         if(!playing)project.inst[c].volume=levels[c];
         channel_off(c);trigger(c,n);
         project.inst[c].volume=v;levels[c]=saved;
+        if(EX[0x1f02]==3){EX[0x1f5a]=n;EX[0x1f5b]=b;run(18,19);}
     }
     if((linkmode==3||linkmode==5)&&playing&&(uint16_t)(clock_read()-lastclock)>80){linkticks=0;transport();}
 }

@@ -270,7 +270,46 @@ static void draw(uint8_t color){
     }
     text(1,17,"START:PLAY / STOP");
 }
+extern Project undo_project;
+extern uint8_t undo_was_dirty;
+// Each free high slot has a mixer area at A980 and room after its
+// untouched eight-byte header for a Project and its extra step data.
+// A real save always wins. Check the header on both push and pop.
+static void history(uint8_t pop){
+    uint8_t *stack=EX+0x1f45,b,top,older;
+    uint16_t off,n;
+    if(!pop&&(!undo_valid||playing)){stack[0]=stack[1]=0;return;}
+    top=stack[0];older=stack[1];
+    if(pop){
+        stack[0]=older;stack[1]=0;
+        b=top;
+        if(b!=13&&b!=14)return;
+        PRO_BANK(b);
+        if(EX[0x1300]=='P'||(EX[0x1301]=='D'&&EX[0x1302]=='A')){PRO_BANK(3);stack[0]=0;return;}
+    }else{
+        b=top==13?14:13;PRO_BANK(b);
+        if(EX[0x1300]=='P'||(EX[0x1301]=='D'&&EX[0x1302]=='A')){
+            b=27-b;PRO_BANK(b);
+            if(EX[0x1300]=='P'||(EX[0x1301]=='D'&&EX[0x1302]=='A')){PRO_BANK(3);stack[0]=stack[1]=0;return;}
+        }
+        PRO_BANK(3);stack[1]=b==top?0:top;stack[0]=b;
+        PRO_BANK(b);
+    }
+    if(pop)memcpy(&undo_project,EX+0x1308,sizeof(Project));
+    else memcpy(EX+0x1308,&undo_project,sizeof(Project));
+    // Copy between SRAM banks through the existing waveform scratch buffer.
+    for(off=0;off<sizeof(Mix);off+=1024){
+        n=sizeof(Mix)-off;if(n>1024)n=1024;
+        PRO_BANK(pop?b:4);memcpy(wave_plot,(pop?EX+0x980:(uint8_t*)(MIX+1))+off,n);
+        PRO_BANK(pop?4:b);memcpy((pop?(uint8_t*)(MIX+1):EX+0x980)+off,wave_plot,n);
+    }
+    PRO_BANK(pop?b:3);memcpy(wave_plot,pop?EX+0x1900:EXUNDO,EXTRA);
+    PRO_BANK(pop?3:b);memcpy(pop?EXUNDO:EX+0x1900,wave_plot,EXTRA);
+    PRO_BANK(3);
+    if(pop)undo_valid=undo_was_dirty=1;
+}
 void create_bank(uint8_t op){
+    if(op==10||op==11){history(op==11);return;}
     if(op==3){choice=section=alert=value=0;variant&=3;lead&=3;tone%=6;fxPick%=12;C[15]%=6;target=pattern;channel=track;base=37;seed=(uint8_t)clock_read();return;}
     if(!op)input();else draw(op==2);
 }

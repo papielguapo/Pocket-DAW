@@ -84,7 +84,7 @@ The automated test starts at boot with blank save memory. It creates a 120 BPM l
 | Individual taps | 92 | 53.7 s | 53.7 s |
 | Held directions, including four extra seconds of playback | 50 | 39.8 s | 39.8 s |
 
-The longer scripted test adds an 808 slide, copies a clip into a free pattern, changes the copy and saves. It took 83.3 seconds in CGB emulation and 84.1 seconds in DMG emulation. Run `node tests/emulate.cjs cgb timedBeat holds plugRun`. Add `linked` to test shared edits instead.
+The longer scripted test adds an 808 slide, copies a clip into a free pattern, changes the copy and saves. It took 83.4 seconds in CGB emulation and 84.5 seconds in DMG emulation. Run `node tests/emulate.cjs cgb timedBeat holds plugRun`. Add `linked` to test shared edits instead.
 
 **Physical hardware is unverified.** Use a backed-up test cartridge with a free save slot. On each model, time three runs from power-on to SAVED, including listening time. Use steps 1 and 9 for Kick, 5 and 13 for Snare, Fill 2 for hats, 3 and 11 for Bass and 3, 7, 11 and 15 for Key. Listen for two complete loops, then save. Power-cycle, reload by name and check all five parts. Record model, cartridge, median time, missed inputs, audio gaps and reload result. The target is under 120 seconds without missing hits.
 
@@ -319,6 +319,21 @@ In the **808 Piano Roll**, hold Select and tap A anywhere along a note to toggle
 | ![Drum piano roll](previews/guide/percpiano.png) | ![Triplet](previews/guide/triplet.png) | ![Per-hit pan](previews/guide/notePan.png) |
 
 ## Piano roll
+
+### Record a live take
+
+| Game Boy input | MIDI keyboard |
+|---|---|
+| ![Live recording](previews/guide/recordTake.png) | ![MIDI recording](previews/guide/midiTake.png) |
+
+1. Stop playback. Open the Key, Pluck or Bass piano roll. Hold **Select** alone until the controls appear, release it and press **Start**. The pattern loop starts immediately.
+2. **↑ ↓** changes pitch and **A** plays a one-step note. **← →** chooses a 1/16, 1/8 or 1/4 grid. The monitor responds immediately and the onset is stored on the nearest grid point. A new onset at the same step replaces the previous note.
+3. For a keyboard, first select **Settings → Link → MGB In** and connect a compatible MIDI-to-Link interface. During a take, keyboard channel 1 or the armed part’s own channel feeds that part. Key, Pluck and Bass correspond to channels 1, 2 and 3. MIDI captures pitch, velocity and held duration, limited by the next note or pattern boundary. Play one note at a time. The scale guide applies to the D-pad. MIDI keeps chromatic input within the playable range.
+4. **B** or **Start** ends the take. Hold **Select** and tap **←** after help opens to undo the whole take. Save Song to keep the result.
+
+**Undo capacity.** One full undo and one redo are always available after an edit and undo respectively. While stopped, empty song slots 16 and 17 can temporarily hold two older snapshots for up to three consecutive undos. Saving a song there takes priority. Editing during playback resets the deeper history. The history is temporary and changes of song clear it.
+
+**Testing.** The emulator tests inject serial Note On and Off messages and check the recorded pitch, duration and velocity. The latency probe checks pulse activation after A, excluding controller, audio buffering and speaker delay. Real Link adapters and physical consoles still need testing.
 
 ### Rolls on pitched notes
 

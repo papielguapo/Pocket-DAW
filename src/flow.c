@@ -247,12 +247,98 @@ static void melodic_roll(uint8_t edit){
     PRO_BANK(3);
 }
 extern volatile uint8_t input_read,input_write;
+extern uint16_t phase;
+extern uint8_t guide_off;
+static uint8_t rec_pitch(uint8_t p,int8_t d){
+    static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
+    uint8_t q=p;
+    do{
+        if(d>0?q>=96:q<=(track<2?13:1))return p;
+        q+=d;
+    }while(!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((q+11-root)%12))));
+    return q;
+}
+// Real-time take: prepare the snapshot before the first downbeat, never
+// on a note edge. Monitor immediately, quantize only the stored onset.
+static void release_key(void){
+    uint8_t *r=EX+0x1f50,p=r[5],x=r[6],n=1;
+    uint16_t elapsed,step;
+    if(!r[4])return;
+    r[4]=0;elapsed=clock_read()-*(uint16_t*)(r+8);
+    step=(3840u/project.bpm)<<r[7];
+    while(x+n<16&&elapsed>=step+step/2&&!project.notes[p][track][x+n]){elapsed-=step;n++;}
+    project.lengths[p][track][x]=n;
+}
+static void record_take(uint8_t init){
+    uint8_t *r=EX+0x1f50,e=proedges,a=play_step,x,p,j,slow,s;
+    cmd=255;
+    if(init==2){release_key();r[0]=r[10];e=J_A;}
+    if(init==1){
+        r[4]=0;EX[0x1f02]=3;r[0]=floor_note+11-row;r[1]=1;r[2]=255;r[3]=song_mode;
+        if(r[0]<13&&track<2)r[0]=13;
+        if(!guide_off&&scale&&scale<=6)r[0]=rec_pitch(r[0]-1,1);
+        remember_change();
+        song_mode=0;transport();a=0;e=0;
+        memset(screen,0,360);memset(attributes,0,360);
+        text(1,0,"REC / LIVE");text(13,0,track==2?"BASS":track?"PLUCK":"KEY");
+        text(2,2,"PITCH");text(11,2,"GRID");text(2,5,"1   2   3   4");
+        text(2,11,"PATTERN");text(12,11,"STEP");
+        text(0,14,"A:NOTE     UD:PITCH");text(0,15,"LR:GRID 1/16 1/8 1/4");
+        text(0,16,linkmode==1?"MIDI IN   START:END":"START:END TAKE");text(0,17,"B:END AND RETURN");
+        memset(attributes,9,20);memset(attributes+120,1,20);
+        memset(attributes+140,track==2?5:track==1?3:2,20);memset(attributes+280,8,80);
+    }
+    if(e&(J_B|J_START)){
+        release_key();heldmidi[track]=0;if(playing)transport();song_mode=r[3];EX[0x1f02]=0;dirty=1;return;
+    }
+    if(e&J_UP)r[0]=rec_pitch(r[0],1);
+    if(e&J_DOWN)r[0]=rec_pitch(r[0],-1);
+    if(e&J_RIGHT)r[1]=r[1]==4?1:r[1]*2;
+    if(e&J_LEFT)r[1]=r[1]==1?4:r[1]/2;
+    if(!e&&r[2]==a)return;
+    r[2]=a;p=source_pat(track);if(p>=8)return;
+    slow=track==2?(project.chain[p][1]&8)!=0:(project.mode[p]&64)!=0;
+    s=r[1]<<slow;
+    x=a&~(s-1);
+    if(s==1?phase>=step_limit/2:(a&(s-1))>=s/2)x+=s;
+    if(e&J_A){
+        uint8_t dest=p,t=x>>slow;
+        if(x>=16){dest=part((bar+1)%bars());t=0;}
+        if(dest<8){
+            if(init==2){
+                uint8_t vel=1+(r[11]*15u+126)/127;
+                r[4]=1;r[5]=dest;r[6]=t;r[7]=slow;*(uint16_t*)(r+8)=clock_read();
+                PRO_BANK(4);MIX->pat[dest].velocity[track][t]=vel;PRO_BANK(3);
+                remaining[track]=0;
+            }else{release_key();trigger(track,r[0]);remaining[track]=2;}
+            for(j=0;j<t;j++)if(project.notes[dest][track][j]&&j+project.lengths[dest][track][j]>t)project.lengths[dest][track][j]=t-j;
+            project.notes[dest][track][t]=r[0];project.lengths[dest][track][t]=1;
+            project_dirty=1;
+        }
+    }
+    if(init==2){r[2]=255;return;}
+    number(4,3,r[0]);text(11,3,r[1]==1?"1/16":r[1]==2?"1/8 ":"1/4 ");
+    number(4,12,p+1);number(13,12,(a>>slow)+1);
+    for(j=0;j<16;j++){
+        tile(j+2,6,a==j?30:0);
+        tile(j+2,7,project.notes[p][track][j>>slow]?97:96);
+    }
+    if(init){
+        set_bkg_tiles(0,0,20,18,screen);
+        if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
+    }else{
+        if(e||linkmode==1)set_bkg_tiles(0,3,20,1,screen+60);
+        set_bkg_tiles(0,6,20,2,screen+120);set_bkg_tiles(0,12,20,1,screen+240);
+    }
+}
 // Leave SELECT queued until a release or chord arrives. Only a solo hold
 // consumes the press. The editor never sees an intermediate key or menu.
 static void help_input(void){
     uint8_t *h=EX+0x1f02,e=proedges,id=EX[0x1f00],i;
     uint16_t now;
     uint8_t paint=!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&(page==1||page==7||page==2);
+    uint8_t can_rec=paint&&page==1&&!drum_piano&&track<3&&!playing;
+    if(h[0]==3){record_take(0);return;}
     if(h[0]!=2){
         if(nav==15||nav==29||old_keys||prokeys!=J_SELECT||e!=J_SELECT||input_read!=input_write){h[0]=0;return;}
         now=clock_read();
@@ -268,6 +354,7 @@ static void help_input(void){
     }else{
         cmd=255;
         if(e&J_B){h[0]=0;dirty=1;return;}
+        if(can_rec&&(e&J_START)){record_take(1);return;}
         if(paint&&(e&(J_LEFT|J_RIGHT))){
             if((e&J_LEFT)&&undo_valid){undo_change();h[0]=0;return;}
             if((e&J_RIGHT)&&redo_valid){redo_change();h[0]=0;return;}
@@ -296,6 +383,7 @@ static void help_input(void){
     memset(screen,0,20);text(1,0,"MORE / SHORTCUTS");
     memset(screen+320,0,40);memset(attributes+320,8,40);
     text(1,16,EX[0x1f01]>1?"UD:CHANGE PAGE":"SEL = SELECT");
+    if(can_rec){memset(screen+320,0,20);text(0,16,"UD:PAGE START:REC");}
     if(paint&&(undo_valid||redo_valid)){
         text(0,17,undo_valid?"LEFT:UNDO    B:BACK":"RIGHT:REDO   B:BACK");
     }else text(1,17,"B:BACK TO EDITOR");
@@ -303,6 +391,8 @@ static void help_input(void){
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 void flow_bank(uint8_t op){
+    if(op==19){record_take(2);return;}
+    if(op==20){release_key();return;}
     if(op==18){help_input();return;}
     if(op==16||op==17){melodic_roll(op==16);return;}
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}

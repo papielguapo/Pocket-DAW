@@ -1,5 +1,5 @@
-/* One complete undo/redo step fits DMG WRAM alongside the waveform editor. */
-static Project undo_project,redo_project;
+/* The current undo and redo remain in WRAM. Older snapshots use free SRAM. */
+Project undo_project,redo_project;
 uint8_t project_dirty;
 uint8_t undo_valid,redo_valid,undo_was_dirty,redo_was_dirty,edit_gesture;
 static uint16_t pattern_hits[10],pattern_fx[3];
@@ -24,6 +24,7 @@ void init_arrangement(void){
     for(ch=0;ch<4;++ch)for(pos=0;pos<16;++pos)clip_set(ch,pos,pos<project.length?project.song[pos]:15);
 }
 void remember_change(void){
+    run(19,10);
     run(11,3);memcpy(EXUNDO,EX,EXTRA);memcpy(&undo_project,&project,sizeof(Project));undo_was_dirty=project_dirty;
     undo_valid=1;redo_valid=0;
 }
@@ -33,10 +34,10 @@ void undo_change(void){
     if(!undo_valid)return;silence();
     run(11,4);memcpy(EXREDO,EX,EXTRA);memcpy(&redo_project,&project,sizeof(Project));redo_was_dirty=project_dirty;redo_valid=1;
     run(11,5);memcpy(EX,EXUNDO,EXTRA);memcpy(&project,&undo_project,sizeof(Project));project_dirty=undo_was_dirty;undo_valid=0;
-    selection_valid=selecting=phrase_place=0;dirty=1;
+    run(19,11);selection_valid=selecting=phrase_place=0;dirty=1;
 }
 void redo_change(void){
-    if(!redo_valid)return;silence();
+    if(!redo_valid)return;silence();run(19,10);
     run(11,3);memcpy(EXUNDO,EX,EXTRA);memcpy(&undo_project,&project,sizeof(Project));undo_was_dirty=project_dirty;undo_valid=1;
     run(11,6);memcpy(EX,EXREDO,EXTRA);memcpy(&project,&redo_project,sizeof(Project));project_dirty=redo_was_dirty;redo_valid=0;dirty=1;
 }

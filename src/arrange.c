@@ -338,7 +338,7 @@ static void handle(void){
                 paint_on=1;
                 if(clashes_at_start(kind))return;
                 remember_gesture();project.hits[pattern][kind]|=1u<<cursor;LANE(pattern,kind)[cursor]=drum_brush<<6;mark_changed();
-                if(!playing){silence();preview_time=clock_read();rack_fire(kind);}
+                // A-down already auditioned this pad.
             }
             nav=page==2?10:page==7||drum_piano?11:8;dirty=1;return;
         }
@@ -358,6 +358,9 @@ static void handle(void){
     if(page==1&&(e&J_A)&&!note_here())return;
     if(e==J_A){
         held=1;stamp=clock_read();cmd=255;
+        if(page==7&&!playing&&!rack_plus&&!(project.hits[pattern][kind]&(1u<<cursor))&&!clashes_at_start(kind)){
+            silence();rack_fire(kind);preview_time=stamp;
+        }
     }
 }
 const char *kit_name(uint8_t kind);

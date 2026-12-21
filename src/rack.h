@@ -79,7 +79,7 @@ void rack_input(uint8_t keys,uint8_t pressed){
         if(paint_on){
             if(*line&bit)return;
             *line|=bit;LANE(pattern,kind)[cursor]=(LANE(pattern,kind)[cursor]&63)|(drum_brush<<6);
-            if(!playing){rack_fire(kind);preview_time=clock_read();}
+            if(!playing&&!(pressed&J_A)){rack_fire(kind);preview_time=clock_read();}
         }else{*line&=~bit;LANE(pattern,kind)[cursor]=0;}
     }
 }

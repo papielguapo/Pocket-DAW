@@ -6,7 +6,7 @@ if(!config.binjgb)throw Error('Set binjgb in tools/local.json to a directory wit
 const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisContext(fs.readFileSync(path.join(config.binjgb,'binjgb.js'),'utf8'));
 (async()=>{
  const M=await Binjgb({wasmBinary:fs.readFileSync(path.join(config.binjgb,'binjgb.wasm'))});
- const rom=fs.readFileSync(path.join(root,'build/pocket-daw.gb'));
+ const rom=fs.readFileSync(process.env.POCKET_TEST_ROM||path.join(root,'build/pocket-daw.gb'));
  const dmg=process.argv[2]==='dmg';
  if(dmg){rom[0x143]=0;let h=0;for(let a=0x134;a<0x14d;a++)h=(h-rom[a]-1)&255;rom[0x14d]=h;rom[0x14e]=rom[0x14f]=0;let sum=rom.reduce((a,b)=>a+b,0)&65535;rom.writeUInt16BE(sum,0x14e);}
  const p=M._malloc(rom.length);M.HEAPU8.set(rom,p);
@@ -488,6 +488,72 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("right");press("A");check("nav",0);check("rack_row",1);
    assert.equal(read(projectAddress+1121),2);expectText(3,6,"TIN");
    console.log("PASS empty + add, duplicate hats, reorder, noise, hold to roll, piano, reload and replace");return;
+ }
+ if(process.argv.includes("protectHistory")){
+   press("down");press("A");press("A");finishSetup();bar(5);press("left");check("save_slot",16);press("down");press("A");check("message",1);
+   press("up");press("left");check("save_slot",15);press("down");press("A");check("message",1);press("B");
+   const records=()=>{let data=[];for(const bank of [13,14]){write(0x4000,bank);for(let j=0xa980;j<0xc000;j++)data.push(read(j));}write(0x4000,3);return data;};
+   const before=records();press("right");press("A");check("page",1);
+   for(let j=0;j<4;j++){press("A");press("right");}
+   assert.deepEqual(records(),before);press("select",65);press("left");check("undo_valid",0);assert.deepEqual(records(),before);
+   console.log("PASS occupied slots 16/17 byte-identical across edits and undo");return;
+ }
+ if(process.argv.includes("autoDraw")){
+   press("down");press("A");press("A");finishSetup();press("A");go("down",6);press("A");check("tab",9);
+   const get=(p,x)=>{write(0x4000,4);let v=read(0xa000+p*272+208+x);write(0x4000,3);return v;};
+   const other=get(1,1);press("up");combo(["A","right"]);assert.equal(get(0,0),get(0,1));assert.notEqual(get(0,1),other);
+   combo(["select","right"]);check("pattern",1);assert.equal(get(1,1),other);
+   console.log("PASS drawn automation isolated to pattern");return;
+ }
+ if(process.argv.includes("midiTake")){
+   press("up");press("A");go("up",2);press("right");check("linkmode",1);press("B");go("down",2);press("A");press("A");finishSetup();
+   go("down",2);press("right");press("A");check("track",2);check("page",1);
+   press("select",65);press("start",5);check("playing",1);expectText(0,16,"MIDI IN");
+   const inject=b=>{write(0xff01,b);write(0xff0f,read(0xff0f)|8);frames(3)};
+   inject(144);inject(36);inject(90);frames(19);inject(128);inject(36);inject(0);frames(6);
+   const p=projectAddress,notes=Array.from({length:16},(_,i)=>read(p+32+i)),k=notes.indexOf(13);
+   assert(k>=0);assert(read(p+544+k)>1);expectText(4,3,"13");snap("midiTake");press("B");check("playing",0);
+   write(0x4000,4);assert.equal(read(0xa020+k),12);write(0x4000,3);
+   console.log("PASS MIDI note, length, velocity, CH1 to bass",k,read(p+544+k));return;
+ }
+ if(process.argv.includes("recordTake")){
+   press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
+   press("select",65);expectText(8,16,"START:REC");press("start",5);check("playing",1);expectText(1,0,"REC / LIVE");
+   press("right",5);expectText(11,3,"1/8");const lag=[];
+   for(let i=0;i<3;i++){
+     if(i)press("up",5);
+     M._set_joyp_A(e,1);let f=0;do{frames(1);f++;}while(!(read(0xff26)&1)&&f<12);lag.push(f);
+     M._set_joyp_A(e,0);frames(24);
+   }
+   snap("recordTake");press("B");check("playing",0);check("page",1);
+   const notes=Array.from({length:16},(_,i)=>read(projectAddress+i));assert(notes.some(Boolean));assert(notes.every((v,i)=>!v||!(i&1)));
+   press("select",65);press("left");for(let i=0;i<16;i++)assert.equal(read(projectAddress+i),0);
+   console.log("PASS quantized take, undo, frames",lag,notes.join(","));return;
+ }
+ if(process.argv.includes("latency")){
+   press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
+   const times=[];
+   for(let j=0;j<5;j++){
+     if(j)press("right");const addr=projectAddress+j;
+     let heard=0,painted=0;
+     M._set_joyp_A(e,1);
+     for(let f=1;f<=24;f++){
+       frames(1);if(f===10)M._set_joyp_A(e,0);
+       if(!heard&&(read(0xff26)&1))heard=f;
+       if(!painted&&read(addr))painted=f;
+     }
+     frames(55);times.push([painted,heard]);
+   }
+   console.log("PASS latency frames [note,pulse]",JSON.stringify(times));return;
+ }
+ if(process.argv.includes("history")){
+   press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
+   for(let i=0;i<3;i++){press("A");assert(read(projectAddress+i));press("right");}
+   for(let i=2;i>=0;i--){
+      press("select",65);press("left");assert.equal(read(projectAddress+i),0);
+      if(i)assert(read(projectAddress+i-1));
+   }
+   press("select",65);press("right");assert(read(projectAddress));console.log("PASS three undos and redo");return;
  }
  if(process.argv.includes("quickBack")){
    press("A");go("down",3);press("right");press("A");go("down",3);const r=state("rack_row"),t=state("track");
@@ -1087,7 +1153,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("17 distinct songs saved and reloaded");return;
  }
  if(process.argv.includes("link")){
-    press("up");press("A");check("nav",12);press("up");press("right");check("linkmode",1);snap("midi");
+    press("up");press("A");check("nav",12);go("up",2);press("right");check("linkmode",1);snap("midi");
     const inject=b=>{write(0xff01,b);write(0xff0f,read(0xff0f)|8);frames(3)};
     inject(144);inject(60);inject(100);frames(12);check("heldmidi",60);assert(read(0xff26)&1);
     inject(128);inject(60);inject(0);frames(10);check("heldmidi",0);
@@ -1098,7 +1164,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("pair")){
     const host=e;
-    press("up");press("A");press("up");go("right",4);check("linkmode",4);press("B");press("A");
+    press("up");press("A");go("up",2);go("right",4);check("linkmode",4);press("B");press("A");
     const trace=[];const partFrame=()=>{let goal=M._emulator_get_ticks_f64(e)+8778;while(M._emulator_get_ticks_f64(e)<goal){const event=M._emulator_run_until_f64(e,goal);assert(!(event&24))}};
     for(let i=0;i<720;i++){
       serial.length=0;
@@ -1108,7 +1174,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
     }
     e=M._emulator_new_simple(p,rom.length,44100,2048);
     const joy=M._joypad_new();M._emulator_set_default_joypad_callback(e,joy);
-    frames(130);press("start");frames(90);press("up");press("A");press("up");press("left");check("linkmode",5);press("B");press("A");frames(70);
+    frames(130);press("start");frames(90);press("up");press("A");go("up",2);press("left");check("linkmode",5);press("B");press("A");frames(70);
     let bytes=0,steps=0,prev=0;
     for(const events of trace){
       for(let b of events){assert.equal(b,bytes===0?0:255);bytes++;write(0xff01,b);write(0xff0f,read(0xff0f)|8)}
@@ -1137,7 +1203,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS fruit, growth, pause, collision, retry, DJ return during playback");return;
  }
  if(process.argv.includes("dj")){
-   press("up");press("A");press("up");go("right",4);check("linkmode",4);snap("host");press("B");press("A");
+   press("up");press("A");go("up",2);go("right",4);check("linkmode",4);snap("host");press("B");press("A");
    bar(5);press("up");press("A");check("nav",14);
    const from=serial.length;press("start");check("playing",1);
    console.log("Host first bytes",serial.slice(from,from+8));const b=serial.length;frames(120);console.log("Clock bytes over 120 frames",serial.length-b);

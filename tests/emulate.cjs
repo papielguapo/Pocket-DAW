@@ -42,7 +42,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["monitor","follow","meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
+ const useSong=["editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
  if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
@@ -182,6 +182,33 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("start");check("playing",0);
    }
    console.log("PASS follow",which,matched,seen.size);return;
+ }
+ if(process.argv.includes("editTiming")){
+   bar(4);check("strip",1);hold();check("mixpage",1);
+   const bpm=Number(process.argv[4]||150);write(projectAddress+1057,bpm);
+   press("start");check("playing",1);
+   let last=0,prev=state("play_step"),min=999,max=0,skips=0,steps=0,edits=0,level;
+   const addr=projectAddress+1024;
+   level=read(addr);
+   for(let f=1;f<=720;f++){
+     const key=(f-1)%24<12?"left":"right";
+     if(f%12===1||f%12===6)M["_set_joyp_"+key](e,f%12===1?1:0);
+     frames(1);
+     if(level!==read(addr)){edits++;level=read(addr);}
+     const now=state("play_step");
+     if(now<16&&now!==prev){
+       const diff=(now-prev+16)%16;steps+=diff;skips+=diff-1;prev=now;
+       if(last){min=Math.min(min,f-last);max=Math.max(max,f-last);}
+       last=f;
+     }
+   }
+   check("playing",1);check("mixpage",1);
+   const report=JSON.stringify({model:process.argv[2],bpm,steps,skips,min,max,edits});
+   console.log(report);
+   assert.equal(edits,60);assert.equal(skips,0);assert(max<=Math.ceil(900/bpm)+6);
+   assert(Math.abs(steps-720*70224*bpm/(4194304*15))<3);
+   press("start");frames(90);check("playing",0);check("mixpage",1);
+   console.log("PASS live volume "+report);return;
  }
  if(process.argv.includes("playlistTiming")){
    const mins=Number(process.argv[4]||1),mode="studio";
@@ -1411,6 +1438,16 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    if(drums){press("up");press("right");press("A");check("page",7);selectThenB();press("select");press("right");expectText(14,8,"WAV");press("B");press("B");combo(["select","A"]);}
    else{write(projectAddress+1035,3);go("down",2);press("A");}
    check("nav",5);go("down",3);expectText(3,8,drums?"DRUM FX":"BASS FX");press("A");
+   if(process.argv.includes("liveFx")){
+     press("start");check("playing",1);
+     press("right");expectText(15,9,"01");press("left");expectText(15,9,"00");
+     go("down",2);press("right");expectText(16,13,"01");
+     press("down");press("left");expectText(14,15," 50%");
+     press("left");expectText(14,15," 25%");check("playing",1);
+     press("start");frames(90);check("playing",0);expectText(14,15," 25%");
+     press("A");assert.equal(read(symbols._trim_start+ch),1);assert.equal(read(symbols._gate_shift+ch),2);
+     console.log("PASS live PCM drive, offset, gate and stopped audition",ch);return;
+   }
    expectText(3,9,"DRIVE");press("right");press("down");expectText(3,11,"REVERSE");
    press("right");press("A");assert.equal(read(symbols._reversed+ch),128);
    snap("reverseChannel"+ch);

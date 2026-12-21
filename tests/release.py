@@ -12,6 +12,11 @@ workflow
 phaseThree
 phaseFour
 phaseFive
+editTiming 90
+editTiming 140
+editTiming 150
+editTiming 180
+editTiming 220
 extraLfo
 panShapes
 rackHistory
@@ -64,6 +69,8 @@ cutTail repeatEdge
 sampleEnd
 pcmEffects
 pcmEffects drumsFX
+pcmEffects liveFx
+pcmEffects liveFx drumsFX
 moveBurst
 fastClip
 ghostToggle

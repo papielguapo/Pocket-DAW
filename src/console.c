@@ -43,7 +43,16 @@ extern uint8_t bypass_duck,instant_duck;
 const char *kit_name(uint8_t kind);
 extern uint8_t mixer_holding,scope_kind,scope_cursor[4];
 #define holding mixer_holding
-static uint8_t scope_top[4],replot;
+static uint8_t scope_top[4],replot,last_control;
+static uint16_t last_edit;
+// Treat a burst on a single control as one undoable live gesture.
+static void mix_change(uint8_t control){
+    uint16_t now=clock_read();
+    if(!gesture||control!=last_control||(uint16_t)(now-last_edit)>128){
+        remember_change();gesture=1;
+    }
+    last_control=control;last_edit=clock_read();mark_changed();
+}
 static uint16_t pressed_at;
 enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT, FIN, FOUT };
 static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY","FADE IN","FADE OUT"};
@@ -84,7 +93,7 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     if(id==DUCK){if(d)bypass_duck^=1;return !bypass_duck;}
     if(id==FADE){if(d&&!bypass_duck)instant_duck^=1;return !instant_duck;}
     if(id==SOLO){if(d)solo=solo==strip?0:strip;return solo==strip;}
-    if(d){if(!gesture){remember_change();gesture=1;}mark_changed();}
+    if(d)mix_change(id);
     if(id==MUTE&&strip!=4){if(d)project.muted^=1<<ch;return (project.muted>>ch)&1;}
     PRO_BANK(4);
     if(id==FIN||id==FOUT){
@@ -132,10 +141,26 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     v=id==PAN?*p&3:id==MUTE||id==ENV?(*p&1):id>=ATT?(*p&15):*p;PRO_BANK(3);
     return v;
 }
+uint8_t fader_row,fader_fill;
+static void draw_fader(uint8_t id,uint8_t v,uint8_t y){
+    uint8_t fill;
+    fill=id==PAN?(v==1?0:v==2?15:8):id==DUTY?(v==0?2:v==1?4:v==2?8:12):(15*v+(limits[id]>>1))/limits[id];
+    if(id==GATE)fill=v==0?15:v==1?7:3;
+    fader_row=y;fader_fill=fill;run(11,27);
+}
+// On live scalar edits the label, wave tiles and other rows stay in VRAM.
+static void live_fader(uint8_t id,uint8_t y){
+    uint8_t v=panel_value(id,0);
+    if(id==PAN)text(15,y,v==1?"L":v==2?"R":"C");
+    else if(id==GATE)text(14,y,v==0?"100%":v==1?" 50%":" 25%");
+    else number(id==OFFSET?16:15,y,v);
+    draw_fader(id,v,y);
+    run(11,28);
+}
 static void panel_draw(uint8_t color){
     static const char * const waves[]={"TRIANGLE","SAW","SQUARE","DRAWN WAVE"};
     static const char * const widths[]={"1/8","1/4","1/2","3/4"};
-    uint8_t ch=strip-1,sel=scope_cursor[ch],first=scope_top[ch],i,x,y,v,id,fill,t=128;
+    uint8_t ch=strip-1,sel=scope_cursor[ch],first=scope_top[ch],i,x,y,v,id,t=128;
     uint8_t shape=project.inst[ch].wave;
     if(!color){
         memset(screen+20,0,340);
@@ -144,7 +169,7 @@ static void panel_draw(uint8_t color){
         text(1,2,scope_kind<6?kit_name(scope_kind):scope_kind<10?noise[scope_kind-6]:
              strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
         text(16,2,scope_kind<6?"PCM":scope_kind<10?"NOI":"OSC");
-        if(replot){proarg=ch;propmode=scope_kind;run(11,14);replot=0;}
+        if(replot&&(!playing||replot==1)){proarg=ch;propmode=scope_kind;run(11,14);replot=0;}
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         scroll_rail(8,sel,total);
         for(i=0;i<4;i++){
@@ -162,13 +187,7 @@ static void panel_draw(uint8_t color){
                 tile(12,y,v?243:241);tile(13,y,v?244:242);
                 continue;
             }
-            fill=id==PAN?(v==1?0:v==2?15:8):id==DUTY?(v==0?2:v==1?4:v==2?8:12):(15*v+(limits[id]>>1))/limits[id];
-            if(id==GATE)fill=v==0?15:v==1?7:3;
-            for(x=0;x<16;x++){
-                uint8_t track_tile=x==0?250:x==15?251:(x%4==0?238:236)+(x<fill);
-                if(x==fill)track_tile=!x?252:x==15?253:240;
-                tile(2+x,y+1,track_tile);
-            }
+            draw_fader(id,v,y);
         }
         text(0,17,menu==pcm_fx&&menu[sel]==REL?"ON RELEASE    B:BACK":menu[sel]==GATE?PAD_LEFT ":- " PAD_RIGHT ":+ A:TRY B:BACK":mixpage==2?"A:TEST SEL:FX B:BACK":menu[sel]==AUTO?"A:EDIT      B:BACK":PAD_LR ":SET A:TRY B:BACK");
     }else{
@@ -197,6 +216,7 @@ static void panel_draw(uint8_t color){
 static void panel_input(void){
     uint8_t e=proedges,ch=strip-1,*s=scope_cursor+ch,*top=scope_top+ch,id;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
+    uint8_t refresh=dirty||!project_dirty;
     if(!e)return;dirty=1;
     if(mixpage==2&&(e&(J_B|J_SELECT))){
         mixpage=0;run(11,15);b_used=1;
@@ -224,7 +244,11 @@ static void panel_input(void){
             d=-d;
         }
         panel_value(id,d);
-        if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV)replot=1;
+        if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV)replot=2;
+        if(playing&&!refresh&&(e==J_LEFT||e==J_RIGHT)&&
+            (id==VOL||id==PAN||id==DRIVE||id==GLIDE||id==DECAY||id==OFFSET||id==GATE)){
+            live_fader(id,9+2*(*s-*top));dirty=0;
+        }
     }
     if(!playing&&((e&J_A)||(d&&(id==SAMPLE||(id==GATE&&(options&1)))))){
         silence();preview_time=clock_read();
@@ -279,7 +303,7 @@ static void mixer_draw(uint8_t c){
 static void mixer_input(void){
     uint8_t e=proedges,i,j,*p;
     int8_t d=e&J_UP?1:e&J_DOWN?-1:0;
-    if(mixpage){panel_input();return;}
+    if(mixpage){panel_input();if(!playing&&replot)dirty=1;return;}
     if(!e&&playing&&!dirty&&(options&2)&&input_read==input_write)vumeters(1);
     if(holding){
         if(!(prokeys&J_A)){holding=0;field=(field+1)%6;dirty=1;}
@@ -296,7 +320,7 @@ static void mixer_input(void){
     i=strip-1;
     if(field>=4){nav=0;studio=1;tab=field==4?5:10;selected=tab==5?5:10;staff=i==3?4:i;gesture=0;return;}
     if(field==3){solo=solo==strip?0:strip;return;}
-    if(!gesture){remember_change();gesture=1;}mark_changed();
+    mix_change(32+strip*4+field);
     if(!field){p=&project.inst[i].volume;if((d>0&&*p<15)||(d<0&&*p))*p+=d;}
     if(field==1){PRO_BANK(4);MIX->pan[i]=(MIX->pan[i]&252)|(((MIX->pan[i]&3)+d+3)%3);
         if(i==3)for(j=4;j<13;j++)MIX->pan[j]=(MIX->pan[j]&252)|(MIX->pan[i]&3);
@@ -415,7 +439,7 @@ void console_ui(uint8_t op){
     if(nav==15){if(op)fruit_draw(op);else fruit_update();return;}
     if(op==4){if(!mixpage)vumeters(1);return;}
     if(op==3){run(17,9);return;}
-    if(!op){if(!prokeys)gesture=0;if(nav==6)mixer_input();else run(17,6);}
+    if(!op){if(!prokeys&&(!playing||nav!=6))gesture=0;if(nav==6)mixer_input();else run(17,6);}
     else if(nav==6){if(mixpage)panel_draw(op==2);else mixer_draw(op==2);}else run(17,6+op);
 }
 

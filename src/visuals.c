@@ -73,10 +73,11 @@ static void home_view(uint8_t color){
 }
 // Filled slide key with a dark rising triangle, recessed base and optional roll digit.
 static const uint8_t slide_art[]={
-    126,126,253,253,249,249,241,241,225,225,255,255,255,129,126,126,
-    126,126,141,141,233,233,129,129,191,191,143,143,255,129,126,126,
-    126,126,141,141,233,233,129,129,239,239,143,143,255,129,126,126,
-    126,126,173,173,169,169,129,129,239,239,239,239,255,129,126,126
+    0,0,254,254,250,2,242,242,226,226,254,254,0,254,0,0,
+    0,0,14,14,106,106,2,2,62,62,14,14,0,126,0,0,
+    0,0,14,14,106,106,2,2,110,110,14,14,0,126,0,0,
+    0,0,46,46,42,42,2,2,110,110,110,110,0,126,0,0,
+    0,0,126,126,122,66,114,114,98,98,126,126,0,126,0,0
 };
 // Keep locked pitch slots muted, with a thin guide to the active key and step.
 static const uint8_t roll_guides[]={
@@ -160,7 +161,7 @@ static void roll(uint8_t color){
                 if(t==98||t==104)attributes[pos+x]=0;
                 if(t>=171&&t<=174)attributes[pos+x]=c;
                 if(t==175)attributes[pos+x]=1;
-                if(t>=160&&t<=163)attributes[pos+x]=(x==cursor+4&&i==row)?1:c;
+                if(t>=160&&t<=164)attributes[pos+x]=(x==cursor+4&&i==row)?1:c;
                 if(t==176||t==110||t==169)attributes[pos+x]=6;
                 if(t==167||t==168)attributes[pos+x]=6;
                 if(t==170)attributes[pos+x]=c;
@@ -170,7 +171,7 @@ static void roll(uint8_t color){
         return;
     }
     if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
-    set_bkg_data(160,4,slide_art);
+    set_bkg_data(160,5,slide_art);
     // Match the pitched target and half-time boundary in engine.c.
     c=(pattern<8&&(project.chain[pattern][1]&8))?8:16;
     for(i=0;i<c;i++){
@@ -183,8 +184,12 @@ static void roll(uint8_t color){
         if(x==c){tile(4+i,3,62);continue;}
         if(n<floor_note||n>=floor_note+12){tile(4+x,3,n<floor_note?54:62);continue;}
         y=15+floor_note-n;
+        // Keep roll digits on the head and mark the last visible cell.
+        t=x;
+        while(x<15&&x+1<t+project.lengths[pattern][2][t]&&!project.notes[pattern][2][x+1])x++;
+        if(x!=t){tile(4+x,y,160);continue;}
         t=screen[20u*y+4+x];
-        tile(4+x,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:160);
+        tile(4+x,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:164);
     }
 }
 // Each bar has four 8x8 tiles. Draw two pixels per step, with pitch on

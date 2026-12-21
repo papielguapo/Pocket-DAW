@@ -496,12 +496,18 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("slideLane")){
    const p=projectAddress;press("down");press("A");press("A");finishSetup();
-   write(p+32,25);write(p+544,4);write(p+36,21);write(p+548,2);write(p+1035,3);
-   go("down",2);press("right");press("A");go("right",2);combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");snap("slideRoll");
+   write(p+32,25);write(p+544,4);write(p+36,21);write(p+548,process.argv.includes("shortDest")?1:2);write(p+1035,3);
+   go("down",2);press("right");press("A");go("right",2);combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");snap(process.argv.includes("shortDest")?"shortSlide":"slideRoll");
    const cell=symbols._screen+20*(15+state("floor_note")-25)+4;
-   const target=cell+84;assert.equal(read(target),160);assert.notEqual(read(cell),160);
-   for(let j=84;j<320;j++)assert(![164,165,166].includes(read(symbols._screen+j)),"stray slide line");
-   go("right",2);go("down",4);snap("slideSelected");assert.equal(read(target),160);go("up",4);go("left",2);
+   if(process.argv.includes("shortDest")){
+     assert.equal(read(cell+84),164);
+     go("right",2);go("down",4);
+     for(let r=1;r<=3;r++){M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10);assert.equal(read(cell+84),160+r);snap("shortDest"+r);}
+     console.log("PASS short slide rolls");process.exit(0);
+   }
+   const target=cell+85;assert.equal(read(target-1),172);assert.equal(read(target),160);assert.notEqual(read(cell),160);
+   for(let j=84;j<320;j++)assert(![165,166].includes(read(symbols._screen+j)),"stray slide line");
+   go("right",3);go("down",4);snap("slideSelected");assert.equal(read(target),160);go("up",4);go("left",3);
    combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE OFF");go("left",2);hold();check("nav",8);press("select");check("nav",18);
    press("select");expectText(1,2,"808 SLIDE");press("up");expectText(13,2,"ON");go("right",2);
    expectText(6,12,"01");expectText(13,12,"04");expectText(6,13,"04");

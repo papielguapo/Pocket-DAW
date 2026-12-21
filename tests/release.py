@@ -65,6 +65,9 @@ newPatch
 instrumentSlide 2 pcm
 arpTable 0
 lab
+toneBank 0
+toneBank 1
+toneBank 2
 hearEdit
 main
 latency

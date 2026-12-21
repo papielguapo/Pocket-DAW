@@ -125,7 +125,7 @@ static int8_t model(uint8_t j,uint8_t i){
     }
     v=k>>1;
     if(w>=9&&w<PU_BASS){a=w==9?project.user_wave[v]:bass_cycles[w-FIRST_BASS][v];v=k&1?a&15:a>>4;}
-    else if(!w)v=v<8?2*v:30-2*v;
+    else if(!w)v=k<16?k:31-k;
     else if(w==2)v=v<8?15:0;
     return (((int16_t)v-8)*strength[2])>>3;
 }

@@ -13,7 +13,7 @@ static void load_native(uint8_t kind) {
         if(kind==9||(kind>=FIRST_BASS&&kind<BASS_END)){
             b=kind==9?project.user_wave[i]:bass_cycles[kind-FIRST_BASS][i];
             a=b>>4;b&=15;
-        }else if(kind==0) { a = i<8 ? i*2 : 30-i*2; b=a; }
+        }else if(kind==0) { a=i<8?2*i:31-2*i; b=i<8?a+1:a-1; }
         else if(kind==1) { a=i; b=i; }
         else { a=i<8?15:0; b=a; }
         if(drive){a=drive_sample(a);b=drive_sample(b);}
@@ -56,8 +56,15 @@ static void pcm_controls(uint8_t k){
     if(drum_sat||crush)for(i=0;i<16;i++){
         int16_t n=((int16_t)i-8)*(drum_sat+2);
         if(n>14)n=14;if(n< -16)n=-16;
-        if(crush)n=(n>>(crush+1))<<(crush+1);
-        drum_amp[i]=8+((n*(pcm_gain[3]>>4))>>5);
+        if(crush){
+            // Round magnitude, then restore sign. Keep silence at code 8.
+            uint8_t mag=n<0?-n:n;
+            mag=(mag+(1u<<crush))&~((1u<<(crush+1))-1);
+            if(mag>14)mag=14;
+            n=n<0?-(int16_t)mag:mag;
+        }
+        n*=pcm_gain[3]>>4;
+        drum_amp[i]=8+(n<0?-((-n+16)>>5):((n+16)>>5));
     }
     if(crush)drum_sat=1;
 }

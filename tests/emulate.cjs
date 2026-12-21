@@ -679,6 +679,23 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("mod_page",7);check("focus",1);press("B");check("mod_page",0);check("focus",1);
    console.log("PASS lab navigation",ch,pcm);return;
  }
+ if(process.argv.includes("toneBank")){
+   const ch=Number(process.argv[4]),p=projectAddress+1035;
+   press("down");press("A");press("A");finishSetup();write(p,0);
+   go("down",ch);press("A");go("down",2);press("A");combo(["select","up"]);check("mod_page",7);
+   press("A");press("up");check("focus",6);
+   const names=["PLUGG","TRAP","CHIP","ACID","SUB","BELL","RUBBER","PAD"];
+   for(let i=0;i<8;i++){
+     expectText(11,15,names[i]);press("A");check("mod_page",7);
+     if(ch===2)assert.equal(read(p),[0,10,2,20,11,24,22,28][i]);
+     if(i===3||i===7)snap("lab"+names[i]+ch);
+     press("right");
+   }
+   expectText(11,15,"PLUGG");press("left");expectText(11,15,"PAD");
+   go("down",2);press("A");if(ch===2)assert.equal(read(p),0);
+   press("A");if(ch===2)assert.equal(read(p),28);
+   console.log("PASS eight Sound Lab presets and A/B channel",ch);return;
+ }
  if(process.argv.includes("lab")){
    press("down");press("A");press("A");finishSetup();write(projectAddress+1035,0);
    go("down",2);press("A");go("down",2);press("A");combo(["select","up"]);check("mod_page",7);

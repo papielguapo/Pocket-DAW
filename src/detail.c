@@ -396,6 +396,9 @@ static void lab_bytes(uint8_t *saved,uint8_t *current,uint8_t n,uint8_t swap){
     while(n--){uint8_t v=*current;if(swap)*current=*saved;*saved++=v;current++;}
 }
 static void sound_lab(uint8_t draw){
+    static const char * const styles[]={"PLUGG","TRAP","CHIP","ACID","SUB","BELL","RUBBER","PAD"};
+    static const uint8_t waves[]={0,FIRST_BASS,2,FIRST_BASS+10,FIRST_BASS+1,FIRST_BASS+14,FIRST_BASS+12,FIRST_BASS+18};
+    static const uint8_t duties[]={1,2,0,1,2,0,3,2};
     static const char * const clocks[]={"FREE","1/16","1/8","1/4"};
     static const char * const actions[]={"CAPTURE A","SWAP A/B","CLOCK","EVOLVE","REVERSE","AUDITION"};
     uint8_t *slot=EX+0x1da0+40*staff,*a=MIX->adsr[staff],i,j,v,shift=staff*2;
@@ -419,7 +422,7 @@ static void sound_lab(uint8_t draw){
         }
         tile(0,9+focus,30);memset(attributes+180+20*focus,9,20);
         text(0,16,focus==2?PAD_LR ":CLOCK A:TEST":focus==3?"A:APPLY " PAD_LR ":VARY":focus==1?!*slot?"CAPTURE A FIRST":"A:COMPARE A/B":!focus?"A:STORE CURRENT":focus==4?"A:REVERSE STEPS":"A:TEST SOUND");
-        if(!pcm){text(2,15,"PRESET");text(11,15,slot[35]==1?"TRAP":slot[35]==2?"CHIP":"PLUGG");}
+        if(!pcm){text(2,15,"PRESET");text(11,15,styles[slot[35]&7]);}
         if(focus==6)text(0,16,PAD_LR ":PICK A:LOAD     ");
         text(0,17,PAD_UD ":ROW B:OSC");memset(attributes+320,8,40);return;
     }
@@ -428,7 +431,7 @@ static void sound_lab(uint8_t draw){
         return;
     }
     if(focus==6&&d){
-        PRO_BANK(4);slot[35]=(slot[35]+3+d)%3;PRO_BANK(3);return;
+        PRO_BANK(4);slot[35]=(slot[35]+d)&7;PRO_BANK(3);return;
     }
     if(!(e&J_A)&&!(d&&(focus==2||focus==3)))return;
     PRO_BANK(4);v=*slot;PRO_BANK(3);
@@ -446,15 +449,20 @@ static void sound_lab(uint8_t draw){
         if(focus)MIX->motionClock=(MIX->motionClock&~(3u<<shift))|(slot[34]<<shift);
         slot[34]=sync;*slot=focus?3-v:1;
     }else if(focus==6){
-        static const uint8_t patches[3][9]={
+        static const uint8_t patches[8][9]={
             {1,0,4,6,5,2,3,0,0},
             {1,0,2,13,2,0,0,0,0},
-            {111,0,19,44,4,1,1,2,0}};
-        uint8_t style=slot[35]%3;
+            {111,0,19,44,4,1,1,2,0},
+            {1,0,3,5,1,2,4,0,0},
+            {1,1,4,14,3,0,0,0,0},
+            {1,0,7,2,6,2,2,0,0},
+            {1,0,5,8,2,3,5,0,0},
+            {1,5,6,11,7,1,2,0,0}};
+        uint8_t style=slot[35]&7;
         memcpy(a,patches[style],5);memcpy(MIX->mod[staff],patches[style]+5,4);
         MIX->motionClock&=~(3u<<shift);
-        if(pulse)project.inst[staff].duty=style==2?0:style+1;
-        else project.inst[staff].wave=style==1?FIRST_BASS:style==2?2:0;
+        if(pulse)project.inst[staff].duty=duties[style];
+        else project.inst[staff].wave=waves[style];
     }else if(focus==2&&d){
         MIX->motionClock=(MIX->motionClock&~(3u<<shift))|(((sync+d)&3)<<shift);a[0]|=2;
     }else if(focus==3){

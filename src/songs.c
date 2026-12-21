@@ -236,7 +236,7 @@ static void render_scope(void){
             v=k>>1;
             if(shape==PU_BASS){v=project.inst[2].duty;v=k<(v==3?24:4<<v)?15:0;}
             else if(shape>=9){z=shape==9?project.user_wave[v]:bass_cycles[shape-FIRST_BASS][v];v=k&1?z&15:z>>4;}
-            else if(!shape)v=v<8?2*v:30-2*v;
+            else if(!shape)v=k<16?k:31-k;
             else if(shape==2)v=v<8?15:0;
             raw=(int16_t)v*2-15;
         }

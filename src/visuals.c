@@ -171,13 +171,20 @@ static void roll(uint8_t color){
     }
     if(track!=2||drum_piano||project.inst[2].wave!=3||!project.fx[pattern][1])return;
     set_bkg_data(160,4,slide_art);
-    for(i=0;i<16;i++){
+    // Match the pitched target and half-time boundary in engine.c.
+    c=(pattern<8&&(project.chain[pattern][1]&8))?8:16;
+    for(i=0;i<c;i++){
         uint8_t t;
-        n=project.notes[pattern][2][i];
-        if(!n||!(project.fx[pattern][1]&(1u<<i))||n<floor_note||n>=floor_note+12)continue;
+        if(!project.notes[pattern][2][i]||!(project.fx[pattern][1]&(1u<<i)))continue;
+        for(x=i+1;x<c;x++){
+            n=project.notes[pattern][2][x];
+            if(n&&n<=96)break;
+        }
+        if(x==c){tile(4+i,3,62);continue;}
+        if(n<floor_note||n>=floor_note+12){tile(4+x,3,n<floor_note?54:62);continue;}
         y=15+floor_note-n;
-        t=screen[20u*y+4+i];
-        tile(4+i,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:160);
+        t=screen[20u*y+4+x];
+        tile(4+x,y,t>=130&&t<=132?t+31:t>=18&&t<=20?t+143:160);
     }
 }
 // Each bar has four 8x8 tiles. Draw two pixels per step, with pitch on

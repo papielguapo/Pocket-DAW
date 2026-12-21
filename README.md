@@ -355,7 +355,7 @@ Move over any part of a melodic note to read its pitch, programmed length in ste
 
 ### Rolls on pitched notes
 
-On Harmony, Melody or Bass, put the cursor within a note. **Hold Select first, then tap B** to cycle ×1, ×2, ×3 and ×4. ×1 removes the roll. The number at the start marks the total strikes in the first step. The last strike continues for the remaining note length. On 808, Select + A still toggles slide independently. When both are enabled, the roll number stays inside the block alongside the slide triangle.
+On Harmony, Melody or Bass, put the cursor within a note. **Hold Select first, then tap B** to cycle ×1, ×2, ×3 and ×4. ×1 removes the roll. The number at the start marks the total strikes in the first step. The last strike continues for the remaining note length. On 808, Select + A still toggles slide independently. Roll numbers stay on their own notes.
 
 | Harmony triplet | Bass WAV triplet | 808 triplet and slide |
 |---|---|---|
@@ -368,7 +368,7 @@ Drum Piano Rolls keep Select + left/right for rolls. On pitched tracks these dir
 |---|---|---|
 | ![PIANO](previews/guide/piano.png) | ![MELODY](previews/guide/melody.png) | ![PROPERTIES](previews/guide/properties.png) |
 
-Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. A triangle in the upper-right corner of the starting block marks an active slide. The following note sets the target.
+Move the cursor with the D-pad. **A** paints a note. Hold **A** on a note to open its length, velocity, pitch and edit actions. **B + A** erases it. The ruler shows the current step (S01–S16). The horizontal guide follows the selected key. Short dim marks indicate occupied steps. Ghost marks follow the lengths of notes on other melodic channels. They stay behind your own notes. On an 808, Select + A toggles the slide. The triangle in the upper-right corner of the next pitched note marks the slide destination. A lone rising bend has a caret on the ruler.
 
 **Repeat brush**. On a free melodic step, hold Select and tap B to cycle ×1–×4 for new notes on that track. Set ×3 to paint triplets. Over an existing note the same command only changes that note. On drums use Select + Left/Right.
 

@@ -62,6 +62,23 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv.includes("mixReadout")){
+   press("down");press("A");press("A");finishSetup();bar(4);check("strip",1);
+   press("A");check("field",1);expectText(15,2,"CTR");press("up");expectText(15,2,"LEFT");snap("panReadout");
+   press("up");expectText(15,2,"RIGHT");press("A");expectText(17,2,"OFF");press("down");expectText(17,2,"ON");snap("muteReadout");
+   press("up");press("A");press("up");expectText(17,2,"ON");snap("soloReadout");press("down");
+   press("A");expectText(16,2,"OPEN");press("left");check("strip",0);expectText(0,16,"MASTER VOLUME");
+   press("right");press("start");press("B");check("playing",1);
+   console.log("PASS mixer values, actions and transport");return;
+ }
+ if(process.argv.includes("clipReadout")){
+   press("down");press("A");press("A");finishSetup();bar(3);check("page",2);
+   press("A");expectText(0,15,"B+START:OPEN P01");
+   combo(["B","right"]);expectText(0,16,"A:PUT P02");expectText(0,15,"B+START:OPEN P01");snap("clipSource");
+   press("right");expectText(0,15,"EMPTY");snap("clipBlank");
+   press("A");expectText(0,15,"B+START:OPEN P02");
+   console.log("PASS playlist clip and brush readouts");return;
+ }
  if(process.argv.includes("meterTiming")){
    bar(3);const mix=process.argv.includes("mixer");
    bar(mix?4:6);check("nav",mix?6:16);press("start");check("playing",1);
@@ -1082,10 +1099,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    hold();expectText(3,15,"CROSSFADE");press("B");
    press("left");hold();expectText(1,1,"PU2 MIXER");snap("scopePulse");press("B");
    go("right",2);hold();expectText(1,1,"DRUM MIXER");snap("scopeDrums");
-   press("B");press("B");check("nav",0);
+   press("B");press("B");check("nav",1);press("B");check("nav",0);
    write(projectAddress+1035,0);bar(4);hold();expectText(1,1,"WAV MIXER");
-   snap("scopeWav");press("B");press("B");
-   press("down");press("right");press("A");go("down",6);check("track",3);
+   snap("scopeWav");press("B");press("B");check("nav",1);press("B");
+   press("down");press("right");press("A");check("page",7);press("down");press("A");check("nav",17);press("down");press("A");press("down");press("A");check("nav",28);press("B");press("B");check("track",3);
    bar(4);hold();expectText(16,2,"NOI");snap("scopeNoise");
    console.log("PASS mixer scope, scroll, settings, automation, playback, recall, pulse and drums");return;
  }

@@ -193,7 +193,13 @@ static void panel_input(void){
 static void mixer_draw(uint8_t c){
     uint8_t i,j,x,y,v;
     if(!c){
-        memset(screen+40,0,320);text(0,2,"MIXER");text(9,2,fields[field]);number(17,2,val(strip));
+        memset(screen+40,0,320);text(0,2,"MIXER");text(9,2,fields[field]);
+        if(!field)number(17,2,val(strip));
+        else if(field==1){
+            PRO_BANK(4);v=MIX->pan[strip-1];PRO_BANK(3);
+            text(15,2,v==1?"LEFT":v==2?"RIGHT":"CTR");
+        }else if(field<4)text(17,2,(field==2?(project.muted&(1u<<(strip-1))):(solo==strip))?"ON":"OFF");
+        else text(16,2,"OPEN");
         for(i=0;i<5;i++){
             x=4*i;text(x,3,names[i]);v=val(i);
             for(y=0;y<8;y++){
@@ -201,11 +207,11 @@ static void mixer_draw(uint8_t c){
                 tile(x+1,11-y,t);tile(x+2,11-y,t+1);
             }
             number(x+1,12,v);
-            if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j==3?4:j];PRO_BANK(3);
+            if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j];PRO_BANK(3);
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
-        vumeters(0);tile(4*strip,12,30);text(0,15,"L/R:STRIP U/D:VALUE");
-        text(0,16,"A:NEXT HOLD A:EDIT");text(0,17,"B:BACK START:PLAY");
+        vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?"L/R:STRIP U/D:OPEN":field>=2?"L/R:STRIP U/D:SWITCH":"L/R:STRIP U/D:VALUE");
+        text(0,16,strip?"A:NEXT HOLD A:EDIT":"MASTER VOLUME");text(0,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
         for(i=0;i<5;i++){
@@ -216,7 +222,7 @@ static void mixer_draw(uint8_t c){
         for(i=0;i<5;i++){
             x=4*i;memset(attributes+240+x,strip==i?1:3,3);
             attributes[260+x]=5;attributes[262+x]=2;
-            if(field==1&&i==strip)attributes[261+x]=9;
+            if(i==strip&&field>=1&&field<=3)attributes[260+x+(field==1?1:field==2?0:2)]=9;
         }
     }
 }

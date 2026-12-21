@@ -4,6 +4,14 @@
 
 [Download the ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Playlist & Mixer
+
+**B + Start** opens the clip under the cursor. **A** paints the pattern shown beside PUT. Hold **A** for clip options. Empty cells show the length shortcut.
+
+In Mixer, tap **A** on a channel to cycle controls. The header shows the selected value. Use **Up/Down** to change it or open Submix and FX. Hold **A** to edit the channel.
+
+![clipSource](previews/guide/clipSource.png) ![clipBlank](previews/guide/clipBlank.png) ![panReadout](previews/guide/panReadout.png) ![muteReadout](previews/guide/muteReadout.png) ![soloReadout](previews/guide/soloReadout.png)
+
 ## Quick Rack
 
 On a channel name, **A** opens the instrument menu and **Select + A** opens Piano Roll or Drums. On the step grid those actions swap. Opening a sustained note from the grid keeps the selected step and shows the sounding pitch.

@@ -521,7 +521,7 @@ void arrangement(uint8_t op){
         }else text(0,16,track==2&&project.inst[2].wave==3?"A:NOTE SEL+A:SOUND":"A:NOTE HOLD:EDIT");
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){set_bkg_data(130,3,rack_lock+32);run(18,17);}
-    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PAINT HOLD:CLIP");text(0,17,"B:BACK SEL+B:FORM");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT P   HOLD:CLIP");number(7,16,pattern+1);text(0,17,"B:BACK SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

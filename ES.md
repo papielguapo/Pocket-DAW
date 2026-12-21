@@ -24,6 +24,14 @@ Haz beats en Game Boy y Game Boy Color. Combina armonía, melodía, bajo y bater
 
 **Android y iPhone** · Descarga la ROM de arriba. Abre el emulador y elige **Proyectos → Abrir ROM .gb** para cargar Simple. Si ya tienes canciones, usa **Descargar .sav** antes de cambiar de ROM.
 
+## Playlist & Mixer
+
+**B + Start** abre el clip bajo el cursor. **A** pinta el patrón indicado junto a PUT. Mantén **A** para ver las opciones del clip. Las casillas vacías muestran el atajo para cambiar la duración.
+
+En Mixer, pulsa **A** sobre un canal para recorrer los controles. La cabecera indica el valor seleccionado. Usa **Arriba/Abajo** para cambiarlo o abrir Submix y FX. Mantén **A** para editar el canal.
+
+![clipSource](previews/guide/clipSource.png) ![clipBlank](previews/guide/clipBlank.png) ![panReadout](previews/guide/panReadout.png) ![muteReadout](previews/guide/muteReadout.png) ![soloReadout](previews/guide/soloReadout.png)
+
 ## Quick Rack
 
 Sobre el nombre del canal, **A** abre el menú del instrumento y **Select + A** abre Piano Roll o Drums. En la cuadrícula se invierten las dos acciones. Al abrir una nota larga desde la cuadrícula se conserva el paso y se muestra el tono que está sonando.

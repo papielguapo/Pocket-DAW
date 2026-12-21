@@ -382,7 +382,7 @@ static void playlist_grid(uint8_t color){
         text(8,13,"LEN");number(12,13,project.length);
         if(cursor>=project.length)text(16,13,"OUT");
         text(0,14,"B+A:CLEAR B+L/R:PAT");
-        text(0,15,"B+START:OPEN CLIP");
+
     }
     for(x=0;x<4;x++){
         pos=(cursor&12)+x;xx=4+4*x;
@@ -393,6 +393,10 @@ static void playlist_grid(uint8_t color){
         }
         for(y=0;y<4;y++){
             yy=5+y*2;p=clip_get(y,pos);sel=pos==cursor&&y==track;off=20*yy+xx;
+            if(sel&&!color){
+                if(p<8){text(0,15,"B+START:OPEN P");number(14,15,p+1);}
+                else text(0,15,"EMPTY   B+U/D:LENGTH");
+            }
             if(color){
                 if(!x){
                     memset(attributes+off-4,(track==y?10:2)+(y<2?y:5-y),4);

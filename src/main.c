@@ -805,7 +805,19 @@ void main(void) {
     draw();SHOW_BKG; DISPLAY_ON;
     consumed=clock_read();
     while(1) {
-        wait_vbl_done(); if(linkmode==1||linkmode==3||linkmode==5)run(11,10);now=clock_read();
+        // Wake on the timer between VBlanks for a fresh piano attack.
+        // Leave repeats, chords, transport and link timing on the frame clock.
+        if(page==1&&!nav&&!studio&&!playing&&!linkmode&&!old_keys&&!dirty){
+            uint8_t frame=(uint8_t)sys_time;
+            while((uint8_t)sys_time==frame&&input_read==input_write){
+                __asm
+                    halt
+                    nop
+                __endasm;
+                CRITICAL {if(!input_previous&&joypad()==J_A)sample_input();}
+            }
+        }else wait_vbl_done();
+        if(linkmode==1||linkmode==3||linkmode==5)run(11,10);now=clock_read();
         while(consumed!=now||((linkmode==3||linkmode==5)&&linkticks>=6)) {
             if(linkmode==3||linkmode==5){
                 consumed=now;if(linkticks<6)break;

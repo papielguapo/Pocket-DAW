@@ -37,7 +37,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- if(["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
+ const useSong=["meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
+ if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
@@ -59,8 +60,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
 
  function write(a,v){M._emulator_write_mem(e,a,v);}
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
+ // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
+ if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
  if(process.argv.includes("meterTiming")){
-   press("A");bar(3);const mix=process.argv.includes("mixer");
+   bar(3);const mix=process.argv.includes("mixer");
    bar(mix?4:6);check("nav",mix?6:16);press("start");check("playing",1);
    const area=(x,y,w,h)=>{
      const p=M._get_frame_buffer_ptr(e),b=Buffer.from(M.HEAPU8.buffer,p,92160);
@@ -91,7 +94,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("playlistTiming")){
    const mins=Number(process.argv[4]||1),mode="studio";
    assert(Number.isInteger(mins)&&mins>0);
-   press("A");check("nav",0);bar(3);check("page",2);check("song_mode",1);
+   check("nav",0);bar(3);check("page",2);check("song_mode",1);
    assert(state("options")&2,"Studio profile required");
    const project=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
    const before=project();press("start");check("playing",1);
@@ -334,7 +337,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   const checkRoll=n=>{if(w===3)expectText(0,17,"HOLD A>SEL X2:SLIDE");else expectText(0,17,"SEL+B:X"+n);};
+   const checkRoll=n=>{expectText(0,17,"SEL+B:X"+n+" HOLD A:EDIT");};
    cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
@@ -656,6 +659,19 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(0x4000,4);assert.equal(read(0xa000+2223),8);write(0x4000,3);
    console.log("PASS identity, pulse envelope, last patch, preview isolation");return;
  }
+ if(process.argv.includes("tapAttack")){
+   press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
+   const p=projectAddress;
+   for(let j=0;j<4;j++){
+     if(j)press("right");
+     assert.equal(read(p+j),0);
+     press("A",1);assert(read(p+j)>0);check("nav",0);
+   }
+   const before=Array.from({length:16},(_,i)=>read(p+i));
+   press("right");combo(["select","A"]);frames(32);
+   assert.deepEqual(Array.from({length:16},(_,i)=>read(p+i)),before,"shortcut painted an extra note");
+   console.log("PASS single-frame taps and Select+A");return;
+ }
  if(process.argv.includes("latency")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
    const times=[];
@@ -683,7 +699,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("select",65);press("right");assert(read(projectAddress));console.log("PASS three undos and redo");return;
  }
  if(process.argv.includes("quickBack")){
-   press("A");go("down",3);press("right");press("A");go("down",3);const r=state("rack_row"),t=state("track");
+   go("down",3);press("right");press("A");go("down",3);const r=state("rack_row"),t=state("track");
    press("B");check("page",0);press("A");check("page",7);check("rack_row",r);check("track",t);
    const p=projectAddress+1119+2*(r+(t===3?6:0)),old=read(p);
    press("right");press("A");assert.notEqual(read(p),old);press("select",65);expectText(0,17,"LEFT:UNDO");press("left");assert.equal(read(p),old);
@@ -721,7 +737,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS direction separators on Settings");return;
  }
  if(process.argv.includes("guideMode")){
-   press("A");bar(7);go("down",4);expectText(10,13,"FULL");press("A");expectText(10,13,"BASIC");snap("guideBasic");
+   bar(7);go("down",4);expectText(10,13,"FULL");press("A");expectText(10,13,"BASIC");snap("guideBasic");
    press("B");press("B");go("down",3);press("right");press("A");check("page",7);expectText(3,14,"HI-HATS");snap("basicRows");
    press("select");press("left");check("icon",8);press("A");check("nav",29);expectText(1,2,"KICK");press("B");check("page",7);
    console.log("PASS full/basic help and More");return;

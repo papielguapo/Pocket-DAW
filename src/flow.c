@@ -249,8 +249,7 @@ static void melodic_roll(uint8_t edit){
         tile(4+x,15+floor_note-n,(x==cursor&&n==floor_note+11-row?17:129)+r);
     }
     if(h<16){
-        if(track==2&&project.inst[2].wave==3)text(0,17,"HOLD A>SEL X2:SLIDE ");
-        else{text(0,17,"SEL+B:X  HOLD A>SEL ");tile(7,17,17+(vel[h]>>6));}
+        text(0,17,"SEL+B:X  HOLD A:EDIT");tile(7,17,17+(vel[h]>>6));
     }else{
         text(0,17,"SEL+B:BRUSH X   B:BK");tile(13,17,17+EX[0x1f84+track]);
     }

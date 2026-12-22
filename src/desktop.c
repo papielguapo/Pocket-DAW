@@ -172,17 +172,25 @@ static void menus(void){
         nav=0;return;
     }
     if(e&J_START){if(nav==3)rack();else transport();return;}
-    if(nav==1&&((e&J_SELECT)||(icon==8&&(e&J_A)))){nav=29;choice=0;return;}
+    if(nav==1&&(e&J_SELECT)){nav=29;choice=0;return;}
     if(nav==1||nav==2){
         if(e&J_SELECT){nav=0;return;}
         if(nav==1){
-            if(dy<0&&!icon){nav=2;field=0;return;}
-            icon=(icon+9+dx+dy)%9;
-            if(e&J_A)open_tab();
+            if(dy<0&&icon==9){nav=2;field=0;return;}
+            icon=(icon+10+dx+dy)%10;
+            if(e&J_A){
+                if(icon==9){
+                    run(25,255);
+                    if(page==7&&rack_plus)choice=18;
+                }else if(icon==8){nav=29;choice=0;}
+                else open_tab();
+            }
             else if(_cpu!=CGB_TYPE&&!refresh){
                 // Update the cursor and the single context line on DMG.
-                tile(0,4+old_icon,0);tile(0,4+icon,30);
-                set_bkg_tile_xy(0,4+old_icon,0);set_bkg_tile_xy(0,4+icon,30);run(24,32);
+                uint8_t y=icon==9?3:4+icon;
+                old_icon=old_icon==9?3:4+old_icon;
+                tile(0,old_icon,0);tile(0,y,30);
+                set_bkg_tile_xy(0,old_icon,0);set_bkg_tile_xy(0,y,30);run(24,32);
                 dirty=0;
             }
         }else{

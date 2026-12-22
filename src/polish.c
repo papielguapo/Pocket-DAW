@@ -234,7 +234,7 @@ static void window_hint(uint8_t update){
     static const char * const hints[]={
         "START WITH A SOUND","CHOOSE A PRESET","EDIT NOTES AND FX",
         "ARRANGE YOUR SONG","LEVELS AND PAN","SAVE OR OPEN",
-        "METERS AND SCOPE","GUIDE AND THEME","VIEW ALL CONTROLS"};
+        "METERS AND SCOPE","GUIDE AND THEME","VIEW ALL CONTROLS","KEEP THE SOUND"};
     memset(screen+260,0,20);text(1,13,hints[icon]);
     if(update)set_bkg_tiles(0,13,20,1,screen+260);
 }

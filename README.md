@@ -1,18 +1,26 @@
 # Pocket DAW Simple
 
-## RC9 · DMG display and playback
+## RC10 · Final release candidate
 
-[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
+[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC10 test report](RC10-CHECKS.md) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
 
-On the original Game Boy, the editor keeps the light center and gray control strips in sync with the LCD during PCM playback. No new setting is needed.
+**Rename a drum in two actions.** Highlight its row in the Drum Rack. Hold **SELECT** until Quick Edit appears, release it and press **A** on **0 RENAME**. Choose a quick name or **CUSTOM**, then confirm with **A**. This changes the whole row label, even when the cursor is on an empty step. The sound, engine and hits stay in place. Save the song to keep the label.
+
+| Quick Edit on a drum | Windows on PU1 |
+| --- | --- |
+| ![Drum Rack with 0 Rename selected](previews/guide/renameQuick.png) | ![Windows with 0 Rename PU1 above Channel Rack](previews/guide/windowRename.png) |
+
+**From the Channel Rack**, tap **SELECT**, then **↑** and **A**. The first entry reads **0 RENAME** followed by the current target. On the Drums group, choose a row. **B** cancels. To reach the tempo strip, go up once more from **0 RENAME**. **SELECT** twice still opens the shortcut guide.
+
+The Channel Rack and Bass FX panels draw their grids in shorter passes. The scope and stereo XY monitor give the sequencer time to advance during a view change. On the original Game Boy, the editor keeps the light center and gray control strips in sync with the LCD during PCM playback. No new setting is needed.
 
 Open a melodic channel's Sound Designer, start playback and use **SELECT** to switch between **OSC** and **ENV**. Pick Attack, Decay, Sustain or Release with **↑ / ↓**. Tap **← / →** to change the value. The number updates first. The curve catches up as you finish turning the control.
 
 While playing, quick adjustments to the same ADSR control form one undo step. Change rows or pause for a little over half a second to start a new one. To undo from the rack, hold **SELECT** until the shortcuts appear, then press **←** for Undo or **→** for Redo. The available history depth depends on unused save slots. Existing v9 songs still load without conversion.
 
-To try an existing set, keep matching filenames such as `Pocket-DAW-RC9.gb` and `Pocket-DAW-RC9.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
+To try an existing set, keep matching filenames such as `Pocket-DAW-RC10.gb` and `Pocket-DAW-RC10.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
 
-Studio includes the RC9 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
+Studio includes the RC10 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
 
 ## Alpha 45.0 · Quick Edit and save protection
 
@@ -166,9 +174,13 @@ In the Piano Roll or on a Drum Rack row, **hold SELECT** for Quick Edit. Choose 
 | --- | --- |
 | Melodic note or sustain | Length, duplicate, velocity, slide, speed, roll, pitch, zoom and tools. B restores the original step after a slide edit. Slide speed is shared. |
 | Empty melodic step | Zoom, roll brush and tools. Zoom switches between 8 and 16 steps while stopped. |
-| Drum hit | Roll, velocity, pan, pitch, drum piano, Drum Lab, row options and tools. |
-| Empty pad | Drum piano, Drum Lab, row options, fill every two steps and tools. |
+| Drum hit | Rename the row, roll, velocity, pan, pitch, drum piano, Drum Lab, row options and tools. |
+| Empty pad | Rename the row, drum piano, Drum Lab, row options, fill every two steps and tools. |
 | Drum piano | Zoom and velocity/pan lanes. On a hit, edit pitch, roll, velocity and pan directly. |
+
+| Empty pad | Active drum hit | Rename on DMG |
+| --- | --- | --- |
+| ![Quick editing an empty pad](previews/guide/quickPad.png) | ![Quick editing pan](previews/guide/quickKit.png) | ![Monochrome Rename](previews/guide/renameQuick-dmg.png) |
 
 ## Workflow & Polish
 
@@ -361,7 +373,8 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 | Home | ↑ ↓ then A | Continue, New Song, Open Song, Templates or Settings |
 | Rack, piano, drums or playlist | Tap Select | Show all eight windows by name |
 | Windows | ↑ ↓ or ← → then A | Channel Rack, Sound Browser, Piano Roll, Playlist, Mixer, Songs, Monitor or Settings |
-| Windows | ↑ from Channel Rack | Focus tempo, loop/song mode and the active pattern |
+| Windows | ↑ from Channel Rack | Select 0 Rename for the active channel or drum |
+| Windows | ↑ from 0 Rename | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
 | Channel Rack | ↑ ↓, then ← → | Pick a channel. Left opens Sound Designer. Right enters step 1. B returns to the channel name. Press B again to return Home. |
 | Channel name | A | Open Instrument actions for this channel |
@@ -524,7 +537,7 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 
 **Select + Down** opens the selected drum row. Choose **Engine/Edit** and use **Left / Right** on Engine to switch between WAV and Noise. A auditions the sound. Changes affect all eight patterns. Hits, pitch, rolls, velocity, pan and the row name move together. Switching needs a free row of the other type, except for Kick. The two engines use different sounds.
 
-**Rename** changes the label only. Choose a quick name or **Custom** for up to eight characters. Left / Right moves the cursor, Up / Down changes a character, A saves and B cancels. **Auto** restores the instrument name. Labels are stored in the ROM's SAV. Older Studio project exports omit these optional labels.
+**Rename** changes the label only. Hold **SELECT** on a drum row and press **A** on **0 RENAME**, or tap **SELECT** and select **0 RENAME** above Channel Rack. Choose a quick name or **Custom** for up to eight characters. Left / Right moves the cursor, Up / Down changes a character, A saves and B cancels. **Auto** restores the instrument name. Labels are stored in the ROM's SAV. Older Studio project exports omit these optional labels.
 
 **Move Up / Down** reorders the row. Hold **B** and press **Up / Down** for the same action directly in the rack. Kick stays at the top.
 
@@ -945,9 +958,9 @@ Eat **11 fruits on each map** to unlock the next one. After a short celebration 
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio RC9 with the factory sample bank](previews/studio-simple.png)
+![Pocket DAW Studio RC10 with the factory sample bank](previews/studio-simple.png)
 
-Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC9 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC10 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
 
 #### F1 · Samples
 

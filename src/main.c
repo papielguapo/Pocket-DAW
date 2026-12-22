@@ -105,11 +105,35 @@ void read_cache(void){
 // The DMG split must be callable even with an unmirrored PCM bank
 // selected. Keep both the STAT vector and its leaf ISR in fixed ROM.
 volatile uint8_t footer_line=127;
-void band_lcd(void) __critical __interrupt {
-    // LYC is armed one line early. Change shades during horizontal blank.
-    while(STAT_REG&2u){}
-    if(LYC_REG==15){BGP_REG=0xe4;LYC_REG=footer_line;}
-    else{BGP_REG=0xe5;LYC_REG=15;}
+// Save only AF. The last wait keeps the path from the STAT read to the
+// interrupted VRAM instruction shorter than mode 2, even at the end of HBlank.
+void band_lcd(void) __naked {
+    __asm
+        push af
+00001$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00001$
+        ldh a, (_LYC_REG)
+        cp #15
+        jr nz, 00002$
+        ld a, #0xe4
+        ldh (_BGP_REG), a
+        ld a, (#_footer_line)
+        jr 00003$
+00002$:
+        ld a, #0xe5
+        ldh (_BGP_REG), a
+        ld a, #15
+00003$:
+        ldh (_LYC_REG), a
+00004$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00004$
+        pop af
+        reti
+    __endasm;
 }
 ISR_VECTOR(VECTOR_STAT,band_lcd)
 void sample_input(void){
@@ -749,10 +773,11 @@ void trigger(uint8_t ch, uint8_t note) {
         /* DMG budget: one bass sample plus one drum sample. Snare/clap outrank hats. */
         if(_cpu!=CGB_TYPE) {
             uint8_t other;
-            CRITICAL {
-                for(other=0;other<4;++other)if(other!=ch&&pcm_active[other]){
-                    if((in->wave==3&&pcm_kind[other]==0)||(in->wave!=3&&pcm_kind[other]!=0))pcm_active[other]=0;
-                }
+            // The timer may retrigger a voice but cannot replace its kind.
+            // A single atomic byte clears it without blocking the LCD split.
+            uint8_t bass=in->wave==3;
+            for(other=0;other<4;++other){
+                if(other!=ch&&bass==(pcm_kind[other]==0))pcm_active[other]=0;
             }
         }
         route(pulse?0:ch,pan[ch]);
@@ -997,12 +1022,18 @@ void draw(void) {
         for(y=0;y<4;++y) {
             if(y==track)text(0,4+y*3,">");
             text(2,4+y*3,roles[y]);text(10,4+y*3,y==3?"STEP RACK":sound_label(y));
-            {uint16_t active=0;
-            if(y>=2)for(k=y==2?0:1;k<(y==2?1:10);k++)active|=project.hits[pattern][k];
-            for(x=0;x<16;++x){
-                v=(project.notes[pattern][y][x]||(active&((uint16_t)1<<x)))?97:((x/4)&1)?105:96;
-                if(playing&&play_step==x&&source_pat(y)==pattern)v=v==97?99:98;
-                tile(x+3,5+y*3,v);}
+            {
+                uint16_t active=0;
+                uint8_t *notes=project.notes[pattern][y],*out=screen+103+60u*y;
+                if(y>=2)for(k=y==2?0:1;k<(y==2?1:10);k++)active|=project.hits[pattern][k];
+                // Advance one hit bit with each cell. The transport runs
+                // outside this loop, so its marker can be applied once.
+                for(x=0;x<16;++x){
+                    out[x]=(*notes++||(active&1))?97:(x&4)?105:96;
+                    active>>=1;
+                }
+                if(playing&&play_step<16&&source_pat(y)==pattern)
+                    out[play_step]=out[play_step]==97?99:98;
             }
         }
     } else if(page==1) {
@@ -1190,7 +1221,8 @@ void main(void) {
     fresh_project();run(13,3);load_project();message=0;nav=(options&4)?3:0;
     TMA_REG=_cpu==CGB_TYPE?224:192; TIMA_REG=TMA_REG; TAC_REG=0x04;
     add_VBL(sample_input);add_TIM(timer_tick);add_SIO(link_irq);
-    if(_cpu!=CGB_TYPE){LYC_REG=15;STAT_REG=0x40;}
+    // The DAW uses background tiles. Only Pocket Worm needs sprite DMA.
+    if(_cpu!=CGB_TYPE){DISABLE_OAM_DMA;LYC_REG=15;STAT_REG=0x40;}
     set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
     cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
     EX[0x1f02]=0;input_read=input_write=0;input_previous=joypad();input_repeat=0;

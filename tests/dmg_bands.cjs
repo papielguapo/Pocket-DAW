@@ -2,10 +2,12 @@
 // playing. Test the actual background pixels, including the split edges.
 const assert=require("assert");
 module.exports=function testBands({M,e,press,frames,read,write,state,check,finishSetup,projectAddress,symbols}){
- const all=[],framesPer=16;
+ const all=[],framesPer=process.argv.includes("--long")?128:16;
+ const bpm=Number((process.argv.find(s=>s.startsWith("--bpm="))||"--bpm=150").slice(6));
+ assert(Number.isInteger(bpm)&&bpm>=40&&bpm<=240);
  press("down");press("A");press("A");finishSetup();
  const addr=projectAddress;
- write(addr+1035,3);write(addr+1048,0);write(addr+1056,1);write(addr+1057,150);write(symbols._song_mode,1);
+ write(addr+1035,3);write(addr+1048,0);write(addr+1056,1);write(addr+1057,bpm);write(symbols._song_mode,1);
  for(let c=0;c<4;c++)write(addr+1075+8*c,0);
  for(const j of [0,4,8,12])for(let ch=0;ch<3;ch++){
    write(addr+16*ch+j,ch===2?13:37+ch*7);write(addr+512+16*ch+j,4);
@@ -107,9 +109,9 @@ module.exports=function testBands({M,e,press,frames,read,write,state,check,finis
 
  const counts={};
  for(const k of ["header","body","footer","changed","pcm"])counts[k]=all.filter(o=>o[k]).length;
- console.log(JSON.stringify(counts));
- assert.equal(all.length,528);
- assert(counts.pcm>240,"not enough live PCM frames");
+ console.log(JSON.stringify({bpm,frames:all.length,...counts}));
+ assert.equal(all.length,33*framesPer);
+ assert(counts.pcm>15*framesPer,"not enough live PCM frames");
  assert.equal(counts.header+counts.body+counts.footer+counts.changed,0,"unstable DMG palette");
- console.log("PASS DMG bands over",all.length,"frames in 33 editor states");
+ console.log("PASS DMG bands over",all.length,"frames in 33 editor states at",bpm,"BPM");
 };

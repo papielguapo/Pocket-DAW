@@ -116,17 +116,17 @@ static void audition(uint8_t restore){
 // The SELECT timer bytes become the cursor and sheet while help owns the LCD.
 // Only expose actions that can run at this step. Opening the sheet never paints.
 enum { Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_PAN,Q_DRUMROLL,Q_DRUMVEL,Q_DRUMPITCH,
-       Q_PIANO,Q_LAB,Q_ROW,Q_ZOOM,Q_TOOLS,Q_BRUSH,Q_LANES,Q_FILL,Q_SOUND,Q_PAINT,Q_USED,Q_NONE };
+       Q_PIANO,Q_LAB,Q_ROW,Q_ZOOM,Q_TOOLS,Q_BRUSH,Q_LANES,Q_FILL,Q_SOUND,Q_PAINT,Q_USED,Q_RENAME,Q_NONE };
 static void quick_edit(uint8_t open){
     static const char * const names[]={
         "LENGTH / DUP","VELOCITY","SLIDE/SPEED","ROLL","PITCH","PAN","ROLL","VELOCITY","PITCH",
-        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2","NOTE SOUND","PAINT SOUND","USED SOUNDS"
+        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2","NOTE SOUND","PAINT SOUND","USED SOUNDS","0 RENAME"
     };
     static const uint8_t note[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_ZOOM,Q_TOOLS,Q_NONE};
     static const uint8_t pulse[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_SOUND,Q_PAINT,Q_USED,Q_ZOOM,Q_TOOLS,Q_NONE};
     static const uint8_t blank[]={Q_ZOOM,Q_BRUSH,Q_TOOLS,Q_NONE};
-    static const uint8_t hit[]={Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_DRUMPITCH,Q_PIANO,Q_LAB,Q_ROW,Q_TOOLS,Q_NONE};
-    static const uint8_t pad[]={Q_PIANO,Q_LAB,Q_ROW,Q_FILL,Q_TOOLS,Q_NONE};
+    static const uint8_t hit[]={Q_RENAME,Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_DRUMPITCH,Q_PIANO,Q_LAB,Q_ROW,Q_TOOLS,Q_NONE};
+    static const uint8_t pad[]={Q_RENAME,Q_PIANO,Q_LAB,Q_ROW,Q_FILL,Q_TOOLS,Q_NONE};
     static const uint8_t pitched[]={Q_DRUMPITCH,Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_LANES,Q_ZOOM,Q_TOOLS,Q_NONE};
     static const uint8_t rest[]={Q_ZOOM,Q_LANES,Q_TOOLS,Q_NONE};
     uint8_t *h=EX+0x1f02,i,n=0,e=open?0:proedges,x=cursor;
@@ -155,6 +155,7 @@ static void quick_edit(uint8_t open){
     if(e&J_A){
         i=items[h[2]];
         h[0]=0;dirty=1;b_used=1;
+        if(i==Q_RENAME){run(25,255);return;}
         if(playing){pattern=p;EX[0x1f87]=1;}
         if(i==Q_ZOOM){EX[0x1f49]=EX[0x1f49]!=1;return;}
         if(i==Q_TOOLS){tools_open=1;tool_choice=0;return;}
@@ -228,7 +229,7 @@ static void quick_edit(uint8_t open){
     else if(i==Q_LAB)text(0,16,"EDIT DRUM SOUND");
     else if(i==Q_TOOLS)text(0,16,"SELECT COPY MOVE");
     else if(i==Q_FILL)text(0,16,"PREVIEW THEN APPLY");
-    else if(i==Q_ROW)text(0,16,"EDIT DRUM CHANNEL");
+    else if(i==Q_ROW||i==Q_RENAME)text(0,16,"EDIT DRUM CHANNEL");
     else if(i==Q_PITCH||i==Q_DRUMPITCH)text(0,16,"TUNE THIS NOTE");
     else if(!drum&&!playing)text(0,16,"START:REC");
     else text(0,16,playing?"PLAYING":has?"CURRENT HIT":"EMPTY STEP");

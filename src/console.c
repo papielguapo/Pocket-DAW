@@ -200,7 +200,16 @@ static void panel_draw(uint8_t color){
             else run(11,14);
             replot=0;
         }
-        for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+        {
+            uint8_t *out=screen+61;
+            for(y=0;y<6;++y){
+                for(x=0;x<18;++x)*out++=t++;
+                out+=2;
+            }
+        }
+        // Scope upload and control rows share this redraw. Service
+        // playback here, with bank 3 restored and VBK still zero.
+        if(playing)run(1,0);
         scroll_rail(8,sel,total);
         for(i=0;i<4;i++){
             y=9+i*2;id=menu[first+i];v=panel_value(id,0);

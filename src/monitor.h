@@ -98,9 +98,20 @@ static void point(uint8_t *buf,uint8_t x,uint8_t y,uint8_t shade){
     if(shade&1)q[0]|=mask;
     if(shade&2)q[1]|=mask;
 }
+// A view switch should not hold the transport for a full XY upload.
+// The monitor owns wave_plot. Playback uses bank 3 and separate PCM blocks.
+static void scope_tiles(uint8_t first,uint8_t count,const uint8_t *tiles){
+    while(playing&&count>18){
+        set_bkg_data(first,18,tiles);
+        run(1,0);
+        first+=18;count-=18;tiles+=288;
+    }
+    set_bkg_data(first,count,tiles);
+    if(playing)run(1,0);
+}
 static void grid_init(void){
     run(22,121);
-    set_bkg_data(164,36,XY);
+    scope_tiles(164,36,XY);
 }
 static int8_t bound(int16_t v){return v>11?11:v< -11?-11:v;}
 // Reconstruct simultaneous left and right points when PCM taps are absent.
@@ -326,10 +337,14 @@ static void monitor_view(uint8_t op){
             memset(visits,0,996);memset(pathX,13,144);
             // Start the whole trail at stereo centre with matching reference counts.
             visits[28*13+13]=72;dots[6*14+6]=8;
-            set_bkg_data(200,54,diamondTiles);
-            for(y=0;y<14;y++)for(x=0;x<14;x++){
-                i=x+y==6||x+y==20?201:x==7+y||y==7+x?200:x==6?202:y==6?203:0;
-                largeGrid[y*14+x]=i;tile(x+3,y+2,i);
+            scope_tiles(200,54,diamondTiles);
+            for(y=0;y<14;y++){
+                uint8_t *out=screen+43+20u*y,*grid=largeGrid+14u*y;
+                for(x=0;x<14;x++){
+                    i=x+y==6||x+y==20?201:x==7+y||y==7+x?200:x==6?202:y==6?203:0;
+                    *grid++=i;*out++=i;
+                }
+                if(playing&&!(y&3))run(1,0);
             }
             tile(9,8,214);text(1,1,"XY");text(8,1,inputs[source]);text(0,4,"L");text(19,4,"R");
             text(1,16,PAD_LR ":SOURCE " PAD_UD ":VIEW");
@@ -343,6 +358,7 @@ static void monitor_view(uint8_t op){
             for(y=2;y<8;y++)memset(screen+y*20+1,0,18);
             text(0,3,"L");text(0,6,"R");
         }
+        if(playing)run(1,0);
         text(16,1,chip?"APU":"SIM");
         for(y=9;y<=12;y+=3){
             text(0,y,y==9?"L":"R");text(2,y+1,"PK");text(9,y+1,"RMS");text(18,y+1,"DB");

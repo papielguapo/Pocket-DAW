@@ -142,6 +142,8 @@ liveCellUndo 4
 rapidDrum rack
 rapidDrum piano
 renameFlow
+renameWindows
+renameQuick
 renameNoise
 aliases
 legacyAliases
@@ -246,6 +248,9 @@ def run(case):
 if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=5) as pool:
         jobs = [(model, case) for case in CASES for model in ("cgb","dmg")]
-        results = list(pool.map(run, jobs + [("dmg", "dmgBands")]))
+        bands = [("dmg", "dmgBands")] + [
+            ("dmg", f"dmgBands --long --bpm={bpm}") for bpm in (123, 199, 240)
+        ]
+        results = list(pool.map(run, bands + jobs))
     print(f"{sum(results)}/{len(results)} passed")
     raise SystemExit(0 if all(results) else 1)

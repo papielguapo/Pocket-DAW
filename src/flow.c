@@ -147,7 +147,7 @@ static void windows(uint8_t op){
     uint8_t i,x,active=nav?icon:page==1?2:page==2?3:0;
     if(op<10){
         if(op==9){
-            if(active==8)return;
+            if(active>=8)return;
             x=(active*5+1)>>1;
             memset(attributes+20+x,9,2);
         }else if(_cpu==CGB_TYPE){
@@ -162,10 +162,13 @@ static void windows(uint8_t op){
             tile(2,i+4,17+i);
             text(4,i+4,names[i]);
         }
-        text(4,12,"MORE / SHORTCUTS");tile(0,4+icon,30);run(24,31);
-        text(1,14,PAD_UD " " PAD_LR ":CHOOSE");text(1,15,PAD_UP " FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
+        text(4,12,"MORE / SHORTCUTS");
+        tile(2,3,16);text(4,3,"RENAME");
+        text(11,3,drum_piano?"DRUM":page==7?(rack_plus?"DRUMS":"DRUM"):track==3?"DRUMS":track==2?"BASS":track?"PU2":"PU1");
+        tile(0,icon==9?3:4+icon,30);run(24,31);
+        text(1,14,PAD_UD " " PAD_LR ":CHOOSE");text(1,15,PAD_UP " FROM 0:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
     }else{
-        memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+260,3,20);memset(attributes+280,8,80);
+        memset(attributes+60,0,300);memset(attributes+(icon==9?60:80+20*icon),9,20);memset(attributes+260,3,20);memset(attributes+280,8,80);
     }
 }
 extern uint8_t drum_brush;

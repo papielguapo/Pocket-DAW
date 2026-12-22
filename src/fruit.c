@@ -361,7 +361,11 @@ static void fruit_update(void){
     uint16_t now=clock_read();
     if(e&J_START){transport();dirty=1;return;}
     if(rank_view){rank_input(e);moved=now;return;}
-    if(e&J_B){HIDE_SPRITES;worm_palette(0);nav=wave_plot[511];b_used=dirty=1;return;}
+    if(e&J_B){
+        HIDE_SPRITES;
+        if(_cpu!=CGB_TYPE){DISABLE_OAM_DMA;}
+        worm_palette(0);nav=wave_plot[511];b_used=dirty=1;return;
+    }
     if(!auto_worm&&(paused||over)&&(e&J_DOWN)){no_walls^=1;dirty=1;return;}
     if(!auto_worm&&(paused||over)&&(e&J_UP)){rank_view=dirty=1;return;}
     if(e&J_SELECT){
@@ -487,6 +491,7 @@ void worm_bank(uint8_t op){
     if(op>=10){pulse_ui(op);return;}
     if(op==5){
         wave_plot[511]=nav;no_walls=named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;
+        if(_cpu!=CGB_TYPE){ENABLE_OAM_DMA;}
         if(!song_mode){song_mode=1;song_pos=0;}
         if(!playing&&linkmode!=3&&linkmode!=5)transport();
         read_progress();restart();return;

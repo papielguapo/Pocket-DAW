@@ -126,7 +126,7 @@ static void step_fx(void){
         if(t==2)project.fx[pat][1]=slides;else if(t<2)MIX->pulseSlides[pat][t]=slides;
     }else if(!effect){
         for(i=14;i;i--)if(notes[i-1]&&!notes[i+1]&&!notes[i]&&length[i-1]<=2){
-            if(t==2){proarg=pat;run(25,240+i);}
+            if(t==2){proarg=(pat<<4)|i;run(25,217);}
             notes[i+1]=notes[i-1];length[i+1]=1;v[i+1]=7;
         }
     }else for(i=0;i<16;i++)if(notes[i]){

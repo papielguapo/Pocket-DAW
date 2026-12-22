@@ -132,6 +132,21 @@ main
 latency
 livePaintPulse
 rapidPaint
+aliases
+legacyAliases
+rowEdit
+navAudio idle
+navAudio rack
+navAudio windows
+navAudio switch
+navAudio playlist
+navAudio browser
+navAudio bassBrowse
+navAudio kitBrowse
+navAudio mixer
+navAudio piano
+navAudio drums
+navAudio loop
 timedBeat holds plugRun
 monitor runningSwitch
 monitor scopeZoom
@@ -161,6 +176,7 @@ quickBack
 contextHelp
 drumpaint
 patterncopy
+clipboard
 save
 wormGlobal
 fruit

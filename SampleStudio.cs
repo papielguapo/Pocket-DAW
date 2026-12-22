@@ -57,7 +57,7 @@ partial class Kit : Form {
         variants.SelectedIndex=0;
     }
     Button[] pads=new Button[10];
-    Color dark=Color.FromArgb(15,24,39),slate=Color.FromArgb(46,64,80),lime=Color.FromArgb(158,241,86),orange=Color.FromArgb(255,152,36);
+    Color dark=Color.FromArgb(8,17,42),slate=Color.FromArgb(28,57,104),lime=Color.FromArgb(176,246,52),orange=Color.FromArgb(255,157,24);
     Label status,title,detail;
     Panel scope=new Panel();
     NumericUpDown root=new NumericUpDown();
@@ -185,8 +185,9 @@ partial class Kit : Form {
     }
     protected override void OnPaintBackground(PaintEventArgs e){
         base.OnPaintBackground(e);
-        using(var rail=new SolidBrush(Color.FromArgb(58,78,94))){
+        using(var rail=new SolidBrush(Color.FromArgb(18,39,81))){
             e.Graphics.FillRectangle(rail,0,0,Width,66);
+            using(var line=new SolidBrush(orange))e.Graphics.FillRectangle(line,0,66,Width,2);
             if(currentView==0){
                 e.Graphics.FillRectangle(rail,775,88,1,562);
                 e.Graphics.FillRectangle(rail,24,148,730,1);
@@ -286,11 +287,17 @@ partial class Kit : Form {
         L("Arrastra WAV a la lista",795,636,264,10,Color.LightGray);
         RefreshGroup();
     }
+    Bitmap StudioBadge(){
+        using(var file=typeof(Kit).Assembly.GetManifestResourceStream("badge.png")){
+            if(file==null)return Icon.ToBitmap();
+            using(var image=Image.FromStream(file))return new Bitmap(image);
+        }
+    }
     Kit(){
-        Text="Pocket DAW Studio   /   Simple   /   Alpha 12";AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(1080,673);DoubleBuffered=true;BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+        Text="Pocket DAW Studio   /   Studio Edition";AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(1080,673);DoubleBuffered=true;BackColor=dark;Font=new Font("Segoe UI",10,FontStyle.Bold);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        var logo=new PictureBox{Bounds=new Rectangle(14,3,68,66),Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};Controls.Add(logo);
-        L("POCKET DAW",91,10,242,20,orange);L("STUDIO   /   SIMPLE",94,42,270,10,Color.White);
+        var logo=new PictureBox{Bounds=new Rectangle(14,3,68,66),Image=StudioBadge(),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};Controls.Add(logo);
+        L("POCKET DAW",91,10,242,20,orange);L("STUDIO EDITION",94,42,270,10,Color.White);
         int sampleStart=Controls.Count;
         Library();
         var open=B("Abrir ROM .gb",24,90,188,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.gb"})if(Discard()&&f.ShowDialog()==DialogResult.OK)LoadFile(f.FileName);});

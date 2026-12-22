@@ -152,6 +152,7 @@ static uint8_t shape(void){
     return cat;
 }
 static void apply(uint8_t test){
+    if(test&&playing)return;
     uint8_t ch=cat<2?cat:cat==9?3:2,kind=cat-3,w=shape(),prev=0;
     Instrument original=project.inst[ch],*in=project.inst+ch;
     uint8_t saved_env[5],saved_level=0;
@@ -292,19 +293,13 @@ static void browser_input(void){
 }
 
 static void browser_scope(void){
-    uint8_t old=0,w=shape();
+    uint8_t w=shape();
     if(shown_cat==cat&&shown_index==index)return;
     shown_cat=cat;shown_index=index;
     proarg=cat<2?cat:cat<4?2:3;
     propmode=cat<3?10:cat==9?6+index:cat-3;
-    // Show the candidate sound, retaining the current kit until A is released.
-    if(cat<2){old=project.inst[cat].duty;project.inst[cat].duty=w;}
-    else if(cat==2){old=project.inst[2].wave;project.inst[2].wave=w;}
-    else if(cat<9){old=project.song[cat+5];project.song[cat+5]=index;}
-    rack_preview=1;run(11,14);rack_preview=0;
-    if(cat<2)project.inst[cat].duty=old;
-    else if(cat==2)project.inst[2].wave=old;
-    else if(cat<9)project.song[cat+5]=old;
+    // Pass the candidate to the renderer without changing the playing patch.
+    rack_preview=1+(cat<3?w:index);run(11,14);rack_preview=0;
 }
 static void scroll_rail(uint8_t rows,uint8_t sel,uint8_t count){
     uint8_t i,at=9+((rows-2)*sel+(count>>1))/(count-1);

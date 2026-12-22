@@ -59,6 +59,7 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed)dirty=1;return 1;
     }
     if(tools_open){
+        if(run(25,240))return 1;
         if(page==1&&(pressed&(J_LEFT|J_RIGHT))){
             EX[0x1f49]=EX[0x1f49]!=1;tools_open=0;dirty=1;return 1;
         }

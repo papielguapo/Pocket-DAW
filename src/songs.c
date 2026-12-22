@@ -157,7 +157,7 @@ static void label_trailer(Mix *m,uint8_t write,uint16_t code){
         uint8_t invalid=m->labelTag[0]!='D'||(!legacy&&m->labelTag[1]!='S')||m->labelTag[2]!=(uint8_t)code||m->labelTag[3]!=(code>>8);
         if(invalid)memset(m->labels,0,81);
         if(invalid||legacy)memset((uint8_t*)m+2399,0,33);
-        for(i=0;i<9;i++)m->labels[i][8]=0;
+        if((uint8_t)*((uint8_t*)m+2326)!=254)for(i=0;i<9;i++)m->labels[i][8]=0;
     }
 }
 void store_song(void) {
@@ -316,9 +316,11 @@ static void panel_fader(uint8_t upload){
         VBK_REG=1;set_bkg_tiles(0,y+1,20,1,attributes+pos);VBK_REG=0;
     }
 }
+// The transport is in bank 1. Always switch through the fixed dispatcher.
 static void render_scope(void){
     uint8_t x,y,k,v,z,top,bottom,last=24,level=project.inst[proarg].volume;
     uint8_t kind=propmode,shape=project.inst[proarg].wave,amount=0;
+    uint8_t candidate=nav==7?rack_preview:0,channel=proarg;
     uint16_t noise=0x5a31;
     uint8_t noisy=kind<10&&is_noise(kind),code=0,tail=0,period=1;
     if(noisy){
@@ -330,13 +332,19 @@ static void render_scope(void){
     uint8_t mask=128,*column=wave_plot,*dot;
     if(proarg==3){PRO_BANK(4);level=(level*(MIX->level[3+kind]&15)+7)/15;PRO_BANK(3);}
     if(nav==7)level=12;
+    if(candidate&&channel==2&&kind==10)shape=candidate-1;
     if(kind<6&&!noisy){
         uint8_t idx=kind?3+kind:2;
+        uint8_t original=project.song[8+kind];
+        if(candidate)project.song[8+kind]=candidate-1;
         scope_bytes(kind);
+        if(candidate)project.song[8+kind]=original;
         // The clip renderer handles reverse, start and gate in one pass.
         if(mixpage==2){run(22,120);goto upload_scope;}
         PRO_BANK(4);amount=kind?(MIX->level[idx]>>4)&7:MIX->drive;PRO_BANK(3);
     }
+    // All candidate data is local now. Sequencer hits must use the real kit.
+    if(candidate)rack_preview=0;
     memset(wave_plot,0,SCOPE_BYTES);
     // Fine dotted grid and center reference.
     for(x=0;x<18;x++)for(y=0;y<6;y++){
@@ -345,6 +353,7 @@ static void render_scope(void){
         if(x%3==0){p[4]=p[8]=p[12]=128;}
     }
     for(x=0;x<144;x++){
+        if(playing&&!(x&7))run(1,0);
         k=(x>>1)&31;
         if(kind<6&&!noisy){
             v=SCOPE_RAW[x];
@@ -356,8 +365,8 @@ static void render_scope(void){
             noise=(noise>>1)|((uint16_t)bit<<14);
             if(code&8)noise=(noise&~64)|(bit<<6);}
             v=x/(4+tail*3);raw=(noise&1?1:-1)*(v<15?15-v:0);
-        }else if(proarg<2){
-            v=project.inst[proarg].duty;
+        }else if(channel<2){
+            v=candidate?candidate-1:project.inst[channel].duty;
             raw=k<(v==3?24:4<<v)?13:-13;
         }else{
             v=k>>1;
@@ -381,7 +390,17 @@ static void render_scope(void){
         last=y;
     }
 upload_scope:
-    set_bkg_data(128,108,wave_plot);
+    // A single 108-tile VRAM transfer can span multiple step boundaries.
+    // Transfer a row at a time during playback, never from the timer ISR.
+    if(playing&&!rack_preview){
+        column=wave_plot;
+        for(x=128;x<236;x+=18){
+            run(1,0);
+            set_bkg_data(x,18,column);
+            column+=288;
+        }
+        run(1,0);
+    }else set_bkg_data(128,108,wave_plot);
     set_bkg_data(236,sizeof(panel_art)/16,panel_art);
 }
 static const uint8_t mixer_art[]={
@@ -532,7 +551,7 @@ static uint8_t change_engine(void){
     a=k+3;b=d+3;PRO_BANK(4);
     for(p=0;p<8;p++)swap_bytes(MIX->pat[p].velocity[a],MIX->pat[p].velocity[b],16);
     swap_bytes(MIX->level+a,MIX->level+b,1);swap_bytes(MIX->pan+a,MIX->pan+b,1);
-    swap_bytes((uint8_t*)DRUM_LABEL(k),(uint8_t*)DRUM_LABEL(d),9);
+    i=9;if(EX[2326])i=6;swap_bytes((uint8_t*)DRUM_LABEL(k),(uint8_t*)DRUM_LABEL(d),i);
     i=MIX->mute[a];
     MIX->mute[a]=(MIX->mute[b]&1)|(i&28)|2|((d>=6?d-5:d==5?4:d)<<5);
     MIX->mute[b]=(MIX->mute[b]&28)|(i&225);
@@ -550,13 +569,14 @@ static void row_options(uint8_t op){
     static const char alphabet[]=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
     uint8_t k=track==3?6+rack_row:rack_row,e=proedges,i,b=choice<11?9:11,n=b==9?2:5;
     int8_t delta=e&(J_DOWN|J_RIGHT)?1:e&(J_UP|J_LEFT)?-1:0;
+    if(choice>=16&&page!=7&&!drum_piano)k=track+10;
     if(op==22){
         if(!e)return;dirty=1;
         if(e&J_START){transport();return;}
         if(e&J_B){
             b_used=1;
             if(choice==17)choice=16;
-            else if(choice==16)choice=13;
+            else if(choice==16&&page==7)choice=13;
             else{nav=choice=0;}
             return;
         }
@@ -566,7 +586,7 @@ static void row_options(uint8_t op){
                 if(!(e&J_A))return;
                 for(i=0;i<9;i++)NAMEBUF[i]=0;
                 if(PRESET==10){
-                    PRO_BANK(4);memcpy(wave_plot,DRUM_LABEL(k),9);PRO_BANK(3);
+                    PRO_BANK(4);run(25,240+k);PRO_BANK(3);
                     for(i=0;i<8;i++)NAMEBUF[i]=wave_plot[i]?wave_plot[i]:' ';
                     LETTER=0;choice=17;return;
                 }
@@ -581,7 +601,7 @@ static void row_options(uint8_t op){
                 for(i=8;i&&NAMEBUF[i-1]==' ';i--)NAMEBUF[i-1]=0;
             }
             remember_change();for(i=0;i<9;i++)wave_plot[i]=NAMEBUF[i];
-            PRO_BANK(4);memcpy(DRUM_LABEL(k),wave_plot,9);PRO_BANK(3);
+            PRO_BANK(4);proarg=k;run(25,253);PRO_BANK(3);
             mark_changed();nav=choice=0;return;
         }
         if(delta)choice=b+(choice-b+n+delta)%n;
@@ -626,6 +646,7 @@ static void channels(uint8_t op){
     static const char * const role[]={"KICK","SNARE","CLAP","PERC","CRASH","HI-HATS","+ HATS","+ CLAP","+ CRASH"};
     static const uint8_t order[]={4,1,3,7,5,2,6,8,9};
     uint8_t i,k,e=proedges;
+
     if(op==22){
         if(!e)return;dirty=1;
         if(e&J_START){transport();return;}
@@ -647,7 +668,7 @@ static void channels(uint8_t op){
             k=order[i];PRO_BANK(4);m=MIX->mute[k+3];PRO_BANK(3);
             f=rack_voice(k);
             text(2,4+i,!(m&28)?role[i]:k<6?kit_name(k):f==6?"HI-HAT":f==7?"SNARE":f==8?"CLAP":"CRASH");
-            PRO_BANK(4);if(DRUM_LABEL(k)[0]){memset(screen+82+20*i,0,10);text(2,4+i,DRUM_LABEL(k));}PRO_BANK(3);
+            PRO_BANK(4);if(run(25,240+k)){memset(screen+82+20*i,0,10);text(2,4+i,(char*)wave_plot);}PRO_BANK(3);
             text(12,4+i,k<6&&(k!=4||!(m&128))?"W":"N");
             text(14,4+i,!i?"FIXED":m&2?"OFF":"ON");
         }
@@ -667,7 +688,7 @@ static void channels(uint8_t op){
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
     if(op==26){proarg=change_engine();return proarg;}
-    if(op>=22&&op<=24){if(choice>=9)row_options(op);else channels(op);return 0;}
+    if(op>=22&&op<=24){if(choice>=18)run(25,op+199);else if(choice>=9)row_options(op);else channels(op);return 0;}
     if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
     if(op==29){set_bkg_data(236,sizeof(panel_art)/16,panel_art);return 0;}

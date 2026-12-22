@@ -200,7 +200,7 @@ static void panel(void){
             if(j<2){proarg=y;run(26,24+j);}else if(j<3||!v)text(2,y,voices[j]);
             else text(2,y,j<9?kit_name(j-3):voices[3+rack_voice(j-3)]);
             PRO_BANK(4);
-            if(j>=4&&DRUM_LABEL(j-3)[0]){memset(screen+20*y+2,0,10);text(2,y,DRUM_LABEL(j-3));}
+            if(j&&run(25,j>=4?237+j:249+j)){memset(screen+20*y+2,0,10);text(2,y,(char*)wave_plot);}
             if(j==staff){tile(1,y,30);memset(attributes+20*y+1,9,18);}
             if(MIX->mute[j]&1)text(13,y,"M");else number(13,y,MIX->level[j]&15);
             text(17,y,(MIX->pan[j]&3)==1?"L":(MIX->pan[j]&3)==2?"R":"C");

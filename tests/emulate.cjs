@@ -70,7 +70,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode"].some(x=>process.argv.includes(x));
+ const useSong=["oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio"].some(x=>process.argv.includes(x));
  if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
@@ -111,6 +111,64 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="navAudio"){
+   const mode=process.argv[4]||"rack";
+   const seq=mode==="windows"?["select","right","right","left","left","B"]:
+     mode==="switch"?["select","right","right","A","B"]:
+     ["playlist","mixer","piano"].includes(mode)?["right","right","left","left"]:
+     ["down","down","down","up","up","up"];
+   if(mode==="playlist")bar(3);
+   if(mode==="browser"){bar(1);check("nav",7);}
+   if(mode==="bassBrowse"){go("down",2);bar(1);check("nav",7);}
+   if(mode==="kitBrowse"){go("down",3);bar(1);check("nav",7);}
+   if(mode==="mixer"){bar(4);check("nav",6);}
+   if(mode==="piano"){bar(2);check("page",1);}
+   if(mode==="drums"){go("down",3);press("right");press("A");check("page",7);}
+   if(mode==="loop")write(symbols._song_mode,0);
+   const song=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
+   const before=song(),gaps=[],views=new Set(),guard=symbols.s__HEAP;
+   const captureAudio=process.env.POCKET_NAV_AUDIO?[]:null;
+   for(let i=0;i<32;i++)write(guard+i,0xa5);
+   press("start");check("playing",1);
+   let last=0,prev=state("play_step"),skips=0,quiet=0,maxQuiet=0,blocks=0,changes=0;
+   for(let f=0;f<1440;f++){
+     const key=seq[Math.floor(f/24)%seq.length];
+     if(mode!=="idle"&&(f%24===0||f%24===5))M["_set_joyp_"+key](e,f%24===0?1:0);
+     const goal=M._emulator_get_ticks_f64(e)+70224;
+     while(M._emulator_get_ticks_f64(e)<goal){
+       const ev=M._emulator_run_until_f64(e,goal);assert(!(ev&24));
+       if(ev&2){
+         const a=M._get_audio_buffer_ptr(e),buf=M.HEAPU8;
+         if(captureAudio)captureAudio.push(Buffer.from(buf.subarray(a,a+4096)));
+         blocks++;
+         for(let j=a+2;j<a+4096;j+=2){
+           if(buf[j]===buf[j-2]&&buf[j+1]===buf[j-1])quiet++;
+           else {quiet=0;changes++;}
+           maxQuiet=Math.max(maxQuiet,quiet);
+         }
+       }
+     }
+     views.add(state("nav")+"/"+state("page"));
+     const next=state("play_step");
+     if(next<16&&next!==prev){
+       if(last)gaps.push(f-last);
+       skips+=((next-prev+16)%16)-1;prev=next;last=f;
+     }
+     check("playing",1);
+   }
+   const stats={mode,views:[...views],steps:gaps.length+1,skips,max:Math.max(...gaps),
+     long:gaps.filter(g=>g>9).length,blocks,changes,flatMs:Math.round(maxQuiet/44.1)};
+   console.log(JSON.stringify(stats));
+   if(captureAudio)fs.writeFileSync(process.env.POCKET_NAV_AUDIO,Buffer.concat(captureAudio));
+   // Let the last browser preview return from drawing before inspecting RAM.
+   frames(90);assert(before.equals(song()));assert(blocks>490&&changes>1000);
+   assert.equal(skips,0,"navigation skipped a step at frame resolution");
+   assert(Math.abs(stats.steps-240)<=2,"unexpected transport drift");
+   assert(stats.max<=(mode==="idle"?8:dmg?17:12),"late transport during navigation");
+   if(mode==="windows"||mode==="switch")assert(views.size>1);
+   for(let i=0;i<32;i++)assert.equal(read(guard+i),0xa5,"navigation stack guard "+i);
+   console.log("PASS navAudio",JSON.stringify(stats));return;
+ }
  if(process.argv[3]==="compatWrite"||process.argv[3]==="compatRead"){
    const notes=()=>Buffer.from(Array.from({length:1024},(_,j)=>read(projectAddress+j)));
    if(process.argv[3]==="compatWrite"){
@@ -942,6 +1000,34 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let j=0;j<4;j++){press("down");press("right");check("track",3);}
    go("up",4);check("track",2);combo(["select","down"]);press("A");press("left");check("track",2);expectText(1,14,"OTHER BANK FULL");
    console.log("PASS custom name, engine back, full bank");return;
+ }
+ if(process.argv.includes("legacyAliases")){
+   press("down");press("A");press("A");finishSetup();
+   press("up");press("right");press("A");check("page",7);
+   combo(["B","select"]);press("A");go("down",5);press("A");expectText(3,4,"OPEN HAT");press("B");
+   if(state("zone"))press("B");
+   press("down");check("track",0);press("A");check("nav",5);go("down",10);press("A");press("A");
+   for(let i=0;i<8;i++){go("up",i+1);if(i<7)press("right");}
+   press("A");expectText(10,4,"ABCDEFGH");
+   bar(5);press("down");press("A");check("message",1);
+   press("down");press("A");check("nav",22);press("A");check("message",2);press("B");
+   expectText(10,4,"ABCDEFGH");press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"OPEN HAT");
+   console.log("PASS legacy drum label migration and eight characters");return;
+ }
+ if(process.argv.includes("aliases")){
+   press("down");press("A");press("A");finishSetup();
+   for(let ch=0;ch<3;ch++){
+     check("track",ch);press("A");check("nav",5);go("down",10);expectText(3,8,"RENAME");
+     press("A");check("choice",16);press("A");check("choice",17);go("up",ch+1);press("A");check("nav",0);
+     expectText(10,4+ch*3,"ABC"[ch]);press("down");
+   }
+   press("A");check("nav",5);go("down",9);expectText(3,8,"RENAME");press("A");check("choice",18);press("A");check("choice",16);press("down");press("A");expectText(3,4,"SNARE");
+   combo(["B","select"]);check("tools_open",1);expectText(3,4,"RENAME");press("A");check("choice",16);press("A");expectText(3,4,"HI-HAT");
+   press("B");bar(5);press("down");press("A");check("message",1);
+   press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
+   for(let ch=0;ch<3;ch++)expectText(10,4+ch*3,"ABC"[ch]);
+   press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"HI-HAT");
+   console.log("PASS aliases and SAV reload");return;
  }
  if(process.argv.includes("rowEdit")){
    const p=projectAddress,hit=(pat,k)=>p+1119+20*pat+2*k;
@@ -1982,7 +2068,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      if(v===1&&!drum)assert.equal(read(projectAddress+2),37);
      press("down");
    }
-   assert(list.length>9);press("B");check("nav",5);check("choice",drum?11:3);
+   assert(list.length>9);press("B");check("nav",5);check("choice",drum?12:3);
    console.log("PASS producer stamps",list.join(","));return;
  }
  if(process.argv.includes("cutTail")){
@@ -2553,7 +2639,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(projectAddress+1075)>>4,id);write(projectAddress+64*id,42);assert.equal(read(projectAddress),37);
    console.log("PASS independent clip",id);return;
  }
- const tool=n=>{combo(["B","select"]);check("tools_open",1);if(n>6)go("up",13-n);else go("down",n);press("A");};
+ const tool=n=>{combo(["B","select"]);check("tools_open",1);const extra=state("page")===7&&!state("rack_plus")?1:0;if(n>6)go("up",13-n);else go("down",n+extra);press("A");};
  if(process.argv.includes("patterncopy")){
    const p=projectAddress;press("down");press("A");press("A");finishSetup();
    press("up");press("right");press("A");check("page",7);

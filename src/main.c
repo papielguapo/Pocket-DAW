@@ -66,10 +66,11 @@ void library_bank(uint8_t op);
 void create_bank(uint8_t op);
 void perform_bank(uint8_t op);
 void visuals(uint8_t op);
+static void service_display(void);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -919,13 +920,13 @@ static void advance_transport(void) {
     }
 }
 
-// Bound the time between sequencer updates during a live grid repaint.
-// Only run on the pinned editor, with bank 3 mapped, outside a control
-// gesture and never while the link, launch queue or follow view owns time.
-static void service_piano(void) {
-    if(playing&&page==1&&!nav&&!studio&&!linkmode&&!live&&!dj_next&&
-       dirty&&EX[0x1f87]&&!EX[0x1f88]&&!tools_open&&!sound_dialog&&!confirm_action)
-        advance_transport();
+// Only at bank-neutral boundaries, with VBK=0. Dirty prevents sequencer
+// marker writes while the new frame is incomplete. Keep clock owners and
+// screens with step callbacks on their original path.
+static void service_display(void) {
+    if(!playing||!dirty||linkmode||live||dj_next||nav==18||nav==27)return;
+    if(EX[0x1f88]&&!song_mode)return;
+    if((uint16_t)(clock_read()-consumed)>=2)advance_transport();
 }
 void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
@@ -998,6 +999,7 @@ void draw(void) {
             }else if(y==11)memset(line,0,16);
             line+=20;
         }
+        service_display();
         // Existing notes stay visible on scale-locked rows.
         for(x=0;x<16;x++){
             y=floor_note+11-piano_pitch[x];
@@ -1062,12 +1064,17 @@ void draw(void) {
     if(tools_open)draw_tools();
     if(confirm_action)draw_confirm();
 paint:
-    service_piano();
-    if(nav<3)run(9,4);run(13,1);run(16,10);run(21,1);
+    service_display();
+    if(nav<3)run(9,4);
+    service_display();
+    run(13,1);
+    service_display();
+    run(16,10);run(21,1);
     if(_cpu==CGB_TYPE)run(21,30);
-    service_piano();
+    service_display();
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE) {
+        service_display();
         if(!studio&&nav<3){
         memset(attributes,0,sizeof(attributes));
         memset(attributes,1,20);
@@ -1093,7 +1100,11 @@ paint:
             }
         }
         }
-        if(nav<3)run(9,5);run(13,2);run(16,11);run(21,2);VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
+        if(nav<3)run(9,5);
+        service_display();
+        run(13,2);run(16,11);run(21,2);
+        service_display();
+        VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
     }
     dirty=0;
 }
@@ -1179,7 +1190,8 @@ void main(void) {
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
         // Coalesce intermediate sequencer redraws during bursts of input.
         // Process each edge (including releases) and keep the playback clock live.
+        if(dirty&&playing&&nav==7&&input_read!=input_write)continue;
         if(dirty&&!nav&&input_read!=input_write&&(studio?playing&&tab==12:page<=2||page==7))continue;
-        if(dirty){service_piano();run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
+        if(dirty){service_display();run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
     }
 }

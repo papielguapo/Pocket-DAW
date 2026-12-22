@@ -81,9 +81,10 @@ static uint8_t pcm_row(void){
     return (page==7||drum_piano)&&(track==3||k);
 }
 static void action(void){
-    if(choice==((removable()||has_slide())?12:11)){nav=30;field=2;choice=0;dirty=1;return;}
+    if(choice==9+has_slide()){run(25,255);return;}
+    if(choice==((removable()||has_slide())?13:12)){nav=30;field=2;choice=0;dirty=1;return;}
     if(has_slide()&&choice==6){run(16,4);return;}
-    uint8_t item=choice-(has_slide()&&choice>6);
+    uint8_t item=choice-(has_slide()&&choice>6)-(choice>9+has_slide());
     nav=0;
     if(!choice)piano();
     else if(item==1)browser();
@@ -146,13 +147,13 @@ static void menus(void){
     }
     if(!e)return;dirty=1;
     if(nav==5){
-        n++;
+        n+=2;
         if(dx<0){choice=choice<6?6:choice<12&&n>12?12:0;return;}
         if(dx>0&&!choice){browser();return;}
         if(dx>0&&(choice==2||choice==(has_slide()?7:6))){nav=31;run(24,choice==2?20:21);return;}
         if(choice==3&&dx>0){nav=30;field=2;choice=0;return;}
         // Right opens safe rows. Removing a drum still requires A and confirmation.
-        if(dx>0&&!(choice==11&&removable())){action();return;}
+        if(dx>0&&!(choice==12&&removable())){action();return;}
     }
     if(nav==12){
         if(e&J_SELECT){memory_view^=1;return;}

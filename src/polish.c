@@ -322,12 +322,12 @@ static void tool_panel(void){
 
 static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
 static void draw_tools(void){
-    uint8_t i,n,first=(tool_choice/6)*6;tool_panel();
-    for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
+    uint8_t i,n,first=(tool_choice/6)*6,shift=page==7&&!rack_plus,act=tool_choice-shift;tool_panel();
+    for(i=0;i<6;++i){n=first+i;if(n>=13+shift)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,shift&&!n?"RENAME":tool_names[n-shift]);}
     text(0,16,"A:CHOOSE B:CANCEL");
     if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08  PAUSED":PAD_LR ":ZOOM 16  PAUSED");return;}
-    if((tool_choice==4&&!phrase_count)||(tool_choice==12&&!drums_clipboard))text(0,17,"COPY FIRST");
-    else if(phrase_count&&tool_choice<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
+    if((act==4&&!phrase_count)||(act==12&&!drums_clipboard))text(0,17,"COPY FIRST");
+    else if(phrase_count&&act<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
     else text(0,17,PAD_UD ":EDIT TOOLS");
 }
 // Pattern-local instrument choices. Only the unused high three bits of
@@ -613,7 +613,7 @@ void polish(uint8_t op){
     if(op==37){patch_input();return;}
     if(op==38||op==39){patch_draw(op==39);return;}
     if(op==43){text(0,propmode,arrangement_label(proarg));return;}
-    if(op==35){rack_names();run(26,10);return;}
+    if(op==35){rack_names();run(26,10);run(25,254);return;}
     if(op==34){tool_panel();return;}
     if(op==33){draw_tools();return;}
     if(op==30){browser_guide();return;}

@@ -468,7 +468,7 @@ static void drum_grid(uint8_t color){
         }else{
             tile(0,y,k==i?30:0);a=is_noise(i);tile(1,y,project.hits[pattern][i]?7:6);
             PRO_BANK(4);v=MIX->mute[3+i]&28;PRO_BANK(3);
-            PRO_BANK(4);j=DRUM_LABEL(i)[0];if(j)text(3,y,DRUM_LABEL(i));PRO_BANK(3);
+            PRO_BANK(4);j=run(25,240+i);if(j)text(3,y,(char*)wave_plot);PRO_BANK(3);
             if(j){}else if(i==4&&a)text(3,y,"KICK");else if(i>=6&&v){
                 v=rack_voice(i);
                 text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");

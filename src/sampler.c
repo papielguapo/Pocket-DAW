@@ -361,7 +361,108 @@ static uint8_t pulse_file(uint8_t op){
     if(used)memcpy(PU_DATA,r+8,PU_BYTES);else memset(PU_DATA,0,PU_BYTES);
     PRO_BANK(3);return 1;
 }
+extern uint8_t rack_plus;
+uint8_t rack_list(uint8_t *list);
+const char *kit_name(uint8_t kind);
+// Each group of three drums stores 3 x 6 bytes plus one melodic alias.
+// Bytes 6/7 in each row belong to the alias, never to the drum move operation.
+static void pack_alias(uint8_t *p,const uint8_t *s){
+    uint8_t i;
+    for(i=0;i<8;i+=4,s+=4,p+=3){
+        uint8_t a=s[0]?s[0]-31:0,b=s[1]?s[1]-31:0,c=s[2]?s[2]-31:0,d=s[3]?s[3]-31:0;
+        p[0]=a|(b<<6);p[1]=(b>>2)|(c<<4);p[2]=(c>>4)|(d<<2);
+    }
+}
+static uint8_t aliases(uint8_t op){
+    uint8_t i,j,k,e=proedges,list[9],buf[6],n;
+    uint8_t *p,*q;
+    if(op<224){
+        n=rack_list(list);
+        if(choice>=18+n)choice=18;
+        if(op==221){
+            if(!e)return 0;
+            dirty=1;
+            if(e&J_B){nav=5;choice=9;b_used=1;return 0;}
+            if(e&J_START)transport();
+            if(!n)return 0;
+            if(e&J_UP)choice=choice==18?17+n:choice-1;
+            if(e&J_DOWN)choice=choice==17+n?18:choice+1;
+            if(e&J_A){
+                k=list[choice-18];track=k<6?2:3;rack_row=k<6?k:k-6;
+                page=7;drum_piano=rack_plus=0;choice=16;EX[0x1f34]=0;
+            }
+        }else if(op==222){
+            memset(screen+40,0,320);text(1,2,"RENAME DRUM");
+            for(i=0;i<n;i++){
+                k=list[i];PRO_BANK(4);j=aliases(240+k);PRO_BANK(3);
+                text(3,4+i,j?(char*)wave_plot:k<6?kit_name(k):k==6?"HI-HAT":k==7?"SNARE":k==8?"CLAP":"CRASH");
+                text(15,4+i,is_noise(k)?"NOI":"WAV");
+            }
+            tile(1,choice-14,30);text(0,16,"A:RENAME");text(0,17,"B:BACK");
+        }else{
+            memset(attributes+40,0,320);memset(attributes+20*(choice-14),9,20);memset(attributes+320,8,40);
+        }
+        return 0;
+    }
+    if(op==240){
+        if(page!=7||rack_plus||(e&J_B))return 0;
+        if(e&J_UP)tool_choice=tool_choice?tool_choice-1:13;
+        if(e&J_DOWN)tool_choice=tool_choice==13?0:tool_choice+1;
+        if(e)dirty=1;
+        if(!(e&J_A))return 1;
+        if(tool_choice){
+            if((tool_choice==5&&!phrase_count)||(tool_choice==13&&!drums_clipboard))return 1;
+            --tool_choice;return 0;
+        }
+        tools_open=0;op=255;
+    }
+    if(op==255){
+        nav=17;choice=track==3&&page!=7&&!drum_piano?18:16;
+        EX[0x1f34]=page==7||drum_piano?0:10;dirty=1;return 1;
+    }
+    if(op==254){
+        PRO_BANK(4);
+        for(i=0;i<3;i++)if(aliases(250+i)){
+            memset(screen+90+i*60,0,9);text(10,4+i*3,(char*)wave_plot);
+        }
+        PRO_BANK(3);return 0;
+    }
+    k=op==253?proarg:op-240;
+    if(!k||k>12)return 0;
+    if((uint8_t)EX[2326]!=254){
+        if(k<10){
+            if(op==253)memcpy(DRUM_LABEL(k),wave_plot,9);
+            else memcpy(wave_plot,DRUM_LABEL(k),9);
+            return wave_plot[0];
+        }
+        if(op!=253){memset(wave_plot,0,9);return 0;}
+        for(i=0;i<9;i++){
+            p=(uint8_t*)MIX->labels[i];pack_alias(p,p);p[6]=p[7]=0;p[8]=254;
+        }
+    }
+    if(k<10)p=(uint8_t*)DRUM_LABEL(k);
+    else{
+        p=buf;q=(uint8_t*)MIX->labels[(k-10)*3]+6;
+        for(i=0;i<6;i+=2,q+=9){p[i]=q[0];p[i+1]=q[1];}
+    }
+    if(op==253){
+        pack_alias(p,wave_plot);
+        if(k>=10){
+            q=(uint8_t*)MIX->labels[(k-10)*3]+6;
+            for(i=0;i<6;i+=2,q+=9){q[0]=p[i];q[1]=p[i+1];}
+        }
+        return 1;
+    }
+    for(i=0;i<8;i+=4,p+=3){
+        wave_plot[i]=p[0]&63;wave_plot[i+1]=((p[0]>>6)|(p[1]<<2))&63;
+        wave_plot[i+2]=((p[1]>>4)|(p[2]<<4))&63;wave_plot[i+3]=p[2]>>2;
+    }
+    for(i=0;i<8;i++)if(wave_plot[i])wave_plot[i]+=31;
+    wave_plot[8]=0;return wave_plot[0];
+}
 uint8_t sampler_bank(uint8_t op){
+    if(op>=240||(op>=221&&op<=223))return aliases(op);
+
     if((op==7||op==10)&&track<2){pulse_put(pattern,track,cursor,op==10&&PU_PAINT(track)<=19?PU_PAINT(track):0);return 0;}
     if(op>=218&&op<=220){if(op!=218)memset(EX+0x1f5c,0,3);return pulse_file(op);}
     if(op==216)return cuts();
@@ -401,8 +502,8 @@ uint8_t sampler_bank(uint8_t op){
     }
     else if(op>=112&&op<=208)hear(op-112,0);
     else if(op>=224&&op<240)return selected_slot(op-224);
-    else if(op>240){
-        put_lock(proarg,op-239,get_lock(proarg,op-241));PRO_BANK(4);
+    else if(op==217){
+        uint8_t pat=proarg>>4,i=proarg&15;put_lock(pat,i+1,get_lock(pat,i-1));PRO_BANK(4);
     }
     return 0;
 }

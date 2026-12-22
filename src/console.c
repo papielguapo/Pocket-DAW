@@ -168,6 +168,7 @@ static void panel_draw(uint8_t color){
         number(13,1,sel+1);tile(15,1,15);number(16,1,total);tile(19,1,5);
         text(1,2,scope_kind<6?kit_name(scope_kind):scope_kind<10?noise[scope_kind-6]:
              strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
+        if(strip<3&&scope_kind>=10)run(26,19);
         text(16,2,scope_kind<6?"PCM":scope_kind<10?"NOI":"OSC");
         if(replot&&(!playing||replot==1)){proarg=ch;propmode=scope_kind;run(11,14);replot=0;}
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
@@ -287,7 +288,7 @@ static void mixer_draw(uint8_t c){
             if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j]&3;PRO_BANK(3);
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
-        vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?PAD_LR ":STRIP " PAD_UD ":OPEN":field>=2?PAD_LR ":STRIP " PAD_UD ":SWITCH":PAD_LR ":STRIP " PAD_UD ":VALUE");
+        run(26,14);vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?PAD_LR ":STRIP " PAD_UD ":OPEN":field>=2?PAD_LR ":STRIP " PAD_UD ":SWITCH":PAD_LR ":STRIP " PAD_UD ":VALUE");
         text(0,16,strip?"A:NEXT HOLD A:EDIT":"A:MONITOR");text(0,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);
@@ -295,7 +296,7 @@ static void mixer_draw(uint8_t c){
             x=4*i;memset(attributes+60+x,i==strip?1:0,3);
             for(y=4;y<12;y++){attributes[20*y+x]=y==4?5:y<7?1:2;attributes[20*y+x+1]=attributes[20*y+x+2]=i==strip?1:6;}
         }
-        memset(attributes+320,8,20);
+        run(26,15);memset(attributes+320,8,20);
         for(i=0;i<5;i++){
             x=4*i;memset(attributes+240+x,strip==i?1:3,3);
             attributes[260+x]=5;attributes[262+x]=2;

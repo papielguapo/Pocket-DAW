@@ -981,6 +981,39 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    snap("pulseBassRack");bar(3);expectText(0,5,"BAS");expectText(0,7,"BAS");snap("pulseBassList");
    console.log("PASS dual bass presets and labels");return;
  }
+ if(process.argv.includes("pulseReturn")){
+   press("down");press("A");press("A");finishSetup();
+   for(let ch=0;ch<2;ch++){
+     if(ch)press("down");
+     for(const [preset,role] of [[12,"KICK"],[2,ch?"MELODY":"HARMONY"],[16,"BASS"],[2,ch?"MELODY":"HARMONY"]]){
+       bar(1);
+       const curr=Number(text(15,2,2))-1;
+       assert(curr>=0&&curr<19,"browser position "+text(0,2,20));
+       if(curr!==preset)go(curr<preset?"down":"up",Math.abs(curr-preset));
+       press("A");press("B");if(state("nav")===7)press("B");if(state("nav")===1)press("B");
+       expectText(2,4+ch*3,role);if(preset===2)expectText(10,4+ch*3,"PLUCK");
+       if(!dmg)assert.equal(read(symbols._attributes+82+ch*60),8+(preset===2?ch+2:preset===12?4:5));
+     }
+   }
+   console.log("PASS Kick and bass to Pluck on both pulse strips");return;
+ }
+ if(process.argv.includes("multiBrush")){
+   const ch=Number(process.argv[4]||0),p=projectAddress+ch*16;
+   press("down");press("A");press("A");finishSetup();go("down",ch);bar(2);
+   press("A");hold();press("up");check("choice",11);go("left",7);
+   expectText(8,15,"KICK DEEP");expectText(6,17,"A:TRY");
+   press("up");check("choice",10);press("A");expectText(8,13,"KICK DEEP");
+   press("B");go("right",2);expectText(0,2,"P13");press("A");expectText(0,2,"I13");
+   hold();go("up",2);press("A");expectText(8,13,"OFF");press("B");
+   go("right",2);press("A");hold();go("up",3);check("choice",9);
+   expectText(2,11,"USED");expectText(10,11,"02");snap("used"+ch);
+   press("right");press("left");press("A");expectText(8,13,"KICK DEEP");press("B");
+   bar(0);expectText(2,4+ch*3,"MULTI");bar(3);expectText(0,5+2*ch,"MIX");
+   snap("multiPlaylist"+ch);bar(4);expectText(4+4*ch,3,"MIX");snap("multiMixer"+ch);
+   press("start");check("playing",1);frames(120);press("start");check("playing",0);
+   assert(read(p)&&read(p+2)&&read(p+4));
+   console.log("PASS mixed pulse brush, used sounds, rack, playlist, mixer and play",ch);return;
+ }
  if(process.argv.includes("pulseNote")){
    const ch=Number(process.argv[4]||0),p=projectAddress+ch*16;
    press("down");press("A");press("A");finishSetup();go("down",ch);bar(2);
@@ -990,7 +1023,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      write(0x4000,3);return v;};
    for(const [x,id,name] of [[0,17,"BASS SUB"],[2,13,"KICK DEEP"],[4,3,"PLUCK"]]){
      if(x)go("right",2);
-     press("A");assert(read(p+x));hold();check("nav",8);press("up");check("choice",9);
+     press("A");assert(read(p+x));hold();check("nav",8);press("up");check("choice",11);
      go(id>10?"left":"right",Math.min(id,20-id));assert.equal(get(x),id);
      expectText(8,15,name);if(x===2)snap("pulseNote"+ch);
      press("B");check("nav",0);expectText(0,2,"I"+String(id).padStart(2,"0"));
@@ -1001,7 +1034,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      assert.equal(read(symbols._attributes+20*y+x+4),ink,"note color "+x);
    }
    press("left");hold();press("A");press("B");assert.equal(get(5),3,"duplicate");
-   bar(0);snap("pulseRack"+ch);
+   bar(0);expectText(2,4+ch*3,"MULTI");expectText(10,4+ch*3,"03 SOUNDS");snap("pulseRack"+ch);
    if(!dmg)for(const [x,ink] of [[0,5],[2,4],[4,ch+2]])assert.equal(read(symbols._attributes+103+60*ch+x),ink,"rack "+x);
    bar(5);press("down");press("A");check("message",1);
    write(0x4000,1);write(0xa510+ch*10,0);write(0x4000,3);
@@ -1387,6 +1420,27 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    check("cursor",12);check("playing",1);
    assert.equal(times.length,12);assert(Math.max(...times)<=(dmg?20:14));
    console.log("PASS burst delays",process.argv[2],JSON.stringify(times));return;
+ }
+ if(process.argv.includes("livePaintPulse")){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   const times=[],guard=symbols.s__HEAP;
+   for(let i=0;i<32;i++)write(guard+i,0xa5);
+   press("start");check("playing",1);
+   for(let j=0;j<8;j++){
+     if(j)press("right");check("cursor",j);
+     M._set_joyp_A(e,1);let f=0;
+     for(let k=1;k<=36;k++){
+       frames(1);if(k===10)M._set_joyp_A(e,0);
+       if(!f&&read(projectAddress+j))f=k;
+     }
+     frames(44);times.push(f);check("playing",1);
+   }
+   hold();press("up");check("choice",11);go("left",7);press("B");bar(0);
+   expectText(2,4,"MULTI");bar(3);bar(4);check("playing",1);
+   for(let i=0;i<32;i++)assert.equal(read(guard+i),0xa5,"stack guard "+i);
+   console.log("live frames",times);assert(times.every(f=>f>0));
+   press("start");check("playing",0);
+   console.log("PASS live note writes, preset edit, stack guard",times.join(","));return;
  }
  if(process.argv.includes("latency")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);
@@ -2114,7 +2168,24 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    snap("diamondFull");press("A");expectText(3,17,"LIVE");frames(30);let frozen=Buffer.from(Array.from({length:144},(_,i)=>read(symbols._wave_plot+1630+i))),step=state("play_step");
    frames(44);assert.deepEqual(Buffer.from(Array.from({length:144},(_,i)=>read(symbols._wave_plot+1630+i))),frozen);check("playing",1);assert.notEqual(state("play_step"),step);press("B");check("nav",16);expectText(1,17,"A:FULL");
    for(let name of ["PU1","PU2","WAV","NOI","MIX"]){press("right");expectText(10,1,name);expectText(1,1,"SCOPE");expectText(0,9,"L");expectText(0,12,"R");expectText(9,10,"RMS");expectText(2,13,"PK");frames(40);snap("xy"+name);}
-   press("down");expectText(0,3,"L");expectText(0,6,"R");frames(40);snap("stereo");press("up");
+   press("down");expectText(0,3,"L");expectText(0,6,"R");frames(40);snap("stereo");
+   if(process.argv.includes("scopeZoom")){
+     expectText(1,17,"A:FULL");press("A");check("nav",16);
+     expectText(0,5,"L");expectText(0,12,"R");expectText(1,17,"A:HOLD");
+     for(let i=280;i<320;i++)assert.equal(read(symbols._screen+i),0,"tips covered scope");
+     const sweep=()=>{blanking();return Buffer.from(Array.from({length:14*18},(_,i)=>read(0x9800+(2+Math.floor(i/18))*32+1+i%18))).toString("hex")};
+     let framesSeen=new Set(),gap=0,worst=0,last=state("play_step");
+     for(let k=0;k<180;k++){
+       frames(1);framesSeen.add(sweep());gap++;
+       if(last!==state("play_step")){last=state("play_step");worst=Math.max(worst,gap);gap=0;}
+     }
+     assert(framesSeen.size>10);assert(worst<=12,"stereo timing "+worst);snap("scopeFull");
+     press("A");expectText(3,17,"LIVE");const phase=sweep();frames(37);assert.equal(sweep(),phase);
+     press("A");expectText(3,17,"HOLD");press("right");expectText(10,1,"PU1");press("left");
+     press("B");check("nav",16);expectText(9,10,"RMS");check("playing",1);
+     console.log("PASS zoom stereo, hold, source, transport, return, step gap",worst);return;
+   }
+   press("up");
    press("start");expectText(1,17,"A:FULL");check("playing",0);frames(40);assert.deepEqual(trace(),stopped);press("select");check("nav",1);press("B");check("nav",0);
    const runningSwitch=process.argv.includes("runningSwitch")||process.argv.includes("cgb");if(runningSwitch)press("start");bar(4);check("nav",6);if(!runningSwitch)press("start");frames(24);check("strip",1);snap("strip");
    const position=()=>Array.from({length:8},(_,i)=>read(symbols._screen+85+20*i)).join(",");

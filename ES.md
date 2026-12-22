@@ -6,6 +6,10 @@ Al grabar con A o MIDI, la preescucha respeta el sonido del patrón y el sample 
 
 **Guardado** · Usa una ranura libre para tomas importantes. La consola comprueba los datos escritos antes de confirmar el guardado. Si aparece ERROR, mantén la consola encendida y prueba otra ranura. Una sobrescritura interrumpida puede dejar la ranura incompleta. Guarda también una copia del SAV con su ROM, que contiene los samples.
 
+**Alpha 13.7** · En PU1 o PU2 mantén A sobre una nota. Sube una vez desde LENGTH para SOUND, dos para PAINT y tres para USED. En USED recorre los presets con ← → y pulsa A para copiar uno al pincel. PAINT en OFF desactiva el pincel. MULTI indica familias distintas en un patrón. En Playlist y Mixer aparece MIX.
+
+En SELECT → Monitor pulsa ↑ o ↓ para elegir SCOPE o XY. A amplía cualquiera de las vistas. Durante la reproducción, A congela o reanuda el gráfico y B vuelve a los medidores.
+
 **Alpha 13.6** · En Bass → Wave / ADSR pulsa ↑ desde el primer control y → dos veces desde PCM para elegir SPEECH. Baja, cambia de sílaba con ← → y escucha con A. Pinta las sílabas en Piano Roll. SMP queda para canciones antiguas. En PU1 o PU2 mantén A sobre una nota y sube desde LENGTH hasta SOUND.
 
 **Pocket Worm** · Entra con ↑ ↑ ↓ ↓ ← → ← →. Pulsa A para pausar y → para escoger Lines. Desde Clásico, ← salta al último mapa desbloqueado. A inicia la partida. Cada mapa pide 11 frutas y da paso al siguiente automáticamente. Pulsa A para saltar la espera. En pausa cambia de mapa con ← → para repetir cualquiera que hayas desbloqueado.

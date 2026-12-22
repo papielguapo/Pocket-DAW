@@ -37,6 +37,9 @@ wavStress empty play
 wavStress empty
 bassPair
 slicer
+pulseReturn
+multiBrush 0
+multiBrush 1
 pulseNote 0
 pulseNote 1
 voiceKeys
@@ -124,8 +127,10 @@ toneBank 2
 hearEdit
 main
 latency
+livePaintPulse
 timedBeat holds plugRun
 monitor runningSwitch
+monitor scopeZoom
 recordTake
 midiTake
 history

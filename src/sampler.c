@@ -362,8 +362,8 @@ static uint8_t pulse_file(uint8_t op){
     PRO_BANK(3);return 1;
 }
 uint8_t sampler_bank(uint8_t op){
-    if((op==7||op==10)&&track<2){pulse_put(pattern,track,cursor,0);return 0;}
-    if(op>=218&&op<=220)return pulse_file(op);
+    if((op==7||op==10)&&track<2){pulse_put(pattern,track,cursor,op==10&&PU_PAINT(track)<=19?PU_PAINT(track):0);return 0;}
+    if(op>=218&&op<=220){if(op!=218)memset(EX+0x1f5c,0,3);return pulse_file(op);}
     if(op==216)return cuts();
     if(op==1){
         uint8_t count=cuts();if(!count){if(!melodic())return 0;draw_guide();return 1;}

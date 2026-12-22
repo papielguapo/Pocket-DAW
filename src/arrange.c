@@ -52,7 +52,7 @@ static void prop(uint8_t e){
     uint8_t n=nav==10?12:9,s=track,v,*p,x,kind=rack_row+(track==2?0:6),base=nav==8?7:n;
     if((nav==8&&track==2&&project.inst[2].wave==3)||(nav==11&&kind&&!is_noise(kind)))n+=2;
     uint16_t bit=(uint16_t)1<<cursor;
-    if(nav==8&&track<2)n=10;
+    if(nav==8&&track<2)n=12;
     if(nav==8&&track==2&&run(25,0))n+=2;
     if(!e)return;dirty=1;
     if(e&J_B){
@@ -71,7 +71,7 @@ static void prop(uint8_t e){
     choice=(choice+n+(e&J_DOWN?1:e&J_UP?-1:0))%n;
     if(n==13&&choice>=9&&choice<=11)plot_step=1;
     if(!d&&!(e&J_A))return;
-    if(nav==8&&track<2&&choice==9){run(24,60);return;}
+    if(nav==8&&track<2&&choice>=9){if(choice==11)run(24,60);else run(26,17);return;}
     if(nav==8&&track<2){run(23,40);return;}
     if(nav==8&&n==13&&(choice==9||choice==10)){run(25,6);return;}
     if(nav==8&&(choice<base||choice>=n-2)){run(23,40);return;}

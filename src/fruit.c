@@ -442,7 +442,9 @@ static void fruit_update(void){
     dot(h);dot(dest);look();
 }
 
+#include "pulse_roles.h"
 void worm_bank(uint8_t op){
+    if(op>=10){pulse_ui(op);return;}
     if(op==5){
         wave_plot[511]=nav;no_walls=named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;
         if(!song_mode){song_mode=1;song_pos=0;}

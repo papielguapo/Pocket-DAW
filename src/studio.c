@@ -197,7 +197,7 @@ static void panel(void){
         for(i=0;i<5&&first+i<count;i++){
             j=strips[first+i];y=4+2*i;
             v=MIX->mute[j]&28;PRO_BANK(3);
-            if(j<3||!v)text(2,y,voices[j]);
+            if(j<2){proarg=y;run(26,24+j);}else if(j<3||!v)text(2,y,voices[j]);
             else text(2,y,j<9?kit_name(j-3):voices[3+rack_voice(j-3)]);
             PRO_BANK(4);
             if(j>=4&&DRUM_LABEL(j-3)[0]){memset(screen+20*y+2,0,10);text(2,y,DRUM_LABEL(j-3));}
@@ -447,7 +447,7 @@ uint8_t is_noise(uint8_t k);
 static void step_panel(uint8_t color){
     uint8_t i,n=9,k=rack_row+(track==2?0:6),v,base=nav==8?7:9;
     if(nav==8?track==2&&project.inst[2].wave==3:k&&!is_noise(k))n+=2;
-    if(nav==8&&track<2)n=10;
+    if(nav==8&&track<2)n=12;
     if(nav==8&&track==2&&run(25,0))n+=2;
     {
         uint8_t start=choice>1?choice-1:0,id,x,y,t=128,max,at=9+choice*6/(n-1);
@@ -490,7 +490,7 @@ static void step_panel(uint8_t color){
             if(n==13&&(id==9||id==10)){
                 run(25,80+i+(id==10?4:0));continue;
             }
-            if(nav==8&&track<2&&id==9){run(24,62);continue;}
+            if(nav==8&&track<2&&id>=9){if(id==11)run(24,62);else{proarg=id;run(26,20+i);}continue;}
             if(nav==8&&track==2&&id>=n-2)id=id-n+7;
             else if(id>=base&&!(nav==8&&track<2)){
                 PRO_BANK(4);v=MIX->pat[pattern].automation[nav==8?2:3][cursor];PRO_BANK(3);
@@ -522,7 +522,7 @@ static void step_panel(uint8_t color){
             slider(y,v);
         }
         if(n==13&&(choice==9||choice==10))run(25,9);
-        else run(23,41);
+        else if(nav==8&&track<2&&(choice==9||choice==10))run(26,18);else run(23,41);
     }
 }
 void studio_bank(uint8_t op){

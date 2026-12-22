@@ -136,7 +136,7 @@ static void piano_polish(uint8_t op){
     if(op==40){edit_piano_note();return;}
     // Keep the most relevant action visible while adjusting a note.
     if(nav==8){
-        if(track<2&&choice==9){text(0,17,PAD_LR ":SET A:TRY B:BACK");return;}
+        if(track<2&&choice==11){text(0,17,PAD_LR ":SET A:TRY B:BACK");return;}
         if(!choice){text(0,17,copy_target()?PAD_LR ":LEN A:DUP B:BACK":PAD_LR ":LEN LIMIT B:BACK");return;}
         if(choice==4){text(0,17,PAD_LR ":SET A:TRY B:BACK");return;}
         if(choice==2){

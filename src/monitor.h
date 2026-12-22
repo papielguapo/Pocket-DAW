@@ -177,7 +177,7 @@ static void mono_scope(void){
 static void sweep(void){
     uint8_t i,j,a,b,lo,hi,x,y,*col=scopebuf;
     int8_t v,l=0,r=0;
-    if(!beam){uint8_t old=chip;capture_pair();if(!largeXY&&old!=chip){text(16,1,chip?"APU":"SIM");set_bkg_tiles(16,1,3,1,screen+36);}}
+    if(!beam){uint8_t old=chip;capture_pair();if((!largeXY||!modeXY)&&old!=chip){text(16,1,chip?"APU":"SIM");set_bkg_tiles(16,1,3,1,screen+36);}}
     if(chip){l=traceL[beam];r=traceR[beam];}
     else for(j=0;j<4;j++){
         if(source&&source!=j+1)continue;
@@ -186,7 +186,7 @@ static void sweep(void){
         if(NR51_REG&(1u<<j))r+=v;
     }
     l=bound(l);r=bound(r);
-    if(largeXY){
+    if(largeXY&&modeXY){
         uint8_t k=beam*4,prev=k?k-1:71;
         x=13+((r-l)*6)/11;y=13-((r+l)*6)/11;
 
@@ -210,17 +210,19 @@ static void sweep(void){
         set_bkg_data(164+i,2,XY+16u*i);
         memcpy(XY+16u*i,gridbuf+16u*i,32);
     }else{
-        memset(col,0,6);
-        for(j=0;j<2;j++,col+=3){
-            a=phases[4+j];b=(11-(j?r:l))>>1;phases[4+j]=b;
+        // Reuse the same 18-column sweep. Only one column is uploaded.
+        uint8_t height=largeXY?7:3;
+        memset(col,0,height*2);
+        for(j=0;j<2;j++,col+=height){
+            a=phases[4+j];b=largeXY?13-(j?r:l):(11-(j?r:l))>>1;phases[4+j]=b;
             lo=a>>2;hi=b>>2;
             if(lo==hi)col[lo]=128+4*(a&3)+(b&3);
             else{
                 col[lo]=(lo<hi?144:148)+(a&3);col[hi]=(lo<hi?152:156)+(b&3);
-                if((lo==2&&!hi)||(hi==2&&!lo))col[1]=160;
+                for(i=(lo<hi?lo:hi)+1;i<(lo<hi?hi:lo);i++)col[i]=160;
             }
         }
-        set_bkg_tiles(1+beam,2,1,6,scopebuf);
+        set_bkg_tiles(1+beam,2,1,height*2,scopebuf);
     }
     if(++beam==18)beam=0;
 }
@@ -285,7 +287,7 @@ static void monitor_view(uint8_t op){
     }
     if(op==6){
         if(largeXY&&(e&J_B)){largeXY=freeze=0;dirty=b_used=1;return;}
-        if(!largeXY&&modeXY&&(e&J_A)){largeXY=dirty=1;return;}
+        if(!largeXY&&(e&J_A)){freeze=0;largeXY=dirty=1;return;}
         if(e&J_B){nav=0;dirty=b_used=1;return;}
         if(e&J_SELECT){nav=1;dirty=1;return;}
         if(e&J_START){freeze=0;transport();return;}
@@ -300,8 +302,8 @@ static void monitor_view(uint8_t op){
         }
         if(!dirty&&playing&&!freeze&&!prokeys){
             // Leave time for the next sequencer step after a long audio tick.
-            if(largeXY&&_cpu!=CGB_TYPE){if(phase<step_limit-(step_limit>>2))mono_scope();return;}
-            if(!largeXY&&((uint16_t)(clock_read()-consumed)>7||phase>step_limit-(step_limit>>2)))return;
+            if(largeXY&&modeXY&&_cpu!=CGB_TYPE){if(phase<step_limit-(step_limit>>2))mono_scope();return;}
+            if((!largeXY||!modeXY)&&((uint16_t)(clock_read()-consumed)>7||phase>step_limit-(step_limit>>2)))return;
             if(!largeXY&&(beam&1)&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
             wave_plot[1362]=0;
             if(largeXY&&!(beam%3))stereo(1);
@@ -312,6 +314,13 @@ static void monitor_view(uint8_t op){
         memset(screen+20,0,340);memset(samples,0,16);memset(held,0,4);
         text(1,1,freeze?"HOLD ":"SCOPE");tile(8,1,28);text(10,1,inputs[source]);tile(14,1,30);
         wave_plot[1362]=chip=headVU=beam=0;phases[4]=phases[5]=5;
+        if(largeXY&&!modeXY){
+            phases[4]=phases[5]=13;
+            text(0,5,"L");text(0,12,"R");text(16,1,"SIM");
+            text(1,16,PAD_LR ":SOURCE " PAD_UD ":VIEW");
+            text(1,17,playing?"A:HOLD      B:BACK":"START:PLAY  B:BACK");
+            stereo(0);return;
+        }
         if(largeXY){
             memset(screen+20,0,340);
             memset(visits,0,996);memset(pathX,13,144);
@@ -340,10 +349,10 @@ static void monitor_view(uint8_t op){
         }
         for(i=0;i<4;i++)text(1+i*5,15,inputs[i+1]);
         text(1,16,PAD_LR ":SOURCE " PAD_UD ":VIEW");
-        text(1,17,modeXY?"A:FULL      B:BACK":playing?freeze?"A:LIVE      B:BACK":"A:HOLD      B:BACK":"START:PLAY  B:BACK");
+        text(1,17,"A:FULL      B:BACK");
         stereo(0);
     }else{
-        if(largeXY){memset(attributes+20,2,300);memset(attributes+320,8,40);return;}memset(attributes+20,8,20);memset(attributes+28,9,7);
+        if(largeXY){memset(attributes+20,2,300);if(!modeXY){memset(attributes+20,8,20);memset(attributes+28,9,7);memset(attributes+36,11,3);}memset(attributes+320,8,40);return;}memset(attributes+20,8,20);memset(attributes+28,9,7);
         memset(attributes+36,11,3);memset(attributes+40,2,120);
 
         memset(attributes+160,0,200);

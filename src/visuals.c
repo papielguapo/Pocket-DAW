@@ -332,6 +332,7 @@ void visuals(uint8_t op){
             if(zone&&i==track)attributes[pos+23+cursor]=0;
         }
     }
-    if(!page&&color)run(24,65);
+    if(!page&&color){run(24,65);run(26,11);}
+    if(page==2)run(26,12+color);
     if(page==7&&color)for(y=5;y<16;y+=2)if(screen[20*y+3+cursor]==104||screen[20*y+3+cursor]==98)attributes[20*y+3+cursor]=0;
 }

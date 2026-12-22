@@ -20,6 +20,8 @@
 
 // Bank 1: gaps after each 1284-byte side block at multiples of 2048.
 // Ten bytes per pulse lane: eight packed low nibbles plus two high-bit masks.
+// Bank 3, following the 12-byte live record state.
+#define PU_PAINT(t) EX[0x1f5c+(t)]
 #define PU_DATA (EX+0x510u)
 #define PU_BYTES 160u
 #define PU_UNDO (PU_DATA+PU_BYTES)

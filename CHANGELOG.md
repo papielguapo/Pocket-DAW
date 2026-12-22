@@ -1,5 +1,12 @@
 # Pocket DAW Simple
 
+## Alpha 13.7
+
+- Restore melodic labels and colors after pulse drums or bass. Show MULTI for mixed families and MIX in compact views.
+- Browse sounds used in a pattern and paint new notes with a selected instrument on each pulse.
+- Expand stereo traces with A. Freeze the view independently of playback and return with B.
+- Retain the v9 save format and optional PUL1 instruments.
+
 ## Alpha 13.6
 
 - Choose Speech in Bass and sequence 36 original synthesized units in Piano Roll. Keep the six rows of sounds separate from the unit selector and envelope.

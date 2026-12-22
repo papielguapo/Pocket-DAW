@@ -4,6 +4,30 @@
 
 [English controls and walkthrough](README.md) | [Workflow](docs/Workflow.md)
 
+## Alpha 13.7 · Multiple instruments on one pulse
+
+| Channel Rack | Used sounds | Playlist | Mixer |
+|---|---|---|---|
+| ![Mixed pattern](previews/guide/pulseRack0.png) | ![Instrument list](previews/guide/used0.png) | ![Mix label](previews/guide/multiPlaylist0.png) | ![Mix strip](previews/guide/multiMixer0.png) |
+
+Hold **A** on a PU1 or PU2 note. From **Length**, press **↑** once for **Sound**, twice for **Paint**, or three times for **Used**.
+
+| Control | Left / right | A |
+|---|---|---|
+| Sound | Assign a preset to this note. AUTO follows the pattern, then the channel. | Audition while stopped. |
+| Paint | Choose OFF or a preset for new notes on this pulse. | Copy the current note's preset or switch the brush off. |
+| Used | Browse distinct sounds in order of first use. | Copy the displayed preset to the brush. CHANNEL follows the default. |
+
+Try a kick on step 1, a pluck on step 3 and a bass on step 5. The Rack shows **MULTI** when families differ. The Playlist and Mixer shorten it to **MIX**. Multiple presets from one family retain the family name. Each pulse still plays one note at a time. Orange marks percussion, purple bass, green PU1 melodies and blue PU2 melodies. **P** marks the active brush on an empty step and **I** identifies a preset assigned to a note. Loading a project resets the brush and keeps the note assignments.
+
+### Stereo scope zoom
+
+| Meters | Full stereo | Full stereo on DMG |
+|---|---|---|
+| ![Meters](previews/guide/stereo.png) | ![Expanded L and R](previews/guide/scopeFull.png) | ![DMG](previews/guide/scopeFull-dmg.png) |
+
+Open **Select → Monitor**. Switch views with **↑ ↓**. Press **A** in either compact view to expand it. During playback press **A** again to freeze or resume the picture. **← →** chooses MIX, PU1, PU2, WAV or NOI. **B** restores the meters. **Start** controls playback. SIM indicates a modeled trace.
+
 ## Alpha 13.6 · Speech and per-note presets
 
 | Speech | Monochrome | Sequence | Pulse instrument |

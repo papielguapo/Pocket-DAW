@@ -1,5 +1,12 @@
 # Sustained playback
 
+## Alpha 13.7 · Playback, memory and pulse editing
+
+- On both emulated models, switch PU1 and PU2 from Kick to Pluck and Bass to Pluck. Check the names and attributes. Paint a mixed pattern, copy a sound through Used, inspect rack, playlist and mixer, and reload PUL1. Corrupt optional metadata to check fallback.
+- With playback active, eight button presses reached note memory in 2–5 frames on CGB and 5–9 frames on DMG. This is edit latency, not measured audio latency. The live volume sweeps at 90, 140, 150, 180 and 220 BPM recorded no skipped steps in the test window.
+- Stereo zoom replaces one tile column per sweep. Each model exercised freeze, resume, source changes, transport and return to peak/RMS meters.
+- The ROM remains 512 KiB with 128 KiB SRAM. Bank 3 uses three temporary bytes at offsets 0x1F5C–0x1F5E, following the live recorder state. The saved layout is unchanged. The linker reports 0xDE8E as the end of static allocations, leaving 370 bytes up to 0xE000 for stack and runtime use. The 32-byte guard survived the live paint test. This is not a worst-case stack measurement.
+
 ## Alpha 13.6 · Speech, graphics and PCM
 
 - Run `python tests/release.py` after building the ROM. Set `POCKET_CAPTURE_DIR` to an empty folder to inspect the rendered frames.

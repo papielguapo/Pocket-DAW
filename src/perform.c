@@ -318,7 +318,7 @@ static void footer(uint8_t redraw){
     if(studio&&tab==12)return;
     if((!page&&!nav&&!studio)||!id||(options&16)||(!nav&&!studio&&page==7))return;
     // Only fill spare lines. Never cover notes, controls or a modal prompt.
-    if(nav==15||nav==13||nav==12||nav==3||nav==11||nav==8||nav==10)return;
+    if(nav==16||nav==15||nav==13||nav==12||nav==3||nav==11||nav==8||nav==10)return;
     for(i=0;i<40;i++)if(screen[280+i])return;
     text(0,14,tips[id][0]);
     if(tips[id][1])text(0,15,tips[id][1]);

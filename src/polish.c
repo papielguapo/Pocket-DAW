@@ -427,6 +427,7 @@ static void patch_trigger(uint8_t ch,uint8_t p,uint8_t x){
     Instrument *in=project.inst+ch,base;
     if(ch<2&&p<8&&x<16){
         uint8_t pick=pulse_get(p,ch,x);
+        if(!playing&&!project.notes[p][ch][x]&&PU_PAINT(ch)<=19)pick=PU_PAINT(ch);
         if(pick)id=pick;
     }
     BEND_TIME(ch)=clock_read();BEND_TARGET(ch)=0;
@@ -513,7 +514,7 @@ static void pulse_colors(uint8_t op){
         if(t>=2)return;
         id=pulse_get(pattern,t,cursor);c=id?pulse_ink(t,id):base_ink(t,pattern);
         memset(attributes+44,c,3);memset(attributes+60,c,120);
-        if(choice==9)memset(attributes+308,c+8,10);
+        if(choice==11)memset(attributes+308,c+8,10);
         return;
     }
     if(op==67){
@@ -572,7 +573,7 @@ void polish(uint8_t op){
         }
         id=pulse_get(pattern,track,x);
         if(op==63){
-            if(id){text(0,2,"I");number(1,2,id);tile(3,2,0);}
+            if(id){text(0,2,"I");number(1,2,id);tile(3,2,0);}else if(!project.notes[pattern][track][x])run(26,16);
             return;
         }
         if(op==62){
@@ -599,7 +600,11 @@ void polish(uint8_t op){
         patch_trigger(op-40,play_pattern,x);return;
     }
     // REC has already quantized the destination, including half-speed tracks.
-    if(op>=44&&op<60){patch_trigger(track,proarg,op-44);return;}
+    if(op>=44&&op<60){
+        if(track<2&&proarg<8&&!project.notes[proarg][track][op-44]&&PU_PAINT(track)<=19)
+            pulse_put(proarg,track,op-44,PU_PAINT(track));
+        patch_trigger(track,proarg,op-44);return;
+    }
     if(op==36){
         PATCH_CH=proarg<2?proarg:2;
         PATCH_ROW=patch_id(pattern,PATCH_CH);
@@ -608,7 +613,7 @@ void polish(uint8_t op){
     if(op==37){patch_input();return;}
     if(op==38||op==39){patch_draw(op==39);return;}
     if(op==43){text(0,propmode,arrangement_label(proarg));return;}
-    if(op==35){rack_names();return;}
+    if(op==35){rack_names();run(26,10);return;}
     if(op==34){tool_panel();return;}
     if(op==33){draw_tools();return;}
     if(op==30){browser_guide();return;}

@@ -1,5 +1,9 @@
 # Sustained playback
 
+## Alpha 14.0 · Live note entry
+
+Eight consecutive taps spaced by cursor moves took 3 frames each on CGB and 5 on DMG in the livePaintPulse emulator scenario. The previous run measured 3–5 and 5–9. These are input-to-memory times, not speaker latency. The editor stages 192 bytes per eligible idle pass in an unused undo slot. Full history, active link, or back-to-back edits can fall back to a normal copy. Static allocations end at 0xDE94, leaving 364 bytes for stack and runtime use. The liveHistory test checks four successive undos and redos with lane data.
+
 ## Alpha 13.7 · Playback, memory and pulse editing
 
 - On both emulated models, switch PU1 and PU2 from Kick to Pluck and Bass to Pluck. Check the names and attributes. Paint a mixed pattern, copy a sound through Used, inspect rack, playlist and mixer, and reload PUL1. Corrupt optional metadata to check fallback.

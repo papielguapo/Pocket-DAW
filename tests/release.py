@@ -135,6 +135,8 @@ monitor scopeZoom
 recordTake
 midiTake
 history
+liveHistory
+pulseQuick
 protectHistory
 autoDraw
 hatBrush

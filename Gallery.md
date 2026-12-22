@@ -1,5 +1,11 @@
 # Pocket DAW | Screen gallery
 
+## Alpha 14.0 · Quick Edit
+
+Hold **SELECT** on a PU1 or PU2 note in Piano Roll. **Note Sound** sets that note, **Paint Sound** sets the brush for new notes and **Used Sounds** picks a sound from the pattern. In Playlist, hold **SELECT** and press **B** for **Song Form**. Time estimates one pass at the internal tempo, including repeats.
+
+![Quick Edit](previews/guide/quickNote0.png) ![Song Form](previews/guide/songForm.png)
+
 ## Alpha 13.7.1 · Settings → About
 
 New cartridge artwork and scrolling credits with Pocket Worm. Open **Settings**, press **↑** from the first row and choose **About**. **A** or **B** returns to the same row. **START** controls playback without leaving the credits.

@@ -148,10 +148,16 @@ static void form_input(void){
 }
 static void form_view(uint8_t c){
     uint8_t i,total=0,at=barAt;
+    uint16_t seconds;
     if(c){memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,3,20);memset(attributes+60+20*choice,9,20);memset(attributes+280,8,80);return;}
     text(1,0,"SONG FORM");text(12,0,"BARS");
     PRO_BANK(4);for(i=0;i<project.length;i++)total+=1+bits(0,i);
     number(17,0,total);number(15,3,at+1);text(13,4,marks[label(at)]);number(15,5,1+bits(0,at));PRO_BANK(3);
+    if(project.bpm){
+        seconds=((uint16_t)total*240u+project.bpm/2u)/project.bpm;
+        text(1,2,"TIME");number(6,2,seconds/60u);text(8,2,":");number(9,2,seconds%60u);
+        number(13,2,project.bpm%100);if(project.bpm>=100)tile(12,2,16+project.bpm/100);text(15,2,"BPM");
+    }
     for(i=0;i<16;i++)tile(2+i,1,i==at?104:i<project.length?97:96);
     for(i=0;i<10;i++)text(2,3+i,rows[i]);
     number(15,6,S[5]);tile(0,3+choice,30);
@@ -395,6 +401,10 @@ void perform_bank(uint8_t op){
     if(op==11||op==12){run(22,120+op);return;}
     if(nav==28&&op<=2){run(22,133+op);return;}
     if(op==10){proarg=collision(proarg);return;}
+    if(op==9){
+        if(playing&&!linkmode&&!nav&&!studio&&page==1&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place)run(23,9);
+        return;
+    }
     if(op>=8){footer(op==8);return;}
     if(op==7){event_sound();return;}
     if(op==6){nav=27;barAt=armed=used=S[6]=0;S[5]=1;pick=pattern;choice=4;return;}

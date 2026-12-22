@@ -503,7 +503,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");go("down",6);press("A");press("right");go("down",2);press("right");snap("graphAdsr");
    press("B");go("down",3);press("A");press("right");snap("quickGuide");press("B");press("B");check("nav",0);
    bar(3);selectThenB();check("nav",26);press("down");press("right");press("down");go("right",3);
-   expectText(17,0,"04");expectText(13,4,"INTRO");snap("songForm");
+   expectText(17,0,"04");expectText(13,4,"INTRO");expectText(1,2,"TIME");snap("songForm");
    if(process.argv.includes("maxForm")){go("down",2);go("A",15);expectText(17,0,"64");snap("song64");console.log("PASS 64 bars");return;}
    go("down",2);press("A");check("nav",26);expectText(17,0,"08");press("B");assert.equal(read(p+1056),2);
    bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);press("B");
@@ -1469,6 +1469,30 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    assert(times.every(([painted,heard])=>heard>0&&heard<=(dmg?2:1)&&painted>0&&painted<=(dmg?8:4)),"input latency regression");
    console.log("PASS latency frames [note,pulse]",JSON.stringify(times));return;
+ }
+ if(process.argv.includes("liveHistory")){
+   press("down");press("A");press("A");finishSetup();bar(2);press("start");
+   const lane=0xa000+1270;
+   for(let i=0;i<4;i++){
+     write(lane,30+i);press("A");frames(60);assert(read(projectAddress+i));press("right");
+   }
+   press("start");check("playing",0);
+   for(let i=3;i>=0;i--){
+      press("select",65);press("left");assert.equal(read(projectAddress+i),0);
+      assert.equal(read(lane),30+i,"side data at "+i);
+   }
+   for(let i=0;i<4;i++){
+      press("select",65);press("right");assert(read(projectAddress+i));
+   }
+   console.log("PASS four live notes, lane snapshots, undo and redo");return;
+ }
+ if(process.argv.includes("pulseQuick")){
+   press("down");press("A");press("A");finishSetup();bar(2);press("A");
+   for(let i=0;i<3;i++){
+     press("select",65);expectText(3,9,"NOTE SOUND");expectText(3,10,"PAINT SOUND");expectText(3,11,"USED SOUNDS");
+     go("up",5-i);press("A");check("nav",8);check("choice",11-i);press("B");check("nav",0);
+   }
+   console.log("PASS quick pulse instrument, brush and used list");return;
  }
  if(process.argv.includes("history")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");check("page",1);

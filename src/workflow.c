@@ -15,12 +15,14 @@ static uint8_t vacant(uint8_t bank){
     // partial PDA signatures, using the same rule as the save browser.
     return EX[0x1300]!='P'&&(EX[0x1301]!='D'||EX[0x1302]!='A');
 }
+static uint8_t staged(uint8_t op);
 static void history(uint8_t op){
     uint8_t redo=op==2||op==5,pop=op==3||op==5,b,i;
     uint8_t *list=wave_plot+1500,*s=list+(redo?11:0),*extra=redo?EXREDO:EXUNDO;
     uint8_t *mix=(uint8_t*)(MIX+(redo?2:1)),*d=redo?&redo_was_dirty:&undo_was_dirty;
     Project *p=redo?&redo_project:&undo_project;
     uint16_t off,n;
+    uint8_t ready=staged(op);
     PRO_BANK(4);memcpy(list,EX+0x1fe0,22);
     if(list[0]>10||list[11]>10)memset(list,0,22);
     if(op==1)list[11]=0;
@@ -49,6 +51,7 @@ static void history(uint8_t op){
         s[++s[0]]=b;
         memcpy(EX+0x1308,p,sizeof(Project));EX[0x1e10]=*d;
     }
+    if(b==ready)goto side_data;
     for(off=0;off<sizeof(Mix);off+=1024){
         n=sizeof(Mix)-off;if(n>1024)n=1024;
         PRO_BANK(pop?b:4);memcpy(wave_plot,(pop?EX+0x980:mix)+off,n);
@@ -56,6 +59,7 @@ static void history(uint8_t op){
     }
     PRO_BANK(pop?b:3);memcpy(wave_plot,pop?EX+0x1900:extra,EXTRA);
     PRO_BANK(pop?3:b);memcpy(pop?extra:EX+0x1900,wave_plot,EXTRA);
+side_data:
     PRO_BANK(2);
     if(pop)memcpy(redo?SML_REDO:SML_UNDO,SML_HISTORY(b),SML_BYTES);
     else memcpy(SML_HISTORY(b),redo?SML_REDO:SML_UNDO,SML_BYTES);
@@ -96,13 +100,14 @@ static void audition(uint8_t restore){
 // The SELECT timer bytes become the cursor and sheet while help owns the LCD.
 // Only expose actions that can run at this step. Opening the sheet never paints.
 enum { Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_PAN,Q_DRUMROLL,Q_DRUMVEL,Q_DRUMPITCH,
-       Q_PIANO,Q_LAB,Q_ROW,Q_ZOOM,Q_TOOLS,Q_BRUSH,Q_LANES,Q_FILL,Q_NONE };
+       Q_PIANO,Q_LAB,Q_ROW,Q_ZOOM,Q_TOOLS,Q_BRUSH,Q_LANES,Q_FILL,Q_SOUND,Q_PAINT,Q_USED,Q_NONE };
 static void quick_edit(uint8_t open){
     static const char * const names[]={
         "LENGTH / DUP","VELOCITY","SLIDE/SPEED","ROLL","PITCH","PAN","ROLL","VELOCITY","PITCH",
-        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2"
+        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2","NOTE SOUND","PAINT SOUND","USED SOUNDS"
     };
     static const uint8_t note[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_ZOOM,Q_TOOLS,Q_NONE};
+    static const uint8_t pulse[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_SOUND,Q_PAINT,Q_USED,Q_ZOOM,Q_TOOLS,Q_NONE};
     static const uint8_t blank[]={Q_ZOOM,Q_BRUSH,Q_TOOLS,Q_NONE};
     static const uint8_t hit[]={Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_DRUMPITCH,Q_PIANO,Q_LAB,Q_ROW,Q_TOOLS,Q_NONE};
     static const uint8_t pad[]={Q_PIANO,Q_LAB,Q_ROW,Q_FILL,Q_TOOLS,Q_NONE};
@@ -125,7 +130,7 @@ static void quick_edit(uint8_t open){
     }else{
         while(x&&!project.notes[p][track][x])--x;
         has=project.notes[p][track][x]&&x+project.lengths[p][track][x]>cursor;
-        items=has?note:blank;
+        items=has?(track<2?pulse:note):blank;
     }
     while(items[n]!=Q_NONE)n++;
     if(h[2]>=n)h[2]=0;
@@ -148,6 +153,7 @@ static void quick_edit(uint8_t open){
             drum_kind=kind;drum_piano=1;page=1;
             floor_note=v<7?1:v>58?52:v-6;row=floor_note+11-v;return;
         }
+        if(i>=Q_SOUND){proarg=11-(i-Q_SOUND);run(15,7);return;}
         proarg=i<=Q_PITCH?i:i==Q_PAN?6:i==Q_DRUMROLL?5:i==Q_DRUMVEL?4:3;
         run(15,7);return;
     }
@@ -166,11 +172,12 @@ static void quick_edit(uint8_t open){
     text(1,2,page==7?"DRUM RACK":drum?"DRUM PIANO":has?"NOTE EDIT":"PIANO ROLL");
     text(12,2,"P");number(13,2,p+1);text(16,2,"S");number(17,2,cursor+1);
     for(i=0;i<n;i++){
-        uint8_t y=n<=5?4+2*i:i+4+(i>=4),a=items[i];
+        uint8_t y=n==10?4+i:n<=5?4+2*i:i+4+(i>=4),a=items[i];
         if(i==h[2]){tile(1,y,30);memset(attributes+20*y,9,20);}
         text(3,y,names[a]);
         if(i!=h[2]&&a!=Q_LANES)memset(attributes+20*y+15,3,4);
         if(a==Q_ZOOM)text(8,y,EX[0x1f49]==1?"TO 16":"TO 08");
+        if(a>=Q_SOUND)tile(18,y,30);
         if(a==Q_LEN)number(17,y,project.lengths[p][track][x]);
         if(a==Q_VEL||a==Q_DRUMVEL)number(17,y,VEL(vel));
         if(a==Q_PITCH||a==Q_DRUMPITCH)number(17,y,pitch);
@@ -179,7 +186,9 @@ static void quick_edit(uint8_t open){
         if(a==Q_DRUMROLL||a==Q_ROLL){text(17,y,"X");tile(18,y,17+r);}
         if(a==Q_BRUSH){text(17,y,"X");tile(18,y,17+EX[0x1f84+track]);}
     }
-    if(page==1&&playing)text(1,13,"ZOOM WHEN STOPPED");
+    if(n==10){
+        if(x!=cursor){text(14,13,"S");number(16,13,x+1);}
+    }else if(page==1&&playing)text(1,13,"ZOOM WHEN STOPPED");
     else if(!drum&&has&&x!=cursor){text(1,13,"NOTE STARTS AT");number(16,13,x+1);}
     memset(attributes+280,8,80);
     text(0,14,PAD_UD ":PICK A:OPEN B:BACK");
@@ -193,7 +202,49 @@ static void quick_edit(uint8_t open){
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
+// Copy only immutable undo data into a free history slot between input frames.
+// The slot stays unlisted until the next edit. A partial copy is never popped.
+static uint8_t staged_bank;
+static volatile uint16_t staged_bytes;
+#define STAGE_SIZE (sizeof(Mix)+EXTRA)
+static void stage_undo(void){
+    uint8_t b=staged_bank,i,*list=wave_plot+1500;
+    uint16_t n,off=staged_bytes;
+    uint8_t *source,*dest;
+    if(off==STAGE_SIZE)return;
+    if(!b){
+        PRO_BANK(4);memcpy(list,EX+0x1fe0,22);
+        if(list[0]>=10||list[11])goto stop;
+        for(b=14;b>=5;--b){
+            if(!vacant(b))continue;
+            for(i=1;i<=list[0]&&list[i]!=b;++i);
+            if(i>list[0])break;
+        }
+        if(b<5)goto stop;
+        staged_bank=b;
+    }
+    if(off<sizeof(Mix)){
+        n=sizeof(Mix)-off;if(n>192)n=192;
+        PRO_BANK(4);source=(uint8_t*)(MIX+1);dest=EX+0x980;
+    }else{
+        off-=sizeof(Mix);n=EXTRA-off;if(n>192)n=192;
+        source=EXUNDO;dest=EX+0x1900;
+    }
+    memcpy(wave_plot,source+off,n);
+    PRO_BANK(b);memcpy(dest+off,wave_plot,n);
+    staged_bytes=staged_bytes+n;
+stop:
+    PRO_BANK(3);
+}
+static uint8_t staged(uint8_t op){
+    uint8_t ready=0;
+    if(op==1&&staged_bytes==STAGE_SIZE)ready=staged_bank;
+    staged_bank=0;staged_bytes=0;
+    return ready;
+}
 void workflow(uint8_t op){
+    if(op==9){stage_undo();return;}
+    if(op==8){staged_bank=0;staged_bytes=0;}
     if(op==60||op==61){quick_edit(op==60);return;}
     if(op>=40&&op<50){piano_polish(op);return;}
     if(op>=50&&op<=52){playlist_polish(op);return;}

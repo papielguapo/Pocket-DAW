@@ -470,7 +470,7 @@ static void about(uint8_t op){
         if((uint16_t)(clock_read()-about_tick)<256u)return;
         about_tick=clock_read();if(++credit_row==CREDIT_COUNT)credit_row=0;
     }else{
-        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(4,2,"ALPHA 13.7.1");
+        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(5,2,"ALPHA 14.0");
         tile(6,5,141);for(i=7;i<12;i++)tile(i,5,134);
         tile(12,5,136);tile(11,4,200);tile(12,4,200);
         text(2,16,"START:PLAY/STOP");text(5,17,"A/B:BACK");

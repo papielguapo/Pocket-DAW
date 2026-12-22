@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## Alpha 14.0 · Quick Edit
+
+En PU1 y PU2, mantén SELECT sobre una nota del Piano Roll. NOTE SOUND cambia esa nota, PAINT SOUND elige el pincel y USED SOUNDS recupera los instrumentos del patrón. En Playlist, mantén SELECT y pulsa B para ver la duración aproximada en SONG FORM. Se incluyen las repeticiones al tempo interno.
+
+![Quick Edit](previews/guide/quickNote0.png) ![Song Form](previews/guide/songForm.png)
+
 ## Alpha 13.7.1 · Settings → About
 
 Nueva portada y créditos con Pocket Worm. Pulsa A o B para volver a Ajustes. START controla la música.

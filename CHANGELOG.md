@@ -1,5 +1,9 @@
 # Pocket DAW Simple
 
+## Alpha 14.0 · Quick Edit
+
+Hold **SELECT** on a PU1 or PU2 note in Piano Roll. **Note Sound** sets that note, **Paint Sound** sets the brush for new notes and **Used Sounds** picks a sound from the pattern. In Playlist, hold **SELECT** and press **B** for **Song Form**. Time estimates one pass at the internal tempo, including repeats. Live Piano Roll edits stage undo data in small chunks while idle. The save format stays unchanged.
+
 ## Alpha 13.7.1 · Settings → About
 
 New cartridge artwork and scrolling credits with Pocket Worm. Open **Settings**, press **↑** from the first row and choose **About**. **A** or **B** returns to the same row. **START** controls playback without leaving the credits.

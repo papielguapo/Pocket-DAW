@@ -70,7 +70,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio"].some(x=>process.argv.includes(x));
+ const useSong=["oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
  if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
@@ -111,6 +111,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="stepClock"){
+   require("./step_clock.cjs")({M,e,press,go,bar,frames,read,write,state,check,projectAddress,symbols});return;
+ }
  if(process.argv[3]==="dmgBands"){
    assert(dmg);
    require("./dmg_bands.cjs")({M,e,press,frames,read,write,state,check,finishSetup,projectAddress,symbols});return;
@@ -695,7 +698,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS brush, rolls, drum kit, groove, save and reload");return;
  }
  if(process.argv.includes("threeBars")){
-   press("down");press("A");press("A");finishSetup();press("A");go("up",2);press("A");check("page",9);
+   press("down");press("A");press("A");finishSetup();press("A");go("up",3);check("choice",12);press("A");check("page",9);
    go("A",2);press("right");press("up");press("right");go("up",2);snap("threeBars");
    press("B");bar(3);hold();check("nav",10);press("A");check("nav",0);snap("threePlaylist");
    if(!dmg)for(const [r,c] of [[5,2],[7,3],[9,5],[11,4]])assert.equal(read(symbols._attributes+20*r+4),c);
@@ -959,7 +962,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(projectAddress,37);write(projectAddress+512,4);
    write(projectAddress+48,25);write(projectAddress+560,4);
    write(projectAddress+32,25);write(projectAddress+544,4);
-   bar(0);press("A");go("up",2);press("A");check("page",9);
+   bar(0);press("A");go("up",3);check("choice",12);press("A");check("page",9);
    press("select");expectText(9,9,"K+P");
    if(all){go("select",6);expectText(13,9,"BAS DRM");}
    M._set_joyp_start(e,1);
@@ -972,7 +975,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");press("select");snap("toolBar");press("up");snap("tempoBar");press("B");
    bar(5);snap("projectMenu");go("down",3);press("A");snap("songName");press("B");
    bar(0);press("A");go("down",3);press("A");snap("beatFx");press("B");
-   bar(0);press("A");go("up",2);press("A");snap("patBars");go("A",3);press("right");press("up");press("select");expectText(9,9,"K+P");go("select",6);expectText(13,9,"BAS DRM");snap("chainFour");press("select");press("B");
+   bar(0);press("A");go("up",3);check("choice",12);press("A");snap("patBars");go("A",3);press("right");press("up");press("select");expectText(9,9,"K+P");go("select",6);expectText(13,9,"BAS DRM");snap("chainFour");press("select");press("B");
    bar(0);press("A");go("up",3);press("A");snap("editTools");press("B");
    bar(4);go("A",4);press("up");check("tab",5);snap("submix");press("B");check("nav",6);press("B");
    for(const [row,id,title] of [[8,6,"groove"],[5,8,"velocity"],[7,9,"automation"],[9,10,"liveFx"]]){
@@ -1021,6 +1024,21 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");check("playing",1);press("B");check("playing",0);check("song_mode",1);check("nav",5);
    press("up");press("A");check("tab",8);combo(["A","start"]);check("playing",1);check("song_mode",0);press("B");check("playing",0);check("song_mode",1);
    console.log("PASS pattern audition and song restore");return;
+ }
+ if(process.argv.includes("patchSlide")){
+   const p=projectAddress;
+   press("down");press("A");press("A");finishSetup();go("down",2);
+   write(p+32,37);write(p+544,12);
+   press("A");go("down",6);
+   for(const [wav,id,pcm] of [[3,14,false],[1,1,true],[3,0,true],[1,0,false]]){
+     write(p+1035,wav);
+     write(0x4000,4);write(0xa000+212,(id&7)<<5);write(0xa000+213,(id>>3)<<5);write(0x4000,3);
+     press("A");check("nav",18);expectText(1,2,pcm?"808 SLIDE":"BASS SLIDE");
+     if(pcm)expectText(10,13,"EST");
+     else assert.equal(read(symbols._wave_plot+50),96);
+     press("B");check("nav",5);check("choice",6);
+   }
+   console.log("PASS Slide follows 808 and native pattern sounds");return;
  }
  if(process.argv.includes("instrumentSlide")){
    const ch=Number(process.argv[4]),pcm=process.argv.includes("pcm"),base=projectAddress+16*ch;
@@ -1702,6 +1720,161 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(5);go("down",2);press("A");check("nav",22);press("A");check("message",2);
    assert.deepEqual(active(),Buffer.alloc(64));assert.deepEqual(bytes(p,512),notes);
    console.log("PASS SMP MELO per-note samples, paint, PCM, SML1 recall and corrupt fallback");return;
+ }
+ if(["oneSound","browserAll"].includes(process.argv[3])){
+   const ch=Number(process.argv[4]),bass=ch===2,p=projectAddress;
+   assert([0,1,2].includes(ch));
+   const bank=(n,fn)=>{write(0x4000,n);try{return fn()}finally{write(0x4000,3)}};
+   const bytes=(a,n)=>Buffer.from(Array.from({length:n},(_,i)=>read(a+i)));
+   const snapshot=()=>({
+     score:bytes(p,1024),instruments:bytes(p+1024,32),
+     mix:bank(4,()=>bytes(0xa000,2179)),pulse:bank(1,()=>bytes(0xa510,160)),
+     sample:bank(2,()=>bytes(0xbb00,64))
+   });
+   const same=(ref,msg)=>{
+     for(const [key,value] of Object.entries(snapshot())){
+       const i=value.findIndex((v,i)=>v!==ref[key][i]);
+       assert.equal(i,-1,msg+" "+key+"["+i+"]: "+value[i]+" vs "+ref[key][i]);
+     }
+   };
+   press("down");press("A");press("A");finishSetup();go("down",ch);
+   check("track",ch);check("pattern",0);check("cursor",0);
+   // Mixed locks on both halves of every PU lane, plus legacy melodic samples.
+   // The PAT sound shares two automation bytes with five bits of volume each.
+   for(let pat=0;pat<8;pat++){
+     for(let t=0;t<3;t++){
+       for(const x of [0,5,9])write(p+64*pat+16*t+x,25+pat+x);
+       write(p+512+64*pat+16*t,3);
+       bank(4,()=>{
+         const a=0xa000+272*pat+208+2*t,id=pat+t+1;
+         write(a,((id&7)<<5)+pat+1);write(a+1,((id>>3)<<5)+16-pat);
+         write(a+12,5+t);
+       });
+       if(t<2)bank(1,()=>{
+         const a=0xa510+20*pat+10*t;
+         write(a,1);write(a+2,0xd0);write(a+4,0x30);write(a+8,1);write(a+9,2);
+       });
+     }
+     bank(2,()=>{write(0xbb00+8*pat,13);write(0xbb04+8*pat,0x40)});
+   }
+   bank(4,()=>write(0xa000+2178,79));
+   const brushes=()=>[read(0xbf5c),read(0xbf5d),bank(2,()=>read(0xbbc8))];
+   write(0xbf5c,17);write(0xbf5d,13);bank(2,()=>write(0xbbc8,6));
+   const painted=brushes(),clean=painted.slice();clean[ch]=0;
+   const before=snapshot(),one=snapshot(),all=snapshot();
+   function expected(ref,pat,id){
+     const a=272*pat+208+2*ch;
+     ref.mix[a]=(ref.mix[a]&31)|((id&7)<<5);ref.mix[a+1]=(ref.mix[a+1]&31)|((id>>3)<<5);
+     if(bass)ref.sample.fill(0,8*pat,8*pat+8);
+     else ref.pulse.fill(0,20*pat+10*ch,20*pat+10*ch+10);
+   }
+   expected(one,0,bass?14:18);
+   for(let pat=0;pat<8;pat++)expected(all,pat,0);
+   const history=(dir,ref)=>{press("select",65);press(dir);same(ref,dir)};
+   if(process.argv[3]==="browserAll"){
+     const option=label=>{
+       check("nav",7);expectText(1,2,"APPLY SOUND");
+       const rows=Array.from({length:12},(_,i)=>text(0,i+3,20));
+       assert(rows.some(s=>s.includes(">")&&s.includes(label)),label+" not selected:\n"+rows.join("\n"));
+     };
+     const studio=()=>{check("studio",1);check("tab",12);check("staff",ch)};
+     const backToRack=()=>{
+       press("B");check("nav",7);press("B");
+       if(state("nav")===1)press("B");
+       check("nav",0);check("page",0);
+     };
+     const choose=n=>{
+       const current=Number(text(15,2,2));
+       assert(current>0);go(current<n?"down":"up",Math.abs(n-current));
+       expectText(15,2,String(n).padStart(2,"0"));
+     };
+     // Reach PU2 from PU1 to check that the highlighted bank, rather than the
+     // rack row where browsing started, owns both the voice and its locks.
+     if(ch===1)press("up");
+     bar(1);if(ch===1)press("right");choose(bass?3:4);
+     const title=text(3,2,9),pos=text(15,2,2);
+     press("A");option("KEEP LOCKS");press("down");option("FOR ALL");press("B");
+     check("nav",7);expectText(3,2,title);expectText(15,2,pos);
+     same(before,"cancel bank change");assert.deepEqual(brushes(),painted);
+     // Keep the existing note overrides and PAT SOUND choices, but use the
+     // new global voice for notes which do not have an override.
+     const keep=snapshot();
+     if(bass)keep.instruments[24]=2; // 808 slot 03
+     else keep.instruments.set([12,2,0,0],4*ch); // square
+     press("A");option("KEEP LOCKS");press("A");studio();same(keep,"keep locks");
+     assert.deepEqual(brushes(),painted);
+     press("B");check("nav",7);
+     if(bass){press("right");expectText(3,2,"BASS WAV");}
+     choose(bass?4:3); // sine or pluck
+     if(bass)snap("browserAll");
+     press("A");option("KEEP LOCKS");press("down");option("FOR ALL");
+     check("footer_line",127);expectText(0,17,"B:CANCEL  START:PLAY");
+     if(bass)snap("browserForAll");
+     same(keep,"before confirmation");press("A");studio();
+     all.instruments.set(keep.instruments);
+     if(bass)all.instruments[11]=10;
+     else all.instruments.set([12,1,2,0],4*ch);
+     same(all,"apply to whole channel");assert.deepEqual(brushes(),clean);
+     backToRack();history("left",keep);history("right",all);
+     // Only a distant PAT SOUND (high bits in the second byte) on this voice.
+     // No note locks or brush on the target channel should be needed to prompt.
+     const last=0xa000+7*272+209+2*ch;
+     bank(4,()=>write(last,read(last)|32));
+     if(ch===1&&state("track")===0)press("down");
+     bar(1);press("A");option("KEEP LOCKS");press("B");
+     bank(4,()=>write(last,read(last)&31));
+     if(!bass){
+       // A lone patch 16 is encoded exclusively in the upper bit mask.
+       const mask=0xa510+7*20+10*ch+9;
+       bank(1,()=>write(mask,2));press("A");option("KEEP LOCKS");
+       press("B");bank(1,()=>write(mask,0));
+     }
+     // Other voices still have overrides. Only an explicit A+Down should
+     // prompt on this one now, and the shortcut should preselect FOR ALL.
+     combo(["A","down"]);option("FOR ALL");press("B");check("nav",7);
+     press("A");studio();expectText(3,9,bass?"SHAPE":"DUTY");
+     const addr=p+1024+4*ch+(bass?3:1),v=read(addr);
+     press("right");assert.notEqual(read(addr),v,"designer edits selected voice");
+     console.log("PASS browser channel",ch,"keep, replace, cancel, undo/redo, shortcut and sound design");return;
+   }
+   // Enter through the visible last Instrument row, cancel and use its shortcut.
+   press("A");check("nav",5);press("up");check("choice",14);expectText(3,14,"ONE SOUND");
+   press("A");expectText(1,2,"ONE SOUND");expectText(4,6,bass?"808 13":"BASS SUB");
+   press("B");check("nav",5);check("choice",14);go("down",2);check("choice",1);
+   press("right");expectText(1,2,"ONE SOUND");expectText(3,9,"THIS PATTERN");
+   expectText(15,3,"03");press("right");expectText(4,6,bass?"REESE":"BASS BITE");
+   if(bass)snap("oneSound");
+   M._set_joyp_select(e,1);let heard=false;
+   for(let f=0;f<45;f++){
+     if(f===9)M._set_joyp_select(e,0);frames(1);
+     // Reese is native WAV rather than PCM. Bass Bite uses duty 0.
+     if((read(0xff26)&(1<<ch))&&(bass?!read(symbols._pcm_active+2):!(read(ch?0xff16:0xff11)&192)))heard=true;
+   }
+   assert(heard,"preview the chosen bank on the selected APU voice");
+   press("A");expectText(1,13,"REPLACE SOUNDS?");press("B");
+   expectText(0,15,"A:REVIEW");same(before,"preview and cancel");assert.deepEqual(brushes(),painted);
+   press("A");press("A");check("choice",1);check("nav",5);press("B");
+   check("nav",0);same(one,"this pattern");assert.deepEqual(brushes(),clean);
+   expectText(10,4+ch*3,bass?"REESE":"BASS BITE");
+   // Applying the same patch twice must not consume a second undo slot.
+   press("A");press("down");press("right");go("A",2);press("B");
+   history("left",before);history("right",one);
+   press("A");press("down");press("right");expectText(4,6,bass?"REESE":"BASS BITE");
+   go(bass?"left":"right",bass?14:2);expectText(4,6,"CHANNEL");press("down");
+   expectText(3,9,"ALL 8 PATTERNS");expectText(15,3,"24");press("A");
+   expectText(1,13,"REPLACE SOUNDS?");expectText(1,14,"ONE UNDO STEP");
+   expectText(0,16,"A:APPLY  B:CANCEL");expectText(0,17,"START:PLAY / STOP");
+   check("footer_line",127);if(bass)snap("oneReview");
+   same(one,"review");press("A");check("choice",1);press("B");
+   same(all,"whole song");history("left",one);history("right",all);
+   // Save the nonzero patch with seven untouched patterns, then disturb the
+   // active buffers, proving that Load restored the locks and automation.
+   history("left",one);bar(5);press("down");press("A");check("message",1);
+   bank(4,()=>write(0xa000+208+2*ch,0));bank(1,()=>write(0xa510+28,0));
+   bank(2,()=>write(0xbb08,0));write(p+32,0);
+   press("down");press("A");check("nav",22);press("A");check("message",2);
+   same(one,"reload");finishSetup();
+   console.log("PASS ONE SOUND",ch,"preview, cancel, pattern, song, packed locks, undo/redo and reload");return;
  }
  if(process.argv.includes("patternSound")){
    const p=projectAddress;

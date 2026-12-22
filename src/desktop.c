@@ -81,6 +81,7 @@ static uint8_t pcm_row(void){
     return (page==7||drum_piano)&&(track==3||k);
 }
 static void action(void){
+    if(choice==14&&has_slide()){run(31,40);return;}
     if(choice==9+has_slide()){run(25,255);return;}
     if(choice==((removable()||has_slide())?13:12)){nav=30;field=2;choice=0;dirty=1;return;}
     if(has_slide()&&choice==6){run(16,4);return;}
@@ -152,7 +153,8 @@ static void menus(void){
     }
     if(!e)return;dirty=1;
     if(nav==5){
-        n+=2;
+        n+=has_slide()?3:2;
+        if(dx>0&&choice==1&&has_slide()){run(31,40);return;}
         if(dx<0){choice=choice<6?6:choice<12&&n>12?12:0;return;}
         if(dx>0&&!choice){browser();return;}
         if(dx>0&&(choice==2||choice==(has_slide()?7:6))){nav=31;run(24,choice==2?20:21);return;}
@@ -325,6 +327,7 @@ static void input(void){
     if(page!=1&&baridx){pattern=barbase;baridx=0;}
     if(studio||confirm_action||tools_open||sound_dialog||page==6||selecting||phrase_place)return;
     cmd=255;
+    if(nav==5&&(choice&128)){run(31,41);return;}
     if(nav==31){run(24,22);return;}
     if(nav==30){run(22,128);return;}
     if(nav>=25){run(nav==25?19:20,0);return;}
@@ -611,6 +614,7 @@ void desktop(uint8_t op){
     if(nav==9||nav==22||(!nav&&page==4)){header(op==2);run(18,op);return;}
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
+    if(nav==5&&(choice&128)){run(31,41+op);return;}
     if(nav==1){run(18,9+op);return;}
     if(op==2&&page==1&&!nav&&(drum_piano||track>=2)&&
        !(drum_piano&&playing&&!selecting&&!phrase_place))run(18,15);

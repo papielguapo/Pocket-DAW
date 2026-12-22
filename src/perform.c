@@ -181,14 +181,14 @@ static const char * const tips[][10]={
     {"SEL+" PAD_LR ":PAT","SEL+" PAD_UD ":CH","A+" PAD_LR ":DRAW B:BACK"},
     {PAD_UD ":ROW " PAD_LR ":VALUE","A:ROW ACTION","SEL:LANES","START:PLAY B:BACK"},
     {"A+SEL:PERFORM",PAD_UP "+SEL:GRID",PAD_DOWN "+SEL:MODE","SEL:SETTINGS B:BACK"},
-    {"B:BACK START:PLAY","HOLD A:FAVORITE",PAD_UD ":SOUND " PAD_LR ":BANK","A+START:PREVIEW","A+" PAD_UP ":RECALL FAV"},
+    {"B:BACK START:PLAY","HOLD A:FAVORITE",PAD_UD ":SOUND " PAD_LR ":BANK","A+START:PREVIEW","A+" PAD_UP ":RECALL FAV","A+" PAD_DOWN ":FOR ALL","A+" PAD_RIGHT ":PAT SOUND"},
     {PAD_UD ":ROW START:PLAY"},
     {"A:INST SEL+A:EDITOR",PAD_LEFT ":SOUND " PAD_RIGHT ":GRID","SEL+B:CREATE B:HOME",PAD_UD ":CHANNEL","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
     {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+" PAD_LR ":FILL","B+" PAD_UD ":MOVE B+" PAD_LR ":PAT","SEL+" PAD_UP ":DEL SEL+" PAD_DOWN ":ROW","B+START:SND/WIDTH","B+SEL:TOOLS"},
     {"SEL:MENU " PAD_LR ":SOURCE","START:PLAY B:BACK",PAD_UD ":VIEW A:FULL","FULL A:HOLD B:METERS"},
     {PAD_UD " " PAD_LR ":CHOOSE","A:OPEN B:BACK","SEL:MORE START:PLAY"},
     {"START:RACK B:BACK"},
-    {PAD_UD ":PICK " PAD_LEFT ":PAGE","A:OPEN B:BACK",PAD_RIGHT ":SOUNDS",PAD_RIGHT "+OSC:LFO",PAD_RIGHT "+FX:PRODUCE FX",PAD_RIGHT "+AUTO:CURVE","SEL+A:STEPS","START:PLAY"},
+    {PAD_UD ":PICK " PAD_LEFT ":PAGE","A:OPEN B:BACK",PAD_RIGHT ":SOUNDS",PAD_RIGHT "+OSC:LFO",PAD_RIGHT "+FX:PRODUCE FX",PAD_RIGHT "+AUTO:CURVE","SEL+A:STEPS","START:PLAY",PAD_RIGHT "+SND:ONE SOUND"},
     {"SEL:HALF START:PLAY","A:LENGTH B:ROLL"},
     {PAD_LR ":SHAPE A:DRAW","START:PLAY B:CANCEL"},
     {PAD_UD ":ROW " PAD_LR ":SET","START:PLAY B:BACK"},
@@ -253,7 +253,9 @@ static const char * const tips[][10]={
     {PAD_LR ":STEP",PAD_UD ":VOLUME","A:PIN / JOIN","SEL:CURVE","START:PLAY","B:UNPIN/BACK"},
     {PAD_UD ":CHOOSE","A:OPEN","B:BACK","START:PLAY"},
     {"A:RESET VOL","B:CANCEL","START:PLAY"},
-    {PAD_UD ":CHANNEL SEL+" PAD_LR ":PAN",PAD_LR ":VOL A:MUTE B:BACK"}
+    {PAD_UD ":CHANNEL SEL+" PAD_LR ":PAN",PAD_LR ":VOL A:MUTE B:BACK"},
+    {PAD_UD ":SCOPE",PAD_LR ":SOUND","SEL:HEAR","A:REVIEW","A:APPLY","B:BACK","START:PLAY"},
+    {PAD_UD ":CHOOSE","A:APPLY","B:CANCEL","START:PLAY"}
 };
 static uint8_t tip_set(void){
     if(nav==30)return 81;
@@ -291,12 +293,12 @@ static uint8_t tip_set(void){
     if(nav==28)return track==2&&!choice?58:44;
     if(nav==9)return 66;
     if(nav==14)return 13;
-    if(nav==7)return screen[41]==28?14:32; /* Bank selector starts with < */
+    if(nav==7)return screen[41]==33?88:screen[41]==28?14:32; /* Bank selector starts with < */
     if(nav==16)return 18;
     if(nav==1)return 19;
     if(nav==2)return 31;
     if(nav==3)return 20;
-    if(nav==5)return 21;
+    if(nav==5)return choice&128?87:21;
     if(nav==10)return 24;
     if(nav==17)return 26;
     if(nav==18)return (screen[321]==33||screen[321]==193)?68:27;

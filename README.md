@@ -1,8 +1,34 @@
 # Pocket DAW Simple
 
-## RC10 · Final release candidate
+## RC10.1 · Shared sounds and playback
 
-[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC10 test report](RC10-CHECKS.md) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
+[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC10.1 test report](RC10.1-CHECKS.md) · [RC10 test report](RC10-CHECKS.md) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
+
+### Use one instrument across a song
+
+In **Channel Rack**, choose **PU1**, **PU2** or **Bass**. Press **←** for **Sound Browser**, highlight a sound, then tap **A**. When the channel has individual assignments, **Apply Sound** asks what to do with them. Use **↑ / ↓** to choose, **A** to apply or **B** to return to the same sound. To go straight to **For All**, hold **A** and tap **↓** promptly. Holding A alone toggles a favorite.
+
+| Sound Browser | Apply Sound |
+| --- | --- |
+| ![Sine highlighted with the For All shortcut](previews/guide/browserAll.png) | ![For All highlighted on Bass](previews/guide/browserForAll.png) |
+
+- **Keep Locks** changes the default sound and keeps the individual sounds assigned to patterns and notes. If every note has its own sound, the new default may be inaudible.
+- **For All** gives all eight patterns on the selected channel one shared instrument. This includes patterns outside the Playlist. It clears that channel’s pattern and note sound assignments and turns off its sound brush. The Designer opens so you can adjust the shared instrument. For example, switch a mixed Bass lane to **Sine** and edit its envelope once. Pitches, lengths, velocities, pan, rolls, slides and automation stay in the score. Different notes can still sound different because of those settings.
+- When there are no separate sounds to keep, **A** goes straight to the Designer. The shortcut still opens the confirmation. Drums keep their individual rows. If Bass is using PU1, switch it to the native WAV or 808 engine before changing PU1 independently.
+
+### Use one sound on just one pattern
+
+From the same channel, press **A** for **Instrument**, then **↑** and **A** on **One Sound**. You can also highlight **Change Sound** or **Bass Sound** and press **→**. The first suggestion follows the sound at the cursor. Choose **Channel** to follow the current channel settings, or select a specific preset to keep a separate pattern sound.
+
+| Choose a preset and scope | Check before applying |
+| --- | --- |
+| ![Reese for one Bass pattern](previews/guide/oneSound.png) | ![Review of the affected notes, with two command rows](previews/guide/oneReview.png) |
+
+**← / →** changes the sound. **↑ / ↓** switches between **This Pattern** and **All 8 Patterns**. Tap **SELECT** while stopped to audition. **START** plays or stops the existing arrangement. Press **A** to review and **A** again to replace the sound assignments. **B** goes back one screen. Applying a named preset here pins that preset to the chosen patterns. Use **For All** in the browser when you want every note to follow later channel edits.
+
+**One undo step** means the entire replacement can be undone at once. From Channel Rack, hold **SELECT** and press **←** to undo or **→** to redo. Later edits to the sound have their own history. Sound brushes are temporary editor choices.
+
+### Rename
 
 **Rename a drum in two actions.** Highlight its row in the Drum Rack. Hold **SELECT** until Quick Edit appears, release it and press **A** on **0 RENAME**. Choose a quick name or **CUSTOM**, then confirm with **A**. This changes the whole row label, even when the cursor is on an empty step. The sound, engine and hits stay in place. Save the song to keep the label.
 
@@ -18,9 +44,9 @@ Open a melodic channel's Sound Designer, start playback and use **SELECT** to sw
 
 While playing, quick adjustments to the same ADSR control form one undo step. Change rows or pause for a little over half a second to start a new one. To undo from the rack, hold **SELECT** until the shortcuts appear, then press **←** for Undo or **→** for Redo. The available history depth depends on unused save slots. Existing v9 songs still load without conversion.
 
-To try an existing set, keep matching filenames such as `Pocket-DAW-RC10.gb` and `Pocket-DAW-RC10.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
+To try an existing set, keep matching filenames such as `Pocket-DAW-RC10.1.gb` and `Pocket-DAW-RC10.1.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
 
-Studio includes the RC10 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
+Studio includes the RC10.1 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
 
 ## Alpha 45.0 · Quick Edit and save protection
 
@@ -958,9 +984,9 @@ Eat **11 fruits on each map** to unlock the next one. After a short celebration 
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio RC10 with the factory sample bank](previews/studio-simple.png)
+![Pocket DAW Studio RC10.1 with the factory sample bank](previews/studio-simple.png)
 
-Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC10 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC10.1 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
 
 #### F1 · Samples
 

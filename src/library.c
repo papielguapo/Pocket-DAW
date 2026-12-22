@@ -164,7 +164,11 @@ static void apply(uint8_t test){
         }
         rack_preview=1;
     }
-    if(!test){remember_change();mark_changed();}
+    if(!test){
+        remember_change();
+        if(waiting==6){proarg=cat;run(31,45);}
+        mark_changed();
+    }
     if(cat<2){
         // Upper level nibble is unused on the two native pulse strips.
         PRO_BANK(4);saved_level=MIX->level[ch];
@@ -216,10 +220,23 @@ static uint8_t favorite_number(void){
 static uint8_t shown_cat,shown_index;
 static void browser_input(void){
     uint8_t e=proedges,k=prokeys;
+    uint8_t shared=cat<=3&&!drum_piano&&page!=7&&(!PU_LOCK||cat==1);
+    // 5 keeps locks, 6 delegates every pattern to the channel.
+    if(waiting>=5){
+        if(!e)return;
+        dirty=1;
+        if(e&J_B){waiting=0;b_used=1;return;}
+        if(e&J_START){transport();return;}
+        if(e&(J_UP|J_DOWN)){waiting=11-waiting;return;}
+        if(!(e&J_A))return;
+    }
+    if(shared&&waiting<2&&(k&J_A)&&(e&J_DOWN)){
+        waiting=6;dirty=1;return;
+    }
     if(waiting==4){
         run(24,37);if(proarg){waiting=2;shown_cat=255;browser_status=0;}return;
     }
-    if(cat<=3&&!drum_piano&&page!=7&&(!PU_LOCK||cat==1)&&(k&J_A)&&(e&J_RIGHT)){
+    if(shared&&waiting<2&&(k&J_A)&&(e&J_RIGHT)){
         waiting=4;proarg=cat;run(24,36);dirty=1;return;
     }
     // Recall a favorite directly in any bank, including split PCM groups.
@@ -240,8 +257,12 @@ static void browser_input(void){
     if(e&J_B){nav=waiting=0;b_used=dirty=1;return;}
     if((e&J_START)&&(k&J_A)&&!playing){waiting=2;browser_status=6;apply(1);dirty=1;return;}
     if(!waiting&&(e&J_SELECT)&&cat>=3){field=folder();waiting=3;dirty=1;return;}
-    if(waiting==1&&!(k&J_A)){
-        waiting=browser_status=0;apply(0);
+    if(waiting>=5||(waiting==1&&!(k&J_A))){
+        if(shared&&waiting==1){
+            proarg=cat;run(31,44);
+            if(proarg){waiting=5;dirty=1;return;}
+        }
+        browser_status=0;apply(0);waiting=0;
         if(!browser_status&&cat>=4)EX[0x1f32]=1+rack_row+(track==2?0:6);
         if(cat==9&&!browser_status&&track==3){nav=28;choice=0;}
         else if(cat>3&&!browser_status){nav=7;browser_status=7;dirty=1;}
@@ -311,6 +332,11 @@ static void scroll_rail(uint8_t rows,uint8_t sel,uint8_t count){
 static void browser_draw(uint8_t c){
     uint8_t i,x,v,y,n=count(),first=index>1?index-1:0,t=128;
     uint8_t g=folder(),grouped=cat>=3&&cat<9,base=grouped?firstId[g]:0;
+    if(waiting>=5){
+        proarg=cat;propmode=waiting;run(31,46+c);
+        if(!c)text(2,4,label(index));
+        return;
+    }
     if(waiting==4){run(24,38+c);return;}
     if(waiting==3){library_grid(c?2:1);return;}
     if(grouped)n=sizes[g];
@@ -466,7 +492,7 @@ static void playlist_grid(uint8_t color){
 }
 // Estimate playback in eighths of a sequencer step. One CGB step
 // consumes stride * 120 / BPM packed bytes. DMG uses half that rate.
-void audible_widths(void);
+
 static void chain_view(uint8_t color){
     static const uint8_t sizes[]={1,2,3,4,8,16};
     uint8_t x,y,n=bars(),p=part(bar_cursor),i,active;
@@ -579,7 +605,7 @@ void library_bank(uint8_t op){
     if(op==17){follow_playlist();return;}
     if(op==15||op==16){backstack(op==16);return;}
     if(op==13||op==14){chain_view(op==14);return;}
-    if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);audible_widths();return;}
+    if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);run(31,48);return;}
     if(op==10||op==11){playlist_grid(op==11);return;}
     if(op>=6){samples(op-6);return;}
     if(op)library_draw(op==2);

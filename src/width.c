@@ -1,4 +1,4 @@
-#pragma bank 17
+#pragma bank 31
 #include "studio.h"
 uint16_t bass_sample_size(void);
 // Bank 4 EX[2178] is Mix.level[2]. Direct addressing avoids an SDCC optimizer fault.
@@ -19,17 +19,16 @@ static uint16_t stride_for(uint8_t n){return pcm_tuning[n-1];}
 void audible_widths(void){
     uint8_t x,n,j,oct,*notes=project.notes[pattern][2],len,global=project.song[8],last,mel=run(25,0);
     uint16_t size=0,left,speed,width,ramp,next;
-    if(project.inst[2].wave==3){
-        size=window_size();
-        if(_cpu!=CGB_TYPE)size=size+size;
-    }
-    last=global;oct=wave_plot[49]&3;
+    uint8_t slot=run(25,224);
+    last=254;oct=wave_plot[49]&3;
     for(x=0;x<16;x++){
         n=notes[x];if(!n)continue;
-        if(mel){
-            uint8_t slot=run(25,224+x);
-            if(slot!=last){
-                last=project.song[8]=slot;
+        if(mel&&x)slot=run(25,224+x);
+        if(slot!=last){
+            last=slot;
+            if(slot==255)size=0;
+            else{
+                project.song[8]=slot;
                 size=window_size();project.song[8]=global;
                 if(_cpu!=CGB_TYPE)size+=size;
             }

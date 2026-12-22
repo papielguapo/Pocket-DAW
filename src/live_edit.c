@@ -1,5 +1,6 @@
 #pragma bank 31
 #include "studio.h"
+#define PULSE_ACCESS
 #include "smp_save.h"
 #include "bass.h"
 
@@ -353,7 +354,195 @@ layout:
     }
 }
 
+// Modal under Instrument. Reuse PAT SOUND's scratch bytes while the browser
+// is closed. Freeze the pattern on entry, even if playback follows the song.
+#define ONE_PAT EX[0x1f3c]
+#define ONE_PATCH EX[0x1f3d]
+#define ONE_SONG 32
+#define ONE_REVIEW 64
+#define ONE_OPEN 128
+static uint8_t one_mode(void){
+    uint8_t b;
+    if(PU_LOCK&&track!=1)return 1;
+    if(track!=2||project.inst[2].wave!=3)return 0;
+    PRO_BANK(4);b=EX[2178]&112;PRO_BANK(3);
+    return b;
+}
+static uint8_t sound_at(uint8_t p,uint8_t ch){
+    uint8_t x=cursor<16?cursor:0,id=0,*a=MIX->pat[p].automation[0]+2*ch;
+    while(x&&!project.notes[p][ch][x])--x;
+    if(project.notes[p][ch][x]&&cursor<x+project.lengths[p][ch][x]){
+        if(ch<2)id=pulse_get(p,ch,x);
+        else if(one_mode()==64){
+            PRO_BANK(2);id=SML_ACTIVE[8*p+(x>>1)];PRO_BANK(3);
+            id=x&1?id>>4:id&15;
+            if(id>13)id=0;
+        }
+    }
+    if(!id){
+        PRO_BANK(4);id=(a[0]>>5)|((a[1]>>5)<<3);PRO_BANK(3);
+    }
+    return id>(ch==2?38:19)?0:id;
+}
+// Only the upper three bits of each of these automation bytes hold a
+// patch ID. An empty note lock inherits the patch, or the channel for 0.
+static uint8_t one_write(uint8_t first,uint8_t last,uint8_t ch,uint8_t id,uint8_t apply){
+    uint8_t p,i,changed=0,*a,n=ch==2?8:10;
+    PRO_BANK(4);
+    for(p=first;p<last;p++){
+        a=MIX->pat[p].automation[0]+2*ch;
+        if(((a[0]>>5)|((a[1]>>5)<<3))!=id){
+            changed=1;
+            if(apply){
+                a[0]=(a[0]&31)|(id<<5);
+                a[1]=(a[1]&31)|((id>>3)<<5);
+            }
+        }
+    }
+    if(ch==2){PRO_BANK(2);}else{PRO_BANK(1);}
+    for(p=first;p<last;p++){
+        a=ch==2?SML_ACTIVE+p*8:PU_DATA+p*20+ch*10;
+        if(apply)memset(a,0,n);
+        else for(i=0;i<n;++i)changed|=a[i];
+    }
+    PRO_BANK(3);
+    return changed;
+}
+static void clear_sound_brush(uint8_t ch){
+    if(ch<2)PU_PAINT(ch)=0;
+    else{PRO_BANK(2);SML_BRUSH=0;PRO_BANK(3);}
+}
+// Sound Browser can be on the other pulse bank. Always address the
+// highlighted bank, independently of the track the browser opened from.
+static void apply_sound(uint8_t op){
+    uint8_t ch=proarg<2?proarg:2,all=propmode==6,y=all?9:7;
+    if(op==44){
+        uint8_t brush;
+        if(ch<2)brush=PU_PAINT(ch);
+        else{PRO_BANK(2);brush=SML_BRUSH;PRO_BANK(3);}
+        if(proarg==3){
+            PRO_BANK(4);brush|=EX[2178]&48;PRO_BANK(3);
+        }
+        proarg=brush||one_write(0,PATTERNS,ch,0,0);
+        return;
+    }
+    if(op==45){
+        // The browser took one snapshot before changing the instrument.
+        one_write(0,PATTERNS,ch,0,1);
+        if(proarg==3){
+            // Selecting a shared 808 must leave legacy cuts and speech.
+            // Keep melodic sampler mode for projects that already use it.
+            PRO_BANK(4);
+            if(EX[2178]&48)EX[2178]&=143;
+            PRO_BANK(3);
+        }
+        clear_sound_brush(ch);
+        return;
+    }
+    if(op==47){
+        memset(attributes+40,0,320);memset(attributes+40,9,20);
+        memset(attributes+80,ch==2?5:ch+2,20);
+        memset(attributes+20*y,9,20);memset(attributes+220,3,20);
+        memset(attributes+320,8,40);return;
+    }
+    memset(screen+40,0,320);text(1,2,"APPLY SOUND");
+    text(15,2,ch==2?"BASS":ch?"PU2":"PU1");
+    text(3,7,"KEEP LOCKS");text(3,9,"FOR ALL");tile(1,y,30);
+    text(1,11,all?"ALL 8 PATTERNS":"KEEP NOTE AND");
+    text(1,12,all?"ONE SHARED SOUND":"PATTERN SOUNDS");
+    text(1,13,all?"NOTES AND FX STAY":"CHANGE DEFAULT");
+    text(1,14,"ONE UNDO STEP");
+    text(0,16,PAD_UD ":CHOOSE  A:APPLY");
+    text(0,17,"B:CANCEL  START:PLAY");
+}
+static void one_sound(uint8_t op){
+    uint8_t ch=track,e=proedges,id,first,last,m,p,x,n=0,all=choice&ONE_SONG,review=choice&ONE_REVIEW;
+    if(op==40){
+        ONE_PAT=pattern;
+        ONE_PATCH=sound_at(pattern,ch);
+        choice|=ONE_OPEN;dirty=1;return;
+    }
+    id=ONE_PATCH;
+    first=all?0:ONE_PAT;last=all?PATTERNS:first+1;m=one_mode();
+    if(op==41){
+        if(!e)return;
+        dirty=1;
+        if(e&J_B){
+            b_used=1;
+            if(review)choice&=~ONE_REVIEW;
+            else choice&=15;
+            return;
+        }
+        if(e&J_START){transport();return;}
+        if(m==1||m==80)return;
+        if(e&J_A){
+            if(!review){choice|=ONE_REVIEW;return;}
+            if(one_write(first,last,ch,id,0)){
+                remember_change();
+                one_write(first,last,ch,id,1);
+                mark_changed();
+            }
+            clear_sound_brush(ch);
+            choice&=15;return;
+        }
+        if(review)return;
+        if(e&(J_UP|J_DOWN))choice^=ONE_SONG;
+        if(e&J_LEFT)ONE_PATCH=id?id-1:ch==2?38:19;
+        if(e&J_RIGHT)ONE_PATCH=id==(ch==2?38:19)?0:id+1;
+        if((e&J_SELECT)&&!playing){proarg=ONE_PATCH;run(24,71);}
+        return;
+    }
+    if(op==43){
+        memset(attributes+40,0,320);
+        memset(attributes+40,9,20);memset(attributes+60,ch==2?5:ch+2,20);
+        if(m!=1&&m!=80){
+            memset(attributes+120,9,20);
+            memset(attributes+180,3,20);
+            memset(attributes+260,review?1:3,20);
+        }
+        if(m==1||m==80)memset(attributes+340,8,20);
+        else if(review)memset(attributes+320,8,40);
+        else memset(attributes+280,8,80);
+        return;
+    }
+    memset(screen+40,0,320);
+    text(1,2,"ONE SOUND");text(15,2,"P");number(16,2,ONE_PAT+1);
+    text(1,3,ch==2?"BASS":ch?"PU2":"PU1");
+    if(m==1||m==80){
+        text(1,6,m==1?"PU1 BASS ACTIVE":"SPEECH ACTIVE");
+        text(1,8,"CHOOSE WAV OR 808");
+        text(1,10,"IN BASS SOUND");
+        text(0,17,"B:BACK");return;
+    }
+    for(p=first;p<last;p++)for(x=0;x<16;x++)if(project.notes[p][ch][x])++n;
+    text(7,3,"NOTES");
+    if(n>=100)tile(14,3,17);
+    number(15,3,n>=100?n-100:n);
+    text(1,5,"SOUND BANK");
+    if(!review){text(1,6,"<");text(18,6,">");}
+    proarg=id;run(24,70);
+    text(1,8,"APPLY TO");
+    text(3,9,all?"ALL 8 PATTERNS":"THIS PATTERN");
+    text(1,11,id?"KEEP NOTES AND FX":"FOLLOW CHANNEL");
+    text(1,12,"CLEAR SOUND LOCKS");
+    if(review){
+        text(1,13,"REPLACE SOUNDS?");
+        text(1,14,"ONE UNDO STEP");
+        text(0,16,"A:APPLY  B:CANCEL");
+    }else{
+        text(0,14,PAD_LR ":SOUND  " PAD_UD ":SCOPE");
+        text(0,15,"A:REVIEW  B:BACK");
+        text(0,16,playing?"STOP TO AUDITION":"SELECT:HEAR");
+    }
+    text(0,17,"START:PLAY / STOP");
+}
+
+
+void audible_widths(void);
 void live_edit(uint8_t op){
+    if(op==48){audible_widths();return;}
+    if(op>=44&&op<=47){apply_sound(op);return;}
+    if(op>=40&&op<=43){one_sound(op);return;}
     if(op==33||op==38){env_graph(op==33);return;}
     if(op==32){motion_tiles();return;}
     if(op==36||op==37){pattern_data(op==37);return;}

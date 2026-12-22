@@ -24,6 +24,22 @@ drawIntegrity 11
 drawIntegrity 12
 pulseDrums
 patternSound
+oneSound 0
+oneSound 1
+oneSound 2
+browserAll 0
+browserAll 1
+browserAll 2
+patchSlide
+stepClock rack
+stepClock loop
+stepClock bassFxOpen
+stepClock playlist
+stepClock piano
+stepClock adsr
+stepClock idle
+stepClock monitor
+stepClock monitorXY
 sampleLock
 patchTails
 takeSample

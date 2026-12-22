@@ -22,7 +22,7 @@ void init_arrangement(void){
     for(ch=0;ch<4;++ch)for(pos=0;pos<16;++pos)clip_set(ch,pos,pos<project.length?project.song[pos]:15);
 }
 void remember_change(void){
-    uint8_t timed=playing&&!nav&&(page==1||page==7||(studio&&tab==12));
+    uint8_t timed=playing&&((!nav&&(page==1||page==7||(studio&&tab==12)))||nav==7||(nav==5&&(choice&128)));
     if(timed)dirty=1;
     run(23,1);
     // Both history operations restore bank 3. Let live notes start between

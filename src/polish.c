@@ -321,6 +321,7 @@ static void browser_guide(void){
     if(proarg)text(0,16,messages[proarg]);
     else text(0,16,rack_plus?"A:ADD   HOLD A:FAV":c==9?"A:EDIT  HOLD A:FAV":page==7||drum_piano?"A:SWAP  HOLD A:FAV":c<=3?"A:EDIT  HOLD A:FAV":"A:LOAD  HOLD A:FAV");
     if(c<=3&&!drum_piano&&page!=7&&(!PU_LOCK||c==1)){
+        if(!proarg)text(0,16,"A:EDIT  A+" PAD_DOWN ":FOR ALL");
         text(0,17,"A+" PAD_RIGHT ":PAT SOUND B:BACK");return;
     }
     text(0,17,proarg==1?PAD_LR ":BANK      B:BACK":c>=3?"A+" PAD_UP ":FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
@@ -434,7 +435,7 @@ static void patch_trigger(uint8_t ch,uint8_t p,uint8_t x){
       {2,0,8,8,11,12},{0,0,0,9,2,7},{3,0,3,5,12,4},{1,0,0,3,0,1},
       {2,1,0,9,0,2},{1,2,0,5,0,1},{0,3,0,4,0,1},{3,4,0,6,0,2},
       {2,5,0,4,12,4},{0,6,0,6,8,2},{1,7,0,7,2,1}};
-    uint8_t id=patch_id(p,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
+    uint8_t id=p==255?x:patch_id(p,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
     Instrument *in=project.inst+ch,base;
     if(ch<2&&p<8&&x<16){
         uint8_t pick=pulse_get(p,ch,x);
@@ -575,6 +576,22 @@ static void pulse_colors(uint8_t op){
     }
 }
 void polish(uint8_t op){
+    if(op==70){
+        uint8_t v=proarg;
+        text(4,6,v?patch_name(track,v):"CHANNEL");
+        if(track==2&&v&&v<=13)number(8,6,v);
+        return;
+    }
+    if(op==71||op==72){
+        uint8_t ch=op==71?track:2,old=arpnote[ch],v=proarg;
+        if(!playing){
+            silence();
+            arpnote[ch]=op==72?v:ch==2?25:37;
+            patch_trigger(ch,op==72?pattern:255,op==72?cursor:v);
+            arpnote[ch]=old;preview_time=clock_read();
+        }
+        return;
+    }
     if(op>=64&&op<=69){pulse_colors(op);return;}
     if(op==60||op==61||op==62||op==63){
         uint8_t x=cursor,id,old=arpnote[track],pitch=proarg;

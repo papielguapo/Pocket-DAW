@@ -28,7 +28,7 @@ static void history(uint8_t op){
     uint8_t ready=op==1?staged_bank:0;
     // History works on *inactive* copies. No checkpoint is allowed while
     // the caller is restoring the active project, lanes or mixer.
-    uint8_t timed=playing&&dirty&&(op!=1||(!nav&&studio&&tab==12));
+    uint8_t timed=playing&&dirty&&(op!=1||(!nav&&studio&&tab==12)||nav==7||(nav==5&&(choice&128)));
     uint16_t copied=staged_bytes;
     staged_bank=0;staged_bytes=0;
     PRO_BANK(4);memcpy(list,EX+0x1fe0,22);

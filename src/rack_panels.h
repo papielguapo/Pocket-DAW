@@ -5,7 +5,7 @@ uint8_t noise_code(uint8_t k,uint8_t note);
 static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS","DELETE CHANNEL"};
 static void instrument_list(uint8_t color){
     uint8_t melodic=proarg==1,drum=page==7||drum_piano;
-    uint8_t total=proarg?14:13,first=choice>2?choice-2:0,i,y,j,thumb=4+(choice*9+5)/(total-1);
+    uint8_t total=melodic?15:proarg?14:13,first=choice>2?choice-2:0,i,y,j,thumb=4+(choice*9+5)/(total-1);
     if(first>total-6)first=total-6;
     if(color){
         memset(attributes+60,0,300);memset(attributes+60,8,20);
@@ -29,7 +29,7 @@ static void instrument_list(uint8_t color){
     tile(19,thumb,246);tile(19,thumb+1,247);
     for(i=0;i<6;i++){
         const char *s;
-        j=first+i;y=4+2*i;s=j==total-1?"PRODUCE FX":j==9+melodic?"RENAME":melodic&&j==6?"SLIDE":actions[j-(melodic&&j>6)-(j>9+melodic)];
+        j=first+i;y=4+2*i;s=melodic&&j==14?"ONE SOUND":j==(melodic?13:total-1)?"PRODUCE FX":j==9+melodic?"RENAME":melodic&&j==6?"SLIDE":actions[j-(melodic&&j>6)-(j>9+melodic)];
         if(track==3&&!j&&page!=7&&!drum_piano)s="DRUM RACK";
         if(track==2&&page!=7&&!drum_piano&&j==1)s="BASS SOUND";
         if(j==1&&track==3&&!drum)s="+ ADD DRUM";
@@ -42,7 +42,7 @@ static void instrument_list(uint8_t color){
     text(0,15,choice==(melodic?7:6)?"SEL+A:STEP EDITOR":PAD_UD ":ROW  " PAD_LEFT ":PAGE");
     text(0,16,"B:BACK    START:PLAY");
     text(0,17,!choice?(track==3&&!drum?"A:RACK  " PAD_RIGHT ":ADD DRUM":"A:PIANO " PAD_RIGHT ":SOUNDS"):
-              choice==2?"A:EDIT  " PAD_RIGHT ":LFO":choice==(melodic?7:6)?"A:MENU  " PAD_RIGHT ":CURVE":
+              melodic&&choice==1?"A:SOUND " PAD_RIGHT ":ONE SOUND":choice==2?"A:EDIT  " PAD_RIGHT ":LFO":choice==(melodic?7:6)?"A:MENU  " PAD_RIGHT ":CURVE":
               choice==3?"A:OPEN  " PAD_RIGHT ":PRODUCE FX":proarg==2&&choice==12?"A:CONFIRM DELETE":"A:OPEN  " PAD_RIGHT ":OPEN");
 }
 static void save_noise(uint8_t kind,uint8_t env,uint8_t width){

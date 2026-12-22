@@ -202,6 +202,7 @@ static uint8_t onset(void){
 static void hear(uint8_t note,uint8_t use_brush){
     uint8_t sample=project.song[8],w=project.inst[2].wave,v,h;
     if(playing||!note)return;
+    if(!melodic()&&!PU_LOCK&&fallback()){proarg=note;run(24,72);return;}
     h=onset();
     if(melodic()){
         v=use_brush||h==16?paint_slot():get_lock(pattern,h);
@@ -506,7 +507,13 @@ uint8_t sampler_bank(uint8_t op){
     else if(op==9)text(0,17,choice==9?PAD_LR ":SLOT A:TRY B:BACK":PAD_LR ":SLOT A:ON/OFF B:X");
     else if(op==10)put_lock(pattern,cursor,melodic()?paint_slot():0);
     else if(op==11)put_lock(pattern,proarg,get_lock(pattern,cursor));
-    else if(op==12){uint8_t count=cuts();if(count)cut_header(count);else if(melodic())show_header();}
+    else if(op==12){uint8_t count=cuts();if(count)cut_header(count);else if(melodic())show_header();
+        else if(!PU_LOCK){
+            uint8_t id=fallback();
+            if(id>13)text(0,2,"PAT ");
+            else if(id){text(0,2,"A");number(1,2,id);tile(3,2,0);}
+        }
+    }
     else if(op==13||op==14)rearrange(proarg,op==13);
     else if(op==15||op==209)color_notes(op==15);
     else if(op==210){uint8_t id=panel_id();return id<=13?slot_color(id-1):5;}
@@ -526,7 +533,14 @@ uint8_t sampler_bank(uint8_t op){
         PRO_BANK(2);memset(SML_ACTIVE+8*(op-104),0,8);PRO_BANK(3);
     }
     else if(op>=112&&op<=208)hear(op-112,0);
-    else if(op>=224&&op<240)return selected_slot(op-224);
+    else if(op>=224&&op<240){
+        // Resolve the same effective voice as patch_trigger for Slide.
+        // 255 means a native oscillator, which sustains for the whole note.
+        uint8_t v=melodic()?get_lock(pattern,op-224):0;
+        if(!v&&!PU_LOCK&&cuts()!=36)v=fallback();
+        if(v)return v>13?255:v-1;
+        return project.inst[2].wave==3?project.song[8]:255;
+    }
     else if(op==217){
         uint8_t pat=proarg>>4,i=proarg&15;put_lock(pat,i+1,get_lock(pat,i-1));PRO_BANK(4);
     }

@@ -28,9 +28,10 @@ static uint8_t instrument(uint8_t t,uint8_t p){
 static uint8_t sounds(uint8_t t,uint8_t p,uint8_t *list){
     uint8_t x,n=0,j,id,base=instrument(t,p),*a;
     if(p<8&&(t||!PU_LOCK)){
+        const uint8_t *notes=project.notes[p][t];
         a=PU_DATA+20*p+10*t;PRO_BANK(1);
         for(x=0;x<16;x++){
-            if(!project.notes[p][t][x])continue;
+            if(!notes[x])continue;
             id=a[x>>1];id=x&1?id>>4:id&15;
             if(a[8+(x>>3)]&(1u<<(x&7)))id+=16;
             if(!id||id>19)id=base;
@@ -74,14 +75,24 @@ static void pulse_ui(uint8_t op){
         return;
     }
     if(op==12||op==13){
+        // Keep one viewport while playback advances. Reused clips only
+        // need one role lookup per row. Always yield from work bank 3.
+        uint8_t pos=cursor,cache[PATTERNS];
         for(t=0;t<2;t++){
             if(!t&&PU_LOCK)continue;
-            r=classify(t,clip_get(t,cursor),list,&n);y=5+t*2;
+            p=clip_get(t,pos);
+            r=classify(t,p,list,&n);y=5+t*2;
             if(op==12){text(0,y,tags[r]);continue;}
             memset(attributes+20*y,ink(r)+(track==t?8:0),3);
+            memset(cache,255,sizeof(cache));
+            if(p<PATTERNS)cache[p]=r;
             for(x=0;x<4;x++){
-                p=clip_get(t,(cursor&12)+x);if(p>=8)continue;
-                r=classify(t,p,list,&n);c=ink(r);if(!c)c=t+2;
+                p=clip_get(t,(pos&12)+x);if(p>=PATTERNS)continue;
+                if(cache[p]==255){
+                    if(playing)run(1,0);
+                    cache[p]=classify(t,p,list,&n);
+                }
+                c=ink(cache[p]);if(!c)c=t+2;
                 memset(attributes+20*y+4+4*x,c,4);
                 memset(attributes+20*y+24+4*x,c,4);
             }

@@ -430,14 +430,15 @@ static void slide_panel(uint8_t color){
         memset(attributes+240,3,20);memset(attributes+260,2,20);
         attributes[82+cursor]=9;return;
     }
+    uint8_t pcm=track==2&&run(25,224+head)!=255;
     uint16_t bits;GET_SLIDES(bits,pattern,track);
-    if(track==2&&project.inst[2].wave==3)run(17,12);
+    if(track==2)run(17,12);
     else for(x=0;x<16;x++)wave_plot[50+x]=project.lengths[pattern][track][x]*8;
     if(playing)run(1,0);
     set_bkg_data(146,sizeof(note_tiles)/16,note_tiles);
     memset(screen+20,0,340);
     text(1,1,"NOTE LANES");text(13,1,"STEP");number(17,1,cursor+1);
-    text(1,2,track==0?"PU1 SLIDE":track==1?"PU2 SLIDE":project.inst[2].wave==3?"808 SLIDE":"BASS SLIDE");text(13,2,!h?"EMPTY":(bits&(1u<<head))?"ON":"OFF");
+    text(1,2,track==0?"PU1 SLIDE":track==1?"PU2 SLIDE":pcm?"808 SLIDE":"BASS SLIDE");text(13,2,!h?"EMPTY":(bits&(1u<<head))?"ON":"OFF");
     text(2,4,"1   2   3   4");tile(2+cursor,4,30);
     for(x=0;x<16;x++){
         if(playing&&!(x&3))run(1,0);
@@ -457,7 +458,7 @@ static void slide_panel(uint8_t color){
         end=head+project.lengths[pattern][track][head];
         text(1,12,"FROM");number(6,12,head+1);text(10,12,"TO");number(13,12,end);
         text(1,13,"NOTE");number(6,13,end-head);
-        if(track==2&&project.inst[2].wave==3){
+        if(pcm){
             uint8_t w=wave_plot[50+head];
             text(10,13,"EST");number(14,13,w>>3);tile(16,13,14);
             tile(17,13,16+(((w&7)*10+4)>>3));

@@ -599,11 +599,80 @@ uint16_t clock_read(void) {
     return result;
 }
 void tile(uint8_t x, uint8_t y, uint8_t value) { screen[(uint16_t)y*20+x]=value; }
-void text(uint8_t x, uint8_t y, const char *s) {
-    while (*s && x < 20) tile(x++, y, (uint8_t)(*s++ - 32));
+// SDCC SM83 ABI: x in A, y in E, third argument on stack (callee cleanup).
+// Compute the row address once and write the label or both digits directly.
+void text(uint8_t x, uint8_t y, const char *s) __naked {
+    x; y; s;
+    __asm
+        ld c,a
+        ld b,#0
+        ld d,b
+        ld h,b
+        ld l,e
+        add hl,hl
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,bc
+        ld de,#_screen
+        add hl,de
+        ld a,#20
+        sub c
+        pop de
+        pop bc
+        push de
+        ret c
+        ret z
+        ld d,a
+00001$:
+        ld a,(bc)
+        or a
+        ret z
+        inc bc
+        sub #32
+        ld (hl+),a
+        dec d
+        jr nz,00001$
+        ret
+    __endasm;
 }
-void number(uint8_t x, uint8_t y, uint8_t n) {
-    tile(x,y,16 + n / 10); tile(x+1,y,16 + n % 10);
+void number(uint8_t x, uint8_t y, uint8_t n) __naked {
+    x; y; n;
+    __asm
+        ld c,a
+        ld b,#0
+        ld d,b
+        ld h,b
+        ld l,e
+        add hl,hl
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        add hl,bc
+        ld de,#_screen
+        add hl,de
+        ld b,h
+        ld c,l
+        ldhl sp,#2
+        ld a,(hl)
+        ld d,#15
+00001$:
+        inc d
+        sub #10
+        jr nc,00001$
+        add a,#26
+        ld e,a
+        ld a,d
+        ld (bc),a
+        inc bc
+        ld a,e
+        ld (bc),a
+        pop hl
+        inc sp
+        jp (hl)
+    __endasm;
 }
 void silence(void) {
     uint8_t j;env_active=0;porta=tape=bass_env=0;prev_pitch=0;NR51_REG=255;for(j=0;j<5;j++)reps[j]=0;
@@ -698,14 +767,15 @@ void scope_bytes(uint8_t kind){
         *(volatile uint8_t*)0x2000=bus;
     }
     if(mixpage==2){
-        uint16_t pos=0,step=n/144,rem=n%144,acc=0;
+        uint16_t step=n/144,rem=n%144,acc=0;
         for(i=0;i<144;i++){
             CRITICAL {
                 *(volatile uint8_t*)0x2000=bank;
-                dst[i]=n?src[pos]:0x88;
+                *dst++=n?*src:0x88;
                 *(volatile uint8_t*)0x2000=bus;
             }
-            pos+=step;acc+=rem;if(acc>=144){acc-=144;++pos;}
+            src+=step;acc+=rem;if(acc>=144){acc-=144;++src;}
+            if(i==71&&playing&&nav==6)run(1,0);
         }
         return;
     }
@@ -1153,7 +1223,10 @@ paint:
     run(16,10);service_display();run(21,1);
     if(_cpu==CGB_TYPE)run(21,30);
     service_display();
-    set_bkg_tiles(0,0,20,18,screen);
+    // Split the 360-cell transfer at a complete row, while VBK is zero.
+    set_bkg_tiles(0,0,20,9,screen);
+    service_display();
+    set_bkg_tiles(0,9,20,9,screen+180);
     if(_cpu==CGB_TYPE) {
         service_display();
         if(!studio&&nav<3){
@@ -1181,6 +1254,9 @@ paint:
         service_display();
         VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
     }
+    // The final map transfer can cross a sequencer boundary. Check
+    // before waiting for VBlank, with VBK restored and dirty still set.
+    service_display();
     dirty=0;
 }
 #include "ui_input.h"

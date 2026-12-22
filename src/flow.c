@@ -264,11 +264,11 @@ extern uint16_t phase;
 extern uint8_t guide_off;
 static uint8_t rec_pitch(uint8_t p,int8_t d){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
-    uint8_t q=p;
+    uint8_t q=p,chops=track==2&&run(25,216);
     do{
         if(d>0?q>=96:q<=(track<2?13:1))return p;
         q+=d;
-    }while(!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((q+11-root)%12))));
+    }while(!chops&&!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((q+11-root)%12))));
     return q;
 }
 // Real-time take: prepare the snapshot before the first downbeat, never

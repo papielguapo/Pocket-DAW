@@ -236,6 +236,16 @@ static uint8_t panel_id(void){
     uint8_t v=choice==10?paint_slot():0;
     return resolved(v?v:get_lock(pattern,cursor));
 }
+static uint8_t cuts(void){
+    uint8_t v;
+    if(project.inst[2].wave!=3)return 0;
+    PRO_BANK(4);v=(EX[2178]&48)>>2;PRO_BANK(3);
+    return v;
+}
+static void cut_header(uint8_t count){
+    uint8_t h=onset(),n=h<16?project.notes[pattern][2][h]:floor_note+11-row;
+    text(0,2,"C");number(1,2,1+((n-1)%12)%count);tile(3,2,0);
+}
 static void show_header(void){
     uint8_t h=onset(),v=h<16?get_lock(pattern,h):paint_slot(),id=resolved(v);
     if(id>13){text(0,2,"PAT ");return;}
@@ -314,6 +324,12 @@ static void rearrange(uint8_t p,uint8_t reverse){
     PRO_BANK(4);
 }
 uint8_t sampler_bank(uint8_t op){
+    if(op==216)return cuts();
+    if(op==1&&cuts()){
+        text(0,17,"CUT 00/00    B:BACK ");
+        number(4,17,1+((floor_note+10-row)%12)%cuts());
+        number(7,17,cuts());return 1;
+    }
     if(op<2){
         if(!melodic())return 0;
         if(op)draw_guide();
@@ -326,7 +342,7 @@ uint8_t sampler_bank(uint8_t op){
     else if(op==9)text(0,17,choice==9?PAD_LR ":SLOT A:TRY B:BACK":PAD_LR ":SLOT A:ON/OFF B:X");
     else if(op==10)put_lock(pattern,cursor,melodic()?paint_slot():0);
     else if(op==11)put_lock(pattern,proarg,get_lock(pattern,cursor));
-    else if(op==12){if(melodic())show_header();}
+    else if(op==12){uint8_t count=cuts();if(count)cut_header(count);else if(melodic())show_header();}
     else if(op==13||op==14)rearrange(proarg,op==13);
     else if(op==15||op==209)color_notes(op==15);
     else if(op==210){uint8_t id=panel_id();return id<=13?slot_color(id-1):5;}

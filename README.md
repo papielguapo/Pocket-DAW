@@ -2,7 +2,11 @@
 
 **A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform up to 64 bars from 16 playlist positions. The same ROM runs in monochrome and color.
 
-[Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
+[**Player’s manual**](MANUAL.md) · [Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
+
+## Alpha 13.4 · Playing cuts
+
+In numbered SMP modes, Piano Roll shows the cut and keeps all 12 keys available with scale guidance on. Pitched samples now resolve odd sample offsets. Full aligned blocks at native rate and unity gain skip redundant processing. [Try the sampler exercise](MANUAL.md#sampler).
 
 ## Alpha 13.3 · Editing while playing
 
@@ -79,7 +83,7 @@ The green and cyan track colors still identify PU1 and PU2. Neither patch takes 
 
 On the dedicated Bass track, open **Wave / ADSR**. From the first control press **↑** to focus the engine. Cycle **← →** through PCM, native WAV, SMP 04, SMP 08, SMP 12, SMP MELO and PU1. Return to the first row to select the source from the 13 bass sample slots. Use Studio to replace a source in a copy of the ROM. Keep the matching ROM with your save.
 
-Each numbered SMP mode divides the source into equal cuts. **C, C♯, D, D♯** trigger cuts 1–4. In SMP 08 the first eight semitones select cuts 1–8. SMP 12 maps C through B. The mapping restarts at C in each octave and wraps after the last cut. Turn scale lock off to access every semitone. Draw repeated notes for stutters. A new hit replaces the previous slice on WAV. The save records the sample slot and slicing mode, not a second copy of the audio. Slice boundaries are automatic.
+Each numbered SMP mode divides the source into equal cuts. **C, C♯, D, D♯** trigger cuts 1–4. In SMP 08 the first eight semitones select cuts 1–8. SMP 12 maps C through B. The mapping restarts at C in each octave and wraps after the last cut. In 13.4, numbered cuts stay accessible with scale lock on. Draw repeated notes for stutters. A new hit replaces the previous slice on WAV. The save records the sample slot and slicing mode, not a second copy of the audio. Slice boundaries are automatic.
 
 ### Vinyl and wind on NOISE
 
@@ -260,7 +264,7 @@ In **Live Set**, press Select to arm capture and Start to play. Choose a pattern
 
 ## First beat
 
-1. Press **Start** at the title. Choose **New Song** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear a finished arrangement first, choose **Open Song → Select → Amen Cuts** and press **Start**.
+1. Press **Start** at the title. Choose **New Song** for a blank 120 BPM loop. In Song Setup, adjust BPM and press A to continue. To hear an existing arrangement, use **Open Song**, select a saved project and confirm Song Setup before pressing **Start**.
 2. In **Channel Rack**, move down to **Drums**. Press **→** to focus the grid, then **A**. Place kicks on steps **1** and **9** with A.
 3. On **+ Add**, tap **←** for a Noise snare. Paint steps 5 and 13. Return to **+ Add** and tap **→** for a closed Noise hat. A opens the WAV / Noise chooser.
 4. Hold **Select** and tap **→** to preview Fill 2 or **←** for Fill 4. Press **A** to apply and **B** to return. Fill skips the kicks and snares already using Noise. With a WAV kick it can add hats on steps 1 and 9 as well.

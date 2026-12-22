@@ -6,7 +6,7 @@ static void piano_note_info(void){
     uint8_t h=cursor,n,len,v,p;
     while(h&&!project.notes[pattern][track][h])--h;
     n=project.notes[pattern][track][h];len=project.lengths[pattern][track][h];
-    if(!guide_off&&scale)for(p=0;p<12;p++)
+    if(!guide_off&&scale&&!(track==2&&run(25,216)))for(p=0;p<12;p++)
         if(p!=row&&(floor_note+10-p)%12==root)tile(3,p+4,10);
     if(track==2)run(25,12);
     if(!n||cursor>=h+len){
@@ -32,10 +32,11 @@ static void adjust_pitch(uint8_t *note,int8_t d){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
     uint8_t n=*note;
     if(d){
+        uint8_t chops=track==2&&run(25,216);
         do{
             if(d>0?n>=96:n<=(track<2?13:1))return;
             n+=d;
-        }while(!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((n+11-root)%12))));
+        }while(!chops&&!guide_off&&scale&&scale<7&&!(masks[scale]&(1u<<((n+11-root)%12))));
         remember_change();*note=n;mark_changed();
         // Keep the edited note under the cursor after Back, including at the edges.
         if(n<floor_note)floor_note=n;

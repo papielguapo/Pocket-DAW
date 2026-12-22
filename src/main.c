@@ -170,7 +170,7 @@ static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
         ld a,d
         sbc a,(hl)
         ld a,#0x88
-        jr nc,00804$
+        jp nc,00804$
         ldhl sp,#2
         ld a,(hl+)
         ld h,(hl)
@@ -195,6 +195,51 @@ static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
         ld a,(hl)
 00803$:
         push bc
+        ; One byte holds TWO samples. At odd sample phases take the
+        ; second nibble and the first of the next byte in play order.
+        ld b,a
+        ldhl sp,#16
+        bit 7,(hl)
+        jr z,00807$
+        inc hl
+        ld c,(hl)
+        inc de
+        ldhl sp,#10
+        ld a,e
+        sub a,(hl)
+        inc hl
+        ld a,d
+        sbc a,(hl)
+        ld a,#0x88
+        jr nc,00806$
+        ldhl sp,#4
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+        ld a,c
+        or a,a
+        jr z,00805$
+        ld a,l
+        sub a,e
+        ld l,a
+        ld a,h
+        sbc a,d
+        ld h,a
+        ld a,(hl)
+        swap a
+        jr 00806$
+00805$:
+        add hl,de
+        ld a,(hl)
+00806$:
+        dec de
+        and a,#0xf0
+        ld c,a
+        ld a,b
+        and a,#15
+        or a,c
+        swap a
+00807$:
         push de
         ld d,a
         and a,#0x0f
@@ -241,7 +286,7 @@ static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
         ld a,c
         sub a,(hl)
         cp a,#16
-        jr nz,00801$
+        jp nz,00801$
         ret
     __endasm;
 }
@@ -371,7 +416,17 @@ void pcm_tick(void) {
             *(volatile uint8_t *)0x2000=bus;
             memset(pcm_blocks[2],0x88,16);
         }else{
-            pcm_decode(source,pcm_blocks[ch],gain,size,position,stride,fraction,reversed[ch]);
+            // Unity gain and native rate: copy a complete, aligned block.
+            // Keep drive, fades, final partial blocks and reverse on their paths.
+            if(stride==256&&!fraction&&!reversed[ch]&&position+16<=size&&
+               (gain==(const uint8_t *)0x4170||gain==(const uint8_t *)0x58f0))
+            {
+                // PCM banks cannot call the switchable libc memcpy helper.
+                uint8_t *dst=pcm_blocks[ch];
+                source+=position;
+                for(i=16;i;--i)*dst++=*source++;
+            }
+            else pcm_decode(source,pcm_blocks[ch],gain,size,position,stride,fraction,reversed[ch]);
             *(volatile uint8_t *)0x2000=bus;
         }
         // Advance the same 16 fixed-point increments even during full ducking.
@@ -836,6 +891,7 @@ uint8_t rack_hidden(uint8_t kind){
 static uint8_t playable(uint8_t pitch){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};
     if(guide_off||!scale||scale>6||drum_piano||track>=3)return 1;
+    if(track==2&&run(25,216))return 1;
     return (masks[scale] & (1u<<((pitch+11-root)%12)))!=0;
 }
 static void move_pitch(int8_t direction){

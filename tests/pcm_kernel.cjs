@@ -59,8 +59,13 @@ module.exports = function prepare(root, rom, symbols, decode) {
     frames(18);
     for(const [i,t] of cases.entries())for(let x=0;x<16;x++){
       const pos=t.pos+((x*t.step+t.frac)>>8);
-      const v=pos>=t.size?0x88:src[t.rev?t.size-1-pos:pos],a=lut[v>>4],b=lut[v&15];
-      assert.equal(read(0xc800+i*16+x),t.rev?b*16+a:a*16+b,"decode "+i+" byte "+x);
+      const sample=k=>{
+        const i=((x*t.step+t.frac)>>7)+2*t.pos+k;
+        if(i>=2*t.size)return 8;
+        const j=t.rev?2*t.size-1-i:i;
+        return lut[(src[j>>1]>>(j&1?0:4))&15];
+      };
+      assert.equal(read(0xc800+i*16+x),sample(0)*16+sample(1),"decode "+i+" byte "+x);
     }
     console.log("PASS 1024 PCM decode bytes, reverse, short tails and fractional strides");
   };

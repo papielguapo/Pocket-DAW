@@ -1,0 +1,115 @@
+# Pocket DAW • Player’s manual
+
+**Alpha 13.4 · Game Boy and Game Boy Color**  
+[First beat](#first-beat) · [Piano Roll](#piano-roll) · [Sampler](#sampler) · [Sound design](#sound-design) · [Arrangement](#arrangement) · [Saving](#saving) · [Coming from LSDj](#coming-from-lsdj) · [Pocket Worm](#pocket-worm)
+
+This guide follows the source build. Check your version if you use the older public mobile ROM. The cut counter and scale bypass for sliced samples first appear in 13.4.
+
+| Start here | Find a window | Read the shortcuts |
+|---|---|---|
+| ![Welcome](previews/guide/welcome.png) | ![Navigation](previews/guide/toolBar.png) | ![Piano help](previews/guide/morePiano.png) |
+
+**Start** plays or stops. **A** opens or applies. **B** takes you back. Tap **Select** for Windows. In Piano Roll or Drum Rack, hold **Select** for Quick Edit, then press **Select** again for shortcuts. For a combination, hold the first button and tap the second. **Select + B** and **B + Select** can do different things.
+
+## First beat
+
+1. Press **Start → New Song**. Choose your tempo, root and scale in Song Setup. Press **A** to enter the rack.
+2. Select **Drums →** to focus the grid and press **A**. Place the kick on steps **01** and **09**. Leave it on Noise to keep WAV free for bass.
+3. On **+ Add**, tap **←** for a Noise snare. Place it on **05** and **13**. Return to **+ Add** and tap **→** for a closed Noise hat.
+4. Hold **Select** and tap **→** for a Fill 2 preview. Press **A** to apply. The fill skips steps already occupied on the same hardware channel.
+5. Press **Start**. Go back with **B**, select Bass and open its grid. Put the root on **01** and **09**. Add a short higher note on **15**. Try a triplet on the last hat.
+6. Stop and [save](#saving) before experimenting. Use another slot to keep a second version.
+
+| Voice | Typical use | What shares it |
+|---|---|---|
+| PU1 | Harmony, chip bass or a swept kick | Bass in PU1 mode takes this voice |
+| PU2 | Melody, pluck or percussion | One pulse note at a time |
+| WAV | Native bass, 808 or sampled cuts | PCM drums compete with the bass |
+| NOI | Snare, hats, shaker, wind | Noise rows compete with each other |
+
+If you see a blocked step, check the engine on both rows. For example, try a Noise kick under a sampled bass. A mixer strip can control a sound even when it shares its hardware voice with other strips.
+
+## Piano Roll
+
+| Velocity | Roll and slide | Slide target |
+|---|---|---|
+| ![Velocity](previews/guide/directVel.png) | ![Roll and slide](previews/guide/slideRoll.png) | ![Target](previews/guide/slideSelected.png) |
+
+| Goal | Action |
+|---|---|
+| Write a note | Move with the D-pad and tap **A**. Hold **A** on a note to edit it. |
+| Repeat a pitched note | Hold **Select**, tap **B** to cycle ×1 to ×4. ×3 gives three attacks in the first step. ×1 removes the roll. |
+| Slide into another pitch | Write two pitches. Select the first note and press **Select + A**. Check the corner marker and listen with **Start**. In Instrument → Slide, **Select + ←/→** changes the shared rate. |
+| Change a single drum hit | Hold **A** on the hit. Adjust roll, velocity, pitch or pan. Open Drum Piano for a pitched sequence. |
+| Find velocity or pan lanes | Hold **Select** in Drum Piano and open the lanes. Move **← →** between steps, **↑ ↓** to edit and **Select** to advance. |
+| Zoom or duplicate | Stop playback. Hold **Select** for Quick Edit. Choose Zoom for 8 or 16 steps. Select an existing note for Duplicate. Leave space after it. |
+| Check another melody | Toggle Ghost Notes in Settings. |
+
+[More note controls](README.md#note-lanes) · [Drum Lab and rolls](README.md#drums)
+
+## Sampler
+
+**Bass → Wave / ADSR → ↑** from the first row focuses the engine. Use **← →** to change it. Return to the first row to choose a sample. Decide what you want the keyboard to do.
+
+| Play cuts | Choose a sample per note | Reuse that sample |
+|---|---|---|
+| ![Cut number](previews/guide/cutIndex.png) | ![Sample lock](previews/guide/sampleNote.png) | ![Paint lock](previews/guide/paintLock.png) |
+
+**SMP 04, 08 or 12** divide one recording into equal parts. In the Piano Roll, **C03** means cut 3. The footer shows the cut at the cursor pitch and the total. The header follows the existing note when you move over its sustain. All twelve keys remain available in these modes even with scale guidance enabled. Your song key stays intact.
+
+| Key | C | C♯ | D | D♯ | E | F | F♯ | G | G♯ | A | A♯ | B |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SMP 04 | 1 | 2 | 3 | 4 | 1 | 2 | 3 | 4 | 1 | 2 | 3 | 4 |
+| SMP 08 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 1 | 2 | 3 | 4 |
+| SMP 12 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+
+Try **SMP 04** with a short rhythmic sample. Write **C, C♯, D, D♯** on successive steps. Repeat with **C, D, D, C♯**. Listen for the reordered attacks. The next cut interrupts the current one. Trim silence before importing a loop in Studio so the first attack lines up with C.
+
+**SMP MELO** plays pitched samples. Hold **A** on a note, choose **Sample**, pick **01–13** and press **A** to listen while stopped. **Paint Lock** assigns the selected sound to new notes. Switch it off when finished. **AUTO** follows the pattern sound and then the channel default. Choosing AUTO on an existing note clears that note’s override.
+
+## Sound design
+
+| Oscillator | While playing | Per-note colors |
+|---|---|---|
+| ![Oscillator](previews/guide/designOsc0.png) | ![Live controls](previews/guide/oscLive.png) | ![Samples](previews/guide/sampleColors.png) |
+
+- **Channel** — choose Harmony or Melody in the rack and press **←**. Change Duty to adjust pulse width or Level to balance the sound. Use ENV for the volume contour, MOD for movement and SEQ for repeating changes. The live preview is simplified while playing.
+- **Pattern** — select the pattern first. Open Sound Browser, hold **A** and promptly tap **→** for PAT SOUND. **↑ ↓** selects a sound, **A** assigns it and **GLOBAL** restores the channel default. Shared mixer and effect settings still apply.
+- **Note** — hold **A** on a step for its individual settings. Try a softer velocity before changing the entire channel volume.
+- **Automation** — open Instrument → Automation → Volume Curve. Move **← →** to a step and **↑ ↓** to set its level. **Select** cycles curve shapes. **Start** plays the song or loop. Check the preview before joining points.
+- **Noise** — hold **Select** and tap **B** on a Noise row to open Drum Lab. Use **A** to audition, **← →** to edit and **B** to return. Try a short decay on hats.
+
+[Sound controls and examples](README.md#sound-design) · [Arp Table](README.md#loop--arp-table)
+
+## Arrangement
+
+Open **Select → Playlist**. Each row is a track. Columns represent positions in the song. Choose a pattern with **B + ←/→**, paint with **A**, clear with **B + A** and open the selected clip with **B + Start**. Hold **A** for clip options. **B + ↑/↓** adjusts song length.
+
+Try four positions. Start with drums alone, add bass in position 2, add the melody in 3 and remove the kick for a break in 4. Use **Make Unique** before changing a repeated clip if the original should stay unchanged. Choose **Song** to hear the arrangement instead of repeating the current pattern.
+
+In **Mixer**, use **← →** to choose a strip and tap **A** to cycle to **Submix**. Choose a row with **↑ ↓**, change level with **← →**, mute with **A** and pan with **Select + ←/→** in the channel list. Check the [mixer views](README.md#mixer) and [performance controls](README.md#performance) before playing live.
+
+## Saving
+
+1. Open **Select → Songs**. Choose a free slot and **Save Song**. Confirm an overwrite only if you intend to replace that slot. Save again after renaming.
+2. Keep the **.gb** and **.sav** together under the same base name. The ROM contains the samples. The battery save holds patterns, arrangement and settings. A save state is a different file.
+3. On mobile, import the battery save in your emulator. Export any existing save first. Back up the pair before changing samples, emulator or cartridge.
+4. If saving reports an error, keep the current project open and retry in a different slot. An interrupted overwrite can damage the destination.
+5. In Windows Studio, work on a copy. Export individual projects as **.pdaw** and keep their matching ROM. [Song and slot reference](README.md#song-files)
+
+## Coming from LSDj
+
+| If you used… | Start here | Difference to listen for |
+|---|---|---|
+| Phrase and chain screens | Piano Roll and Playlist | Clips reuse patterns. Check shared references before editing. |
+| Instrument and command columns | Hold **A** on a note, then try the lanes | Pitch, velocity and pan have separate visual controls. |
+| Instrument tables | Arp Table, MOD, SEQ and Automation | These editors cover specific parameters. They do not execute arbitrary LSDj table commands. |
+| KIT instruments | SMP 04/08/12 or Drum Rack | The sampler uses equal cuts. Drum Rack places individual hits. |
+
+For a fast chip arpeggio, start with a sustained pulse note. In Arp Table try **+00, +03, +07, +12**. Tune the speed while the loop plays. Use PU2 for a separate answer.
+
+## Pocket Worm
+
+Enter **↑ ↑ ↓ ↓ ← → ← →** from the title. **A** pauses or retries, **Start** controls the music and **B** returns to the DAW. Eat 11 fruits on a map to unlock the next. Press **↑** while paused for the local top five. [Maps, borders and scores](README.md#pocket-worm)
+
+[All screens](Gallery.md) · [Detailed reference](README.md#screen-reference) · [Guía en español](ES.md)

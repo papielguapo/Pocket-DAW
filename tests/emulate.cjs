@@ -990,6 +990,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("A");assert(u16(symbols._chop_slot+2)>0);snap("chops"+count);
    }
    press("B");press("B");press("B");expectText(2,10,"SAMPLER");snap("samplerRack");
+   bar(2);check("page",1);check("track",2);
+   const cut=()=>String(1+(state("floor_note")+10-state("row"))%12).padStart(2,"0");
+   expectText(0,2,"C"+cut());
+   write(symbols._scale,1);write(symbols._guide_off,0);
+   const cuts=new Set();
+   for(let j=0;j<12;j++){
+     press("up");expectText(0,2,"C"+cut());cuts.add(cut());
+   }
+   snap("cutIndex");
+   assert.equal(cuts.size,12,"scale guide must leave every slice accessible");
+   write(symbols._scale,0);
    const addr=symbols._chop_slot;
    for(let i=0;i<12;i++){write(p+32+i,25+i);write(p+544+i,1);}
    bar(3);expectText(0,9,"SMP");snap("samplerPlaylist");

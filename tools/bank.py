@@ -169,6 +169,8 @@ start=sym('__divsuchar')
 assert sym('_main') < start
 assert sym('_kit_labels')+48<=0x4000, 'Drum names must be readable from all banks'
 assert sym('_rack_hidden')<0x4000, 'rack_hidden must be callable from all banks'
+assert sym('_band_lcd') < 0x4000 and data[0x48:0x4b] == struct.pack('<BH',0xc3,sym('_band_lcd')), 'DMG STAT must vector directly to fixed ROM during PCM'
+assert sym('_sample_input') < 0x4000, 'VBlank input must stay in fixed ROM'
 assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
 assert sym('s__HEAP')<=0xdeb8, 'Reserve at least 328 bytes for editor calls and audio interrupts'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000

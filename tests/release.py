@@ -245,6 +245,7 @@ def run(case):
 
 if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=5) as pool:
-        results = list(pool.map(run, [(model, case) for case in CASES for model in ("cgb","dmg")]))
+        jobs = [(model, case) for case in CASES for model in ("cgb","dmg")]
+        results = list(pool.map(run, jobs + [("dmg", "dmgBands")]))
     print(f"{sum(results)}/{len(results)} passed")
     raise SystemExit(0 if all(results) else 1)

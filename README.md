@@ -1,16 +1,18 @@
 # Pocket DAW Simple
 
-## RC8 · Sound Designer and live playback
+## RC9 · DMG display and playback
 
-[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC8 editing checks](RC8-CHECKS.md) · [RC7 baseline](RC7-CHECKS.md)
+[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
+
+On the original Game Boy, the editor keeps the light center and gray control strips in sync with the LCD during PCM playback. No new setting is needed.
 
 Open a melodic channel's Sound Designer, start playback and use **SELECT** to switch between **OSC** and **ENV**. Pick Attack, Decay, Sustain or Release with **↑ / ↓**. Tap **← / →** to change the value. The number updates first. The curve catches up as you finish turning the control.
 
 While playing, quick adjustments to the same ADSR control form one undo step. Change rows or pause for a little over half a second to start a new one. To undo from the rack, hold **SELECT** until the shortcuts appear, then press **←** for Undo or **→** for Redo. The available history depth depends on unused save slots. Existing v9 songs still load without conversion.
 
-To try an existing set, keep matching filenames such as `Pocket-DAW-RC8.gb` and `Pocket-DAW-RC8.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
+To try an existing set, keep matching filenames such as `Pocket-DAW-RC9.gb` and `Pocket-DAW-RC9.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
 
-Studio includes the RC8 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
+Studio includes the RC9 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
 
 ## Alpha 45.0 · Quick Edit and save protection
 
@@ -943,9 +945,9 @@ Eat **11 fruits on each map** to unlock the next one. After a short celebration 
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio RC8 with the factory sample bank](previews/studio-simple.png)
+![Pocket DAW Studio RC9 with the factory sample bank](previews/studio-simple.png)
 
-Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC8 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC9 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
 
 #### F1 · Samples
 

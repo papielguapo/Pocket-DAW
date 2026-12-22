@@ -111,6 +111,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="dmgBands"){
+   assert(dmg);
+   require("./dmg_bands.cjs")({M,e,press,frames,read,write,state,check,finishSetup,projectAddress,symbols});return;
+ }
  if(process.argv[3]==="designerLive"){
    // Edit four controls in bursts, then make one isolated undoable change.
    // A continuous PCM loop makes a transport mute audible even when editing PU1/PU2.

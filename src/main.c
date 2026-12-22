@@ -1,4 +1,5 @@
 #include "studio.h"
+#include <gb/isr.h>
 #include "bass.h"
 #include "bass_tables.h"
 static const uint16_t ui_palette[]={RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(28,29,30),RGB(2,3,5),RGB(8,10,12),RGB(14,17,18),RGB(31,18,4)};
@@ -101,18 +102,31 @@ void read_cache(void){
     *(volatile uint8_t *)0x2000=1;
     memset(d,0,320);
 }
-// DMG uses a scanline palette switch because it has no tile attributes.
+// The DMG split must be callable even with an unmirrored PCM bank
+// selected. Keep both the STAT vector and its leaf ISR in fixed ROM.
 volatile uint8_t footer_line=127;
-void band_lcd(void){
+void band_lcd(void) __critical __interrupt {
+    // LYC is armed one line early. Change shades during horizontal blank.
+    while(STAT_REG&2u){}
     if(LYC_REG==15){BGP_REG=0xe4;LYC_REG=footer_line;}
-    else BGP_REG=0xe5;
+    else{BGP_REG=0xe5;LYC_REG=15;}
 }
+ISR_VECTOR(VECTOR_STAT,band_lcd)
 void sample_input(void){
-    uint8_t keys=joypad(),edges=keys&~input_previous,next;
+    // VBlank can interrupt a DMG sample bank. Read P1 here because the
+    // GBDK joypad routine is in the switchable part of this cartridge.
+    uint8_t dpad,keys,edges,next;
+    P1_REG=0x20;
+    (void)P1_REG;dpad=P1_REG&15;
+    P1_REG=0x10;
+    (void)P1_REG;(void)P1_REG;(void)P1_REG;(void)P1_REG;(void)P1_REG;
+    keys=~((P1_REG<<4)|dpad);
+    P1_REG=0x30;
+    edges=keys&~input_previous;
     if(_cpu!=CGB_TYPE){
-        // Keep the game board white even if PCM playback delays the top split.
+        // A delayed VBlank must not overwrite an already active body shade.
         if(nav==15){BGP_REG=0xe4;LYC_REG=127;}
-        else{BGP_REG=0xe5;LYC_REG=15;}
+        else if(LY_REG>=144){BGP_REG=0xe5;LYC_REG=15;}
     }
     if(keys==input_previous&&(keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT))){
         if(++input_repeat>18&&(input_repeat%4)==0)edges|=keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT);
@@ -508,7 +522,13 @@ void retrigger(uint8_t v){
     }
 }
 void timer_tick(void) {
-    uint8_t v;
+    uint8_t v,mask=0;
+    // On DMG, keep the display split and VBlank input on time during PCM.
+    // Leave pending timer/serial requests intact. Never re-enter PCM.
+    if(_cpu!=CGB_TYPE){
+        mask=IE_REG;IE_REG=mask&(LCD_IFLAG|VBL_IFLAG);
+        enable_interrupts();
+    }
     if(linkmode)link_clock();
     if(playing){
         if(native_ramp&&!--native_ramp&&!pcm_active[3]&&remaining[2])NR32_REG=native_level;
@@ -544,7 +564,10 @@ void timer_tick(void) {
         }
     }
     if(_cpu==CGB_TYPE) { ++ticks;if(!(ticks&1))pcm_tick(); }
-    else { ticks+=4;pcm_tick(); }
+    else {
+        ticks+=4;pcm_tick();
+        disable_interrupts();IE_REG=mask;
+    }
 }
 uint16_t clock_read(void) {
     uint16_t result;
@@ -1167,7 +1190,7 @@ void main(void) {
     fresh_project();run(13,3);load_project();message=0;nav=(options&4)?3:0;
     TMA_REG=_cpu==CGB_TYPE?224:192; TIMA_REG=TMA_REG; TAC_REG=0x04;
     add_VBL(sample_input);add_TIM(timer_tick);add_SIO(link_irq);
-    if(_cpu!=CGB_TYPE){add_LCD(band_lcd);LYC_REG=15;STAT_REG=0x40;}
+    if(_cpu!=CGB_TYPE){LYC_REG=15;STAT_REG=0x40;}
     set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
     cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
     EX[0x1f02]=0;input_read=input_write=0;input_previous=joypad();input_repeat=0;

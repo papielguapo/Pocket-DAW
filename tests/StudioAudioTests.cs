@@ -88,7 +88,7 @@ partial class Kit {
             if (model != 0 || slot == StartupSlot) continue;
             int kind = slot < 6 ? slot : (slot - 7) % 6;
             int variant = slot < 6 ? 0 : 1 + (slot - 7) / 6;
-            int thumbnail = 12 * 16384 + 0x2400 + kind * 208 + variant * 16;
+            int thumbnail = 12 * 16384 + (source[0x21ff7] == '1' ? 0x2400 : 0x36e0) + kind * 208 + variant * 16;
             for (int point = 0; point < 16; point++) {
                 int index = start + point * Math.Min(size, 96) / 16;
                 RequireAudio(reversed[thumbnail + point] == (reversed[index] >> 4),
@@ -158,6 +158,23 @@ partial class Kit {
             ExpectAudioRange("n", () => SlotPcm(legacy, limit, 0));
             RequireAudio(Sum(result) == 256 * result[334] + result[335], "Checksum for layout " + length);
         }
+        // Probe both signatures, guarding every byte of bank 12 outside
+        // the intended thumbnail. Exercise the first and last entries.
+        foreach (bool old in new[] { true, false }) {
+            byte[] fixture = (byte[])source.Clone();
+            fixture[0x21ff7] = (byte)(old ? '1' : '2');
+            int bank = 12 * 16384, table = bank + (old ? 0x2400 : 0x36e0);
+            for (int j = bank; j < bank + 16384; j++) fixture[j] = 0xA5;
+            RefreshAudioFixtureChecksum(fixture);
+            foreach (int slot in new[] { 0, StartupSlot, AudioSlotCount - 1 }) {
+                byte[] result = EditPcm(fixture, slot, 0, 1000, 100, true, 0, 0);
+                int thumb = table + (slot == 0 ? 0 : 77 * 16);
+                for (int j = bank; j < bank + 16384; j++) {
+                    bool inThumb = slot != StartupSlot && j >= thumb && j < thumb + 16;
+                    RequireAudio(inThumb ? result[j] < 16 : result[j] == fixture[j], "Wrong thumbnail region");
+                }
+            }
+        }
     }
 
     static void CheckInvalidAudioInputs(byte[] source) {
@@ -173,6 +190,10 @@ partial class Kit {
         ExpectAudioRange("fadeOutPercent", () => EditPcm(source, 3, 1, 999, 100, false, 0, 101));
 
         byte[] damaged = (byte[])source.Clone();
+        damaged[0x21ff7] = (byte)'9';
+        RefreshAudioFixtureChecksum(damaged);
+        ExpectDamagedAudioRom("unknown thumbnail layout", () => EditPcm(damaged, 3, 0, 1000, 100, true, 0, 0));
+        damaged = (byte[])source.Clone();
         damaged[334] ^= 1;
         ExpectDamagedAudioRom("a bad checksum", () => EditPcm(damaged, 3, 0, 1000, 100, true, 0, 0));
         int entry = E(StartupSlot, 1);

@@ -19,6 +19,8 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
     if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform','live_edit') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
+    if ($unit -eq 'synth') {$deps+=Get-Item src/custom_patch.h}
+    if ($unit -eq 'live_edit') {$deps+=Get-Item src/brushes.h,src/detail.h}
     if ($unit -eq 'create') {$deps+=Get-Item src/designer.h,src/bass.h}
     if ($unit -in 'songs','workflow','sampler','polish','live_edit') {$deps+=Get-Item src/smp_save.h}
     if ($unit -eq 'sampler') {$deps+=Get-Item src/detail.h,src/bass.h,src/live_scope.h}

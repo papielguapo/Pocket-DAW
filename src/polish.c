@@ -337,7 +337,7 @@ static void draw_tools(void){
     uint8_t i,n,first=(tool_choice/6)*6,shift=page==7&&!rack_plus,act=tool_choice-shift;tool_panel();
     for(i=0;i<6;++i){n=first+i;if(n>=13+shift)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,shift&&!n?"RENAME":tool_names[n-shift]);}
     text(0,16,"A:CHOOSE B:CANCEL");
-    if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08  PAUSED":PAD_LR ":ZOOM 16  PAUSED");return;}
+    if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08 SEL:BRUSH":PAD_LR ":ZOOM 16 SEL:BRUSH");return;}
     if((act==4&&!phrase_count)||(act==12&&!drums_clipboard))text(0,17,"COPY FIRST");
     else if(phrase_count&&act<=4){text(0,17,"CLIP");number(5,17,phrase_count);text(8,17,"STEPS");}
     else text(0,17,PAD_UD ":EDIT TOOLS");

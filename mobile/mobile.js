@@ -33,8 +33,16 @@ function persist(){
  const value=btoa(s);if(value!==backup){localStorage.setItem(storageKey,value);backup=value}}
  catch{statusText('Sin almacenamiento local · Descarga tu .sav')}
 }
+// Both layouts use bank 12. Writing to the wrong table can overwrite code.
+function thumbnailBase(bytes){
+ const tag=String.fromCharCode(...bytes.subarray(0x21ff0,0x21ff8));
+ const offset=tag==='PDWAVE11'?0x2400:tag==='PDWAVE12'?0x36e0:0;
+ check([262144,524288].includes(bytes.length)&&offset&&
+       String.fromCharCode(...bytes.subarray(32768,32776))==='PDAW0301','Elige la ROM de Pocket DAW 2.0');
+ return 12*16384+offset;
+}
 function boot(bytes,data){
- check([262144,524288].includes(bytes.length)&&String.fromCharCode(...bytes.slice(0x21ff0,0x21ff8))==='PDWAVE11','Elige la ROM de Pocket DAW 2.0');
+ thumbnailBase(bytes);
  const ptr=M._malloc(bytes.length);M.HEAPU8.set(bytes,ptr);
  const next=M._emulator_new_simple(ptr,bytes.length,44100,1024);
  check(next,'Error de ROM');
@@ -123,16 +131,21 @@ file('wav',async b=>{
  sound();const data=await ac.decodeAudioData(b.buffer),a=data.getChannelData(0),idx=$('sound').selectedIndex;
  let l=0,r=a.length-1,peak=0;for(const v of a)peak=Math.max(peak,Math.abs(v));check(peak>.0001,'Audio vacío');
  while(l<r&&Math.abs(a[l])<peak*.008)l++;while(r>l&&Math.abs(a[r])<peak*.008)r--;
- const next=rom.slice(),view=new DataView(next.buffer);
+ const next=rom.slice(),view=new DataView(next.buffer),table=thumbnailBase(next);
+ const caps=[3648,384,224,416,320,768,3072];
+ check(idx>=0&&idx<caps.length);
  for(let d=0;d<2;d++){
  const entry=32776+6*(idx+d*7),base=32768+view.getUint16(entry,true),cap=view.getUint16(entry+4,true),ratio=data.sampleRate/(4096>>d);
- check(base>=33280&&base+cap<=32768+13824&&cap>0);
+ const expected=33280+(d?caps.reduce((a,b)=>a+b,0):0)+caps.slice(0,idx).reduce((a,b)=>a+(b>>d),0);
+ check(base===expected&&cap===(caps[idx]>>d));
  const n=Math.max(1,Math.min(cap,Math.ceil((r-l+1)/(2*ratio))));
  if(!d&&!confirm('¿Parchear '+(n/2048).toFixed(2)+' s y reiniciar la ROM? Guarda tu trabajo antes.'))return;
  next.fill(136,base,base+cap);view.setUint16(entry+2,n,true);
  for(let j=0;j<2*n;j++){let v=0,i=l+Math.floor(j*ratio),end=Math.min(r+1,l+Math.floor((j+1)*ratio)),len=end-i;
  for(;i<end;i++)v+=a[i];const t=len>0?Math.round(v*7/(peak*len))+8:8;
  if(j%2)next[base+(j>>1)]|=t;else next[base+(j>>1)]=t<<4}
+ // Mobile patches variant 0. The startup cue has no thumbnail.
+ if(!d&&idx!==6)for(let j=0;j<16;j++)next[table+idx*208+j]=next[base+Math.floor(j*Math.min(n,96)/16)]>>4;
  }
  next[334]=next[335]=0;view.setUint16(334,next.reduce((v,x)=>v+x,0)&65535);boot(next,ram());notice('Listo. Descarga el .gb para conservar el cambio.');
 });

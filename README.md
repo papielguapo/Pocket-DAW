@@ -1,5 +1,48 @@
 # Pocket DAW Simple
 
+## RC11 · Piano Roll brushes, My Sounds and Pocket Worm
+
+[RC11 test report](RC11-CHECKS.md) · [Piano Roll](#draw-a-phrase) · [Sound Designer](#save-and-compare-instruments) · [Pocket Worm](#pocket-worm) · [Studio](#pocket-daw-studio-for-windows)
+
+### Draw a phrase
+
+In the **Piano Roll**, hold **B** first, tap **SELECT**, then release both. In **Edit Tools** tap **SELECT** again for **Note Brush**. In the drum piano, pressing SELECT first and then B opens the lanes instead. **↑ ↓** chooses a row and **← →** changes it. **A** returns to the piano. **B** returns to Tools. Your choices apply to newly drawn notes. Each melodic channel keeps its own settings during the session. Drum rows share one brush.
+
+| Note Brush | Ghost before paste |
+| --- | --- |
+| ![Velocity ramp from 6 to 15](previews/guide/motionBrush.png) | ![Dashed notes at the proposed destination](previews/guide/pasteGhost.png) |
+
+| Setting | What to listen for |
+| --- | --- |
+| **Slide** | On PU1, PU2 or Bass, start a bend toward the next note. Draw the destination too. A final slide without a destination uses the engine's octave fallback. The oscillator or sample must support bends. |
+| **Repeat** | X1 plays once. X2, X3 and X4 retrigger within each step. |
+| **Roll Level** | RISE or FALL changes the level on each retrigger. Choosing a contour from X1 starts a triplet. Native WAV has three nonzero hardware levels. |
+| **Pitch Walk** | Hold **A** and move horizontally. Each new cell goes up or down one pitch. Melodies follow the active scale lock. Choose FLAT to stay on one pitch. |
+| **Velocity** | RAMP interpolates between FROM at step 01 and TO at step 16. Swap the levels for a decrescendo. KEEP preserves the step level. |
+| **Humanize** | Randomize velocity by up to 0–5 units, bounded within 1–15. Timing stays on the grid. |
+| **Reset Brush** | Press **A** on this row to reset these settings. Existing notes stay intact. |
+
+**Try a rising hat fill.** Open a hi-hat in its drum piano. Choose **Repeat X3**, **Roll Level RISE**, **Pitch Walk FALL** and **Humanize 02**. Press **A** to return, then hold **A** and move right across four empty steps.
+
+**Preview a copy.** In Edit Tools choose **Select + Copy**, extend the range with **← →** and press **↑** to duplicate or **↓** to move. The dashed outlines show visible pitches and lengths at the proposed position. Move them with **← →**, transpose with **↑ ↓**, then press **A** to paste or **B** to cancel. **SELECT + A** repeats a copy. The GHOST header shows the destination steps.
+
+### Save and compare instruments
+
+In **Channel Rack** choose PU1, PU2 or Bass. Open **Instrument → OSC / ADSR** (Wave / ADSR on native Bass). Hold **SELECT** and tap **↓** for **My Sounds**. Each channel has three persistent slots in the cartridge save, shared by its songs.
+
+| PU1 | PU2 | Bass |
+| --- | --- | --- |
+| ![Pulse 1 patch](previews/guide/customPatch0.png) | ![Pulse 2 patch](previews/guide/customPatch1.png) | ![Bass patch](previews/guide/customPatch2.png) |
+
+- **Save As** picks a slot with **← →**. Press **A**, choose up to eight characters with **↑ ↓** and move with **← →**. **A** writes the slot and **B** cancels. Back up the entire SAV to keep the presets with the projects.
+- **Load** changes the channel default while retaining pattern and note overrides. **Load All** asks for a second **A** before clearing sound assignments across all patterns. The previous instrument is available for comparison.
+- **Set A** captures the current sound. Return to OSC, adjust it and reopen My Sounds. Tap **SELECT** to swap between the two settings. While stopped you hear a preview. During playback the next trigger uses the new setting unless a sound assignment takes priority.
+- **Scope** sets NOTE, PATTERN or CHANNEL for **Volume**, **Roll X**, **Slide** and **Pitch**. Check PAT and STEP at the bottom, set a value and press **A** on that row. The edit targets existing note starts. Pitch transposes up to 12 semitones in either direction and skips out-of-range results. Channel covers all eight patterns.
+- **Seq** applies a four-step volume and pan shape to a pulse or native WAV instrument. Choose **Fall**, **Rise**, **Orbit** or **Bounce**. The instrument, ADSR and motion sequence are shared by the channel. The song stays in v9 format.
+
+Use the bundled RC11 Studio when replacing samples. It supports both the earlier and current waveform preview layouts. Keep each ROM with its matching sample bank.
+
+
 ## RC10.2 · Pocket Worm and shared sounds
 
 [Windows Studio guide](#pocket-daw-studio-for-windows) · [RC10.2 test report](RC10.2-CHECKS.md) · [RC10.1 test report](RC10.1-CHECKS.md) · [RC10 test report](RC10-CHECKS.md) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
@@ -46,9 +89,9 @@ Open a melodic channel's Sound Designer, start playback and use **SELECT** to sw
 
 While playing, quick adjustments to the same ADSR control form one undo step. Change rows or pause for a little over half a second to start a new one. To undo from the rack, hold **SELECT** until the shortcuts appear, then press **←** for Undo or **→** for Redo. The available history depth depends on unused save slots. Existing v9 songs still load without conversion.
 
-To try an existing set, keep matching filenames such as `Pocket-DAW-RC10.2.gb` and `Pocket-DAW-RC10.2.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
+To try an existing set, keep matching filenames such as `Pocket-DAW-RC11.gb` and `Pocket-DAW-RC11.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
 
-Studio includes the RC10.2 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
+Studio includes the RC11 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
 
 ## Alpha 45.0 · Quick Edit and save protection
 
@@ -950,6 +993,18 @@ From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. Wit
 
 **A** pauses, resumes or retries after a crash. **Start** controls only the music. **Select** toggles automatic steering. **B** returns to the previous window and leaves the music running. From the title it returns to the normal startup menu or rack. The normal arrow sequence can also navigate the current editor. To keep it from editing values, press Select + B + Up together for the first Up, release B, hold Select through the remaining seven directions, then release Select.
 
+### Speed and records
+
+Press **A** to pause a manual game. Press **Up** to open **TOP 5 / SPEED**. Use **Left / Right** to choose **SLOW**, **NORMAL** or **FAST**. Press **B** to return, then **A** to resume. Your speed stays selected across maps and retries until you leave Pocket Worm. Automatic play follows the music.
+
+Every eighth fruit in manual play wears a golden crown and scores two points. It still counts as a single fruit toward the map goal. The **FOOD** column shows fruit counts. Highlight a run to see its **PTS** and **MOVES**. The five goals remain 10, 20, 30, 40 and 50 fruit.
+
+Finish a map to see **RUN** and **PB** (personal best) in minutes and seconds. Each map keeps one fastest clear across all speeds. Pausing and reading the leaderboard stop the clock. On the final map, **A** returns to the first map and **B** returns to the DAW. **START** controls the music throughout.
+
+| Every eighth fruit | Top 5 and speed | Final celebration |
+| --- | --- | --- |
+| ![Crowned fruit](previews/guide/wormGold.png) | ![Worm speed and best time](previews/guide/wormTimes.png) | ![All five maps cleared](previews/guide/wormVictory.png) |
+
 ### Maps and local scores
 
 | 1 · Lines | 2 · Gates | 3 · Beats |
@@ -970,7 +1025,7 @@ Pocket Worm starts in **Classic**, an endless score run. **A** pauses and **→*
 
 Each goal counts fruit on that board alone. A new selection, retry or automatic advance generates a layout. Pausing, checking scores or toggling No Walls preserves the board. The starting lane and outer ring stay free of obstacles. Returning players keep maps unlocked under the previous 11-fruit rule. The 10–50 progression uses the same leaderboard space. Keep a backup before opening a newer save in an older build.
 
-The controls remember two turns in order. Speed increases gradually and levels off as your worm gets longer. **START** continues to control the music. Fruit changes color after each bite on Game Boy Color. All colors are worth one point. On the original Game Boy, look for the small stem.
+The controls remember two turns in order. Speed increases gradually and levels off as your worm gets longer. **START** continues to control the music. Fruit changes color after each bite on Game Boy Color. Ordinary fruit scores one point. On the original Game Boy, look for the small stem.
 
 | PU1 · Green | PU2 · Blue | Bass · Purple | Drums · Orange |
 | --- | --- | --- | --- |
@@ -995,16 +1050,16 @@ Reach the goal to unlock the next map. After a short celebration the next map st
 - **↑** while paused or after a run opens the current board's **Top 5**. **↑ ↓** selects a score to see the moves. **B** goes back one screen.
 - Finishing a manual run with at least one fruit records a qualifying score automatically. More fruit wins. Fewer moves breaks ties. Automatic play earns no scores. The earlier Classic record appears as **LEGACY**.
 - Open **Top 5** during a pause to set your name in advance. You can also sign a new score before the next map starts, retrying or leaving. Press **A**, choose each character with **↑ ↓**, move with **← →**, then press **A** to save or **B** to cancel. Use up to 12 letters, numbers, spaces or hyphens. **PLAYER** is the default. Your chosen name is reused until you leave Pocket Worm.
-- All six boards share 384 bytes of the local .sav. They stay with the save when you move individual songs in Studio.
+- All six boards share 384 bytes of leaderboard data in the local SAV. Five map records use another 20 bytes. They stay with the save when you move individual songs in Studio.
 
 
 ## Files and builds
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio RC10.2 with the factory sample bank](previews/studio-simple.png)
+![Pocket DAW Studio RC11 with the factory sample bank](previews/studio-simple.png)
 
-Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC10.2 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC11 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
 
 #### F1 · Samples
 

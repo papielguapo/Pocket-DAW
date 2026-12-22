@@ -54,7 +54,7 @@ volatile uint16_t target,prev_pitch;
 /* Both interrupt handlers and this trampoline stay in the fixed 16 KiB. */
 void monitor(uint8_t op);
 #include "detail.h"
-volatile int8_t roll_slope[2];
+volatile int8_t roll_slope[2],note_slope[3];
 volatile uint8_t pitch_drop[2];
 uint8_t drum_brush,hat_lag;
 void workflow(uint8_t op);
@@ -535,6 +535,27 @@ void retrigger(uint8_t v){
             next+=roll_slope[v-3];if(next<1)next=1;if(next>15)next=15;
             if(v==4)NR42_REG=(next<<4)|(NR42_REG&15);else pcm_gain[3]=next<<4;
         }
+        }
+        else if(note_slope[v]){
+            // Native WAV has three nonzero gain steps. Pulse and sample
+            // voices can follow the same 2-level increments as drums.
+            int8_t delta=note_slope[v],next;
+            uint8_t pcm=borrowed[v]||(uint8_t)(active_wave[v]-3)<=5;
+            if(v==2&&!pcm){
+                if(!pcm_was_active&&(NR30_REG&128)){
+                    uint8_t gain=NR32_REG&96;
+                    if(delta>0&&gain>32)gain-=32;
+                    if(delta<0&&gain&&gain<96)gain+=32;
+                    NR32_REG=gain;
+                }
+            }else{
+                uint8_t old=pcm?pcm_gain[v]:v?NR22_REG:NR12_REG;
+                next=(old>>4)+delta;
+                if(next<1)next=1;if(next>15)next=15;
+                if(pcm)pcm_gain[v]=next<<4;
+                else if(v)NR22_REG=(next<<4)|(old&15);
+                else NR12_REG=(next<<4)|(old&15);
+            }
         }
         if(v==4)NR44_REG=0x80;
         else if(v<3&&!borrowed[v]&&(uint8_t)(active_wave[v]-3)>5){
@@ -1063,8 +1084,9 @@ static uint8_t timed_view(void){
 // screens with step callbacks on their original path.
 static void service_display(void) {
     if(!playing||!dirty||linkmode||live||dj_next||nav==27)return;
-    if(EX[0x1f88]&&!song_mode)return;
-    if((uint16_t)(clock_read()-consumed)>=2)advance_transport();
+    // A linked bar may have temporarily replaced the loop base for display.
+    if(EX[0x1f88]&&!song_mode&&pattern!=EX[0x1f8a])return;
+    if(clock_read()!=consumed)advance_transport();
     // Keep envelopes and pitch tables moving through long wave previews.
     // Rate-limit by VBlank, not by the number of columns or CPU speed.
     if(timed_view()&&
@@ -1090,6 +1112,7 @@ void draw(void) {
     }
     if(page==0) {
         for(y=0;y<4;++y) {
+            if(y==2)service_display();
             if(y==track)text(0,4+y*3,">");
             text(2,4+y*3,roles[y]);text(10,4+y*3,y==3?"STEP RACK":sound_label(y));
             {
@@ -1250,9 +1273,11 @@ paint:
         }
         if(nav<3)run(9,5);
         service_display();
-        run(13,2);run(16,11);run(21,2);
+        run(13,2);service_display();run(16,11);run(21,2);
         service_display();
-        VBK_REG=1; set_bkg_tiles(0,0,20,18,attributes); VBK_REG=0;
+        VBK_REG=1; set_bkg_tiles(0,0,20,9,attributes); VBK_REG=0;
+        service_display();
+        VBK_REG=1; set_bkg_tiles(0,9,20,9,attributes+180); VBK_REG=0;
     }
     // The final map transfer can cross a sequencer boundary. Check
     // before waiting for VBlank, with VBK restored and dirty still set.
@@ -1317,8 +1342,24 @@ void main(void) {
                 CRITICAL {if(!input_previous&&joypad()==J_A)sample_input();}
             }
         }else if(input_read==input_write&&(!playing||linkmode||(uint16_t)(clock_read()-consumed)<5)){
-            // After a slow redraw, service overdue audio before waiting another frame.
-            wait_vbl_done();
+            // A step can fall between refreshes. Only wake the *sequencer*
+            // early, so envelopes, arps and input repeats keep their cadence.
+            if(playing&&!linkmode&&!live&&!dj_next){
+                uint8_t frame=(uint8_t)sys_time;
+                uint16_t left=step_limit-phase,per=(uint16_t)project.bpm*4;
+                if(left<=per*9u){
+                    uint16_t until=consumed;
+                    until++;while(left>per&&per){left-=per;++until;}
+                    while((uint8_t)sys_time==frame&&input_read==input_write){
+                        if((int16_t)(clock_read()-until)>=0){advance_transport();break;}
+                        __asm
+                            halt
+                            nop
+                        __endasm;
+                    }
+                    if((uint8_t)sys_time==frame&&input_read==input_write)wait_vbl_done();
+                }else wait_vbl_done();
+            }else wait_vbl_done();
         }
         if(linkmode==1||linkmode==3||linkmode==5)run(11,10);
         advance_transport();

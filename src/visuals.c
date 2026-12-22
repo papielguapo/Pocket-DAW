@@ -225,14 +225,60 @@ static void follow_view(uint8_t op){
     if(p<8)pattern=p;
 }
 static void live_rows(void){
-    uint8_t y,x,k,p;uint16_t active;
-    for(y=0;y<4;y++){
+    uint8_t y,x,k,p,*out=screen+103;
+    for(y=0;y<4;y++,out+=60){
+        uint16_t active=0;
+        uint8_t *notes;
         if(!y&&PU_LOCK)continue;
-        p=source_pat(y);active=0;
+        if(y==2)run(1,0);
+        p=source_pat(y);
         if(y==3&&p<8)for(k=0;k<10;k++)active|=project.hits[p][k];
+        notes=project.notes[p&7][y];
         for(x=0;x<16;x++){
-            uint8_t hit=p<8&&(project.notes[p][y][x]||(active&(1u<<x)));
-            tile(3+x,5+y*3,zone&&track==y&&cursor==x?(hit?104:98):hit?97:x&4?105:96);
+            out[x]=p<8&&(notes[x]||(active&1))?97:(x&4)?105:96;
+            active>>=1;
+        }
+        if(zone&&track==y)out[cursor]=out[cursor]==97?104:98;
+    }
+}
+// Uncommitted notes have a hollow, dashed outline even on monochrome LCDs.
+// The gap on the last tile keeps repeated notes at the same pitch distinct.
+static const uint8_t paste_art[]={
+    0,0,206,206,130,130,130,130,130,130,130,130,206,206,0,0,
+    0,0,204,204,128,128,128,128,128,128,128,128,204,204,0,0,
+    0,0,204,204,0,0,0,0,0,0,0,0,204,204,0,0,
+    0,0,206,206,2,2,2,2,2,2,2,2,206,206,0,0
+};
+extern uint8_t phrase_notes[16],phrase_lengths[16],phrase_count,paste_error;
+extern int8_t phrase_transpose;
+static void paste_ghost(uint8_t color){
+    uint8_t i,x,len,j,c=paste_error?1:drum_piano?4:colors[track];
+    if(color){
+        memset(attributes+40,0,20);
+        memset(attributes+40,c,5);
+        memset(attributes+64+cursor,c,phrase_count);
+    }else{
+        if(!(EX[0x1f82]&4)){
+            set_bkg_data(177,4,paste_art);
+            EX[0x1f82]|=4;
+        }
+        text(0,2,"GHOST S00-00 " PAD_LR ":MOVE ");
+        number(7,2,cursor+1);number(10,2,cursor+phrase_count);
+    }
+    // Keep arrange.c's arrows on the ruler for off-screen pitches.
+    for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
+        int16_t n=(int16_t)phrase_notes[i]+phrase_transpose;
+        uint16_t pos;
+        if(n<floor_note||n>=floor_note+12)continue;
+        x=4+cursor+i;
+        pos=20u*(uint8_t)(15+floor_note-n)+x;
+        len=drum_piano?1:phrase_lengths[i];
+        if(!len)len=1;
+        if(len>20-x)len=20-x;
+        if(color)memset(attributes+pos,c,len);
+        else{
+            screen[pos]=len==1?177:178;
+            for(j=1;j<len;j++)screen[pos+j]=j==len-1?180:179;
         }
     }
 }
@@ -268,6 +314,7 @@ void visuals(uint8_t op){
     }
     if(color)palette();
     if(studio||nav||page!=1||tools_open||sound_dialog||confirm_action)EX[0x1f82]=0;
+    else if(phrase_place){paste_ghost(color);return;}
     if(studio||nav||page!=2||tools_open||sound_dialog||confirm_action)EX[0x1f71]=0;
     if(nav==3&&!studio){home_view(color);return;}
     if(nav==15||nav==29||tools_open||sound_dialog||confirm_action||selecting||phrase_place)return;

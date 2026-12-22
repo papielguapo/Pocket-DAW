@@ -226,6 +226,20 @@ wormGlobal
 fruit
 visual
 wormLevels
+wormGold
+rollAudio 0
+rollAudio 1
+rollAudio 2
+rollAudio 3
+customPatch 0
+customPatch 1
+customPatch 2
+motionBrush 0
+motionBrush 1
+motionBrush 2
+motionBrush 3
+pasteGhost
+pasteGhostKick
 wormRandom
 wormMotion
 wormColors

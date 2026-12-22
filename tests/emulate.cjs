@@ -3263,6 +3263,141 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS independent clip",id);return;
  }
  const tool=n=>{combo(["B","select"]);check("tools_open",1);const extra=state("page")===7&&!state("rack_plus")?1:0;if(n>6)go("up",13-n);else go("down",n+extra);press("A");};
+ if(process.argv[3]==="rollAudio"){
+   const c=Number(process.argv[4]),voice=Math.min(c,2),p=projectAddress;
+   press("down");press("A");press("A");finishSetup();
+   write(p+16*voice,37);write(p+512+16*voice,1);
+   write(p+1024+4*voice,15);write(p+1027+4*voice,c===2?1:c===3?3:0);
+   write(p+1057,68);
+   for(const direction of [1,-1]){
+     write(0x4000,4);write(0xa000+voice*16,128|(direction===1?32:48)|(direction===1?5:13));
+     write(0xa000+2222+5*voice,0);write(0x4000,3);
+     const amp=()=>c===3?read(symbols._pcm_gain+2)>>4:c===2?4-((read(0xff1c)&96)>>5):read(c?0xff17:0xff12)>>4;
+     const at=state("roll_triggered"),values=[];
+     M._set_joyp_start(e,1);
+     for(let i=0;i<32;i++){
+       if(i===6)M._set_joyp_start(e,0);
+       frames(1);
+       if(state("playing")&&state("play_step")===0&&state("roll_triggered")===at+values.length&&read(symbols._reps+voice)===2-values.length&&amp())values.push(amp());
+     }
+     assert.equal(values.length,3,JSON.stringify(values));
+     assert(direction*(values[2]-values[0])>0,"contour did not change gain "+values);
+     console.log("Trigger levels",c,direction,values);press("start");
+   }
+   console.log("PASS rising and falling retriggers on voice",c);return;
+ }
+ if(process.argv[3]==="customPatch"){
+   const ch=Number(process.argv[4]||0),inst=projectAddress+1024+4*ch;
+   press("down");press("A");press("A");finishSetup();
+   if(ch===2)write(inst+3,9);
+   go("down",ch);press("A");go("down",2);press("A");check("tab",12);
+   function bank(){combo(["select","down"]);check("mod_page",9);expectText(1,1,"MY SOUNDS");}
+   const current=read(inst);
+   bank();press("A");press("left");press("up");press("A");expectText(10,2,"PATCH 02");
+   press("B");check("mod_page",0);press("down");press("left");
+   const other=read(inst);assert.notEqual(current,other);
+   bank();expectText(10,2,"PATCH 02");press("down");press("A");
+   assert.equal(read(inst),current);press("select");assert.equal(read(inst),other);
+   press("select");assert.equal(read(inst),current);
+   press("right");expectText(10,2,"EMPTY");press("A");expectText(0,15,"EMPTY SLOT");
+   press("left");expectText(10,2,"PATCH 02");
+   const p=projectAddress+ch*16,vol=0xa000+208+ch*16,vel=0xa000+16*ch;
+   for(const off of [0,2,64]){write(p+off,37);write(p+512+off,1);}
+   write(0x4000,4);write(vol,32);write(vel,9);write(0x4000,3);
+   go("down",4);press("left");press("A");expectText(0,15,"APPLIED");
+   write(0x4000,4);assert.equal(read(vol),32+other);assert.equal(read(vol+2),0);write(0x4000,3);
+   press("up");press("right");press("down");press("A");
+   write(0x4000,4);assert.equal(read(vol+2),other);assert.equal(read(vol+272),0);write(0x4000,3);
+   press("up");press("right");go("down",2);press("right");press("A");
+   write(0x4000,4);assert.equal(read(vel),73);assert.equal(read(vel+272),64);write(0x4000,3);
+   press("down");press("right");press("A");expectText(0,15,"APPLIED");
+   write(0x4000,4);
+   const slide=ch===2?projectAddress+1281:0xa000+2399+2*ch;
+   assert.equal(read(slide)&5,5);write(0x4000,3);
+   press("down");press("right");press("A");assert.equal(read(p),38);assert.equal(read(p+64),38);
+   press("down");press("right");press("A");expectText(0,15,"APPLIED");
+   write(0x4000,4);assert.equal(read(0xa000+2222+5*ch)&2,2);write(0x4000,3);
+   snap("customPatch"+ch);
+   const patchLock=0xa000+208+2*ch;
+   const lane=ch===2?0xbb00:0xa510+10*ch;
+   const bankID=ch===2?2:1;
+   write(0x4000,4);write(patchLock,0xa5);write(0x4000,bankID);write(lane,3);write(0x4000,3);
+   function verifyLocks(v,pick){
+     write(0x4000,4);assert.equal(read(patchLock),v);
+     write(0x4000,bankID);assert.equal(read(lane),pick);write(0x4000,3);
+   }
+   go("down",3);press("A");expectText(0,15,"A:CLEAR ALL LOCKS?");
+   verifyLocks(0xa5,3);
+   press("A");expectText(0,15,"APPLIED");verifyLocks(5,0);
+   press("B");check("mod_page",0);
+   for(let back=0;back<4&&(state('studio')||state('nav'));back++)press('B');
+   check("nav",0);
+   press("select",65);press("left");verifyLocks(0xa5,3);
+   press("select",65);press("right");verifyLocks(5,0);   console.log("PASS custom patches, A/B, scoped controls, motion",ch);return;
+ }
+ if(process.argv.includes("motionBrush")){
+   press("down");press("A");press("A");finishSetup();
+   const c=Number(process.argv[4]||0),drum=c===3;
+   const mix=x=>{write(0x4000,4);let v=read(0xa000+x);write(0x4000,3);return v;};
+   const vel=x=>mix((drum?7:c)*16+x);
+   const note=x=>drum?read(0xa040+x)&63:read(projectAddress+c*16+x);
+   const open=()=>{
+     M._set_joyp_B(e,1);frames(7);M._set_joyp_select(e,1);frames(10);
+     M._set_joyp_B(e,0);M._set_joyp_select(e,0);frames(26);
+     check("tools_open",1);press("select");expectText(1,2,"NOTE BRUSH");
+   };
+   if(drum){press("up");press("right");press("A");combo(["B","A"]);check("drum_piano",1);}
+   else{go("down",c);bar(2);check("track",c);}
+   open();press("B");check("tools_open",1);press("select");
+   if(!drum){press("right");expectText(15,4,"ON");press("down");}
+   go("right",2);press("down");press(c===1?"left":"right");
+   press("down");press(c===1?"left":"right");press("down");press("right");expectText(15,8,"RAMP");
+   if(!c)snap("motionBrush");press("A");check("nav",0);
+   M._set_joyp_A(e,1);frames(10);M._set_joyp_right(e,1);
+   for(let j=0;j<90&&state("cursor")<3;j++)frames(1);
+   M._set_joyp_right(e,0);M._set_joyp_A(e,0);frames(48);
+   assert(state("cursor")>=3,"brush failed to drag");
+   for(let i=0;i<4;i++){
+     assert(note(i)>0,"missing note "+i);
+     assert.equal(vel(i)&15,6+Math.round(9*i/15),"ramp step "+i);
+     assert.equal((vel(i)>>4)&3,c===1?3:2,"contour step "+i);
+     assert.equal((drum?read(0xa040+i):vel(i))>>6,2,"roll step "+i);
+     if(i)assert(c===1?note(i)<note(i-1):note(i)>note(i-1),"pitch walk step "+i);
+   }
+   if(!drum)assert.equal((c<2?mix(2399+c*2):read(projectAddress+1281))&15,15,"slide mask");
+   press("start");frames(40);check("playing",1);press("start");
+   open();go("down",drum?6:7);go("right",3);expectText(15,11,"03");press("A");
+   go("right",3);const x=state("cursor");press("A");assert(note(x)>0);
+   assert(Math.abs((vel(x)&15)-(6+Math.round(9*x/15)))<=3);
+   open();press("up");press("A");press("B");press("B");check("nav",0);
+   assert.equal(read(0xbf60+c),0);assert.equal(read(0xbf64+c),0);
+   console.log("PASS motion brush",c);return;
+ }
+ if(process.argv.includes("pasteGhost")){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   const p=projectAddress,cell=(x,n)=>{blanking();return read(0x9800+32*(15+state("floor_note")-n)+4+x);};
+   write(p,25);write(p+512,3);write(p+3,28);write(p+515,1);
+   tool(2);go("right",3);press("up");check("phrase_place",1);check("cursor",4);
+   expectText(0,2,"GHOST S05-08");
+   assert.deepEqual([cell(4,25),cell(5,25),cell(6,25),cell(7,28)],[178,179,180,177]);
+   snap("pasteGhost");press("right");press("up");expectText(0,2,"GHOST S06-09");
+   assert.equal(cell(5,26),178);assert.equal(cell(8,29),177);assert.equal(read(p+5),0);
+   press("B");check("phrase_place",0);assert.equal(read(p+5),0);assert.equal(read(p),25);
+   tool(4);press("up");check("cursor",5);assert.equal(cell(5,26),178);press("A");
+   check("phrase_place",0);assert.equal(read(p+5),26);assert.equal(read(p+517),3);assert.equal(read(p+8),29);
+   console.log("PASS pre-paste duration, destination, transpose, cancel and commit");return;
+ }
+ if(process.argv.includes("pasteGhostKick")){
+   press("down");press("A");press("A");finishSetup();
+   press("up");press("right");press("A");check("page",7);check("rack_row",4);
+   press("A");tool(2);check("drum_piano",1);check("drum_kind",4);
+   press("up");check("phrase_place",1);check("cursor",1);
+   expectText(0,2,"GHOST S02-02");blanking();assert.equal(read(0x9800+9*32+5),177);
+   const hits=projectAddress+1127;assert.equal(read(hits),1);
+   press("up");press("A");check("phrase_place",0);assert.equal(read(hits),3);assert.equal(read(0xa041)&63,26);
+   console.log("PASS kick ghost and transposed copy");return;
+ }
+
  if(process.argv.includes("patterncopy")){
    const p=projectAddress;press("down");press("A");press("A");finishSetup();
    press("up");press("right");press("A");check("page",7);
@@ -3997,7 +4132,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    console.log("PASS random Worm selection/retry diversity, reachability, borders, pause, No Walls and legacy ranks",totals.join(" "));return;
  }
- if(process.argv.includes("wormLevels")){
+ if(["wormLevels","wormGold"].includes(process.argv[3])){
    const base=symbols._wave_plot,w=i=>read(base+i),used=i=>w(256+i);
    const from=state("nav");
    const head=()=>w(0),level=()=>w(499),food=()=>w(503),over=()=>w(504),paused=()=>w(505);
@@ -4069,11 +4204,39 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      for(const next of route(points-1)){
        until(()=>food()!==head()||over(),"new fruit");
        assert.equal(over(),0);assert(food()<216&&!used(food()),"fruit on a wall or body");
+       if(w(500)===11&&points===10){
+         frames(3);blanking();
+         const cell=0x9800+32*(3+Math.floor(food()/18))+1+food()%18;
+         assert.equal(read(cell),150,"eighth fruit needs its crown");
+
+       }
        write(base+503,next);step(next);
      }
      assert.equal(w(500),4+points);
    }
+   if(process.argv[3]==="wormGold"){
+     // Play by steering only, keeping every spawned fruit in its original position.
+     enter();press("left");ready(1);resume();
+     for(let target=5;target<=11;target++){
+       until(()=>food()!==head()||over(),"natural respawn");
+       const moves=paths(head(),i=>!used(i)).get(food());
+       assert(moves,"blocked fruit "+target);
+       for(const next of moves)step(next);
+       assert.equal(w(500),target);assert.equal(over(),0);
+     }
+     until(()=>food()!==head(),"golden fruit");frames(4);blanking();
+     assert.equal(read(0x9800+32*(3+Math.floor(food()/18))+1+food()%18),150);
+     capture("wormGold");check("playing",1);
+     console.log("PASS seven natural fruit, golden crown and playback");return;
+   }
    enter();press("left");ready(1);locked();snap("wormLocked");
+   const lap=()=>w(486)+256*w(487),pb=()=>w(490)+256*w(491);
+   const times=new Map();
+   assert.equal(w(484),1);
+   press("up");expectText(11,15,"NORMAL");press("left");expectText(11,15,"SLOW");
+   assert.equal(w(484),0);press("left");expectText(11,15,"FAST");assert.equal(w(484),2);
+   press("right");press("right");assert.equal(w(484),1);press("B");ready(1);
+   assert.equal(lap(),0,"pause and rank must not time the run");
    press("left");ready(0);press("right");ready(1);
    press("start");check("playing",0);ready(1);press("start");check("playing",1);ready(1);
    // Steer into a real interior wall, then switch maps from the game-over screen.
@@ -4094,6 +4257,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(base+503,cells.find(i=>!used(i)&&i%18!==head()%18&&Math.floor(i/18)!==Math.floor(head()/18)));
    until(over,"one short");assert.equal(over(),1);assert.equal(w(500),4+short);
    locked();press("up");expectText(14,0,"TOP 5");expectText(16,4,String(short).padStart(3,"0"));
+   expectText(4,14,"010"); // 9 fruit including one golden. Map 2 stays locked.
+   assert.equal(pb(),0,"failed run saved a time");
    press("B");leave();enter();press("left");ready(1);locked();
    const maps=new Set();
    for(let n=1;n<=5;n++){
@@ -4123,11 +4288,16 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      grow(goal);until(over,"level clear");assert.equal(over(),n===5?4:3);
      const clearedAt=M._emulator_get_ticks_f64(e);
      expectText(1,0,n===5?"ALL CLEAR":"LEVEL CLEAR");
+     assert(lap()>0&&pb()===lap(),"best time missing");
+     times.set(n,pb());expectText(10,1,String(goal+(goal>>3)));
      if(n===1)snap("wormUnlocked");
      assert.deepEqual(walls(),wall);assert.equal(w(506),best,"challenge changed classic best");
      check("playing",1);
      if(n===5){
        frames(180);assert.equal(level(),5);assert.equal(over(),4);
+       assert.equal(lap(),times.get(5),"victory charged as play time");
+       const phase=w(485);until(()=>w(485)!==phase,"victory animation");
+       frames(3);capture("wormVictory");check("playing",1);
        press("A");ready(1);break;
      }
      if(n===2){
@@ -4149,6 +4319,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      else{press("left");ready(n);press("right");ready(n+1);}
    }
    assert.equal(maps.size,5,"repeated layout");leave();enter();
+   for(let n=1;n<=5;n++){
+     press("right");ready(n);assert.equal(pb(),times.get(n),"reloaded time for map "+n);
+   }
+   press("up");expectText(10,1,"BEST");snap("wormTimes");press("B");
+   press("right");ready(0);
+   write(0x4000,2);write(0xbab7,read(0xbab7)^1);write(0x4000,3);
+   press("left");ready(5);assert.equal(pb(),0,"corrupt time accepted");
+   press("left");ready(4);assert.equal(pb(),times.get(4));press("right");ready(5);press("right");ready(0);
    press("left");ready(5);press("right");ready(0);
    // Put a short worm at the boundary, then let the live game choose
    // the destination and redraw the body. Never write the expected wrap.

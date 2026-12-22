@@ -10,6 +10,7 @@ static uint8_t preview_pitch(uint8_t n){
     return n+(degree_preview?degree_shift[(n-1)%12]:key_preview);
 }
 extern uint8_t hat_lag;
+extern volatile int8_t note_slope[3];
 extern volatile uint8_t delays[5],reloads[5];
 uint8_t rack_voice(uint8_t kind);
 static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
@@ -228,11 +229,12 @@ void play_bank(void) {
             }
             if(i<3)run(24,40+i);else trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
             if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||active_wave[i]>=3)){
-                uint8_t repeats;
-                PRO_BANK(4);repeats=MIX->pat[play_pattern].velocity[i][pos]>>6;
+                uint8_t repeats,code;
+                PRO_BANK(4);code=MIX->pat[play_pattern].velocity[i][pos];repeats=code>>6;
                 start_bend(i,play_pattern,pos,slow,note);
                 if(repeats){
                     uint8_t gap=duration/(repeats+1);
+                    note_slope[i==2&&PU_LOCK?0:i]=(code&48)==32?2:(code&48)==48?-2:0;
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
                     if(i==2&&PU_LOCK){active_wave[0]=0;pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=reloads[0]=gap?gap:1;reps[0]=repeats;}
                     else{delays[i]=reloads[i]=gap?gap:1;reps[i]=repeats;}

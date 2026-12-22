@@ -108,7 +108,7 @@ static void preview(void){
         if(track<2){
             shape=choice==4?project.inst[track].duty:choice==2?1:choice==3?0:2;
             v=i<widths[shape]?1:14;
-        }else if(!choice)v=15-((const uint8_t*)0x6400)[16*project.song[8]+i];
+        }else if(!choice)v=15-((const uint8_t*)0x76e0)[16*project.song[8]+i];
         else if(choice==1)v=15-(project.user_wave[i]>>4);
         else if(choice==2)v=i<8?15-2*i:2*i-15;
         else if(choice==3)v=15-i;
@@ -129,6 +129,9 @@ static const char * const modnames[]={"VIBRATO","LFO RATE","ARP","OCTAVE","RANDO
 static const char * const tones[]={"CLEAN","SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE"};
 static const char * const arpnames[]={"OFF","MIN","MAJ","TBL"};
 extern uint8_t voice_key;
+static void patch_open(void);
+static void patch_view(void);
+static void patch_edit(int8_t dx);
 static void osc_panel(void){
     static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
@@ -156,6 +159,7 @@ static void osc_panel(void){
         run(22,143);
         tile(8,2,focus==7?30:28);
     }else text(1,2,bass?"808 PCM":names[staff]);text(10,2,staff==2&&w==9?"SEL+A:DRAW":"SEL+A:WAVE");
+    if(mod_page)text(10,2,"SEL+" PAD_DOWN ":BANK");
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     if(!mod_page&&staff==2&&focus==7)memset(attributes+40,9,9);
     memset(attributes+50,1,10);memset(attributes+60,staff<2?staff+2:staff==2?(!mod_page&&bass&&(EX[2178]&112)==64?run(25,212):5):4,120);
@@ -215,7 +219,7 @@ static void osc_panel(void){
     if(mod_page){
         text(1,17,focus==(staff<2?5:2)&&!bass&&(m[2]&3)==3?"A:TABLE     B:OSC":notice==1?"SAVED       B:OSC":notice==2?"LOADED      B:OSC":notice==3?"EMPTY       B:OSC":focus>=(staff<2?7:4)?"A:USE       B:OSC":PAD_LR ":EDIT     B:BACK");
     }else{
-    text(0,17,staff==2&&!sample&&focus==7?PAD_LR ":ENG A:TRY B:BACK":staff==2&&!sample&&!focus?PAD_UP ":ENG SEL+" PAD_UP ":LAB":"A:TEST SEL:FX B:BACK");
+    text(0,17,staff==2&&!sample&&focus==7?PAD_LR ":ENG A:TRY B:BACK":staff==2&&!sample&&!focus?PAD_UP ":ENG SEL+" PAD_UP ":LAB":"A:TRY SEL+" PAD_DOWN ":BANK B:X");
     }
     if(!mod_page&&bass&&(EX[2178]&112)==80)run(22,144);
     run(19,4);
@@ -230,6 +234,10 @@ static void edit_osc(void){
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0;
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,n=staff==2&&w>=4&&w<=8?3:7,*p;
+    if(mod_page==9){patch_edit(dx);return;}
+    if(((k&J_SELECT)&&(e&J_DOWN))||(mod_page==1&&focus>=(staff<2?9:6)&&dx)){
+        patch_open();return;
+    }
     if((k&J_SELECT)&&(e&J_UP)){mod_page=7;focus=0;return;}
     if(mod_page==7){if(e&J_SELECT){mod_page=0;focus=EX[0x1f41];return;}run(16,23);return;}
     if(mod_page==3){run(10,11);return;}
@@ -277,7 +285,7 @@ static void edit_osc(void){
 void synth_bank(uint8_t op){
     if(op==9){
         uint8_t i,v;
-        const uint8_t *s=(const uint8_t*)0x6400+208u*(proarg-3)+16*propmode;
+        const uint8_t *s=(const uint8_t*)0x76e0+208u*(proarg-3)+16*propmode;
         for(i=0;i<16;i++){
             v=15-s[i];tile(i+2,4+(v>>3),_cpu==CGB_TYPE?112+(v&7):7);
         }
@@ -288,12 +296,13 @@ void synth_bank(uint8_t op){
         }
     }else if(op==8){
         uint8_t i;
-        const uint8_t *s=(const uint8_t*)0x6400+208u*rack_row+16*project.song[8+rack_row];
+        const uint8_t *s=(const uint8_t*)0x76e0+208u*rack_row+16*project.song[8+rack_row];
         for(i=0;i<16;i++)tile(i+3,2,112+((15-s[i])>>1));
     }else if(op>=10)begin(op-10);
     else if(op>=5)release(op-5);
     else if(op==4)preview();else if(op==1)tick();
-    else if(op==2){if(mod_page==8)run(10,14);else if(mod_page==7)run(16,24);else if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
+    else if(op==2){if(mod_page==9)patch_view();else if(mod_page==8)run(10,14);else if(mod_page==7)run(16,24);else if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
     else if(op==3)edit_osc();
 }
+#include "custom_patch.h"
 

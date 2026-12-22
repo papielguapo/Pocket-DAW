@@ -17,7 +17,24 @@ partial class Kit : Form {
     static readonly int[] extra={2272,544,288,448,640,1056};
     static readonly int[] bonusCaps={1280,288,144,224,320,432};
     static readonly string[] bonus={"DUST SUB|SUB HIT","POP|BOX","CHIP HAT|RATTLE","CLICK|GHOST","KNOCK|TAP","BLIP|SPARK"};
-    static bool Extended(byte[] b){return b!=null&&(b.Length==262144||b.Length==524288)&&Encoding.ASCII.GetString(b,0x21ff0,8)=="PDWAVE11";}
+    // Bank 12 also holds executable code. ROM size alone cannot identify
+    // the thumbnail table because the two layouts have the same size.
+    static int ThumbnailBase(byte[] b){
+        if(b==null||(b.Length!=262144&&b.Length!=524288))return 0;
+        switch(Encoding.ASCII.GetString(b,0x21ff0,8)){
+            case "PDWAVE11":return 12*16384+0x2400;
+            case "PDWAVE12":return 12*16384+0x36e0;
+            default:return 0;
+        }
+    }
+    static bool Extended(byte[] b){return ThumbnailBase(b)!=0;}
+    static void UpdateThumbnail(byte[] b,int n,int pos){
+        int table=ThumbnailBase(b);
+        if(table==0||n==6)return;
+        int kind=n<6?n:(n-7)%6,variant=n<6?0:1+(n-7)/6;
+        int thumb=table+kind*208+variant*16,size=Math.Min(U(b,E(n,0)+2),96);
+        for(int j=0;j<16;j++)b[thumb+j]=(byte)(b[pos+j*size/16]>>4);
+    }
     int destination;
     readonly int[] firstId={0,0,0,0,0,6,0,4,10,0},sizes={13,6,13,13,13,7,4,6,3,1};
     int Slot(){
@@ -77,7 +94,8 @@ partial class Kit : Form {
                 pos+=cap;
             }
         }
-        if(Extended(b)){
+        if(b.Length>=262144){
+            Check(Extended(b));
             int p8=8192;
             for(int i=0;i<24;i++){
                 int n=67+i%12,e=E(n,i/12),cap=Cap(n)>>(i/12);
@@ -119,6 +137,8 @@ partial class Kit : Form {
         return x.Skip(a).Take(z-a+rate/40).ToArray();
     }
     static bool Replace(byte[] b,int n,string path,double hz){
+        int cgb=PcmAddress(b,n,0);
+        PcmAddress(b,n,1);
         int rate;double[] x=Audio(path,out rate);
         bool cut=false;
         for(int d=0;d<2;d++){
@@ -140,11 +160,7 @@ partial class Kit : Form {
             }
             int len=(count+1)/2;b[e+2]=(byte)len;b[e+3]=(byte)(len>>8);
         }
-        if(n!=6 && Extended(b)){
-            int kind=n<6?n:(n-7)%6,variant=n<6?0:1+(n-7)/6;
-            int e0=E(n,0),pos=Base(n)+U(b,e0),size=U(b,e0+2);
-            for(int j=0;j<16;j++) b[12*16384+0x2400+kind*208+variant*16+j]=(byte)(b[pos+Math.Min(size-1,j*Math.Min(size,96)/16)]>>4);
-        }
+        UpdateThumbnail(b,n,cgb);
         int sum=Sum(b);b[334]=(byte)(sum>>8);b[335]=(byte)sum;
         return cut;
     }

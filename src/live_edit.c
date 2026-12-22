@@ -6,6 +6,7 @@
 
 extern Project undo_project,redo_project;
 extern uint8_t drum_brush;
+#include "brushes.h"
 
 // The sequencer reads notes on the main thread. The timer only streams
 // already triggered voices. Publish the entire event before the next
@@ -59,7 +60,7 @@ static void melodic(uint8_t length){
         remember_gesture();
         if(baridx)run(15,3);
     }
-    if(fresh)run(18,22);
+    if(fresh){run(18,22);if(EX[0x1f60+t]||EX[0x1f64+t])paint_motion(t,t,EX[0x1f84+t]);}
     project.lengths[p][t][x]=length;
     project.notes[p][t][x]=floor_note+11-row;
     if(!first)return;
@@ -81,7 +82,8 @@ static void melodic(uint8_t length){
 
 static void drum(uint8_t add){
     uint8_t k=drum_piano?drum_kind:rack_row+(track==2?0:6);
-    uint8_t p=pattern,x=cursor,first=immediate();
+    uint8_t motion=add&&drum_piano&&(EX[0x1f63]||EX[0x1f67]);
+    uint8_t p=pattern,x=cursor,first=!motion&&immediate();
     uint8_t *cell=LANE(p,k)+x,old=*cell;
     uint16_t hits=project.hits[p][k],bit=1u<<x;
     if(!first){
@@ -89,6 +91,7 @@ static void drum(uint8_t add){
         if(drum_piano&&baridx&&add)run(15,3);
     }
     *cell=add?(drum_piano?(repeat_mode<<6)|(floor_note+11-row):(old&63)|(drum_brush<<6)):0;
+    if(motion&&!(hits&bit))paint_motion(3,k+3,repeat_mode);
     project.hits[p][k]=add?hits|bit:hits&~bit;
     if(!first)return;
     paint_focus(add,*cell>>6);
@@ -540,6 +543,7 @@ static void one_sound(uint8_t op){
 
 void audible_widths(void);
 void live_edit(uint8_t op){
+    if(op>=50){brush_menu(op);return;}
     if(op==48){audible_widths();return;}
     if(op>=44&&op<=47){apply_sound(op);return;}
     if(op>=40&&op<=43){one_sound(op);return;}

@@ -8,7 +8,8 @@ partial class Kit {
         if(input==null)throw new ArgumentNullException("input");
         if(model<0||model>1)throw new ArgumentOutOfRangeException("model");
         Check(input.Length==65536||input.Length==131072||input.Length==262144||input.Length==524288);
-        int slots=Extended(input)?79:input.Length>=131072?67:7;
+        Check(input.Length<262144||Extended(input));
+        int slots=input.Length>=262144?79:input.Length>=131072?67:7;
         if(n<0||n>=slots)throw new ArgumentOutOfRangeException("n");
         int bank=Base(n),entry=E(n,model),cap=Cap(n)>>model;
         int first=n<7?0:n-(n-7)%12,count=n<7?7:12;
@@ -69,12 +70,7 @@ partial class Kit {
             output[entry+3]=(byte)(bytes>>8);
         }
         // Match tools/bank.py. Startup has no sound-browser thumbnail.
-        if(n!=6&&Extended(input)){
-            int kind=n<6?n:(n-7)%6,variant=n<6?0:1+(n-7)/6;
-            int thumb=12*16384+0x2400+kind*208+variant*16;
-            int size=U(output,E(n,0)+2);
-            for(int j=0;j<16;j++)output[thumb+j]=(byte)(output[cgb+j*Math.Min(size,96)/16]>>4);
-        }
+        UpdateThumbnail(output,n,cgb);
         int sum=Sum(output);
         output[334]=(byte)(sum>>8);output[335]=(byte)(sum&255);
         return output;

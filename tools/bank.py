@@ -178,7 +178,7 @@ for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]
-assert sym("l__CODE_12")<0x2400 and start>0x68e0
+assert sym("l__CODE_12")<0x36e0 and start>0x7bc0
 # Six groups of thirteen PCM thumbnails, read from the packed bank.
 for kind in range(6):
     for variant in range(13):
@@ -186,9 +186,9 @@ for kind in range(6):
         base=b*16384
         loc=8+6*kind if not variant else (0x1900 if b==8 else 384)+6*(kind+6*((variant-1)%2))
         off,n=struct.unpack_from("<HH",data,base+loc)
-        pos=12*16384+0x2400+kind*208+variant*16
+        pos=12*16384+0x36e0+kind*208+variant*16
         data[pos:pos+16]=bytes(data[base+off+min(n-1,x*min(n,96)//16)]>>4 for x in range(16))
-data[0x21ff0:0x21ff8]=b"PDWAVE11"
+data[0x21ff0:0x21ff8]=b"PDWAVE12"
 from voice import install as install_voice
 install_voice(data)
 # Startup calls the same banked video routines as the editor.

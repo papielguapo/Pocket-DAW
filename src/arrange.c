@@ -252,7 +252,11 @@ static void horizontal(uint8_t right){
     // Consume the horizontal edge exactly once. Reuse normal pitch, scale,
     // voice-occupancy and undo checks at the destination, including step 1.
     proedges&=J_UP|J_DOWN;
-    if((prokeys&J_A)&&!note_here())proedges|=J_A;
+    if((prokeys&J_A)&&!note_here()){
+        uint8_t stairs=(EX[0x1f60+(drum_piano?3:track)]>>3)&3;
+        if(!proedges&&stairs)proedges=stairs==1?J_UP:J_DOWN;
+        proedges|=J_A;
+    }
     if(proedges)cmd=0;
 }
 static void extend(void){

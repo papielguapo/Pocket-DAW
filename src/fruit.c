@@ -14,6 +14,11 @@
 #define unlocked wave_plot[478]
 #define locked_hint wave_plot[479]
 #define level_up wave_plot[480]
+#define pace wave_plot[484]
+#define sparkle wave_plot[485]
+#define lap (*(uint16_t *)(wave_plot+486))
+#define lap_tick (*(uint16_t *)(wave_plot+488))
+#define personal_best (*(uint16_t *)(wave_plot+490))
 #define CLEARED 3
 #define WON 4
 #define wormlen (wave_plot[500])
@@ -50,7 +55,11 @@ static const uint8_t worm_art[]={
     0,0,248,248,252,252,254,254,254,254,254,254,0,254,0,126,
     126,126,254,254,254,254,254,254,254,254,252,252,0,248,0,0,
     // 149: inset square with a bright lip, distinct from round fruit.
-    0,126,0,255,126,129,126,129,126,129,126,129,255,0,126,0
+    0,126,0,255,126,129,126,129,126,129,126,129,255,0,126,0,
+    // Crown fruit and its two twinkling companions.
+    16,16,56,56,146,146,214,254,254,254,124,124,0,124,56,56,
+    0,0,8,8,8,8,62,62,8,8,8,8,0,0,0,0,
+    8,8,73,73,28,28,255,255,28,28,73,73,8,8,0,0
 };
 
 static const char * const titles[]={"LINES","GATES","BEATS","CROSS","MAZE"};
@@ -141,12 +150,22 @@ static void record_run(void){
         }
     }
 }
+// Every eighth fruit is worth two points. Keep the saved counts raw:
+// legacy records, map goals and unlocks all count actual fruit.
+static uint8_t points_for(uint8_t fruits){
+    return fruits+(fruits>>3);
+}
+static uint8_t golden(void){
+    return !auto_worm&&(wormlen&7)==3;
+}
 static void rank_input(uint8_t e){
     uint8_t i,k;
     if(!e)return;
     dirty=1;
     if(e&J_B){--rank_view;b_used=1;return;}
     if(rank_view==1){
+        if(e&J_LEFT)pace=pace?pace-1:2;
+        if(e&J_RIGHT)pace=pace==2?0:pace+1;
         if(e&J_UP)rank_focus=rank_focus?rank_focus-1:4;
         if(e&J_DOWN)rank_focus=rank_focus==4?0:rank_focus+1;
         if(e&J_A){
@@ -172,6 +191,11 @@ static void rank_input(uint8_t e){
         rank_view=1;
     }
 }
+static void show_time(uint8_t x,uint8_t y,uint16_t ticks){
+    uint16_t secs=ticks>>4;
+    if(!ticks){text(x,y,"--:--");return;}
+    number(x,y,secs/60);tile(x+2,y,26);number(x+3,y,secs%60);
+}
 static void rank_draw(uint8_t op){
     uint8_t i,y,*p;
     uint16_t m;
@@ -189,7 +213,8 @@ static void rank_draw(uint8_t op){
                 memset(attributes+20*y+16,2,3);
                 if(i==rank_focus)memset(attributes+20*y,9,20);
             }
-            memset(attributes+280,3,20);
+            memset(attributes+263,1,14);memset(attributes+280,3,20);
+            memset(attributes+300,2,20);
         }
         return;
     }
@@ -205,7 +230,10 @@ static void rank_draw(uint8_t op){
         text(0,17,"A:SAVE      B:CANCEL");
         return;
     }
-    text(1,2,"#");text(3,2,worm_level?titles[worm_level-1]:"CLASSIC");text(16,2,"PTS");
+    if(worm_level){
+        text(0,1,"RUN");show_time(4,1,lap);text(10,1,"BEST");show_time(15,1,personal_best);
+    }
+    text(1,2,"#");text(3,2,worm_level?titles[worm_level-1]:"CLASSIC");text(16,2,"FOOD");
     for(i=0;i<5;i++){
         y=4+i*2;p=slot_at(i);tile(1,y,17+i);
         if(i==rank_focus)tile(0,y,30);
@@ -215,9 +243,13 @@ static void rank_draw(uint8_t op){
         }else{text(3,y,"---");text(16,y,"---");}
     }
     p=slot_at(rank_focus);m=move_count(p);
-    text(3,14,"MOVES");
-    if(!*p||m==65535u)text(11,14,"-----");
-    else for(i=15;i>=11;--i){tile(i,14,16+m%10);m/=10;}
+    tile(3,13,150);text(5,13,"GOLD  2 PTS");
+    i=points_for(*p);
+    text(0,14,"PTS");tile(4,14,16+i/100);number(5,14,i%100);
+    text(8,14,"MOVES");
+    if(!*p||m==65535u)text(14,14,"-----");
+    else for(i=18;i>=14;--i){tile(i,14,16+m%10);m/=10;}
+    text(1,15,PAD_LR ":SPEED");text(11,15,pace==1?"NORMAL":pace?"FAST":"SLOW");
     text(0,16,PAD_UD ":RANK");text(10,16,"A:MY NAME");
     text(0,17,playing?"START:STOP    B:BACK":"START:PLAY    B:BACK");
 }
@@ -286,7 +318,11 @@ static void scatter(void){
 static void worm_palette(uint8_t on){
     static const uint16_t normal[]={RGB(2,3,5),RGB(4,6,9),RGB(8,12,16),RGB(20,25,29)};
     static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(26,22,16),RGB(31,29,23)};
-    if(_cpu==CGB_TYPE)set_bkg_palette(6,1,on?cream:normal);
+    static const uint16_t gold[]={RGB(2,3,5),RGB(15,7,1),RGB(31,16,1),RGB(31,28,4)};
+    if(_cpu==CGB_TYPE){
+        set_bkg_palette(6,1,on?cream:normal);
+        if(on)set_bkg_palette(1,1,gold);
+    }
 }
 // Two overlapping 8px sprites let the eyes extend beyond one board cell.
 static const uint8_t eyes[]={60,0,66,60,129,126,141,126,141,126,129,126,66,60,60,0,60,0,66,60,129,126,129,126,153,126,153,126,66,60,60,0,60,0,66,60,129,126,177,126,177,126,129,126,66,60,60,0,60,0,66,60,153,126,153,126,129,126,129,126,66,60,60,0};
@@ -294,6 +330,23 @@ static void look(void){
     uint8_t x=16+(BODY[0]%18)*8,y=36+(BODY[0]/18)*8;
     set_sprite_tile(0,160+dir);set_sprite_tile(1,160+dir);
     move_sprite(0,x-3,y);move_sprite(1,x+3,y);
+}
+// Five independent 4-byte records in the bank 2 gap after SML1.
+// Active play only, in 1/16 s. A torn write fails the map-specific check.
+static void map_time(uint8_t save){
+    uint8_t *p=EX+0x1aa4u+4u*(worm_level-1);
+    uint16_t check=0xc75au+worm_level;
+    if(!worm_level)return;
+    PRO_BANK(2);
+    if(save){
+        personal_best=lap;
+        check^=lap;
+        p[0]=0;p[1]=0;p[2]=check;p[3]=check>>8;p[1]=lap>>8;p[0]=lap;
+    }else{
+        personal_best=p[0]|((uint16_t)p[1]<<8);
+        if((personal_best^check)!=(p[2]|((uint16_t)p[3]<<8)))personal_best=0;
+    }
+    PRO_BANK(3);
 }
 static void restart(void){
     worm_palette(1);queued=255;set_bkg_data(128,sizeof(worm_art)/16,worm_art);
@@ -311,18 +364,19 @@ static void restart(void){
     USED[BODY[3]]=141;food=117;fruitseed=clock_read();dirty=1;moved=clock_read();
     PRO_BANK(15);best=EX[512]==83&&EX[513]<=212?EX[513]:0;PRO_BANK(3);
     moves=0;rank_view=rank_focus=level_up=locked_hint=0;new_row=5;load_ranks();
+    lap=0;map_time(0);lap_tick=moved;
 }
 static uint8_t celltile(uint8_t i){
     if(i==BODY[0])return 136;
     if(USED[i])return USED[i];
-    if(i==food)return 135;
+    if(i==food)return golden()?150:135;
     return 0;
 }
 static uint8_t cellcolor(uint8_t i){
     static const uint8_t channel_color[]={2,3,5,4};
     if(i==BODY[0])return 6;
     if(USED[i])return USED[i]==WALL?0:6;
-    return i==food?channel_color[wormlen&3]:0;
+    return i==food?(golden()?1:channel_color[wormlen&3]):0;
 }
 static void dot(uint8_t i){
     uint8_t x=1+i%18,y=3+i/18;
@@ -348,9 +402,9 @@ static void fruit_draw(uint8_t op){
             memset(screen,0,20);
             text(1,0,locked_hint?"LOCKED":paused?"PAUSED":over==CLEARED?"LEVEL CLEAR":over==WON?"ALL CLEAR":"POCKET WORM");
             text(13,0,"LV");tile(16,0,16+worm_level);text(17,0,"/5");
-            text(1,1,titles[worm_level-1]);text(8,1,"FRUIT");number(14,1,wormlen-4);tile(16,1,15);number(17,1,TARGET);
+            text(1,1,titles[worm_level-1]);text(7,1,"PT");number(10,1,points_for(wormlen-4));number(14,1,wormlen-4);tile(16,1,15);number(17,1,TARGET);
         }else{
-            text(0,1,"SCORE");score(6,wormlen-4);text(11,1,"BEST");score(16,best);
+            text(0,1,"SCORE");score(6,auto_worm?wormlen-4:points_for(wormlen-4));text(11,1,"BEST");score(16,points_for(best));
         }
         // A missing piece of wall is the entrance. Leave every border
         // cell empty in No Walls, including the four corner tiles.
@@ -369,7 +423,10 @@ static void fruit_draw(uint8_t op){
         if(locked_hint||over>=CLEARED){
             uint8_t *line=screen+20u*hint+2;
             memset(line,0,16);
-            if(over==WON)text(3,hint,"ALL MAPS CLEAR");
+            if(over==WON){
+                for(i=0;i<3;i++)memset(line-21+20*i,0,18);
+                text(3,hint,"ALL MAPS CLEAR");
+            }
             else if(over==CLEARED){
                 text(3,hint,titles[worm_level]);text(9,hint,level_up?"UNLOCKED":"UP NEXT");
             }else{
@@ -377,10 +434,16 @@ static void fruit_draw(uint8_t op){
                 text(13,hint,titles[worm_level]);
             }
         }
+        if(!auto_worm&&(paused||over)){
+            memset(screen+300,0,20);
+            if(over>=CLEARED){
+                text(1,15,"RUN");show_time(5,15,lap);text(11,15,"PB");show_time(14,15,personal_best);
+            }else text(2,15," " PAD_UP " TOP 5 / SPEED ");
+        }
         text(0,17,auto_worm?"SEL:PLAY":over==WON?"A:AGAIN":over==CLEARED?"A:NEXT":over?"A:RETRY":paused?"A:GO":"A:PAUSE/MAPS");
         if(!auto_worm&&(paused||over))text(8,17,PAD_LR ":MAP");
         text(14,17,"B:EXIT");text(4,16,playing?"START:STOP":"START:PLAY");
-        if(!auto_worm&&(paused||over))text(15,16,PAD_UP "TOP5");
+        if(over>=CLEARED)text(15,16,PAD_UP "TOP5");
     }else{
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,0,20);
         for(y=3,i=0;y<15;y++){
@@ -389,8 +452,14 @@ static void fruit_draw(uint8_t op){
             if(playing&&!(y&3))run(1,0);
         }
         if((paused&&!worm_level)||over==1||over==2)memset(attributes+(BODY[0]>=90&&BODY[0]<126?204:164),9,12);
-        if(!auto_worm&&(paused||over))memset(attributes+44,3,12);
-        if(locked_hint||over>=CLEARED)memset(attributes+20u*hint+2,locked_hint?9:10,16);
+        if(!auto_worm&&(paused||over)){
+            memset(attributes+44,3,12);
+            memset(attributes+301,3,18);
+        }
+        if(over==WON){
+            for(i=0;i<3;i++)memset(attributes+20u*(hint-1+i)+1,1,18);
+            memset(attributes+20u*hint+3,10,14);
+        }else if(locked_hint||over>=CLEARED)memset(attributes+20u*hint+2,locked_hint?9:10,16);
         memset(attributes+320,8,40);
     }
 }
@@ -405,6 +474,14 @@ static uint8_t towards(uint8_t a,uint8_t b){
 static void fruit_update(void){
     uint8_t e=proedges,h=BODY[0],tail=BODY[wormlen-1],dest=h,d=turn,i,ate;
     uint16_t now=clock_read();
+    if(worm_level){
+        if(!paused&&!over&&!rank_view){
+            uint16_t diff=now-lap_tick;
+            lap_tick=now-(diff&15);
+            diff>>=4;
+            lap=lap+diff<lap?65535u:lap+diff;
+        }else lap_tick=now;
+    }
     if(e&J_START){
         transport();dirty=1;
         if(rank_view||paused||over||auto_worm)return;
@@ -441,6 +518,17 @@ static void fruit_update(void){
         }
         return;
     }
+    if(over==WON&&sparkle!=(uint8_t)(now>>5)){
+        // Only the sparkles change. Never request a full redraw for the celebration.
+        uint8_t row=h<108?13:4;
+        sparkle=now>>5;
+        for(i=0;i<6;i++){
+            static const uint8_t twinkle[]={0,151,152,151};
+            uint8_t star=twinkle[(sparkle+i)&3];
+            set_bkg_tile_xy(2+i*3,row-1,star);
+            set_bkg_tile_xy(17-i*3,row+1,star);
+        }
+    }
     if(over||paused)return;
     if(auto_worm){
         uint8_t x=h%18,y=h/18;
@@ -462,6 +550,8 @@ static void fruit_update(void){
             if(i>16)i=16+((i-16)>>1);
             period=60-worm_level*2-i;
         }else period=wormlen<24?68-wormlen*2:20;
+        if(!pace)period+=period>>2;
+        else if(pace==2)period-=period>>2;
         // Preserve the first two turns in order. A diagonal press only
         // contributes its perpendicular edge. When both slots are full,
         // defer a new edge until this move has freed one.
@@ -517,13 +607,17 @@ static void fruit_update(void){
     if(ate){
         if(worm_level&&wormlen-4>=TARGET){
             if(worm_level==unlocked&&unlocked<5){++unlocked;level_up=1;}
+            if(lap&&lap<65535u&&(!personal_best||lap<personal_best))map_time(1);
             moved=now;food=255;over=worm_level==5?WON:CLEARED;dirty=1;look();record_run();return;
         }
         if(!auto_worm&&!worm_level&&wormlen-4>best){best=wormlen-4;PRO_BANK(15);EX[512]=83;EX[513]=best;PRO_BANK(3);}
         scatter();if(over){if(auto_worm)restart();else record_run();dirty=1;return;}
-        if(worm_level){number(14,1,wormlen-4);set_bkg_tiles(14,1,2,1,screen+34);}
+        if(worm_level){
+            number(10,1,points_for(wormlen-4));number(14,1,wormlen-4);
+            set_bkg_tiles(10,1,6,1,screen+30);
+        }
         else{
-            score(6,wormlen-4);score(16,best);set_bkg_tiles(6,1,3,1,screen+26);set_bkg_tiles(16,1,3,1,screen+36);
+            score(6,auto_worm?wormlen-4:points_for(wormlen-4));score(16,points_for(best));set_bkg_tiles(6,1,3,1,screen+26);set_bkg_tiles(16,1,3,1,screen+36);
         }
         dot(food);
     }else dot(tail);
@@ -574,7 +668,7 @@ void worm_bank(uint8_t op){
     if(op>=30){about(op);return;}
     if(op>=10){pulse_ui(op);return;}
     if(op==5){
-        wave_plot[511]=nav;no_walls=named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;
+        pace=1;sparkle=0;wave_plot[511]=nav;no_walls=named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;
         if(_cpu!=CGB_TYPE){ENABLE_OAM_DMA;}
         if(!song_mode){song_mode=1;song_pos=0;}
         if(!playing&&linkmode!=3&&linkmode!=5)transport();

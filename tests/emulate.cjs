@@ -111,6 +111,96 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="designerLive"){
+   // Edit four controls in bursts, then make one isolated undoable change.
+   // A continuous PCM loop makes a transport mute audible even when editing PU1/PU2.
+   const env=process.argv[4]!=="osc",ch=Number(process.argv[5]||0),bpm=150,p=projectAddress;
+   const dry=process.argv.includes("dry"); // baseline closes history without undo/redo
+   assert([0,1,2].includes(ch));
+   press("down");press("A");press("A");finishSetup();
+   write(p+1035,3);write(p+1048,0);write(p+1056,1);write(p+1057,bpm);write(symbols._song_mode,1);
+   for(let c=0;c<4;c++)write(p+1075+8*c,0);
+   for(const j of [0,4,8,12]){
+     write(p+32+j,13);write(p+544+j,4);
+     if(ch<2){write(p+16*ch+j,37);write(p+512+16*ch+j,4);}
+   }
+   const pattern=()=>Buffer.from(Array.from({length:1143},(_,i)=>read(p+i))),before=pattern();
+   go("down",ch);press("left");check("tab",12);check("staff",ch);
+   if(env)press("select");check("mod_page",env?4:0);go("down",env?1:3);
+   const guard=symbols.s__HEAP;
+   for(let i=0;i<96;i++)write(guard+i,0xa5);
+   press("start");check("playing",1);
+   let displayLag=null,finalAt=0,f=0,steps=0,late=0,skips=0,prev=state("play_step"),last=0,longest=0,worst="",phase="",
+     blocks=0,sample=-1,flat=0,maxFlat=0,off=0,maxOff=0,cut="";
+   const amp=new Set(),values=[],gaps={};
+   function listen(n){
+     for(let i=0;i<n;i++){
+       f++;
+       const goal=M._emulator_get_ticks_f64(e)+70224;
+       while(M._emulator_get_ticks_f64(e)<goal){
+         const ev=M._emulator_run_until_f64(e,goal);assert(!(ev&24),"CPU stopped");
+
+         if((ev&1)&&phase==="final"&&displayLag===null){
+           const x=env?16:15,y=env?13:15;
+           if(read(0x9800+y*32+x)===16&&read(0x9800+y*32+x+1)===24)displayLag=f-finalAt;
+         }
+         if(ev&2){
+           const a=M._get_audio_buffer_ptr(e),buf=M.HEAPU8;blocks++;
+           for(let j=a;j<a+4096;j+=2){
+             const pair=buf[j]+(buf[j+1]<<8);
+             flat=sample===pair?flat+1:0;maxFlat=Math.max(maxFlat,flat);sample=pair;
+           }
+         }
+       }
+       assert.equal(state("playing"),1);
+       if(read(symbols._pcm_active+2))off=0;
+       else if(++off>maxOff){maxOff=off;cut=phase;}
+       if(state("env_active")&(1<<ch))amp.add(ch===2?read(symbols._pcm_gain+2):read(ch?0xff17:0xff12)>>4);
+       const step=state("play_step");
+       if(step<16&&prev!==step){
+         const n=(step-prev+16)%16;skips+=n-1;steps+=n;prev=step;
+         if(last)gaps[phase]=Math.max(gaps[phase]||0,f-last);
+         if(last&&f-last>longest){longest=f-last;worst=phase;}
+         if(last&&f-last>9)late++;last=f;
+       }
+     }
+   }
+   function tap(b,period=32,hold=5){
+     M["_set_joyp_"+b](e,1);listen(hold);M["_set_joyp_"+b](e,0);listen(period-hold);
+   }
+   function inspect(){
+     const a=Array.from({length:4},(_,i)=>text(16,10+i,2));values.push(a.join("-"));
+   }
+   phase="edit";
+   for(let i=0;i<4;i++){
+     if(i)tap("down");
+     for(let n=0;n<4;n++)tap(i===2?"left":"right",12);
+     listen(80);
+   }
+   phase="final";finalAt=f;tap("right",120);const display=text(env?16:15,env?13:15,2);
+   phase="exit";if(env)tap("B",60);tap("B",60);check("studio",0);check("nav",0);
+   function reopen(){
+     tap("left",60);tap("select",100);check("mod_page",4);inspect();tap("B",60);tap("B",60);
+   }
+   phase="read";reopen();
+   for(const key of ["left","right"]){
+     phase="menu";tap("select",108,65);phase=key==="left"?"undo":"redo";
+     tap(dry?"B":key,100);check("nav",0);check("studio",0);
+     phase="read";reopen();
+   }
+   const stats={env,ch,dry,f,steps,skips,late,longest,worst,blocks,maxOff,cut,flatMs:Math.round(maxFlat/44.1),levels:amp.size,display,displayLag,values,gaps};
+   console.log(JSON.stringify(stats));assert(before.equals(pattern()),"editing ADSR changed notes");
+   assert.equal(display,"08","release display stale");assert(displayLag!==null&&displayLag<=(dmg?8:5),"release digit lag");
+   const edited="04-07-06-08";
+   assert.deepEqual(values,[edited,dry?edited:"04-07-06-07",edited],"ADSR edits / undo / redo");
+   assert(amp.size>=4,"no audible envelope modulation");
+   assert(Math.abs(steps-f*70224*bpm/(4194304*15))<3,"transport drift");
+   assert.equal(skips,0,"step missing at video frame resolution");
+   assert(longest<=(dmg?15:11),"late sequencer");
+   assert(blocks>680&&maxOff<=2&&stats.flatMs<=(dmg?45:28),"PCM gap during "+cut);
+   for(let i=0;i<96;i++)assert.equal(read(guard+i),0xa5,"designer stack guard "+i);
+   console.log("PASS live ADSR",ch,env?"ENV":"OSC",dry?"baseline":"history");return;
+ }
  if(process.argv[3]==="navStress7"){
    // Fixed 24-second route. Only the bass plays, so silence cannot hide behind
    // another voice. Four contiguous low 808s avoid natural tail gaps.
@@ -2972,7 +3062,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    combo(["B","A"]);check("row",5);check("floor_note",20);press("B");check("page",7);
    write(p,37);write(p+32,1);write(p+544,4);write(0xa041,154);
    write(0x4000,4);write(0xa95f,1);write(0x4000,3);
-   tool(6);combo(["B","right"]);check("pattern",1);tool(7);assert.equal(read(p+64),37);
+   // Protect the pulse phrase on the left and the following song on the right.
+   const bank1=()=>{write(0x4000,1);const b=Buffer.from(Array.from({length:0x1000},(_,i)=>read(0xa000+i)));write(0x4000,3);return b;};
+   const bankBefore=bank1();
+   tool(6);
+   const bankAfter=bank1();
+   assert(bankAfter.subarray(0x704,0x714).equals(bankBefore.subarray(0x704,0x714)));
+   assert(bankAfter.subarray(0x7b7).equals(bankBefore.subarray(0x7b7)));
+   assert(bankAfter.subarray(0,1284).equals(bankBefore.subarray(0,1284)));
+   combo(["B","right"]);check("pattern",1);tool(7);assert.equal(read(p+64),37);
    write(0x4000,4);assert.equal(read(0xa963),1);assert.equal(read(0xbd94),1);write(0x4000,3);
    assert.equal(read(p+96),1);assert.equal(read(p+1147),3);assert.equal(read(0xa0e1),154);
    tool(0);assert.equal(read(p+64),0);assert.equal(read(0xa0e1),0);

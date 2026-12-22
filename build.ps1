@@ -17,7 +17,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
     if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
-    if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform') {$deps+=Get-Item src/bass.h}
+    if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform','live_edit') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
     if ($unit -eq 'create') {$deps+=Get-Item src/designer.h,src/bass.h}
     if ($unit -in 'songs','workflow','sampler','polish','live_edit') {$deps+=Get-Item src/smp_save.h}

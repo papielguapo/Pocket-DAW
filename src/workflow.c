@@ -26,6 +26,9 @@ static void history(uint8_t op){
     Project *p=redo?&redo_project:&undo_project;
     uint16_t off,n;
     uint8_t ready=op==1?staged_bank:0;
+    // History works on *inactive* copies. No checkpoint is allowed while
+    // the caller is restoring the active project, lanes or mixer.
+    uint8_t timed=playing&&dirty&&(op!=1||(!nav&&studio&&tab==12));
     uint16_t copied=staged_bytes;
     staged_bank=0;staged_bytes=0;
     PRO_BANK(4);memcpy(list,EX+0x1fe0,22);
@@ -59,12 +62,14 @@ static void history(uint8_t op){
     }
     // Reuse only the verified prefix of this exact vacant slot. Pop,
     // redo, full history and newly occupied banks always copy from zero.
+    if(timed){PRO_BANK(3);run(1,0);}
     if(b!=ready)copied=0;
     if(copied>=STAGE_SIDE)goto side_data;
     for(off=copied;off<sizeof(Mix);off+=1024){
         n=sizeof(Mix)-off;if(n>1024)n=1024;
         PRO_BANK(pop?b:4);memcpy(wave_plot,(pop?EX+0x980:mix)+off,n);
         PRO_BANK(pop?4:b);memcpy((pop?mix:EX+0x980)+off,wave_plot,n);
+        if(timed){PRO_BANK(3);run(1,0);}
     }
     off=copied>sizeof(Mix)?copied-sizeof(Mix):0;
     n=EXTRA-off;

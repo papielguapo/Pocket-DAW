@@ -147,6 +147,12 @@ aliases
 legacyAliases
 rowEdit
 myTemplates
+designerLive env 0
+designerLive env 1
+designerLive env 2
+designerLive osc 0
+designerLive osc 1
+designerLive osc 2
 navAudio idle
 navAudio env
 navAudio curve

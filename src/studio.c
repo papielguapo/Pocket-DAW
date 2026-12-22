@@ -260,7 +260,8 @@ static void input(void){
     uint8_t e=proedges,k=prokeys,n,i,*p,v,old;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
     if(!studio){studio=1;selected=tab=gesture=0;dirty=1;return;}
-    if(!k&&(!playing||tab!=12||mod_page))gesture=0;
+    if(!k&&(!playing||tab!=12||(mod_page&&mod_page!=4)))gesture=0;
+    if(tab==12&&(e&(J_SELECT|J_B|J_UP|J_DOWN|J_START)))gesture=0;
     if(!playing&&tab==12&&mod_page!=2&&staff<3)run(10,1);
     if(tab==10){
         n=(e&(J_B|J_START))?0:(k&J_A)?1:(k&J_LEFT)?2:(k&J_RIGHT)?3:(k&J_UP)?4:0;

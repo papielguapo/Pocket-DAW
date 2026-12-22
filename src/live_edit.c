@@ -1,8 +1,9 @@
 #pragma bank 31
 #include "studio.h"
 #include "smp_save.h"
+#include "bass.h"
 
-extern Project undo_project;
+extern Project undo_project,redo_project;
 extern uint8_t drum_brush;
 
 // The sequencer reads notes on the main thread. The timer only streams
@@ -154,7 +155,209 @@ static void piano_ink(void){
     }
 }
 
+// History slots are private while being copied. Keep active voices sounding
+// across a live edit unless the snapshot changes their routing or mutes.
+// Never advance the sequencer between restoring Mix, lanes and Project.
+static void restore_change(uint8_t redo){
+    Project *from=redo?&redo_project:&undo_project;
+    Project *to=redo?&undo_project:&redo_project;
+    uint8_t keep=playing&&!linkmode&&!live&&!dj_next&&nav!=27&&
+        project.muted==from->muted&&PU_LOCK==(from->inst[2].wave==PU_BASS);
+    dirty=1;
+    if(!playing)silence();
+    run(23,redo?4:2);
+    if(playing)run(1,0);
+    run(11,redo?3:4);
+    if(playing)run(1,0);
+    memcpy(redo?EXUNDO:EXREDO,EX,EXTRA);
+    memcpy(to,&project,sizeof(Project));
+    if(playing)run(1,0);
+    if(!keep&&playing){silence();memset(remaining,0,sizeof(remaining));}
+    run(11,redo?6:5);
+    memcpy(EX,redo?EXREDO:EXUNDO,EXTRA);
+    memcpy(&project,from,sizeof(Project));
+    if(song_pos>=project.length)song_pos=0;
+    if(redo){
+        undo_was_dirty=project_dirty;project_dirty=redo_was_dirty;
+    }else{
+        redo_was_dirty=project_dirty;project_dirty=undo_was_dirty;
+        selection_valid=selecting=phrase_place=0;
+    }
+    undo_valid=redo;redo_valid=!redo;
+    if(playing)run(1,0);
+    run(23,redo?5:3);
+    dirty=1;
+}
+
+// Three tile rows per fader, with a continuous rail and a single handle.
+static const uint8_t fader_art[]={
+    0,127,127,127,127,127,127,0,15,3,15,3,15,3,15,3,
+    0,254,254,254,254,254,254,0,240,192,240,192,240,192,240,192,
+    15,3,15,3,15,3,15,3,15,3,15,3,15,3,15,3,
+    240,192,240,192,240,192,240,192,240,192,240,192,240,192,240,192,
+    15,3,15,3,15,3,15,3,15,3,15,3,15,3,15,3,
+    240,192,240,192,240,192,240,192,240,192,240,192,240,192,240,192,
+    12,3,12,3,12,3,12,3,12,3,12,3,12,3,12,3,
+    48,192,48,192,48,192,48,192,48,192,48,192,48,192,48,192,
+    12,3,12,3,0,127,127,127,127,127,127,0,15,3,15,3,
+    48,192,48,192,0,254,254,254,254,254,254,0,240,192,240,192,
+    15,3,15,3,15,3,15,3,15,3,15,3,15,3,15,3,
+    240,192,240,192,240,192,240,192,240,192,240,192,240,192,240,192,
+    12,3,12,3,12,3,12,3,12,3,12,3,12,3,12,3,
+    48,192,48,192,48,192,48,192,48,192,48,192,48,192,48,192,
+    12,3,12,3,12,3,12,3,12,3,12,3,12,3,0,127,
+    48,192,48,192,48,192,48,192,48,192,48,192,48,192,0,254,
+    127,127,127,127,127,0,15,3,15,3,15,3,15,3,15,3,
+    254,254,254,254,254,0,240,192,240,192,240,192,240,192,240,192,
+    12,3,12,3,12,3,12,3,12,3,12,3,12,3,12,3,
+    48,192,48,192,48,192,48,192,48,192,48,192,48,192,48,192,
+    12,3,12,3,12,3,12,3,12,3,12,3,12,3,12,3,
+    48,192,48,192,48,192,48,192,48,192,48,192,48,192,48,192,
+    12,3,12,3,12,3,12,3,0,127,127,127,127,127,127,0,
+    48,192,48,192,48,192,48,192,0,254,254,254,254,254,254,0,
+    98,98,100,100,8,8,16,16,38,38,70,70,0,0,0,0,
+    // Tiles 205..211 show pulse widths and WAV oscillator shapes.
+    128,128,192,192,192,192,192,192,192,192,192,192,127,127,0,0,
+    192,192,96,96,96,96,96,96,96,96,96,96,63,63,0,0,
+    240,240,24,24,24,24,24,24,24,24,24,24,15,15,0,0,
+    252,252,6,6,6,6,6,6,6,6,6,6,3,3,0,0,
+    16,16,40,40,40,40,68,68,68,68,130,130,1,1,0,0,
+    96,96,80,80,144,144,153,153,9,9,10,10,6,6,0,0,
+    3,3,5,5,9,9,17,17,33,33,65,65,129,129,0,0
+};
+
+// Faders and shapes are shared by both motion pages of the Sound Designer.
+// The caller holds SRAM bank 4. Service playback between short VRAM copies.
+static void motion_tiles(void){
+    uint8_t i;
+    for(i=0;i<sizeof(fader_art)/16;i+=8){
+        MIX_AUDIO_YIELD();
+        set_bkg_data(180+i,8,fader_art+16u*i);
+    }
+    MIX_AUDIO_YIELD();
+}
+
+// Bank 1 scratch follows the 16 pulse phrase locks and precedes
+// the next song side block. The clipboard-valid bit stays in WRAM.
+#define COPY_POS (0x510u+3u*PU_BYTES+20u+16u)
+typedef char pattern_copy_fits[(COPY_POS+163u<=0x800u)?1:-1];
+static void pattern_data(uint8_t paste){
+    uint8_t p=paste?proarg:pattern;
+    uint8_t *b=EX+COPY_POS;
+    PRO_BANK(1);
+    if(paste){
+        project.mode[p]=b[0];
+        memcpy(project.chain[p],b+1,8);
+        memcpy(project.fx[p],b+9,6);
+        memcpy(project.hits[p],b+15,20);
+        memcpy(project.notes[p],b+35,64);
+        memcpy(project.lengths[p],b+99,64);
+    }else{
+        b[0]=project.mode[p];
+        memcpy(b+1,project.chain[p],8);
+        memcpy(b+9,project.fx[p],6);
+        memcpy(b+15,project.hits[p],20);
+        memcpy(b+35,project.notes[p],64);
+        memcpy(b+99,project.lengths[p],64);
+    }
+    PRO_BANK(3);
+}
+
+// Five tile rows in the existing waveform buffer. The hold is illustrative.
+#define ENV_ROWS(n) wave_plot+n,wave_plot+n+2,wave_plot+n+4,wave_plot+n+6,\
+                    wave_plot+n+8,wave_plot+n+10,wave_plot+n+12,wave_plot+n+14
+static uint8_t * const scanline[40]={
+    ENV_ROWS(0),ENV_ROWS(256),ENV_ROWS(512),ENV_ROWS(768),ENV_ROWS(1024)
+};
+static const uint8_t pixel_mask[]={128,64,32,16,8,4,2,1};
+extern volatile uint8_t input_edges[16],input_read,input_write;
+// A queued adjustment will draw the next graph. Only abandon an obsolete
+// plot before the first VRAM write and with a complete ENV already on screen.
+static uint8_t env_pending(void){
+    uint8_t i=input_read,end=input_write;
+    while(i!=end){
+        if(input_edges[i]&(J_LEFT|J_RIGHT|J_UP|J_DOWN))return 1;
+        i=(i+1)&15;
+    }
+    return 0;
+}
+static void env_graph(uint8_t resident){
+    uint8_t *a=MIX->adsr[staff],r=focus&7,c=staff==2?5:staff+2;
+    uint8_t offset,bit,*dot;
+    uint8_t px[5],py[5],i,x,y,j,k,v;
+    int16_t h,inc;
+    px[0]=2;px[1]=7+2*(a[1]&15);px[2]=px[1]+6+2*(a[2]&15);
+    px[3]=119-2*(a[4]&15);px[4]=124;
+    py[0]=py[4]=36;py[1]=3;py[2]=py[3]=34-2*(a[3]&15);
+    MIX_AUDIO_YIELD();
+    memset(wave_plot,0,1280);
+    for(j=0;j<80;j++)wave_plot[16u*j+8]=8;
+    for(i=1;i<=4;i++){
+        h=py[i-1]*128;inc=((int16_t)py[i]-py[i-1])*128/(px[i]-px[i-1]);
+        for(x=px[i-1];x<px[i];x++,h+=inc){
+            if(!(x&7)){
+                MIX_AUDIO_YIELD();
+                if(playing&&resident&&env_pending())goto layout;
+            }
+            offset=(x&248)<<1;bit=pixel_mask[x&7];
+            y=(h+64)>>7;
+            if(!(x&1))for(j=y+3;j<38;j+=3)scanline[j][offset]|=bit;
+            k=(h+inc+64)>>7;
+            if(y>k){v=k;k=y;y=v;}
+            // The stroke spans both endpoints plus one pixel. Adjacent
+            // points share a row, so each bitplane needs just one write.
+            ++k;
+            do{dot=scanline[y]+offset;dot[0]|=bit;dot[1]|=bit;}while(++y<=k);
+        }
+    }
+    for(i=1;i<=4;i++){
+        MIX_AUDIO_YIELD();
+        v=r==i?3:2;
+        for(x=px[i]-v;x<=px[i]+v;x++){
+            offset=(x&248)<<1;bit=pixel_mask[x&7];
+            for(y=py[i]-v;y<=py[i]+v;y++){
+                dot=scanline[y]+offset;
+                if(x==px[i]-v||x==px[i]+v||y==py[i]-v||y==py[i]+v){
+                    dot[0]|=bit;dot[1]|=bit;
+                }else{
+                    dot[0]&=~bit;
+                    if(r==i)dot[1]|=bit;else dot[1]&=~bit;
+                }
+            }
+        }
+    }
+    if(playing&&resident&&env_pending())goto layout;
+    // Four 40-pixel sliders using a shared set of ten tile shapes.
+    if(!resident){
+        memset(wave_plot+1280,0,160);
+        for(i=0;i<9;i++){
+            uint8_t *p=wave_plot+1280+16*i;
+            p[8]=255;
+            if(i<8){
+                v=128>>i;
+                for(j=1;j<=6;j++)p[2*j+1]=v|(v>>1)|(v<<1);
+                p[9]|=(uint8_t)(255u<<(7-i));
+            }
+        }
+        wave_plot[1432]=wave_plot[1433]=255;
+    }
+    for(i=0;i<80;i+=15){
+        MIX_AUDIO_YIELD();
+        set_bkg_data(128+i,(resident&&i==75)?5:15,wave_plot+16u*i);
+    }
+layout:
+    MIX_AUDIO_YIELD();
+    for(y=0;y<5;y++)for(x=0;x<16;x++){
+        tile(x+2,y+3,128+16*y+x);
+        attributes[62+20*y+x]=r&&x*8<=px[r]&&x*8+7>=px[r-1]?1:c;
+    }
+}
+
 void live_edit(uint8_t op){
+    if(op==33||op==38){env_graph(op==33);return;}
+    if(op==32){motion_tiles();return;}
+    if(op==36||op==37){pattern_data(op==37);return;}
+    if(op==34||op==35){restore_change(op==35);return;}
     if(op==21)drum_grid();
     else if(op==20){
         if(drum_piano&&playing&&!nav&&!selecting&&!phrase_place)drum_ink();

@@ -53,6 +53,29 @@ static void mix_change(uint8_t control){
     }
     last_control=control;last_edit=clock_read();mark_changed();
 }
+
+// OSC and ENV edit the same four ADSR nibbles. Publish the change before
+// copying history, then repair just those two bytes of the undo image.
+static void live_envelope(void){
+    static const char initials[]="ADSR";
+    uint8_t env=mod_page==4,r=env?focus:focus-2;
+    uint8_t x=env?16:15,y=env?9+r:staff==2?9+focus:focus==6?15:13;
+    uint8_t id=64+staff*8+r,old,flags,value,*a=MIX->adsr[staff];
+    uint8_t first=!gesture||last_control!=id||(uint16_t)(clock_read()-last_edit)>128;
+    PRO_BANK(4);flags=a[0];old=a[r];
+    value=(old+((proedges&J_RIGHT)?1:15))&15;
+    a[0]=flags|1;a[r]=(old&240)|value;
+    PRO_BANK(3);
+    // A queued row change can precede its redraw. Only patch a matching row.
+    if(screen[env?24:20]==30&&screen[20u*y+(env?2:3)]==initials[r-1]-32){
+        number(x,y,value);set_bkg_tiles(x,y,2,1,screen+20u*y+x);
+    }
+    if(first){
+        remember_change();
+        PRO_BANK(4);a=(MIX+1)->adsr[staff];a[0]=flags;a[r]=old;PRO_BANK(3);
+    }
+    gesture=1;last_control=id;last_edit=clock_read();mark_changed();
+}
 static uint16_t pressed_at;
 enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT, FIN, FOUT };
 static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY","FADE IN","FADE OUT"};
@@ -440,6 +463,7 @@ static void slide_panel(uint8_t color){
 }
 
 void console_ui(uint8_t op){
+    if(op==12){live_envelope();return;}
     if(op==11){mix_change(32+staff*8+focus);return;}
     if(op==10){
         scope_cursor[strip-1]=scope_top[strip-1]=0;open_panel();

@@ -254,6 +254,7 @@ static void edit_osc(void){
     if(e&J_DOWN)focus=(focus+1)%n;
     if(e&J_UP)focus=(focus+n-1)%n;
     if(dx){
+        if(playing&&n!=3&&focus>=3&&focus<=6){run(14,12);return;}
         if(playing)run(14,11);
         else{if(!gesture){remember_change();gesture=1;}mark_changed();}
         if(staff==2&&(focus==7||!focus)){run(20,dx>0?11:12);if(focus==7)return;}

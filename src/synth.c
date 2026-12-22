@@ -80,7 +80,8 @@ static void tick(void){
         }else if(dt<q->a)v=(dt*q->top)/q->a;
         else if((dt-=q->a)<q->d)v=q->top-(dt*(q->top-q->s))/q->d;
         else v=q->s;
-        if(q->stage==2)v=motion(ch,v,dt);
+        // The decay calculation consumes dt. The table clock always starts at note-on.
+        if(q->stage==2)v=motion(ch,v,now-q->time);
         if(v==q->now)continue;
         q->now=v;
         if(!ch||(ch==2&&PU_LOCK)){NR12_REG=v<<4;if(v)NR14_REG=q->hi;continue;}
@@ -287,7 +288,7 @@ void synth_bank(uint8_t op){
     }else if(op>=10)begin(op-10);
     else if(op>=5)release(op-5);
     else if(op==4)preview();else if(op==1)tick();
-    else if(op==2){if(mod_page==7)run(16,24);else if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
+    else if(op==2){if(mod_page==8)run(10,14);else if(mod_page==7)run(16,24);else if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
     else if(op==3)edit_osc();
 }
 

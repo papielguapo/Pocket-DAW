@@ -1,7 +1,8 @@
 # Pocket DAW • Player’s manual
 
-**Alpha 13.4 · Game Boy and Game Boy Color**  
-[First beat](#first-beat) · [Piano Roll](#piano-roll) · [Sampler](#sampler) · [Sound design](#sound-design) · [Arrangement](#arrangement) · [Saving](#saving) · [Coming from LSDj](#coming-from-lsdj) · [Pocket Worm](#pocket-worm)
+**Alpha 13.5 · Game Boy and Game Boy Color**
+
+[First beat](#first-beat) · [Piano Roll](#piano-roll) · [Sampler](#sampler) · [Sound design](#sound-design) · [Modulation table](#modulation-table) · [Arrangement](#arrangement) · [Saving](#saving) · [Coming from LSDj](#coming-from-lsdj) · [Pocket Worm](#pocket-worm)
 
 This guide follows the source build. Check your version if you use the older public mobile ROM. The cut counter and scale bypass for sliced samples first appear in 13.4.
 
@@ -81,6 +82,30 @@ Try **SMP 04** with a short rhythmic sample. Write **C, C♯, D, D♯** on succe
 
 [Sound controls and examples](README.md#sound-design) · [Arp Table](README.md#loop--arp-table)
 
+## Modulation table
+
+Choose Harmony, Melody or native Bass and open **OSC / ADSR** (Wave / ADSR on Bass). Tap **Select** three times from OSC to reach **SEQ**. Move down to **TABLE A** and press **A**. This view edits the same four steps as SEQ and Arp Table. It is unavailable on PCM, SMP and Noise.
+
+| PU1 | PU2 | Native WAV |
+|---|---|---|
+| ![PU1 modulation](previews/guide/modGrid0.png) | ![PU2 modulation](previews/guide/modGrid1.png) | ![WAV modulation](previews/guide/modGrid2.png) |
+
+Read each column from top to bottom. **← →** chooses a step and **↑ ↓** chooses a row. **A** cycles the selected value. **Select** auditions a note while stopped. **Start** plays or stops the sequence. **B** returns to the same step in SEQ.
+
+| Row | What changes |
+|---|---|
+| Level | 100%, 50%, 25% or silence, relative to the envelope. |
+| Pan | BASE follows the mixer. L, R and CTR send the step left, right or to both sides. |
+| Duty / Wave | PU1 and PU2 use pulse widths. WAV can return to BASE or switch to sine, saw or square. Step 01 changes the base oscillator. Pulse widths use the oscillator’s 1/8, 1/4, 1/2 and 3/4 labels. Widths on steps 02–04 are relative to that base. |
+| Pitch | Step 01 is the root. Steps 02–04 cycle through the chord’s four offsets in semitones. Editing an offset with the table off starts a minor table. |
+| Motion | Enables the level, pan and oscillator rows. The chord has its own switch. |
+| Time | Values ending in S are fractions of a second. The other rates follow transport during playback. |
+| Chord | Off, Minor, Major, Sus 4 or Open 7. MOD ARP indicates an existing simple arpeggio. Choosing a table replaces it. |
+
+**Try a stereo minor chord.** On a fresh pulse patch, choose Minor in the Chord row. Check for **+00, +03, +07, +12**. Set step 02 to L, step 04 to R and soften step 03 to 50%. Choose 1/16, then play a sustained note. Switch Motion off to hear the pitch pattern alone. Switch Chord off for a single pitch. Save the song to keep the result.
+
+The settings belong to the instrument across patterns. Slides take priority over arpeggios. A PCM hit can borrow WAV and interrupt its modulation. Existing presets and songs reuse their original storage. [See the monochrome screen](previews/guide/modGrid1-dmg.png).
+
 ## Arrangement
 
 Open **Select → Playlist**. Each row is a track. Columns represent positions in the song. Choose a pattern with **B + ←/→**, paint with **A**, clear with **B + A** and open the selected clip with **B + Start**. Hold **A** for clip options. **B + ↑/↓** adjusts song length.
@@ -103,7 +128,7 @@ In **Mixer**, use **← →** to choose a strip and tap **A** to cycle to **Subm
 |---|---|---|
 | Phrase and chain screens | Piano Roll and Playlist | Clips reuse patterns. Check shared references before editing. |
 | Instrument and command columns | Hold **A** on a note, then try the lanes | Pitch, velocity and pan have separate visual controls. |
-| Instrument tables | Arp Table, MOD, SEQ and Automation | These editors cover specific parameters. They do not execute arbitrary LSDj table commands. |
+| Instrument tables | [Modulation table](#modulation-table), MOD and Automation | These editors cover specific parameters. They do not execute arbitrary LSDj table commands. |
 | KIT instruments | SMP 04/08/12 or Drum Rack | The sampler uses equal cuts. Drum Rack places individual hits. |
 
 For a fast chip arpeggio, start with a sustained pulse note. In Arp Table try **+00, +03, +07, +12**. Tune the speed while the loop plays. Use PU2 for a separate answer.

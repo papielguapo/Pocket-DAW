@@ -1881,6 +1881,29 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    if(pcm){check("mod_page",0);console.log("PASS sample tabs");return;}
    check("mod_page",5);press("right");expectText(13,9,"ON");
    press("down");press("right");expectText(13,10,"02");
+   if(process.argv.includes("grid")){
+     press("A");check("mod_page",8);expectText(10,2,"MOD TABLE");
+     check("focus",8);press("A");expectText(6,7,"50");press("down");press("A");expectText(6,8,"L");
+     press("down");press("A");if(ch===2)expectText(5,9,"SINE");
+     press("down");press("A");expectText(5,10,"+03");expectText(12,14,"MINOR");
+     press("right");press("A");press("A");expectText(10,10,"+07");
+     press("right");go("A",3);expectText(15,10,"+12");
+     press("right");press("A");expectText(0,10,"+00");
+     go("down",3);press("A");expectText(12,14,"MAJOR");expectText(5,10,"+04");
+     press("left");expectText(12,14,"MINOR");press("up");press("right");
+     press("up");press("A");expectText(12,12,"OFF");press("A");expectText(12,12,"ON");
+     press("up");press("right");snap("modGrid"+id);
+     press("select");check("mod_page",8);press("start");check("playing",1);
+     press("right");check("focus",19);press("start");check("playing",0);
+     press("B");check("mod_page",5);check("focus",17);
+     press("A");check("mod_page",8);expectText(10,10,"+07");
+     press("B");go("B",3);bar(5);press("down");press("A");check("message",1);
+     const env=0xa000+272*8+39+7+5*ch;
+     write(0x4000,4);const saved=Array.from({length:27},(_,i)=>read(env+i));write(env,0);write(0x4000,3);
+     press("down");press("A");check("nav",22);press("A");check("message",2);
+     write(0x4000,4);assert.deepEqual(Array.from({length:27},(_,i)=>read(env+i)),saved);write(0x4000,3);
+     console.log("PASS modulation grid, pitch offsets, pan, transport, return and recall",id);return;
+   }
    go("down",2);press("left");expectText(13,12,"HALF");
    press("down");press("right");expectText(13,13,"LEFT");
    press("down");press("right");

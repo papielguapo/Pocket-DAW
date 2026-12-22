@@ -153,7 +153,7 @@ static void env_graph(uint8_t *a,uint8_t r,uint8_t c){
 static void design_panel(void){
     static const char * const env_names[]={"ADSR","ATTACK","DECAY","SUSTAIN","RELEASE"};
     static const char * const fx_names[]={"PING PONG","CHOP","PUMP","ORBIT","CLEAR SEQ","ACID BASS","PLUGG KEY","TRAP SUB"};
-    static const char * const seq_names[]={"MOTION","STEP","TIME","LEVEL","PAN","DUTY"};
+    static const char * const seq_names[]={"MOTION","TABLE A","TIME","LEVEL","PAN","DUTY"};
     static const char * const times[]={"1/32S","1/16S","1/8S","1/4S","1/16","1/8","1/4"};
     static const char * const vols[]={"FULL","HALF","1/4","CUT"};
     static const char * const pans[]={"BASE","LEFT","RIGHT","CTR"};

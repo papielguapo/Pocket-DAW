@@ -276,6 +276,13 @@ static void input(void){
     if(tab==6&&focus==3&&(e&J_A)){shifting=1;key_preview=delta=limit=0;return;}
     // Retain the OSC row across designer tabs, including a held Select chord.
     if(tab==12&&!mod_page)EX[0x1f41]=focus;
+    if(tab==12&&mod_page==8){
+        if(e&J_B){mod_page=5;focus=(focus&24)|1;return;}
+        if(!(e&J_START)){run(10,13);return;}
+    }
+    if(tab==12&&mod_page==5&&(focus&7)==1&&e==J_A&&!(k&J_SELECT)){
+        mod_page=8;focus&=24;return;
+    }
     if((e&J_B)&&tab==9&&selected==253){
         studio=tab=selected=0;nav=31;b_used=1;run(24,25);return;
     }

@@ -420,7 +420,7 @@ static void help_input(void){
     cmd=255;
     if(id){
         run(20,13);
-        if(studio&&tab==12){memset(screen+41,0,15);text(1,2,mod_page==4?"ENVELOPE":mod_page==5?"MOTION SEQ":mod_page==6?"FX STAMPS":mod_page==7?"SOUND LAB":mod_page?"MOD / PRESET":staff==2?"BASS OSC":"PULSE OSC");}
+        if(studio&&tab==12){memset(screen+41,0,15);text(1,2,mod_page==4?"ENVELOPE":mod_page==8?"MOD TABLE":mod_page==5?"MOTION SEQ":mod_page==6?"FX STAMPS":mod_page==7?"SOUND LAB":mod_page?"MOD / PRESET":staff==2?"BASS OSC":"PULSE OSC");}
         else if(nav==3){memset(screen+41,0,15);text(1,2,"HOME");}
         else if(nav==7){memset(screen+41,0,15);text(1,2,"SOUNDS");}
         else if(nav==5){memset(screen+41,0,15);text(1,2,"INSTRUMENT");}

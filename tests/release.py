@@ -67,6 +67,9 @@ designer 0
 designer 1
 designer 2
 designer 2 pcm
+designer 0 grid
+designer 1 grid
+designer 2 grid
 fastPhrase
 previewCurve
 automationMenu

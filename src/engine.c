@@ -55,7 +55,7 @@ static void start_bend(uint8_t i,uint8_t p,uint8_t pos,uint8_t slow,uint8_t note
 void modulate(void){
     uint8_t i,n,t,pwm,arp,tune;int16_t f;
     if(!playing){
-        if(staff>2||!studio||tab!=12||(mod_page!=1&&mod_page!=3)||(uint16_t)(clock_read()-preview_time)>180)return;
+        if(staff>2||!studio||tab!=12||(mod_page!=1&&mod_page!=3&&mod_page!=8)||(uint16_t)(clock_read()-preview_time)>180)return;
         PRO_BANK(4);cache_mod(staff);PRO_BANK(3);
     }
     cycle++;
@@ -395,9 +395,12 @@ static void mod_edit(int8_t dx){
     }
     if(!playing&&((e&J_A)||(dx&&staff<2))){silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);}
 }
+#include "mod_grid.h"
 void monitor(uint8_t op){
     if(op==10)mod_edit(proedges&J_RIGHT?1:proedges&J_LEFT?-1:0);
     else if(op==11)table_edit();
     else if(op==12)table_view();
+    else if(op==13)grid_edit();
+    else if(op==14)grid_view();
     else run(21,op);
 }

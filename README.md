@@ -4,6 +4,14 @@
 
 [**Player’s manual**](MANUAL.md) · [Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
 
+## Alpha 13.5 · Modulation table
+
+In the pulse or native bass editor, tap **Select** three times from OSC. In **SEQ**, move down to **TABLE A** and press **A**. Each column represents one step. Adjust level, pan, duty or wave shape and pitch from the same view. Press **Select** to audition while stopped, **Start** for transport and **B** to return to the same step. [Try the stereo chord exercise](MANUAL.md#modulation-table).
+
+| PU1 | Native bass | DMG |
+|---|---|---|
+| ![Pulse table](previews/guide/modGrid0.png) | ![Wave table](previews/guide/modGrid2.png) | ![DMG table](previews/guide/modGrid1-dmg.png) |
+
 ## Alpha 13.4 · Playing cuts
 
 In numbered SMP modes, Piano Roll shows the cut and keeps all 12 keys available with scale guidance on. Pitched samples now resolve odd sample offsets. Full aligned blocks at native rate and unity gain skip redundant processing. [Try the sampler exercise](MANUAL.md#sampler).

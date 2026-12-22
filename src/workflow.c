@@ -49,7 +49,8 @@ static void history(uint8_t op){
             --s[0];
         }
         s[++s[0]]=b;
-        memcpy(EX+0x1308,p,sizeof(Project));EX[0x1e10]=*d;
+        if(b!=ready)memcpy(EX+0x1308,p,sizeof(Project));
+        EX[0x1e10]=*d;
     }
     if(b==ready)goto side_data;
     for(off=0;off<sizeof(Mix);off+=1024){
@@ -201,6 +202,15 @@ static void quick_edit(uint8_t open){
     else if(i==Q_PAINT)text(0,16,"BRUSH FOR NEW NOTES");
     else if(i==Q_USED)text(0,16,"REUSE PATTERN SOUND");
     else if(i==Q_ZOOM&&playing)text(0,16,"APPLIES AFTER STOP");
+    else if(i==Q_SLIDE)text(0,16,"GLIDE TO NEXT NOTE");
+    else if(i==Q_ROLL||i==Q_DRUMROLL)text(0,16,"REPEAT THIS HIT");
+    else if(i==Q_VEL||i==Q_DRUMVEL)text(0,16,"LEVEL OF ONE NOTE");
+    else if(i==Q_PAN)text(0,16,"PAN THIS HIT L/C/R");
+    else if(i==Q_LANES)text(0,16,"EDIT STEPS IN A ROW");
+    else if(i==Q_BRUSH)text(0,16,"ROLL FOR NEW NOTES");
+    else if(i==Q_FILL)text(0,16,"PREVIEW THEN APPLY");
+    else if(i==Q_ROW)text(0,16,"EDIT DRUM CHANNEL");
+    else if(i==Q_PITCH||i==Q_DRUMPITCH)text(0,16,"TUNE THIS NOTE");
     else if(!drum&&!playing)text(0,16,"START:REC");
     else text(0,16,playing?"PLAYING":has?"CURRENT HIT":"EMPTY STEP");
     if(undo_valid||redo_valid)text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO   " PAD_RIGHT ":REDO":undo_valid?PAD_LEFT ":UNDO":PAD_RIGHT ":REDO");
@@ -214,7 +224,8 @@ static void quick_edit(uint8_t open){
 // The slot stays unlisted until the next edit. A partial copy is never popped.
 static uint8_t staged_bank;
 static volatile uint16_t staged_bytes;
-#define STAGE_SIZE (sizeof(Mix)+EXTRA)
+#define STAGE_SIDE (sizeof(Mix)+EXTRA)
+#define STAGE_SIZE (STAGE_SIDE+sizeof(Project))
 static void stage_undo(void){
     uint8_t b=staged_bank,i,*list=wave_plot+1500;
     uint16_t n,off=staged_bytes;
@@ -232,6 +243,15 @@ static void stage_undo(void){
         if(b<5)goto full;
         staged_bank=b;
     }else if(!vacant(b))goto full;
+    // The previous undo project is immutable until history() consumes it.
+    // Copy directly from WRAM while the vacant slot is mapped.
+    if(off>=STAGE_SIDE){
+        n=STAGE_SIZE-off;if(n>192)n=192;
+        off-=STAGE_SIDE;
+        memcpy(EX+0x1308+off,(uint8_t*)&undo_project+off,n);
+        staged_bytes=staged_bytes+n;
+        PRO_BANK(3);return;
+    }
     PRO_BANK(3);
     if(off<sizeof(Mix)){
         n=sizeof(Mix)-off;if(n>192)n=192;

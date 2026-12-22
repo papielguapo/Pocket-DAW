@@ -52,6 +52,7 @@ phaseFive
 oscTiming
 pcmDecode
 pcmMix
+pcmReject
 editTiming 90
 editTiming 140
 editTiming 150

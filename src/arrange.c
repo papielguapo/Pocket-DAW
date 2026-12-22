@@ -556,7 +556,7 @@ void arrangement(uint8_t op){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }
     }else if(page==1&&drum_piano){
-        text(0,16,note_here()?"A:HIT  HOLD A:EDIT":"A:PITCH SEL+" PAD_LR ":ROLL");text(0,17,"HOLD SEL:MENU B:BACK");
+        text(0,16,note_here()?"A:HIT  HOLD A:EDIT":"A:PITCH SEL+" PAD_LR ":ROLL");text(0,17,"HOLD SEL:QUICK EDIT");
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         if(options&16){
@@ -581,7 +581,7 @@ void arrangement(uint8_t op){
         if(track<3&&note_head()<16){
             uint16_t bits;GET_SLIDES(bits,pattern,track);
             text(0,16,bits&(1u<<note_head())?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
-        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD SEL:MENU");
+        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD SEL:EDIT");
         if(block==255)block=0;
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3)run(18,17);

@@ -705,16 +705,16 @@ void trigger(uint8_t ch, uint8_t note) {
     uint8_t pulse=ch==2&&PU_LOCK;
     if(ch==0&&PU_LOCK)return;
     if(pulse&&note&&note<13)note+=12;
+    Instrument *in = &project.inst[ch];
+    uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
+    if(!note || note>96 || (project.muted & (1<<ch)) || !vol || (ch<2&&note<13)) return;
+    if(ch==2&&!pulse&&(in->wave<3||in->wave>8)&&(pcm_active[0]||pcm_active[1]))return;
     if(ch==2&&!pulse){
         NR30_REG=0;
         CRITICAL { pcm_active[2]=pcm_active[3]=0;pcm_was_active=cross_mix=cross_target=native_ramp=0; }
     }
     if(ch<3)env_active&=~(1<<ch);
-    Instrument *in = &project.inst[ch];
     if(ch<3)active_wave[ch]=in->wave;
-    uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
-    route(pulse?0:ch,pan[ch]);
-    if(!note || note>96 || (project.muted & (1<<ch)) || !vol) return;
     if(in->wave>=3 && in->wave<=8) {
         /* DMG budget: one bass sample plus one drum sample. Snare/clap outrank hats. */
         if(_cpu!=CGB_TYPE) {
@@ -728,6 +728,7 @@ void trigger(uint8_t ch, uint8_t note) {
                 }
             }
         }
+        route(pulse?0:ch,pan[ch]);
         osc_note=note;
         CRITICAL { borrowed[ch]=0;set_sample(ch,in->wave-3); pcm_position[ch]=0; pcm_fraction[ch]=0; pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1]; pcm_gain[ch]=vol<<4;if(ch==2&&in->wave==3)run(22,0); pcm_active[ch]=1; }
         if(ch==2&&in->wave==3){
@@ -741,20 +742,18 @@ void trigger(uint8_t ch, uint8_t note) {
         }
         return;
     }
+    route(pulse?0:ch,pan[ch]);
     if(ch<3&&(ch==2||note>=13)){osc_note=note;run(12,10+ch);}
     f = frequencies[note-1];
     switch(pulse?0:ch) {
     case 0:
-        if(note<13)return;
         NR10_REG=0; NR11_REG=in->duty<<6;
         NR12_REG=(env_active&(pulse?4:1))?8:(vol<<4)|in->decay;
         NR13_REG=(uint8_t)f; NR14_REG=0x80|(f>>8); break;
     case 1:
-        if(note<13)return;
         NR21_REG=in->duty<<6; NR22_REG=(env_active&2)?8:(vol<<4)|in->decay;
         NR23_REG=(uint8_t)f; NR24_REG=0x80|(f>>8); break;
     case 2:
-        if(pcm_active[0]||pcm_active[1]||pcm_active[2]||pcm_active[3]) return;
         wave_load(in->wave); NR30_REG=0x80;
         NR32_REG=(env_active&4)?0:vol>10?0x20:vol>5?0x40:0x60;
         /* Wave generator frequency is half the pulse generator frequency. */

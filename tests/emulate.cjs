@@ -11,6 +11,18 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(dmg){rom[0x143]=0;let h=0;for(let a=0x134;a<0x14d;a++)h=(h-rom[a]-1)&255;rom[0x14d]=h;rom[0x14e]=rom[0x14f]=0;let sum=rom.reduce((a,b)=>a+b,0)&65535;rom.writeUInt16BE(sum,0x14e);}
  const symbols=Object.fromEntries([...fs.readFileSync(path.join(root,'build/pocket-daw.noi'),'utf8').matchAll(/^DEF (\S+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
  const kernel=["pcmDecode","pcmMix"].includes(process.argv[3])?require("./pcm_kernel.cjs")(root,rom,symbols,process.argv[3]==="pcmDecode"):null;
+ // Invoke trigger(2, 0) in an isolated ROM buffer with PCM in flight.
+ // SDCC passes channel in A and note in E. Sentinel proves the call returned.
+ if(process.argv[3]==="pcmReject"){
+   const bytes=[0xf3,0x31,0xfc,0xdf];
+   const put=(addr,value)=>bytes.push(0x3e,value,0xea,addr&255,addr>>8);
+   put(symbols._project+1027+8,3);
+   put(symbols._pcm_active+2,1);put(symbols._pcm_was_active,1);
+   put(symbols._pan+2,1);put(0xff26,128);put(0xff1a,128);put(0xff25,0xff);
+   bytes.push(0x1e,0,0x3e,2,0xcd,symbols._trigger&255,symbols._trigger>>8);
+   put(0xc000,0x55);bytes.push(0x18,0xfe);
+   rom.set([0xc3,0x50,1],0x100);rom.set(bytes,0x150);
+ }
  const p=M._malloc(rom.length);M.HEAPU8.set(rom,p);
  let e=M._emulator_new_simple(p,rom.length,44100,2048);assert(e,'Emulator creation');
  const joypad=M._joypad_new();M._emulator_set_default_joypad_callback(e,joypad);
@@ -58,6 +70,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
    write(0x4000,0);
+ }
+ if(process.argv[3]==="pcmReject"){
+   frames(3);assert.equal(read(0xc000),0x55);
+   assert.equal(read(symbols._pcm_active+2),1);
+   assert.equal(read(symbols._pcm_was_active),1);
+   assert.equal(read(0xff1a)&128,128);assert.equal(read(0xff25),255);
+   console.log("PASS rejected note preserves PCM, DAC and stereo routing");return;
  }
  if(kernel)return kernel(read,write,frames);
  frames(130);capture("emulated-start");assert.equal(state('sound_events'),0);
@@ -517,7 +536,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   const checkRoll=n=>{expectText(0,17,"HOLD A:EDIT SEL:MORE");expectText(18,16,"X"+n);};
+   const checkRoll=n=>{expectText(0,17,"HOLD A:FX SEL:QUICK");expectText(18,16,"X"+n);};
    cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else expectText(0,16,"SEL+A:SLIDE OFF");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
@@ -1662,7 +1681,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("up");press("right");press("A");check("page",7);
      open();expectText(3,4,"PIANO ROLL");snap("quickPad");press("A");check("drum_piano",1);
      press("B");check("page",7);press("A");
-     open();expectText(3,4,"ROLL");expectText(15,6,"AUTO");go("down",2);snap("quickKit");press("A");
+     open();expectText(3,4,"ROLL");expectText(15,6,"AUTO");expectText(0,16,"REPEAT THIS HIT");
+     press("down");expectText(0,16,"LEVEL OF ONE NOTE");
+     press("down");expectText(0,16,"PAN THIS HIT L/C/R");snap("quickKit");press("A");
      check("nav",11);check("choice",6);press("right");press("B");check("page",7);check("nav",0);
      open();go("down",4);press("A");check("drum_piano",1);
      open();expectText(3,4,"PITCH");snap("quickDrum");press("down");press("A");check("nav",11);check("choice",5);
@@ -1676,6 +1697,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    open();expectText(3,4,"ZOOM TO 16");press("A");
    const p=projectAddress+ch*16;write(p,25);write(p+512,4);go("right",2);
    open();expectText(3,4,"LENGTH / DUP");expectText(17,4,"04");expectText(15,6," OFF");expectText(16,ch<2?1:13,"01");go("down",2);snap("quickNote"+ch);
+   expectText(0,16,"GLIDE TO NEXT NOTE");
    press("select");expectText(1,0,"MORE / SHORTCUTS");press("down");snap("quickKeys");press("B");
    expectText(1,6,">");press("A");check("nav",8);check("choice",2);check("cursor",0);
    press("A");press("B");check("cursor",2);check("nav",0);expectText(0,16,"SEL+A:SLIDE ON");

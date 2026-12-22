@@ -470,6 +470,7 @@ void flow_bank(uint8_t op){
             if(j>x+1){if(!r)line[x]=172;line[j-1]=174;}
         }
         if(p<8&&track<3&&!drum_piano)run(21,25);
+        if(p<8&&_cpu==CGB_TYPE&&track<2&&!drum_piano)run(24,68);
         if(p<8&&_cpu==CGB_TYPE&&track==2&&!drum_piano)run(25,15);
         // The single-speed DMG shares its first beat with the PCM attack.
         set_bkg_tiles(0,4,20,_cpu==CGB_TYPE?12:6,screen+80);
@@ -479,7 +480,7 @@ void flow_bank(uint8_t op){
     if(op==22){
         uint8_t v=EX[0x1f84+track],*p=MIX->pat[pattern].velocity[track]+cursor;
         uint16_t bits;GET_SLIDES(bits,pattern,track);bits&=~(1u<<cursor);SET_SLIDES(pattern,track,bits);
-        if(track==2)run(25,10);
+        if(track<3)run(25,10);
         PRO_BANK(4);*p=(*p&63)|(v<<6);PRO_BANK(3);return;
     }
     if(op==21){

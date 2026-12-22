@@ -6,7 +6,8 @@ static uint8_t slices;
 static uint16_t window_size(void){
     uint8_t trim,panBytes[3];
     uint16_t size=bass_sample_size(),skip=0;
-    PRO_BANK(4);slices=(EX[2178]&48)>>2;memcpy(panBytes,MIX->pan,3);PRO_BANK(3);trim=panBytes[2]>>2;
+    PRO_BANK(4);slices=(EX[2178]&112)==80?36:(EX[2178]&48)>>2;memcpy(panBytes,MIX->pan,3);PRO_BANK(3);trim=panBytes[2]>>2;
+    if(slices==36)return _cpu==CGB_TYPE?768:384;
     if(slices)size/=slices;
     // Gate and start are absolute positions, even for reversed playback.
     if(trim%3==1)skip=size>>4;

@@ -981,12 +981,63 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    snap("pulseBassRack");bar(3);expectText(0,5,"BAS");expectText(0,7,"BAS");snap("pulseBassList");
    console.log("PASS dual bass presets and labels");return;
  }
+ if(process.argv.includes("pulseNote")){
+   const ch=Number(process.argv[4]||0),p=projectAddress+ch*16;
+   press("down");press("A");press("A");finishSetup();go("down",ch);bar(2);
+   check("track",ch);check("page",1);
+   const get=(x)=>{write(0x4000,1);const a=0xa510+ch*10;
+     const v=((read(a+(x>>1))>>(4*(x&1)))&15)+16*((read(a+8+(x>>3))>>(x&7))&1);
+     write(0x4000,3);return v;};
+   for(const [x,id,name] of [[0,17,"BASS SUB"],[2,13,"KICK DEEP"],[4,3,"PLUCK"]]){
+     if(x)go("right",2);
+     press("A");assert(read(p+x));hold();check("nav",8);press("up");check("choice",9);
+     go(id>10?"left":"right",Math.min(id,20-id));assert.equal(get(x),id);
+     expectText(8,15,name);if(x===2)snap("pulseNote"+ch);
+     press("B");check("nav",0);expectText(0,2,"I"+String(id).padStart(2,"0"));
+   }
+   press("right");snap("pulseColors"+ch);
+   if(!dmg)for(const [x,ink] of [[0,5],[2,4],[4,ch+2]]){
+     const y=15+state("floor_note")-read(p+x);
+     assert.equal(read(symbols._attributes+20*y+x+4),ink,"note color "+x);
+   }
+   press("left");hold();press("A");press("B");assert.equal(get(5),3,"duplicate");
+   bar(0);snap("pulseRack"+ch);
+   if(!dmg)for(const [x,ink] of [[0,5],[2,4],[4,ch+2]])assert.equal(read(symbols._attributes+103+60*ch+x),ink,"rack "+x);
+   bar(5);press("down");press("A");check("message",1);
+   write(0x4000,1);write(0xa510+ch*10,0);write(0x4000,3);
+   press("down");press("A");press("A");check("message",2);assert.equal(get(0),17);
+   if(state("nav")===19)finishSetup();bar(5);go("down",2);
+   write(0x4000,5);write(0xbe26,read(0xbe26)^1);write(0x4000,3);
+   press("A");press("A");check("message",2);assert.equal(get(0),0);
+   console.log("PASS pulse note locks, colors, duplication, save and corrupt fallback",ch);return;
+ }
+ if(process.argv.includes("voiceKeys")){
+   press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");
+   press("up");go("left",2);expectText(0,2,"SPEECH");press("down");check("focus",0);
+   const samples=new Set();
+   for(let i=0;i<36;i++){
+     press(i?"right":"A");assert(audioFrames>0,"voice silent "+i);
+     const bank=read(symbols._pcm_bank+2),slot=symbols._chop_slot;
+     const offset=read(slot)+256*read(slot+1),size=read(slot+2)+256*read(slot+3);
+     assert.equal(bank,27+Math.floor(i/12));assert.equal(size,dmg?384:768);
+     assert.equal(offset,512+1152*(i%12)+(dmg?768:0));samples.add(bank+":"+offset);
+     if(i===14){
+       expectText(1,8,"TE");expectText(16,8,"MO");
+       expectText(2,9,"UNIT");expectText(8,9,"15/36");expectText(15,9,"BI");
+       expectText(3,15,"RELEASE");snap("voiceKeys");
+     }
+   }
+   assert.equal(samples.size,36);go("B",3);expectText(2,10,"SPEECH");bar(2);check("track",2);
+   press("A");expectText(0,16,"A:NOTE HOLD A:EDIT");expectText(0,17,"SPEECH");snap("voiceRoll");press("start");check("playing",1);press("start");
+   console.log("PASS voice bank, 36 playable units and piano roll");return;
+ }
  if(process.argv.includes("slicer")){
    const p=projectAddress,u16=a=>read(a)+256*read(a+1);
    press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");
    press("up");check("focus",7);press("right");expectText(0,2,"ENG:WAV");
+   press("right");expectText(0,2,"SPEECH");go("right",2);
    for(const count of [4,8,12]){
-     press("right");expectText(0,2,"SMP");expectText(4,2,String(count).padStart(2,"0"));
+     write(0x4000,4);write(0xa000+2178,15|(count<<2));write(0x4000,3);press("A");expectText(0,2,"SMP");expectText(4,2,String(count).padStart(2,"0"));
      press("A");assert(u16(symbols._chop_slot+2)>0);snap("chops"+count);
    }
    press("B");press("B");press("B");expectText(2,10,"SAMPLER");snap("samplerRack");
@@ -1171,7 +1222,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      check("choice",9);
    }
    press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");
-   press("up");check("focus",7);go("right",5);assert(melo(),"SMP MELO engine");snap("smpMelo");
+   press("up");check("focus",7);write(0x4000,4);write(0xa000+2178,79);write(0x4000,3);press("A");assert(melo(),"SMP MELO engine");snap("smpMelo");
    go("B",3);bar(2);check("page",1);check("track",2);check("cursor",0);
    const source=read(p+1048);
    assert.equal(source,1,"empty song defaults to sample 02");
@@ -1989,7 +2040,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");check("page",5);frames(40);
    function validate(){
      assert(notes().equals(before),"DRAW WAVE changed notes or lengths");
-     readable();
+     blanking();
      const cursor=state("wave_cursor");
      for(let c=0;c<16;c++){
        const packed=read(p+1059+c);

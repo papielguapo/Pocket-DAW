@@ -128,6 +128,7 @@ extern uint8_t notice;
 static const char * const modnames[]={"VIBRATO","LFO RATE","ARP","OCTAVE","RANDOM","RESET","SAVE PRESET","LOAD PRESET","TONE","PWM","DETUNE"};
 static const char * const tones[]={"CLEAN","SOFT","HOLLOW","PLUCK","BELL","ORGAN","LEAD","PAD","SUB","TICK","ACID","MIN ARP","MAJ ARP","GLASS","BRASS","WOBBLE"};
 static const char * const arpnames[]={"OFF","MIN","MAJ","TBL"};
+extern uint8_t voice_key;
 static void osc_panel(void){
     static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
@@ -214,11 +215,12 @@ static void osc_panel(void){
     }else{
     text(0,17,staff==2&&!sample&&focus==7?PAD_LR ":ENG A:TRY B:BACK":staff==2&&!sample&&!focus?PAD_UP ":ENG SEL+" PAD_UP ":LAB":"A:TEST SEL:FX B:BACK");
     }
+    if(!mod_page&&bass&&(EX[2178]&112)==80)run(22,144);
     run(19,4);
     memset(attributes+340,8,20);
     // Finish copying the waveform to VRAM before starting the PCM timer workload.
     if(notice==4){
-        notice=0;PRO_BANK(3);preview_time=clock_read();trigger(2,1);PRO_BANK(4);
+        i=(EX[2178]&112)==80?voice_key+1:1;notice=0;PRO_BANK(3);preview_time=clock_read();trigger(2,i);PRO_BANK(4);
     }
 }
 static void edit_osc(void){
@@ -266,7 +268,7 @@ static void edit_osc(void){
     }
     if(playing&&dx)run(25,215);
     if(!playing&&(dx||(e&J_A))){
-        silence();if(staff==2&&in->wave==3&&dx){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);
+        silence();if(staff==2&&in->wave==3){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);
     }
 }
 void synth_bank(uint8_t op){

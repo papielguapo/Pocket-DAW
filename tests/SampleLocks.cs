@@ -24,6 +24,21 @@ partial class Kit {
     }
     public static void CheckLocks(){
         var sav=new byte[131072];
+        for(int n=0;n<20;n++){
+            var orig=LockFixture(n%2==0,n%3);
+            int k=orig.Length;
+            var p=orig.Concat(new byte[PulseSize]).ToArray();
+            Array.Copy(System.Text.Encoding.ASCII.GetBytes("PUL1"),0,p,k,4);
+            p[k+8]=(byte)(n%16);p[k+167]=128;
+            int sum=HashPart(p,k+8,160);p[k+6]=(byte)sum;p[k+7]=(byte)(sum>>8);
+            RefreshSong(p);TransferSong(sav,n,p);
+            RequireLocks(p.SequenceEqual(TransferSong(sav,n,null)),"pulse round trip "+n);
+        }
+        var first=TransferSong(sav,0,null);
+        SwapTracks(sav,0,16);RequireLocks(first.SequenceEqual(TransferSong(sav,16,null)),"pulse swap");
+        sav[PulseOffset(16)+10]^=1;
+        RequireLocks(TransferSong(sav,16,null).Length==FullProject,"pulse fallback");
+        Array.Clear(sav,0,sav.Length);
         var ranks=Enumerable.Range(0,384).Select(i=>(byte)(i*13+17)).ToArray();
         Buffer.BlockCopy(ranks,0,sav,0x5e80,ranks.Length);
         for(int i=0;i<20;i++)TransferSong(sav,i,LockFixture(i%2==0,i%13+1));

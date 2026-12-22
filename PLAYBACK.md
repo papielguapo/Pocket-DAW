@@ -1,5 +1,13 @@
 # Sustained playback
 
+## Alpha 13.6 · Speech, graphics and PCM
+
+- Run `python tests/release.py` after building the ROM. Set `POCKET_CAPTURE_DIR` to an empty folder to inspect the rendered frames.
+- The final emulator run passed 315 of 316 cases on the first attempt. DMG drawIntegrity 3 read VRAM at a display transition. The test now waits for HBlank or VBlank. All 26 draw cases passed on the same ROM after that correction, including the 2,048-byte tile comparison.
+- Both models traversed 33 shortcut topics and 52 pages. The [shortcut index](docs/Shortcuts.md) uses the CGB captures. Speech tests check the grid, selected syllable, release row and 36 playback addresses.
+- The PCM timer now checks fixed voice slots directly. Each model matched 1,024 reference bytes for decoding and 1,024 for mixing. The pulse preview test observed sound register activity within one emulated frame on five presses per model. This does not measure speaker latency or demonstrate a speedup on hardware.
+- Studio passed six checks including save transfers and stem rendering. Hardware listening and cartridge tests remain open.
+
 ## Alpha 13.3 · Audio and live editing
 
 The OSC test changes PU1 level 60 times over 720 emulated frames while a song plays at 150 BPM. Run `node tests/emulate.cjs cgb oscTiming` and repeat with `dmg`. The last column counts frames from the generated button edge to the changed instrument value in memory. Audio output latency depends on the device and is outside this test.

@@ -196,6 +196,8 @@ for kind in range(6):
         pos=12*16384+0x2400+kind*208+variant*16
         data[pos:pos+16]=bytes(data[base+off+min(n-1,x*min(n,96)//16)]>>4 for x in range(16))
 data[0x21ff0:0x21ff8]=b"PDWAVE11"
+from voice import install as install_voice
+install_voice(data)
 data[334:336]=bytes(2)
 data[334:336]=(sum(data)&65535).to_bytes(2,'big')
 rom.write_bytes(data)

@@ -1,8 +1,10 @@
 # Pocket DAW • Player’s manual
 
-**Alpha 13.5 · Game Boy and Game Boy Color**
+[Visual shortcut index](docs/Shortcuts.md)
 
-[First beat](#first-beat) · [Piano Roll](#piano-roll) · [Sampler](#sampler) · [Sound design](#sound-design) · [Modulation table](#modulation-table) · [Arrangement](#arrangement) · [Saving](#saving) · [Coming from LSDj](#coming-from-lsdj) · [Pocket Worm](#pocket-worm)
+**Alpha 13.6 · Game Boy and Game Boy Color**
+
+[First beat](#first-beat) · [Piano Roll](#piano-roll) · [Speech](#speech) · [Legacy SMP](#sampler) · [Sound design](#sound-design) · [Modulation table](#modulation-table) · [Arrangement](#arrangement) · [Saving](#saving) · [Coming from LSDj](#coming-from-lsdj) · [Pocket Worm](#pocket-worm)
 
 This guide follows the source build. Check your version if you use the older public mobile ROM. The cut counter and scale bypass for sliced samples first appear in 13.4.
 
@@ -48,9 +50,29 @@ If you see a blocked step, check the engine on both rows. For example, try a Noi
 
 [More note controls](README.md#note-lanes) · [Drum Lab and rolls](README.md#drums)
 
+## Speech
+
+| Speech | Voice notes | Pulse sound | Note colors |
+|---|---|---|---|
+| ![Speech bank](previews/guide/voiceKeys.png) | ![Voice piano](previews/guide/voiceRoll.png) | ![Sound picker](previews/guide/pulseNote0.png) | ![Pulse notes](previews/guide/pulseColors0.png) |
+
+Open **Bass → Wave / ADSR**. Press **↑** from the first control, then **← →** to choose **PCM, WAV, SPEECH or PU1**. From PCM, two taps right select Speech. Press **↓**, browse with **← →** and audition with **A**. In Piano Roll each key triggers a synthesized sound. Write a phrase one note at a time. Speech shares WAV with PCM drums. Use Noise drums to avoid cutting off a syllable.
+
+On PU1 or PU2 hold **A** on a note and go **↑** from Length to **Sound**. Choose with **← →** and audition with **A** while stopped. **AUTO** restores the pattern or channel sound. On Game Boy Color, bass is purple and percussion orange. Save with the matching Studio version to preserve per-note instruments.
+
+[See Speech on a monochrome Game Boy](previews/guide/voiceKeys-dmg.png). Read each row from C through B in semitone order. The map repeats every three octaves.
+
+| Octave | C | C♯ | D | D♯ | E | F | F♯ | G | G♯ | A | A♯ | B |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | AH | EH | EE | OH | OO | UH | AY | AI | OW | MM | SS | SH |
+| 2 | BA | BE | BI | BO | BU | DA | DE | DI | DO | DU | KA | KO |
+| 3 | PA | PE | PI | PO | PU | TA | TE | TI | TO | TU | MA | MO |
+
+Try **C2 → F2 → C3 → F3** for **BA DA PA TA**. These are 36 synthesized units stored in the ROM. There is no text entry. Use note length to control articulation.
+
 ## Sampler
 
-**Bass → Wave / ADSR → ↑** from the first row focuses the engine. Use **← →** to change it. Return to the first row to choose a sample. Decide what you want the keyboard to do.
+Legacy songs retain SMP until you change engines. Keep a backup before switching. New projects use Drum Rack for sampled hits and Bass PCM for pitched 808s.
 
 | Play cuts | Choose a sample per note | Reuse that sample |
 |---|---|---|
@@ -84,7 +106,7 @@ Try **SMP 04** with a short rhythmic sample. Write **C, C♯, D, D♯** on succe
 
 ## Modulation table
 
-Choose Harmony, Melody or native Bass and open **OSC / ADSR** (Wave / ADSR on Bass). Tap **Select** three times from OSC to reach **SEQ**. Move down to **TABLE A** and press **A**. This view edits the same four steps as SEQ and Arp Table. It is unavailable on PCM, SMP and Noise.
+Choose Harmony, Melody or native Bass and open **OSC / ADSR** (Wave / ADSR on Bass). Tap **Select** three times from OSC to reach **SEQ**. Move down to **TABLE A** and press **A**. This view edits the same four steps as SEQ and Arp Table. It is unavailable on PCM, Speech, legacy SMP and Noise.
 
 | PU1 | PU2 | Native WAV |
 |---|---|---|
@@ -129,7 +151,7 @@ In **Mixer**, use **← →** to choose a strip and tap **A** to cycle to **Subm
 | Phrase and chain screens | Piano Roll and Playlist | Clips reuse patterns. Check shared references before editing. |
 | Instrument and command columns | Hold **A** on a note, then try the lanes | Pitch, velocity and pan have separate visual controls. |
 | Instrument tables | [Modulation table](#modulation-table), MOD and Automation | These editors cover specific parameters. They do not execute arbitrary LSDj table commands. |
-| KIT instruments | SMP 04/08/12 or Drum Rack | The sampler uses equal cuts. Drum Rack places individual hits. |
+| KIT instruments | Drum Rack | Drum Rack places individual hits. |
 
 For a fast chip arpeggio, start with a sustained pulse note. In Arp Table try **+00, +03, +07, +12**. Tune the speed while the loop plays. Use PU2 for a separate answer.
 

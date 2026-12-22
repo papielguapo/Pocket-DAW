@@ -377,8 +377,12 @@ void pcm_tick(void) {
     else if(cross_mix>cross_target){
         if(!--cross_mix)pcm_active[3]=0;
     }
-    for(ch=0;ch<4;++ch) if(pcm_active[ch]) any=any?5:ch+1;
-    if(any==5&&cross_mix==4&&!pcm_active[0]&&!pcm_active[1])any=4;
+    // Resolve silence and solo paths without indexing four voices in the timer.
+    // At full crossfade only the drum survives when both pulse slots are idle.
+    if(pcm_active[0])any=(pcm_active[1]|pcm_active[2]|pcm_active[3])?5:1;
+    else if(pcm_active[1])any=(pcm_active[2]|pcm_active[3])?5:2;
+    else if(pcm_active[3])any=pcm_active[2]&&cross_mix!=4?5:4;
+    else if(pcm_active[2])any=3;
     if(!any){
         if(!pcm_was_active)return;
         NR30_REG=0;

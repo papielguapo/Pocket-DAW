@@ -64,6 +64,42 @@ extern volatile uint16_t pcm_index[4];
 extern uint16_t bass_offset;
 uint16_t bass_sample_size(void);
 uint16_t chop_slot[2];
+// The generated units have two independent bandwidths, on banks 27-29.
+// Select one by pitch class in a three-octave cycle. No fetch in the sound ISR
+// beyond the existing packed PCM reader.
+extern volatile uint8_t pcm_bank[4];
+uint8_t voice_key;
+static const char * const units[]={
+    "AH","EH","EE","OH","OO","UH","AY","AI","OW","MM","SS","SH",
+    "BA","BE","BI","BO","BU","DA","DE","DI","DO","DU","KA","KO",
+    "PA","PE","PI","PO","PU","TA","TE","TI","TO","TU","MA","MO"
+};
+static void speak(void){
+    uint8_t i=(osc_note-1)%36;
+    pcm_bank[2]=27+i/12;
+    chop_slot[0]=512u+1152u*(i%12)+(_cpu==CGB_TYPE?0:768);
+    chop_slot[1]=_cpu==CGB_TYPE?768:384;
+    pcm_index[2]=(uint16_t)chop_slot;pcm_stride[2]=256;
+}
+static void voice_panel(void){
+    static const char * const keys[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+    uint8_t i,x,y;
+    memset(screen+60,0,120);memset(attributes+60,5,120);
+    for(i=0;i<36;i++){
+        x=1+(i%6)*3;y=3+i/6;
+        text(x,y,units[i]);
+        if(i==voice_key){tile(x-1,y,30);memset(attributes+y*20+x-1,9,3);}
+    }
+    memset(screen+46,0,14);
+    text(8,2,keys[voice_key%12]);tile(10,2,17+voice_key/12);
+    text(13,2,"A:TEST");
+    memset(screen+182,0,16);text(2,9,"UNIT");number(8,9,voice_key+1);
+    text(10,9,"/36");text(15,9,units[voice_key]);
+    if(!focus){
+        memset(screen+320,0,20);
+        text(0,17,PAD_UP ":ENG " PAD_LR ":UNIT B:BACK");
+    }
+}
 static void slice_sample(uint8_t count){
     uint16_t bytes=bass_sample_size();
     uint8_t part=((osc_note-1)%12)%count;
@@ -100,7 +136,7 @@ static void pcm_controls(uint8_t k){
     trim_start[ch]=trim%3;gate_shift[ch]=(trim/3)%3;
     reversed[ch]=(v^fx)&128;
     i=(fx>>5)&3;
-    if(!k){if(i)drive=i*2+1;if(v&48)slice_sample((v&48)>>2);return;}
+    if(!k){if(i)drive=i*2+1;if((v&112)==80)speak();else if(v&48)slice_sample((v&48)>>2);return;}
 
     drum_sat=i?i*2+1:(v>>4)&7;
     if(drum_sat||crush)for(i=0;i<16;i++){
@@ -148,9 +184,12 @@ static const uint8_t xy_grid[]={
 };
 #include "rack_panels.h"
 void pcm_fx_bank(uint8_t op){
+    if(op==144){voice_panel();return;}
+    if(op==145){text(0,2,"V");text(1,2,units[(proarg-1)%36]);tile(3,2,0);return;}
     if(op==143){
         uint8_t count=(EX[2178]&48)>>2;
-        if(project.inst[2].wave==3&&count){text(0,2,"SMP");number(4,2,count);}
+        if(project.inst[2].wave==3&&(EX[2178]&112)==80)text(0,2,"SPEECH");
+        else if(project.inst[2].wave==3&&count){text(0,2,"SMP");number(4,2,count);}
         else if(project.inst[2].wave==3&&(EX[2178]&64))text(0,2,"SMP MELO");
         else text(0,2,project.inst[2].wave==3?"ENG:PCM":PU_LOCK?"ENG:PU1":"ENG:WAV");
         return;

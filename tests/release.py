@@ -37,6 +37,9 @@ wavStress empty play
 wavStress empty
 bassPair
 slicer
+pulseNote 0
+pulseNote 1
+voiceKeys
 airNoise
 workflow
 phaseThree

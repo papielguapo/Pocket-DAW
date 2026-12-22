@@ -1,8 +1,18 @@
 # Pocket DAW | Screen gallery
 
+[Visual shortcut index](docs/Shortcuts.md)
+
 [English controls and walkthrough](README.md) | [Workflow](docs/Workflow.md)
 
-## Alpha 13.2 · Sample locks and Pocket Worm
+## Alpha 13.6 · Speech and per-note presets
+
+| Speech | Monochrome | Sequence | Pulse instrument |
+|---|---|---|---|
+| ![Speech](previews/guide/voiceKeys.png) | ![DMG](previews/guide/voiceKeys-dmg.png) | ![Piano Roll](previews/guide/voiceRoll.png) | ![Sound](previews/guide/pulseNote0.png) |
+
+[Play a phrase and edit individual notes](MANUAL.md#speech).
+
+## Legacy SMP saves and Pocket Worm
 
 | Engine | Sample | Brush | Slots |
 |---|---|---|---|

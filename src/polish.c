@@ -1,6 +1,8 @@
 #pragma bank 24
 #include "studio.h"
 #include "bass.h"
+#define PULSE_ACCESS
+#define PULSE_WRITE
 #include "smp_save.h"
 #include "detail.h"
 #define UI (EX+0x1ea0)
@@ -341,6 +343,7 @@ static uint8_t patch_id(uint8_t p,uint8_t ch){
 }
 static const char *arrangement_label(uint8_t ch){
     static const char * const labels[]={"KEY","PLK","BAS","DRM"};
+    if(ch==2&&run(25,216)==36)return "VOX";
     if(ch<3){
         uint8_t id;
         id=patch_id(pattern,ch);
@@ -354,7 +357,7 @@ static const char *arrangement_label(uint8_t ch){
     if(ch==2&&project.inst[2].wave==3){
         uint8_t slices;
         PRO_BANK(4);slices=EX[2178]&112;PRO_BANK(3);
-        if(slices)return "SMP";
+        if(slices)return slices==80?"VOX":"SMP";
     }
     return labels[ch];
 }
@@ -422,10 +425,15 @@ static void patch_trigger(uint8_t ch,uint8_t p,uint8_t x){
       {2,5,0,4,12,4},{0,6,0,6,8,2},{1,7,0,7,2,1}};
     uint8_t id=patch_id(p,ch),level,sample=project.song[8],old[5],*a=MIX->adsr[ch];
     Instrument *in=project.inst+ch,base;
+    if(ch<2&&p<8&&x<16){
+        uint8_t pick=pulse_get(p,ch,x);
+        if(pick)id=pick;
+    }
     BEND_TIME(ch)=clock_read();BEND_TARGET(ch)=0;
     if(ch==2&&in->wave==3&&p<8){
         uint8_t lock;
         PRO_BANK(4);lock=EX[2178]&112;PRO_BANK(3);
+        if(lock==80)id=0;
         if(lock==64&&x<16){
             PRO_BANK(2);lock=SML_ACTIVE[p*8+(x>>1)];PRO_BANK(3);
             lock=x&1?lock>>4:lock&15;
@@ -464,16 +472,18 @@ static void rack_names(void){
             }
             if(project.inst[2].wave==3){
                 uint8_t chops;
-                PRO_BANK(4);chops=(EX[2178]&48)>>2;PRO_BANK(3);
+                PRO_BANK(4);chops=EX[2178]&112;PRO_BANK(3);
+                if(chops==80){text(2,10, "SPEECH ");text(10,10,"36 UNITS ");}
+                else{chops=(chops&48)>>2;
                 if(!chops&&run(25,0)){
                     text(2,10,"SAMPLER");text(10,10,"MELO   ");number(15,10,project.song[8]+1);
                 }
-                if(chops){text(2,10,"SAMPLER");text(10,10,"CHOPS    ");number(16,10,chops);}
+                if(chops){text(2,10,"SAMPLER");text(10,10,"CHOPS    ");number(16,10,chops);}}
             }
 
     for(i=0;i<3;i++){
         uint8_t id=patch_id(pattern,i);
-        if(!id)continue;
+        if(!id||(i==2&&project.inst[2].wave==3&&run(25,216)==36))continue;
         y=4+i*3;
         memset(screen+20*y+2,0,17);
         text(2,y,i==2?"BASS":id==13||id==14?"KICK":id==15||id==16?"SNARE":id==6||id>16?"BASS":i?"MELODY":"HARMONY");
@@ -482,10 +492,110 @@ static void rack_names(void){
         if(i==2&&id<=13)number(14,y,id);
     }
 }
+// Palette 4 is percussion, 5 is bass. Pulse note overrides follow the
+// attack through sustains, both zoom halves and the live playhead.
+static uint8_t pulse_ink(uint8_t t,uint8_t id){
+    if(id==6||id>=17)return 5;
+    if(id>=13)return 4;
+    return t+2;
+}
+static uint8_t base_ink(uint8_t t,uint8_t p){
+    uint8_t v=patch_id(p,t);
+    if(v)return pulse_ink(t,v);
+    if(project.inst[t].wave)return 4;
+    PRO_BANK(4);v=MIX->level[t]>>4;PRO_BANK(3);
+    return v>=5&&v<=8?5:v&&v<5?4:t+2;
+}
+static void pulse_colors(uint8_t op){
+    uint8_t t=track,x,i,h,n,j,base,c,z,start,len,id,p;
+    uint16_t pos;
+    if(op==66){
+        if(t>=2)return;
+        id=pulse_get(pattern,t,cursor);c=id?pulse_ink(t,id):base_ink(t,pattern);
+        memset(attributes+44,c,3);memset(attributes+60,c,120);
+        if(choice==9)memset(attributes+308,c+8,10);
+        return;
+    }
+    if(op==67){
+        if(staff<2){
+            c=base_ink(staff,pattern);memset(attributes+41,c,3);
+            memset(attributes+60,c,120);
+        }
+        return;
+    }
+    if(op==65||op==69){
+        for(t=0;t<2;t++){
+            if(!t&&PU_LOCK)continue;
+            p=op==69?source_pat(t):pattern;
+            if(p>=8)continue;
+            base=base_ink(t,p);pos=80+60*t;
+            if(op==65){
+                memset(attributes+pos+1,8+base,9);
+                if(track==t)memset(attributes+pos+10,8+base,10);
+                memset(attributes+pos+20,base,3);
+            }
+            for(x=0;x<16;x++){
+                if(!project.notes[p][t][x]||(zone&&track==t&&cursor==x))continue;
+                id=pulse_get(p,t,x);
+                attributes[pos+23+x]=id?pulse_ink(t,id):base;
+            }
+        }
+        return;
+    }
+    p=op==68?source_pat(t):pattern;if(p>=8||t>=2)return;
+    base=base_ink(t,p);z=op!=68&&!playing&&EX[0x1f49]==1;
+    start=z?cursor&8:0;
+    for(h=0;h<16;h++){
+        n=project.notes[p][t][h];if(!n)continue;
+        id=pulse_get(p,t,h);c=id?pulse_ink(t,id):base;
+        len=project.lengths[p][t][h];
+        if(op!=68&&cursor>=h&&cursor<h+len)memset(attributes+40,c,4);
+        if(n<floor_note||n>=floor_note+12)continue;
+        for(x=h;x<h+len&&x<(z?start+8:16);x++){
+            if(x!=h&&project.notes[p][t][x])break;
+            if(x<start)continue;
+            pos=(15+floor_note-n)*20u+4+(z?2*(x-start):x);
+            for(j=0;j<=z;j++,pos++){
+                i=screen[pos];
+                if(attributes[pos]!=1&&(i==103||i==107||(i>=130&&i<=132)||(i>=160&&i<=164)||(i>=171&&i<=174)))attributes[pos]=c;
+            }
+        }
+    }
+}
 void polish(uint8_t op){
+    if(op>=64&&op<=69){pulse_colors(op);return;}
+    if(op==60||op==61||op==62||op==63){
+        uint8_t x=cursor,id,old=arpnote[track],pitch=proarg;
+        if(op==61||op==63){
+            while(x&&!project.notes[pattern][track][x])--x;
+            if(cursor>=x+project.lengths[pattern][track][x])x=cursor;
+        }
+        id=pulse_get(pattern,track,x);
+        if(op==63){
+            if(id){text(0,2,"I");number(1,2,id);tile(3,2,0);}
+            return;
+        }
+        if(op==62){
+            text(2,15,"SOUND");text(8,15,id?patch_name(track,id):"AUTO");
+            return;
+        }
+        if(op==60){
+            if(!project.notes[pattern][track][cursor])return;
+            if(proedges&(J_LEFT|J_RIGHT)){
+                id=(id+(proedges&J_RIGHT?1:19))%20;
+                remember_change();pulse_put(pattern,track,cursor,id);mark_changed();
+            }
+            pitch=project.notes[pattern][track][cursor];
+        }
+        if(!playing&&pitch){
+            silence();arpnote[track]=pitch;patch_trigger(track,pattern,x);
+            arpnote[track]=old;preview_time=clock_read();
+        }
+        return;
+    }
     if(op>=40&&op<=42){
         uint8_t x=play_step;
-        if(op==42&&play_pattern<8&&(project.chain[play_pattern][1]&8))x>>=1;
+        if(play_pattern<8&&(op==42?(project.chain[play_pattern][1]&8):(project.mode[play_pattern]&64)))x>>=1;
         patch_trigger(op-40,play_pattern,x);return;
     }
     // REC has already quantized the destination, including half-speed tracks.

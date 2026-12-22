@@ -1,5 +1,12 @@
 # Pocket DAW Simple
 
+## Alpha 13.6
+
+- Choose Speech in Bass and sequence 36 original synthesized units in Piano Roll. Keep the six rows of sounds separate from the unit selector and envelope.
+- Move SMP out of the engine selector while retaining playback for existing songs. Use Drum Rack for WAV hits.
+- Assign pulse presets per note. The optional PUL1 save extension keeps the v9 project layout and uses automatic instruments if its checksum fails.
+- Color pulse notes by instrument role in the rack and Piano Roll.
+
 ## Alpha 13.3
 
 - Reduce work inside the PCM interrupt for pitched samples, reversed audio, simultaneous voices and full ducking. Keep the oscillator trace resident during playback and update the mixer and oscillator faders in place.

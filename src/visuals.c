@@ -238,6 +238,11 @@ void visuals(uint8_t op){
             else if(p<8)number(17,0,p+1);
             live_rows();
             for(i=0;i<4;i++)set_bkg_tiles(3,5+3*i,16,1,screen+103+60*i);
+            if(_cpu==CGB_TYPE){
+                run(24,69);VBK_REG=1;
+                for(i=0;i<2;i++)set_bkg_tiles(3,5+3*i,16,1,attributes+103+60*i);
+                VBK_REG=0;
+            }
         }else{
             if(p<8){pattern=p;text(14,0,"PAT");number(17,0,p+1);}
             else text(14,0,"REST ");
@@ -270,6 +275,8 @@ void visuals(uint8_t op){
         }
         memset(attributes+300,8,60);
     }
+    if(color&&nav==8&&track<2)run(24,66);
+    if(color&&studio&&tab==12&&!mod_page&&staff<2)run(24,67);
     if(studio||nav)return;
     if(!color&&EX[0x1f88]){
         if(!page)live_rows();
@@ -279,6 +286,7 @@ void visuals(uint8_t op){
     if(page==1){
         uint8_t zoom=!playing&&EX[0x1f49]==1;
         roll(color);
+        if(color&&!drum_piano&&track<2)run(24,64);
         if(color&&!drum_piano&&track==2)run(25,209);
         if(zoom&&!color){
             for(y=3;y<16;y++){
@@ -324,5 +332,6 @@ void visuals(uint8_t op){
             if(zone&&i==track)attributes[pos+23+cursor]=0;
         }
     }
+    if(!page&&color)run(24,65);
     if(page==7&&color)for(y=5;y<16;y+=2)if(screen[20*y+3+cursor]==104||screen[20*y+3+cursor]==98)attributes[20*y+3+cursor]=0;
 }

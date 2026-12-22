@@ -6,7 +6,7 @@ Al grabar con A o MIDI, la preescucha respeta el sonido del patrón y el sample 
 
 **Guardado** · Usa una ranura libre para tomas importantes. La consola comprueba los datos escritos antes de confirmar el guardado. Si aparece ERROR, mantén la consola encendida y prueba otra ranura. Una sobrescritura interrumpida puede dejar la ranura incompleta. Guarda también una copia del SAV con su ROM, que contiene los samples.
 
-**Alpha 13.2** · En Bass → Wave / ADSR, sube desde la primera fila y pulsa ← dos veces desde PCM para elegir SMP MELO. Mantén A en una nota del piano roll y elige SAMPLE 01–13 o AUTO. PAINT LOCK fija un sonido al pintar notas nuevas. Los cuatro colores se repiten y el número identifica el sample.
+**Alpha 13.6** · En Bass → Wave / ADSR pulsa ↑ desde el primer control y → dos veces desde PCM para elegir SPEECH. Baja, cambia de sílaba con ← → y escucha con A. Pinta las sílabas en Piano Roll. SMP queda para canciones antiguas. En PU1 o PU2 mantén A sobre una nota y sube desde LENGTH hasta SOUND.
 
 **Pocket Worm** · Entra con ↑ ↑ ↓ ↓ ← → ← →. Pulsa A para pausar y → para escoger Lines. Desde Clásico, ← salta al último mapa desbloqueado. A inicia la partida. Cada mapa pide 11 frutas y da paso al siguiente automáticamente. Pulsa A para saltar la espera. En pausa cambia de mapa con ← → para repetir cualquiera que hayas desbloqueado.
 
@@ -16,7 +16,7 @@ Al grabar con A o MIDI, la preescucha respeta el sonido del patrón y el sample 
 
 Conserva una copia del SAV y usa la ROM y Studio de la misma versión. Los editores anteriores pueden perder los samples asignados por nota al volver a guardar.
 
-**Alpha 13.1** · Elige el patrón y abre Sound Browser desde Harmony, Melody o Bass. Pulsa A + → para abrir PAT SOUND. Confirma con A o elige GLOBAL para volver al sonido del canal. Prueba 808 01 en P01 y REESE en P02. En Bass, SMP 04/08/12 divide el sample en cortes iguales. [Guía e imágenes](README.md).
+**Alpha 13.1** · Elige el patrón y abre Sound Browser desde Harmony, Melody o Bass. Pulsa A + → para abrir PAT SOUND. Confirma con A o elige GLOBAL para volver al sonido del canal. Prueba 808 01 en P01 y REESE en P02. [Guía e imágenes](README.md).
 
 
 Consulta el [manual ilustrado en inglés](README.md) para todas las pantallas de la versión actual.

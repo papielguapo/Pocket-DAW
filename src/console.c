@@ -353,7 +353,7 @@ static void batch_preview(uint8_t color){
         if(a!=b&&b!=255)n++;
         tile(2+x,6,a?a:(x&4?105:96));tile(2+x,11,b==255?56:b?b:(x&4?105:96));
     }
-    if(t==9){text(1,13,"LEFT / RIGHT");text(1,14,"A:AUTO  C:CENTER");}
+    if(t==9){text(1,13,PAD_LR ":PAN L/C/R");text(1,14,"A:AUTO  C:CENTER");}
     else{text(1,13,"EVERY");tile(7,13,16+(2<<(t-6)));text(9,13,"STEPS");text(1,14,"X : BUSY");}
     if(status)text(1,15,status==2?"BUSY STEPS SKIPPED":status==1?"APPLIED":"NO CHANGE");
     else{number(1,15,n);text(4,15,t==9?"PAN CHANGES":"NEW HITS");}

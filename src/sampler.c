@@ -2,6 +2,8 @@
 #include "studio.h"
 #include "detail.h"
 #include "bass.h"
+#define PULSE_ACCESS
+#define PULSE_WRITE
 #include "smp_save.h"
 #include "live_scope.h"
 extern uint8_t guide_off,plot_step;
@@ -66,6 +68,10 @@ static void copy_row(uint8_t t){
     phrase_count=b-a+1;phrase_source_start=a;phrase_source_track=t;phrase_source_pattern=pattern;
     for(i=0;i<phrase_count;++i){
         x=a+i;CLIPROLL[i]=0;
+        if(t<2){
+            uint8_t lock=pulse_get(pattern,t,x);
+            PRO_BANK(1);PU_PHRASE[i]=lock;PRO_BANK(3);
+        }
         if(t==2){
             uint8_t id=get_lock(pattern,x);
             PRO_BANK(2);SML_PHRASE[i]=id;PRO_BANK(3);
@@ -102,7 +108,7 @@ static void erase_range(uint8_t p,uint8_t t,uint8_t start){
     uint8_t i,x;
     for(i=0;i<phrase_count;i++){
         x=start+i;
-        if(t==2)put_lock(p,x,0);
+        if(t==2)put_lock(p,x,0);else if(t<2)pulse_put(p,t,x,0);
         if(t>3){project.hits[p][t-3]&=~(1u<<x);LANE(p,t-3)[x]=0;}
         else{project.notes[p][t][x]=0;project.lengths[p][t][x]=1;}
     }
@@ -143,6 +149,10 @@ static void clipboard(uint8_t op){
     erase_range(pattern,t,cursor);
     for(i=0;i<phrase_count;i++)if(phrase_notes[i]){
         x=cursor+i;n=phrase_notes[i]+phrase_transpose;
+        if(t<2&&phrase_source_track<2){
+            uint8_t lock;PRO_BANK(1);lock=PU_PHRASE[i];PRO_BANK(3);
+            pulse_put(pattern,t,x,lock);
+        }
         if(t==2&&phrase_source_track==2){
             uint8_t id;
             PRO_BANK(2);id=SML_PHRASE[i];PRO_BANK(3);put_lock(pattern,x,id);
@@ -239,11 +249,12 @@ static uint8_t panel_id(void){
 static uint8_t cuts(void){
     uint8_t v;
     if(project.inst[2].wave!=3)return 0;
-    PRO_BANK(4);v=(EX[2178]&48)>>2;PRO_BANK(3);
+    PRO_BANK(4);v=EX[2178]&112;PRO_BANK(3);v=v==80?36:(v&48)>>2;
     return v;
 }
 static void cut_header(uint8_t count){
     uint8_t h=onset(),n=h<16?project.notes[pattern][2][h]:floor_note+11-row;
+    if(count==36){proarg=n;run(22,145);return;}
     text(0,2,"C");number(1,2,1+((n-1)%12)%count);tile(3,2,0);
 }
 static void show_header(void){
@@ -323,18 +334,45 @@ static void rearrange(uint8_t p,uint8_t reverse){
     }
     PRO_BANK(4);
 }
+// PUL1 is optional. Reject stale records independently of the song and SML1.
+static uint16_t pulse_sum(uint8_t *p){
+    uint16_t h=0x1234;uint8_t i;
+    for(i=0;i<PU_BYTES;i++)h=((h<<1)|(h>>15))^p[i];
+    return h;
+}
+static uint8_t pulse_file(uint8_t op){
+    uint8_t *r=wave_plot,*dest=PU_RECORD(save_slot),i,used=0;
+    uint16_t h;
+    if(op==218){
+        PRO_BANK(1);memcpy(r+8,PU_DATA,PU_BYTES);
+        for(i=0;i<PU_BYTES;i++)used|=r[8+i];
+        if(used){
+            memcpy(r,"PUL1",4);h=pulse_sum(r+8);r[6]=h;r[7]=h>>8;
+        }else memset(r,0,168);
+        PRO_BANK(PU_BANK(save_slot));memcpy(dest,r,168);
+        used=!memcmp(dest,r,168);PRO_BANK(3);return used;
+    }
+    if(op==219){
+        h=r[4]|((uint16_t)r[5]<<8);
+        PRO_BANK(PU_BANK(save_slot));memcpy(r,dest,168);
+        used=!memcmp(r,"PUL1",4)&&h==(r[4]|((uint16_t)r[5]<<8))&&pulse_sum(r+8)==(r[6]|((uint16_t)r[7]<<8));
+    }
+    PRO_BANK(1);
+    if(used)memcpy(PU_DATA,r+8,PU_BYTES);else memset(PU_DATA,0,PU_BYTES);
+    PRO_BANK(3);return 1;
+}
 uint8_t sampler_bank(uint8_t op){
+    if((op==7||op==10)&&track<2){pulse_put(pattern,track,cursor,0);return 0;}
+    if(op>=218&&op<=220)return pulse_file(op);
     if(op==216)return cuts();
-    if(op==1&&cuts()){
+    if(op==1){
+        uint8_t count=cuts();if(!count){if(!melodic())return 0;draw_guide();return 1;}
+        if(count==36){text(0,16,"A:NOTE HOLD A:EDIT  ");text(0,17,"SPEECH 00/36 B:BACK ");number(7,17,1+(floor_note+10-row)%36);return 1;}
         text(0,17,"CUT 00/00    B:BACK ");
-        number(4,17,1+((floor_note+10-row)%12)%cuts());
-        number(7,17,cuts());return 1;
+        number(4,17,1+((floor_note+10-row)%12)%count);
+        number(7,17,count);return 1;
     }
-    if(op<2){
-        if(!melodic())return 0;
-        if(op)draw_guide();
-        return 1;
-    }
+    if(!op)return melodic();
     if(op<=5){clipboard(op);return 0;}
     if(op==6)lock_edit();
     else if(op==7)put_lock(pattern,cursor,0);
@@ -353,6 +391,7 @@ uint8_t sampler_bank(uint8_t op){
     else if(op==212)return slot_color(project.song[8]);
     else if(op>=16&&op<80){
         op-=16;
+        PRO_BANK(1);memcpy(PU_DATA+20*(op&7),PU_DATA+20*(op>>3),20);
         PRO_BANK(2);memcpy(SML_ACTIVE+8*(op&7),SML_ACTIVE+(op&56),8);PRO_BANK(3);
     }
     else if(op>=80&&op<88)sample_row(op-80);

@@ -447,6 +447,7 @@ uint8_t is_noise(uint8_t k);
 static void step_panel(uint8_t color){
     uint8_t i,n=9,k=rack_row+(track==2?0:6),v,base=nav==8?7:9;
     if(nav==8?track==2&&project.inst[2].wave==3:k&&!is_noise(k))n+=2;
+    if(nav==8&&track<2)n=10;
     if(nav==8&&track==2&&run(25,0))n+=2;
     {
         uint8_t start=choice>1?choice-1:0,id,x,y,t=128,max,at=9+choice*6/(n-1);
@@ -478,7 +479,7 @@ static void step_panel(uint8_t color){
         number(13,1,choice+1);tile(15,1,15);number(16,1,n);tile(19,1,5);
         text(0,2,"S");number(1,2,cursor+1);
         text(4,2,n==13?"SMP":nav==11?is_noise(k)?"NOISE":"SAMPLE":track==2?"BASS":track?"PU2":"PU1");
-        text(11,2,"SEL:LANES");
+        if(nav==8&&track<2)text(10,2,PAD_UP ":SOUND");else text(11,2,"SEL:LANES");
         if(n==13)run(25,211);
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         for(y=9;y<17;y++)tile(19,y,y==9?248:y==16?249:245);
@@ -489,8 +490,9 @@ static void step_panel(uint8_t color){
             if(n==13&&(id==9||id==10)){
                 run(25,80+i+(id==10?4:0));continue;
             }
-            if(nav==8&&id>=n-2)id=id-n+9;
-            else if(id>=base){
+            if(nav==8&&track<2&&id==9){run(24,62);continue;}
+            if(nav==8&&track==2&&id>=n-2)id=id-n+7;
+            else if(id>=base&&!(nav==8&&track<2)){
                 PRO_BANK(4);v=MIX->pat[pattern].automation[nav==8?2:3][cursor];PRO_BANK(3);
                 if(id==base){text(2,y,"REVERSE");text(13,y,v&128?"FLIP":"BASE");}
                 else{text(2,y,"DRIVE");v=(v>>5)&3;if(v)number(15,y,2*v+1);else text(13,y,"BASE");}

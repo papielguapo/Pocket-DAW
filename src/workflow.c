@@ -1,5 +1,7 @@
 #pragma bank 23
 #include "studio.h"
+#define PULSE_ACCESS
+#define PULSE_WRITE
 #include "smp_save.h"
 #include "bass.h"
 #include "detail.h"
@@ -57,6 +59,9 @@ static void history(uint8_t op){
     PRO_BANK(2);
     if(pop)memcpy(redo?SML_REDO:SML_UNDO,SML_HISTORY(b),SML_BYTES);
     else memcpy(SML_HISTORY(b),redo?SML_REDO:SML_UNDO,SML_BYTES);
+    PRO_BANK(1);
+    if(pop)memcpy(redo?PU_REDO:PU_UNDO,PU_HISTORY(b),PU_BYTES);
+    else memcpy(PU_HISTORY(b),redo?PU_REDO:PU_UNDO,PU_BYTES);
 done:
     PRO_BANK(4);memcpy(EX+0x1fe0,list,22);PRO_BANK(3);
 }

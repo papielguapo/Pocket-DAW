@@ -10,11 +10,29 @@ partial class Kit {
     const int ArchiveSize=128*1024;
     const int Core=1151, Side=1284, Mix=2314, FullMix=2432, Tail=Core+Side+Mix;
     // The .pdaw payload retains its old length unless a song actually uses
-    // sample locks. Then append exactly one copy of its SML1 SRAM record.
+    // locks. Optional SML1 and PUL1 records follow in that order.
     const int FullProject=Core+Side+FullMix, LockSize=72;
     static int LockOffset(int slot){return 2*8192+0x1504+slot*LockSize;}
+    const int PulseSize=168;
+    static int PulseOffset(int n){return (5+n/2)*8192+0x1e20+(n%2)*PulseSize;}
+    static bool ValidPulse(byte[] p,int pos,int song){
+        if(p[pos]!='P'||p[pos+1]!='U'||p[pos+2]!='L'||p[pos+3]!='1'||
+           p[pos+4]!=p[song+4]||p[pos+5]!=p[song+5]||
+           HashPart(p,pos+8,160)!=p[pos+6]+256*p[pos+7])return false;
+        for(int a=pos+8;a<pos+PulseSize;a+=10)for(int x=0;x<16;x++)
+            if((p[a+8+x/8]&(1<<(x%8)))!=0&&((p[a+x/2]>>((x%2)*4))&15)>3)return false;
+        return true;
+    }
+    static int BaseSizeFor(int length){
+        foreach(int n in new[]{Tail,FullProject}){
+            int d=length-n;
+            if(d==0||d==LockSize||d==PulseSize||d==PulseSize+LockSize)return n;
+        }
+        return -1;
+    }
     static int BaseSize(byte[] p){
-        return p.Length==Tail+LockSize||p.Length==FullProject+LockSize?p.Length-LockSize:p.Length;
+        int n=BaseSizeFor(p.Length);
+        return n<0?p.Length:n;
     }
     static bool LockTag(byte[] data,int at){
         return data[at]=='S'&&data[at+1]=='M'&&data[at+2]=='L'&&data[at+3]=='1';
@@ -58,11 +76,11 @@ partial class Kit {
     static int[] Offsets(int n){
         if(n>=17&&n<20){
             int a=15*8192+0x300+(n-17)*0x990;
-            return new[]{a,a+1152,(n-5)*8192,LockOffset(n)};
+            return new[]{a,a+1152,(n-5)*8192,LockOffset(n),PulseOffset(n)};
         }
         if(n<0||n>16)throw new Exception("Ranura fuera de rango");
         int b=8192*(n<7?n+5:n-2);
-        return new[]{n<7?n*1152:b+0x1300,n<7?8192*(1+n/4)+2048*(n%4):b+0x1780,b+(n<7?0:0x980),LockOffset(n)};
+        return new[]{n<7?n*1152:b+0x1300,n<7?8192*(1+n/4)+2048*(n%4):b+0x1780,b+(n<7?0:0x980),LockOffset(n),PulseOffset(n)};
     }
     static int HashPart(byte[] p,int i,int count){
         int h=0x1234;
@@ -77,6 +95,7 @@ partial class Kit {
         int h=SongHash(p),size=BaseSize(p);
         p[4]=(byte)h;p[5]=(byte)(h>>8);
         if(size<p.Length){p[size+4]=p[4];p[size+5]=p[5];}
+        if(p.Length-size==PulseSize+LockSize){p[size+LockSize+4]=p[4];p[size+LockSize+5]=p[5];}
     }
     // Same bounds as valid_project and read_song on the cartridge. An editor
     // can recompute a valid checksum for data the ROM would still reject.
@@ -99,7 +118,8 @@ partial class Kit {
            SongHash(p)!=p[4]+256*p[5]||p[1064]<1||p[1064]>16||p[1065]<40||p[1065]>240||
            (p[Core+Side+2217]&127)>6||p[Core+Side+2218]>11||!ValidCore(p)||(!legacyFl&&p[1126]!=0))
             throw new InvalidDataException("Proyecto v9 incompatible o dañado.");
-        if(size<p.Length&&!ValidLocks(p,size,0))throw new InvalidDataException("Datos de Sample Lock dañados.");
+        if(p.Length-size>=PulseSize&&!ValidPulse(p,p.Length-PulseSize,0))throw new InvalidDataException("Datos de pulso incorrectos.");
+        if((p.Length-size==LockSize||p.Length-size==LockSize+PulseSize)&&!ValidLocks(p,size,0))throw new InvalidDataException("Datos de Sample Lock dañados.");
     }
     static byte[] ImportProject(byte[] p){
         // Older FL Studio templates padded all twelve title bytes with spaces.
@@ -123,19 +143,21 @@ partial class Kit {
             size=ValidTrailer(sav,at[2])?FullProject:Tail;
             // Older ROMs can reuse a slot without removing its sidecar.
             // As on the cartridge, ignore any stale or damaged lock data.
-            p=new byte[size+(ValidLocks(sav,at[3],at[0])?LockSize:0)];
+            p=new byte[size+(ValidLocks(sav,at[3],at[0])?LockSize:0)+(ValidPulse(sav,at[4],at[0])?PulseSize:0)];
         }else{
             p=ImportProject(p); // Validate the entire .pdaw before changing the archive.
             size=BaseSize(p);
         }
-        int[] lengths={Core,Side,size-Core-Side,p.Length-size};
+        int pulse=p.Length-size>=PulseSize?PulseSize:0;
+        int[] lengths={Core,Side,size-Core-Side,p.Length-size-pulse,pulse};
         for(int i=0,j=0;i<lengths.Length;j+=lengths[i++]){
             if(input==null)Array.Copy(sav,at[i],p,j,lengths[i]);
             else Array.Copy(p,j,sav,at[i],lengths[i]);
         }
         if(input==null)return ImportProject(p);
         if(size==Tail)Array.Clear(sav,tag,FullMix-Mix);
-        if(size==p.Length)Array.Clear(sav,at[3],LockSize);
+        if(lengths[3]==0)Array.Clear(sav,at[3],LockSize);
+        if(pulse==0)Array.Clear(sav,at[4],PulseSize);
         sav[15*8192+60+slot]=(byte)(1+p[Tail-1]);
         return p;
     }
@@ -204,7 +226,7 @@ partial class Kit {
         using(var reader=new BinaryReader(File.OpenRead(path))){
             long size=reader.BaseStream.Length;
             if(isArchive&&size!=ArchiveSize)throw new InvalidDataException("Abre un .sav de Pocket DAW de 128 KiB.");
-            if(!isArchive&&size!=Tail&&size!=FullProject&&size!=Tail+LockSize&&size!=FullProject+LockSize)
+            if(!isArchive&&(size>ArchiveSize||BaseSizeFor((int)size)<0))
                 throw new InvalidDataException("Tamaño de proyecto .pdaw no válido.");
             var data=reader.ReadBytes((int)size);
             if(data.Length!=size)throw new EndOfStreamException("No se pudo leer el archivo completo.");
@@ -305,7 +327,7 @@ partial class Kit {
                         desc="  "+Encoding.ASCII.GetString(p,1115,11).Split((char)0)[0].TrimEnd().PadRight(15)+p[1065].ToString().PadLeft(3)+" BPM";
                         if(archive[Offsets(n)[0]+1126]!=0)desc+="  FL antiguo";
                         else if(BaseSize(p)==Tail&&TrailerTag(archive,Offsets(n)[2]+Mix))desc+="  Extra inválido";
-                        else if(BaseSize(p)<p.Length)desc+="  SMP";
+                        else if(BaseSize(p)<p.Length)desc+=p.Length-BaseSize(p)==PulseSize?"  PU":p.Length-BaseSize(p)==LockSize?"  SMP":"  PU+SMP";
                         else if(LockTag(archive,LockOffset(n)))desc+="  SMP inválido";
                     }catch(Exception){desc="  No compatible";}
                 }
@@ -339,7 +361,7 @@ partial class Kit {
     static void SwapTracks(byte[] sav,int a,int b){
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("Se necesita un guardado de 128 KiB.");
         if(a<0||b<0||a>=17||b>=17||a==b)throw new ArgumentOutOfRangeException();
-        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize};
+        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize,PulseSize};
         // Check both tracks first. Leave unrecognized or older records untouched.
         foreach(int slot in new[]{a,b}){
             int start=Offsets(slot)[0];
@@ -361,7 +383,7 @@ partial class Kit {
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("Se necesita un guardado de 128 KiB.");
         int[] at=Offsets(n);
         Array.Clear(sav,at[0],Core);Array.Clear(sav,at[1],Side);
-        Array.Clear(sav,at[2],FullMix);Array.Clear(sav,at[3],LockSize);
+        Array.Clear(sav,at[2],FullMix);Array.Clear(sav,at[3],LockSize);Array.Clear(sav,at[4],PulseSize);
         sav[15*8192+60+n]=0;
     }
     void MoveTrack(int delta){

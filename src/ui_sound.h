@@ -38,6 +38,7 @@ static void open_piano(void) {
 }
 static void audition(uint8_t note) {
     if(!playing){
+        if(page==1&&track<2&&!drum_piano){proarg=note;run(24,61);return;}
         if(page==1&&track==2&&!drum_piano){run(25,112+note);return;}
         silence();trigger(track,note);preview_time=clock_read();
     }

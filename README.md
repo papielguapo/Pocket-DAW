@@ -1,8 +1,20 @@
 # Pocket DAW Simple
 
+[Visual shortcut index](docs/Shortcuts.md)
+
 **A four-channel beat maker for Game Boy and Game Boy Color.** Write melodies, chop drums, draw bass slides and perform up to 64 bars from 16 playlist positions. The same ROM runs in monochrome and color.
 
 [**Player’s manual**](MANUAL.md) · [Earlier public ROM](https://raw.githubusercontent.com/papielguapo/Pocket-DAW/simple/mobile/pocket-daw.gb) · [Mobile player](https://papielguapo.github.io/Pocket-DAW/) · [Español](ES.md) · [Screen reference](#screen-reference) · [Playback tests](PLAYBACK.md) · [Changelog](CHANGELOG.md)
+
+## Alpha 13.6 · Speech and pulse instruments
+
+| Speech | Voice notes | Pulse sound | Note colors |
+|---|---|---|---|
+| ![Speech bank](previews/guide/voiceKeys.png) | ![Voice piano](previews/guide/voiceRoll.png) | ![Sound picker](previews/guide/pulseNote0.png) | ![Pulse notes](previews/guide/pulseColors0.png) |
+
+Open **Bass → Wave / ADSR**. Press **↑** from the first control, then **← →** to choose **PCM, WAV, SPEECH or PU1**. From PCM, two taps right select Speech. Press **↓**, browse with **← →** and audition with **A**. In Piano Roll each key triggers a synthesized sound. Write a phrase one note at a time. Speech shares WAV with PCM drums. Use Noise drums to avoid cutting off a syllable.
+
+On PU1 or PU2 hold **A** on a note and go **↑** from Length to **Sound**. Choose with **← →** and audition with **A** while stopped. **AUTO** restores the pattern or channel sound. On Game Boy Color, bass is purple and percussion orange. Save with the matching Studio version to preserve per-note instruments.
 
 ## Alpha 13.5 · Modulation table
 
@@ -29,20 +41,7 @@ Play a song, select a pulse in Channel Rack and press **←**. Adjust **DUTY** o
 
 ## Alpha 13.2 · Sample locks and Pocket Worm
 
-**SMP MELO** lets you play different samples on one pitched track. Try a short stab, an 808 and a vocal in the same pattern. WAV still plays one sound at a time.
-
-| Choose an engine | Lock a note | Reuse a sample | Piano roll |
-|---|---|---|---|
-| ![SMP MELO](previews/guide/smpMelo.png) | ![Sample slot](previews/guide/sampleNote.png) | ![Paint lock](previews/guide/paintLock.png) | ![Sample colors](previews/guide/sampleColors.png) |
-
-1. Select **Bass → Wave / ADSR**. From the first row press **↑** to focus the engine. From PCM, press **← twice** for **SMP MELO**.
-2. In the Bass piano roll, press **A** to place a note. Hold **A** on that note to open **Sample**. Choose **01–13** with **← →**. Press **A** to audition while stopped. **B** returns.
-3. For a run of notes, move down to **Paint Lock** and press **A**. Pick a slot with **← →**. New notes inherit that slot until you turn the brush off or load another song.
-4. Choose **AUTO** on a note to use **PAT SOUND**, then the channel sound if the pattern has no override. The brush only affects new notes.
-
-The header shows **S** for a locked sample, **A** for automatic selection, **P** for a brush over an empty step and **PAT** for a native pattern sound. On Game Boy Color the four sample colors repeat every four slots. The orange cursor stays visible. Check the slot number to distinguish matching colors or work on a [monochrome Game Boy](previews/guide/sampleColors-dmg.png).
-
-**Files.** Back up your save and keep its matching ROM. Studio and the ROM keep the v9 song layout and use an optional 72-byte SML1 record for each song or template. If that record fails validation the original notes load with automatic sample selection. Older editors can lose the locks on resave. MIDI and FLP note imports clear locks when replacing the note data. Samples come from the ROM. A .pdaw file carries the assignments only.
+Older SMP songs still play. See [legacy sample controls](MANUAL.md#sampler).
 
 [Play five optional Pocket Worm maps and save a local Top 5](#pocket-worm). This revision also fixes a DRAW WAVE overrun that could overwrite notes.
 
@@ -82,16 +81,6 @@ The saved choice overrides the instrument at note onset. Mixer, effects and chan
 ![Pulse bass choices](previews/guide/bassPair0.png) ![Two pulse basses](previews/guide/pulseBassRack.png)
 
 The green and cyan track colors still identify PU1 and PU2. Neither patch takes WAV or NOISE. To layer a hiss under the snare, add a NOISE hit on the same step. The dedicated Bass track's **ENG PU1** option instead borrows PU1 and locks Harmony.
-
-### Slice a saved sample
-
-| Engine | Rack | Playlist |
-|---|---|---|
-| ![Eight slices](previews/guide/chops8.png) | ![Sampler](previews/guide/samplerRack.png) | ![SMP](previews/guide/samplerPlaylist.png) |
-
-On the dedicated Bass track, open **Wave / ADSR**. From the first control press **↑** to focus the engine. Cycle **← →** through PCM, native WAV, SMP 04, SMP 08, SMP 12, SMP MELO and PU1. Return to the first row to select the source from the 13 bass sample slots. Use Studio to replace a source in a copy of the ROM. Keep the matching ROM with your save.
-
-Each numbered SMP mode divides the source into equal cuts. **C, C♯, D, D♯** trigger cuts 1–4. In SMP 08 the first eight semitones select cuts 1–8. SMP 12 maps C through B. The mapping restarts at C in each octave and wraps after the last cut. In 13.4, numbered cuts stay accessible with scale lock on. Draw repeated notes for stutters. A new hit replaces the previous slice on WAV. The save records the sample slot and slicing mode, not a second copy of the audio. Slice boundaries are automatic.
 
 ### Vinyl and wind on NOISE
 

@@ -52,6 +52,7 @@ static void prop(uint8_t e){
     uint8_t n=nav==10?12:9,s=track,v,*p,x,kind=rack_row+(track==2?0:6),base=nav==8?7:n;
     if((nav==8&&track==2&&project.inst[2].wave==3)||(nav==11&&kind&&!is_noise(kind)))n+=2;
     uint16_t bit=(uint16_t)1<<cursor;
+    if(nav==8&&track<2)n=10;
     if(nav==8&&track==2&&run(25,0))n+=2;
     if(!e)return;dirty=1;
     if(e&J_B){
@@ -70,6 +71,8 @@ static void prop(uint8_t e){
     choice=(choice+n+(e&J_DOWN?1:e&J_UP?-1:0))%n;
     if(n==13&&choice>=9&&choice<=11)plot_step=1;
     if(!d&&!(e&J_A))return;
+    if(nav==8&&track<2&&choice==9){run(24,60);return;}
+    if(nav==8&&track<2){run(23,40);return;}
     if(nav==8&&n==13&&(choice==9||choice==10)){run(25,6);return;}
     if(nav==8&&(choice<base||choice>=n-2)){run(23,40);return;}
     if(choice>=base){
@@ -389,7 +392,7 @@ static void handle(void){
         if(!(k&J_A)||(e&15)){
             held=0;
             if(page==1&&!drum_piano){
-                if(note_here()){remember_gesture();if(track==2)run(25,7);project.notes[pattern][track][cursor]=0;dirty=1;}
+                if(note_here()){remember_gesture();if(track<3)run(25,7);project.notes[pattern][track][cursor]=0;dirty=1;}
             }
             else if(drum_piano){
                 uint8_t m=LANE(pattern,drum_kind)[cursor],pitch=(m&63)?m&63:25;

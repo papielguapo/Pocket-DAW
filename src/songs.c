@@ -6,6 +6,7 @@ extern uint8_t guide_off;
 #include "lanes.h"
 uint16_t checksum(const uint8_t *bytes,uint16_t size);
 static void defaults(void){
+    run(25,220);
     PRO_BANK(2);SML_BRUSH=0;memset(SML_ACTIVE,0,SML_BYTES);
     PRO_BANK(4);memset(MIX,0,sizeof(Mix));memset(EX+0x1da0,0,120);memset(MIX->level,15,13);run(12,0);PRO_BANK(3);
     master=15;solo=root=guide_off=scale=drive=glide=decay=0;
@@ -194,6 +195,8 @@ void store_song(void) {
     PRO_BANK(3);memcpy(wave_plot,EX,EXTRA);
     PRO_BANK(side_bank);
     if(!write_block(side_data,EXTRA)||!transfer(1)||!save_locks(sum,locks))goto failed;
+    wave_plot[4]=sum;wave_plot[5]=sum>>8;
+    if(!run(25,218))goto failed;
     PRO_BANK(slot_bank);
     *(volatile uint8_t*)ram='P';
     if(read_marker(ram)!='P')goto failed;
@@ -249,6 +252,7 @@ uint8_t read_song(void) {
         else label_trailer(MIX,0,mix_code);
         master=MIX->masterVol&15;
         load_locks(version,sum);
+        wave_plot[4]=sum;wave_plot[5]=sum>>8;run(25,version==9?219:220);
     }else defaults();
     PRO_BANK(4);guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;PRO_BANK(3);
     message=2;message_time=clock_read();return 1;
@@ -680,6 +684,14 @@ uint8_t song_bank(uint8_t op){
     else if(op==1)store_song();
     else if(op==2)return read_song();
     else{
+        PRO_BANK(2);
+        PRO_BANK(1);
+        if(op==3)memcpy(PU_UNDO,PU_DATA,PU_BYTES);
+        if(op==4)memcpy(PU_REDO,PU_DATA,PU_BYTES);
+        if(op==5)memcpy(PU_DATA,PU_UNDO,PU_BYTES);
+        if(op==6)memcpy(PU_DATA,PU_REDO,PU_BYTES);
+        if(op==7)memcpy(PU_CLIP,PU_DATA+20*pattern,20);
+        if(op==8)memcpy(PU_DATA+20*proarg,PU_CLIP,20);
         PRO_BANK(2);
         if(op==3)memcpy(SML_UNDO,SML_ACTIVE,SML_BYTES);
         if(op==4)memcpy(SML_REDO,SML_ACTIVE,SML_BYTES);

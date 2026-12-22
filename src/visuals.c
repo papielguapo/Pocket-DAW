@@ -146,6 +146,7 @@ static void roll(uint8_t color){
         if(!drum_piano&&track<3)run(23,42);
         for(i=0;i<12;i++){
             uint8_t *line=screen+84+20u*i;
+            if(playing&&!(i&3))run(1,0);
             for(x=0;x<16;x++){
                 uint8_t v=line[x];
                 if(v==103)line[x]=x<15&&line[x+1]==107?172:171;
@@ -169,6 +170,7 @@ static void roll(uint8_t color){
         attributes[64+cursor]=9;
         for(i=0;i<12;i++){
             uint16_t pos=80u+i*20;
+            if(playing&&!(i&3))run(1,0);
             if(i==row)memset(attributes+pos,8+c,4);
             for(x=4;x<20;x++){
                 uint8_t t=screen[pos+x];

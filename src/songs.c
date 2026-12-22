@@ -339,18 +339,21 @@ static void render_scope(void){
         if(candidate)project.song[8+kind]=candidate-1;
         scope_bytes(kind);
         if(candidate)project.song[8+kind]=original;
-        // The clip renderer handles reverse, start and gate in one pass.
-        if(mixpage==2){run(22,120);goto upload_scope;}
         PRO_BANK(4);amount=kind?(MIX->level[idx]>>4)&7:MIX->drive;PRO_BANK(3);
     }
     // All candidate data is local now. Sequencer hits must use the real kit.
     if(candidate)rack_preview=0;
-    memset(wave_plot,0,SCOPE_BYTES);
-    // Fine dotted grid and center reference.
-    for(x=0;x<18;x++)for(y=0;y<6;y++){
-        uint8_t *p=wave_plot+288u*y+16u*x;
-        p[0]=y==3?0xaa:0x80;
-        if(x%3==0){p[4]=p[8]=p[12]=128;}
+    // One three-tile motif per beat division. Avoid 108 software remainders
+    // and address multiplications before the first sequencer checkpoint.
+    dot=wave_plot;
+    for(y=0;y<6;y++){
+        if(playing)run(1,0);
+        memset(dot,0,288);
+        v=y==3?0xaa:0x80;
+        for(x=0;x<6;x++,dot+=48){
+            dot[0]=dot[16]=dot[32]=v;
+            dot[4]=dot[8]=dot[12]=128;
+        }
     }
     for(x=0;x<144;x++){
         if(playing&&!(x&7))run(1,0);
@@ -389,7 +392,6 @@ static void render_scope(void){
         mask>>=1;if(!mask){mask=128;column+=16;}
         last=y;
     }
-upload_scope:
     // A single 108-tile VRAM transfer can span multiple step boundaries.
     // Transfer a row at a time during playback, never from the timer ISR.
     if(playing&&!rack_preview){
@@ -560,23 +562,31 @@ static uint8_t change_engine(void){
     EX[0x1f32]=d+1;
     mark_changed();return d;
 }
-#define NAMEBUF ((char*)0xbf35)
+// Bank 3, between pulse brushes and the palette cache. Noise playback
+// writes 0xbf35..3a even while the name editor is open.
+#define NAMEBUF ((char*)0xbf60)
+#define NAME_FROM EX[0x1f69]
 #define LETTER EX[0x1f33]
 #define PRESET EX[0x1f34]
 static void row_options(uint8_t op){
     static const char * const items[]={"WAV SAMPLES","NOISE SYNTH","ENGINE/EDIT","CHANGE SOUND","RENAME","MOVE UP","MOVE DOWN"};
-    static const char * const names[]={"HI-HAT","SNARE","CLAP","PERC","CRASH","OPEN HAT","RIM","SHAKER","KICK","FX","CUSTOM","AUTO"};
+    static const char * const names[]={"HI-HAT","SNARE","CLAP","PERC","CRASH","OPEN HAT","RIM","SHAKER","KICK","FX","CUSTOM","AUTO",
+        "KEYS","PLUCK","LEAD","BELL","PAD","ARP","BASS","SUB","808","REESE","CUSTOM","AUTO"};
     static const char alphabet[]=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
     uint8_t k=track==3?6+rack_row:rack_row,e=proedges,i,b=choice<11?9:11,n=b==9?2:5;
     int8_t delta=e&(J_DOWN|J_RIGHT)?1:e&(J_UP|J_LEFT)?-1:0;
-    if(choice>=16&&page!=7&&!drum_piano)k=track+10;
+    if(choice>=16){
+        if(drum_piano)k=drum_kind;
+        else if(page!=7)k=track+10;
+    }
     if(op==22){
         if(!e)return;dirty=1;
         if(e&J_START){transport();return;}
         if(e&J_B){
             b_used=1;
             if(choice==17)choice=16;
-            else if(choice==16&&page==7)choice=13;
+            else if(choice==16&&NAME_FROM==60){tools_open=1;nav=choice=0;}
+            else if(choice==16&&NAME_FROM>=13)choice=NAME_FROM;
             else{nav=choice=0;}
             return;
         }
@@ -590,7 +600,7 @@ static void row_options(uint8_t op){
                     for(i=0;i<8;i++)NAMEBUF[i]=wave_plot[i]?wave_plot[i]:' ';
                     LETTER=0;choice=17;return;
                 }
-                if(PRESET<10){const char *name=names[PRESET];for(i=0;name[i];i++)NAMEBUF[i]=name[i];}
+                if(PRESET<10){const char *name=names[PRESET+(k>=10?12:0)];for(i=0;name[i];i++)NAMEBUF[i]=name[i];}
             }else{
                 if(e&(J_LEFT|J_RIGHT))LETTER=(LETTER+8+delta)%8;
                 if(e&(J_UP|J_DOWN)){
@@ -607,7 +617,7 @@ static void row_options(uint8_t op){
         if(delta)choice=b+(choice-b+n+delta)%n;
         if(!(e&J_A))return;
         if(choice==11){nav=28;choice=EX[0x1f3e]=0;return;}
-        if(choice==13){choice=16;PRESET=0;return;}
+        if(choice==13){NAME_FROM=13;choice=16;PRESET=0;return;}
         if(choice>=14){
             uint8_t list[9],count=rack_list(list),j;
             for(i=0;i<count&&list[i]!=k;i++);
@@ -629,8 +639,9 @@ static void row_options(uint8_t op){
     }
     memset(screen+40,0,320);text(1,2,choice>=16?"RENAME":b==9?"ADD DRUM":"DRUM CHANNEL");
     if(choice>=16){
+        proarg=k;run(25,222);
         text(2,5,choice==16?"QUICK NAME":"CUSTOM NAME");
-        text(4,8,choice==16?names[PRESET]:NAMEBUF);
+        text(4,8,choice==16?names[PRESET+(k>=10?12:0)]:NAMEBUF);
         if(choice==17)tile(4+LETTER,9,62);
         text(0,14,choice==16?"CUSTOM FOR OWN NAME":PAD_LR ":CURSOR " PAD_UD ":CHAR");
         text(0,15,"SOUND KEPT");

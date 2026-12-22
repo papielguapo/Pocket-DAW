@@ -132,9 +132,12 @@ main
 latency
 livePaintPulse
 rapidPaint
+renameFlow
+renameNoise
 aliases
 legacyAliases
 rowEdit
+myTemplates
 navAudio idle
 navAudio rack
 navAudio windows
@@ -142,6 +145,7 @@ navAudio switch
 navAudio playlist
 navAudio browser
 navAudio bassBrowse
+navAudio bassFxOpen
 navAudio kitBrowse
 navAudio mixer
 navAudio piano

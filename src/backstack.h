@@ -20,6 +20,14 @@ static void backstack(uint8_t after){
     from=s[0];
     if(DEPTH>4||((from==22||from==13||from==4)&&id>=32))DEPTH=0;
     if(id==from)return;
+    // RENAME can close with A, bypassing normal Back. Retire only its
+    // matching Instrument frame. A later Tools > Rename has its own return.
+    if(from==17&&s[3]>=16){
+        if(id==60)return;
+        if(id>=32&&(proedges&J_A)&&DEPTH&&HIST[22*DEPTH+19]==17){
+            --DEPTH;return;
+        }
+    }
     // B is also a modifier for tools, erasing, and opening drum piano.
     back=(prokeys==J_B&&(proedges&J_B))||(old_keys==J_B&&!prokeys&&!b_used);
     if(back){

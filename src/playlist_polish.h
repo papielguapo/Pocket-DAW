@@ -76,6 +76,7 @@ static void clip_previews(void){
     uint8_t x,y,b,p,k,pos,shared,link,first=cursor&12;
     uint8_t *entry=EX+0x1f72;
     for(y=0;y<4;y++){
+        if(playing)run(1,0);
         shared=shared_patterns(y);
         for(x=0;x<4;x++,entry++){
             pos=first+x;p=clip_get(y,pos);
@@ -95,6 +96,7 @@ static void clip_previews(void){
             }
             if(y==3)clip_drums(p);else clip_melody(p,y);
             set_bkg_data(k,4,wave_plot);
+            if(playing)run(1,0);
         }
     }
     EX[0x1f71]=first+1;

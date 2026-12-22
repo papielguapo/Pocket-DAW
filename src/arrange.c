@@ -445,6 +445,7 @@ static void drum_grid(uint8_t color){
     for(j=0;j<n;j++)if(k==list[j])sel=j;
     if(rack_plus){sel=n;k=255;}
     if(!color){
+        if(playing)run(1,0);
         set_bkg_data(128,5,rack_lock);
         memset(screen+80,0,240);
         text(3,3,"1   2   3   4");
@@ -455,6 +456,7 @@ static void drum_grid(uint8_t color){
         }
     }
     for(idx=sel<rows?0:sel+1-rows;y<4+rows*2&&idx<n;idx++,y+=2){
+        if(playing&&!color)run(1,0);
         i=list[idx];
         pos=20u*y;a=4;
         if(color){
@@ -467,9 +469,9 @@ static void drum_grid(uint8_t color){
             }
         }else{
             tile(0,y,k==i?30:0);a=is_noise(i);tile(1,y,project.hits[pattern][i]?7:6);
-            PRO_BANK(4);v=MIX->mute[3+i]&28;PRO_BANK(3);
-            PRO_BANK(4);j=run(25,240+i);if(j)text(3,y,(char*)wave_plot);PRO_BANK(3);
-            if(j){}else if(i==4&&a)text(3,y,"KICK");else if(i>=6&&v){
+            PRO_BANK(4);v=MIX->mute[3+i]&28;j=run(25,240+i);PRO_BANK(3);
+            if(j)text(3,y,(char*)wave_plot);
+            else if(i==4&&a)text(3,y,"KICK");else if(i>=6&&v){
                 v=rack_voice(i);
                 text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");
             }else text(3,y,v?kit_name(i):role[i]);

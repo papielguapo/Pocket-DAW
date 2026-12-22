@@ -1,37 +1,53 @@
 #include "detail.h"
 uint8_t is_noise(uint8_t k);
+void scope_bytes(uint8_t kind);
+// Rasterize eight samples together. Mark one peak per column, then accumulate
+// the mask towards the centre and copy both halves. Work is independent of
+// the amplitude, even for heavily overdriven or clipped kicks.
 static void clip_view(void){
-    uint8_t x,y,lo,hi,k=propmode,id=k?k+3:2;
-    uint8_t t,begin,end,rev,v,amount,mask=128,*col=wave_plot;
+    static const uint16_t peak_row[]={
+        590,588,586,584,582,580,578,576,302,300,298,296,
+        294,292,290,288,14,12,10,8,6,4
+    };
+    uint8_t x,y,j,k=propmode,id=k?k+3:2;
+    uint8_t t,begin,end,rev,amount,*col=wave_plot;
     PRO_BANK(4);t=MIX->pan[id]>>2;rev=MIX->level[id]&128;
     amount=k?(MIX->level[id]>>4)&7:MIX->drive;PRO_BANK(3);
     begin=(t%3)*9;end=144>>((t/3)%3);
+    if(playing)run(1,0);
+    scope_bytes(k);
+    if(playing)run(1,0);
     memset(wave_plot,0,SCOPE_BYTES);
-    for(x=0;x<144;x++){
-        uint8_t *dot;
-        int16_t h;
-        v=SCOPE_RAW[rev?143-x:x];h=(v>>4)+(v&15)-16;
-        if(h<0)h=-h;
-        h=h*(amount+2)*3/4;if(h>21)h=21;
-        lo=23-(uint8_t)h;hi=24+(uint8_t)h;
-        for(y=lo;y<=hi;y++){
-            dot=col+(y>>3)*288u+(y&7)*2;
-            if(x<begin||x>=end)*dot|=mask;else dot[1]|=mask;
-        }
-
-        mask>>=1;if(!mask){mask=128;col+=16;}
-    }
-    x=begin;col=wave_plot+16u*(begin>>3);mask=128>>(begin&7);
-    do{
-        uint8_t *dot;
-        col[0]|=mask;col[1]|=mask;
-        if(x==begin||x+1==end){
-            for(y=0;y<48;y++){
-                dot=col+(y>>3)*288u+(y&7)*2;*dot|=mask;dot[1]|=mask;
+    for(x=0;x<144;col+=16){
+        uint8_t mask=128,inside=0,edge=0,bits=0,*up=col,*down=col+1454;
+        if(playing)run(1,0);
+        do{
+            uint8_t v=SCOPE_RAW[rev?143-x:x],h=(v>>4)+(v&15);
+            h=h<16?16-h:h-16;
+            h=((uint16_t)h*(amount+2)*3)>>2;
+            col[peak_row[h>21?21:h]]|=mask;
+            if(x>=begin&&x<end)inside|=mask;
+            if(x==begin||x+1==end)edge|=mask;
+            ++x;mask>>=1;
+        }while(mask);
+        for(j=0;j<3;j++){
+            for(y=0;y<8;y++){
+                bits|=*up;
+                *down=*up=(bits&~inside)|edge;
+                down[1]=up[1]=(bits&inside)|edge;
+                up+=2;down-=2;
             }
+            up+=272;down-=272;
         }
-        mask>>=1;if(!mask){mask=128;col+=16;}
-    }while(++x<end);
+        col[0]|=inside;col[1]|=inside;
+    }
+    col=wave_plot;
+    for(x=128;x<236;x+=18){
+        if(playing)run(1,0);
+        set_bkg_data(x,18,col);col+=288;
+    }
+    if(playing)run(1,0);
+    run(11,29);
 }
 
 enum { DROP,ECHO,RATCH,PICKUP,CRUSH,TREM,PANFX,STOPFX,GATEFX,OCT,STUTTER,RAMP,DUTYFX,ACID,PUMP,BUILD };

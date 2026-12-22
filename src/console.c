@@ -170,7 +170,13 @@ static void panel_draw(uint8_t color){
              strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
         if(strip<3&&scope_kind>=10)run(26,19);
         text(16,2,scope_kind<6?"PCM":scope_kind<10?"NOI":"OSC");
-        if(replot&&(!playing||replot==1)){proarg=ch;propmode=scope_kind;run(11,14);replot=0;}
+        if(replot&&(!playing||replot==1)){
+            proarg=ch;propmode=scope_kind;
+            // Keep the live transport call stack shallow on the PCM FX page.
+            if(mixpage==2&&(menu==pcm_fx||menu==drum_fx))run(22,120);
+            else run(11,14);
+            replot=0;
+        }
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
         scroll_rail(8,sel,total);
         for(i=0;i<4;i++){
@@ -245,7 +251,8 @@ static void panel_input(void){
             d=-d;
         }
         panel_value(id,d);
-        if(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV)replot=2;
+        // A queued edit may precede the very first paint of the panel.
+        if(replot!=1&&(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV))replot=2;
         if(playing&&!refresh&&(e==J_LEFT||e==J_RIGHT)&&
             (id==VOL||id==PAN||id==DRIVE||id==GLIDE||id==DECAY||id==OFFSET||id==GATE)){
             // The first edit only adds the dirty star. Do not spend a
@@ -279,6 +286,7 @@ static void mixer_draw(uint8_t c){
         }else if(field<4)text(17,2,(field==2?(project.muted&(1u<<(strip-1))):(solo==strip))?"ON":"OFF");
         else text(16,2,"OPEN");
         for(i=0;i<5;i++){
+            if(playing)run(1,0);
             x=4*i;text(x,3,names[i]);v=val(i);
             for(y=0;y<8;y++){
                 uint8_t t=(v>>1)==y?(v&1?130:132):y<(v>>1)?134:128;
@@ -288,7 +296,8 @@ static void mixer_draw(uint8_t c){
             if(i){j=i-1;PRO_BANK(4);v=MIX->pan[j]&3;PRO_BANK(3);
                 tile(x,13,project.muted&(1<<j)?45:139);text(x+1,13,v==1?"L":v==2?"R":"C");tile(x+2,13,solo==i?51:139);}
         }
-        run(26,14);vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?PAD_LR ":STRIP " PAD_UD ":OPEN":field>=2?PAD_LR ":STRIP " PAD_UD ":SWITCH":PAD_LR ":STRIP " PAD_UD ":VALUE");
+        run(26,14);if(playing)run(1,0);
+        vumeters(0);tile(4*strip,12,30);text(0,15,field>=4?PAD_LR ":STRIP " PAD_UD ":OPEN":field>=2?PAD_LR ":STRIP " PAD_UD ":SWITCH":PAD_LR ":STRIP " PAD_UD ":VALUE");
         text(0,16,strip?"A:NEXT HOLD A:EDIT":"A:MONITOR");text(0,17,"B:BACK START:PLAY");
     }else{
         memset(attributes+40,0,320);memset(attributes+40,8,20);

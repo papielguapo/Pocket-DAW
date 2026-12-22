@@ -85,12 +85,17 @@ static void action(void){
     if(choice==((removable()||has_slide())?13:12)){nav=30;field=2;choice=0;dirty=1;return;}
     if(has_slide()&&choice==6){run(16,4);return;}
     uint8_t item=choice-(has_slide()&&choice>6)-(choice>9+has_slide());
+    // FX draws its own wave and control tiles. Stay in Instrument until
+    // the panel takes over, without switching via the rack or mixer art.
+    if(item==3&&((track==2&&has_slide())||pcm_row())){
+        enter(6);strip=page==7||drum_piano?4:track+1;field=0;
+        run(14,10);return;
+    }
     nav=0;
     if(!choice)piano();
     else if(item==1)browser();
     else if(item==2&&(page==7||drum_piano)){nav=28;choice=0;}
     else if(item==2&&track==3)drum_target(0);
-    else if(item==3&&((track==2&&has_slide())||pcm_row())){mixer();run(14,10);}
     else if(item==3){page=8;drum_piano=fx_row=cursor=0;}
     else if(item==4)mixer();
     else if(item==6&&!(prokeys&J_SELECT)){nav=31;run(24,19);}

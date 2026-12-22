@@ -363,7 +363,22 @@ static uint8_t pulse_file(uint8_t op){
 }
 extern uint8_t rack_plus;
 uint8_t rack_list(uint8_t *list);
+uint8_t rack_voice(uint8_t kind);
 const char *kit_name(uint8_t kind);
+#define NAME_FROM EX[0x1f69]
+static void drum_caption(uint8_t k,uint8_t y,uint8_t named){
+    static const char * const role[]={"","SNARE","HI-HATS","CLAP","KICK","CRASH","+ HATS","PERC","+ CLAP","+ CRASH"};
+    uint8_t v;
+    PRO_BANK(4);v=MIX->mute[k+3]&28;PRO_BANK(3);
+    if(named)text(3,y,(char*)wave_plot);
+    else if(k==4&&is_noise(k))text(3,y,"KICK");
+    else if(!v)text(3,y,role[k]);
+    else if(k<6)text(3,y,kit_name(k));
+    else{
+        v=rack_voice(k);
+        text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");
+    }
+}
 // Each group of three drums stores 3 x 6 bytes plus one melodic alias.
 // Bytes 6/7 in each row belong to the alias, never to the drum move operation.
 static void pack_alias(uint8_t *p,const uint8_t *s){
@@ -377,6 +392,15 @@ static uint8_t aliases(uint8_t op){
     uint8_t i,j,k,e=proedges,list[9],buf[6],n;
     uint8_t *p,*q;
     if(op<224){
+        if(op==222&&choice<18){
+            k=proarg;
+            text(13,2,k==10?"PU1":k==11?"PU2":k==12?"BASS":is_noise(k)?"NOI":"WAV");
+            PRO_BANK(4);j=aliases(240+k);PRO_BANK(3);
+            if(k<10)drum_caption(k,3,j);
+            else text(3,3,j?(char*)wave_plot:"AUTO");
+            text(2,11,"AUTO:RESET NAME");
+            return 0;
+        }
         n=rack_list(list);
         if(choice>=18+n)choice=18;
         if(op==221){
@@ -388,6 +412,7 @@ static uint8_t aliases(uint8_t op){
             if(e&J_UP)choice=choice==18?17+n:choice-1;
             if(e&J_DOWN)choice=choice==17+n?18:choice+1;
             if(e&J_A){
+                NAME_FROM=choice;
                 k=list[choice-18];track=k<6?2:3;rack_row=k<6?k:k-6;
                 page=7;drum_piano=rack_plus=0;choice=16;EX[0x1f34]=0;
             }
@@ -395,7 +420,7 @@ static uint8_t aliases(uint8_t op){
             memset(screen+40,0,320);text(1,2,"RENAME DRUM");
             for(i=0;i<n;i++){
                 k=list[i];PRO_BANK(4);j=aliases(240+k);PRO_BANK(3);
-                text(3,4+i,j?(char*)wave_plot:k<6?kit_name(k):k==6?"HI-HAT":k==7?"SNARE":k==8?"CLAP":"CRASH");
+                drum_caption(k,4+i,j);
                 text(15,4+i,is_noise(k)?"NOI":"WAV");
             }
             tile(1,choice-14,30);text(0,16,"A:RENAME");text(0,17,"B:BACK");
@@ -414,8 +439,8 @@ static uint8_t aliases(uint8_t op){
             if((tool_choice==5&&!phrase_count)||(tool_choice==13&&!drums_clipboard))return 1;
             --tool_choice;return 0;
         }
-        tools_open=0;op=255;
-    }
+        tools_open=0;NAME_FROM=60;op=255;
+    }else if(op==255)NAME_FROM=5;
     if(op==255){
         nav=17;choice=track==3&&page!=7&&!drum_piano?18:16;
         EX[0x1f34]=page==7||drum_piano?0:10;dirty=1;return 1;

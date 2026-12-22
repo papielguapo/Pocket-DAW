@@ -920,6 +920,7 @@ static void advance_transport(void) {
     }
 }
 
+static uint8_t last_mod_frame;
 // Only at bank-neutral boundaries, with VBK=0. Dirty prevents sequencer
 // marker writes while the new frame is incomplete. Keep clock owners and
 // screens with step callbacks on their original path.
@@ -927,27 +928,28 @@ static void service_display(void) {
     if(!playing||!dirty||linkmode||live||dj_next||nav==18||nav==27)return;
     if(EX[0x1f88]&&!song_mode)return;
     if((uint16_t)(clock_read()-consumed)>=2)advance_transport();
+    // Keep envelopes and pitch tables moving through long wave previews.
+    // Rate-limit by VBlank, not by the number of columns or CPU speed.
+    if((nav==7||(nav==6&&mixpage))&&
+       (uint8_t)(sys_time-last_mod_frame)>=(_cpu==CGB_TYPE?1:2)){
+        last_mod_frame=(uint8_t)sys_time;
+        if(env_active)run(12,1);
+        run(10,1);
+    }
 }
 void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
     static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","BEAT FX","PATTERN BARS"};
     if(nav==15)goto paint;if(studio){run(9,1);goto paint;}if(nav>=3){memset(screen,0,360);goto paint;}
     memset(screen,0,sizeof(screen));
-    text(0,0,"POCKET DAW"); text(15,0,playing?"PLAY":"STOP");
-    if(project_dirty)text(12,0,"*");text(0,1,names[page]);
-    if(page==1){
-        if(drum_piano)text(0,1,track==3?noise_choices[rack_row]:kit_name(rack_row));
-        else{text(0,1,roles[track]);text(8,1,"PIANO");}
-    }
-    if(page==7)text(0,1,track==2?"DRUMS SAMPLES":"DRUMS NOISE"); text(15,1,"P"); number(16,1,pattern+1);
-    text(0,2,"BPM"); tile(4,2,16+project.bpm/100); number(5,2,project.bpm%100);
-    text(10,2,song_mode?"SONG":"LOOP"); if(page!=0&&page!=7)text(16,2,channel_names[track]);
-    if(page==1) {
-        memset(screen+40,0,20);idx=(floor_note+10-row)%12;
-        text(0,2,"KEY");tile(4,2,"CCDDEFFGGAAB"[idx]-32);
-        if(idx==1||idx==3||idx==6||idx==8||idx==10)tile(5,2,3);
-        tile(6,2,17+octave);text(8,2,"L");number(9,2,brush);text(17,2,channel_names[track]);
-        if(track<2){static const char * const fxnames[]={"DRY ","GATE","ROLL","OCT "};text(12,2,fxnames[(project.mode[pattern]>>(track?4:2))&3]);}
+    // desktop.header replaces the first three rows of all four editors.
+    // Avoid building a second keyboard and tempo display underneath it.
+    if(sound_dialog||(page>2&&page!=7)){
+        text(0,0,"POCKET DAW");text(15,0,playing?"PLAY":"STOP");
+        if(project_dirty)text(12,0,"*");text(0,1,names[page]);
+        text(15,1,"P");number(16,1,pattern+1);
+        text(0,2,"BPM");tile(4,2,16+project.bpm/100);number(5,2,project.bpm%100);
+        text(10,2,song_mode?"SONG":"LOOP");text(16,2,channel_names[track]);
     }
     if(page==0) {
         for(y=0;y<4;++y) {
@@ -973,10 +975,11 @@ void draw(void) {
             if(project.notes[pattern][track][x]) { n=project.notes[pattern][track][x]; k=x+project.lengths[pattern][track][x]; }
             piano_pitch[x]=x<k?n:0;
         }
-        if(drum_piano||track==2){
-            scan_rack();
-            if(!drum_piano){full=0;if(!PU_LOCK)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];}
-        }else full=0;
+        if(drum_piano)scan_rack();
+        else{
+            full=0;
+            if(track==2&&!PU_LOCK)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];
+        }
         // The 12 rows share one backing strip. Build it in the bottom
         // row, copy it before adding notes, then finish that row last.
         // No extra WRAM, and only 16 collision tests instead of 192.
@@ -987,9 +990,10 @@ void draw(void) {
             base[x]=piano_pitch[x]?(x%4?100:106):
                 (full&bit)?0:!(x%4)?111:(x&4)?108:109;
         }
+        // Adjacent keys descend by one semitone. Only wrap once per octave.
+        idx=(floor_note+10)%12;
         for(y=0;y<12;++y) {
             n=floor_note+11-y;valid=playable(n);
-            idx=(n-1)%12;
             tile(0,4+y,(idx==1||idx==3||idx==6||idx==8||idx==10)?102:101);
             tile(1,4+y,(uint8_t)("CCDDEFFGGAAB"[idx]-32));
             tile(2,4+y,idx==0?17+(n-1)/12:(idx==1||idx==3||idx==6||idx==8||idx==10)?3:0);tile(3,4+y,y==row?30:0);
@@ -997,7 +1001,7 @@ void draw(void) {
                 if(y!=11)memcpy(line,base,16);
                 if(y==row&&line[cursor])line[cursor]=98;
             }else if(y==11)memset(line,0,16);
-            line+=20;
+            line+=20;idx=idx?idx-1:11;
         }
         service_display();
         // Existing notes stay visible on scale-locked rows.
@@ -1030,7 +1034,8 @@ void draw(void) {
         tile(2+bar_cursor,8,30);
         text(1,14,"A:1/2/4/8/16");text(1,15,PAD_UD ":PATTERN");
     }
-    if(page==8)draw_fx();if(page==7){scan_rack();run(15,4);}
+    // drum_grid builds both occupancy masks. Editing checks collisions separately.
+    if(page==8)draw_fx();if(page==7){service_display();run(15,4);}
     if(page==5){
         plot_wave();
         for(y=0;y<8;++y)for(x=0;x<16;++x)tile(x+2,y+4,128+y*16+x);
@@ -1069,7 +1074,7 @@ paint:
     service_display();
     run(13,1);
     service_display();
-    run(16,10);run(21,1);
+    run(16,10);service_display();run(21,1);
     if(_cpu==CGB_TYPE)run(21,30);
     service_display();
     set_bkg_tiles(0,0,20,18,screen);
@@ -1174,7 +1179,13 @@ void main(void) {
         CRITICAL {
             if(input_read!=input_write){keys=input_keys[input_read];pressed=input_edges[input_read];input_read=(input_read+1)&15;}
         }
-        if(env_active)run(12,1);if(playing&&(_cpu==CGB_TYPE||!(ticks&4)))run(10,1);prokeys=keys;proedges=pressed;cmd=0;
+        if(env_active)run(12,1);
+        if(playing&&(_cpu==CGB_TYPE||!(ticks&4))&&
+           ((nav!=7&&!(nav==6&&mixpage))||last_mod_frame!=(uint8_t)sys_time)){
+            last_mod_frame=(uint8_t)sys_time;
+            run(10,1);
+        }
+        prokeys=keys;proedges=pressed;cmd=0;
         run(18,18);if(cmd)continue;
         if(pressed||keys!=old_keys)run(17,15);
         run(13,0);
@@ -1190,7 +1201,10 @@ void main(void) {
         if(message && (uint16_t)(now-message_time)>512) { message=0; dirty=1; }
         // Coalesce intermediate sequencer redraws during bursts of input.
         // Process each edge (including releases) and keep the playback clock live.
-        if(dirty&&playing&&nav==7&&input_read!=input_write)continue;
+        // Consume queued edges in order before repainting a transient FX
+        // page. Repeated A/B otherwise fills the 16-entry queue on DMG.
+        if(dirty&&playing&&input_read!=input_write&&
+           (nav==7||nav==5||(nav==6&&mixpage==2)))continue;
         if(dirty&&!nav&&input_read!=input_write&&(studio?playing&&tab==12:page<=2||page==7))continue;
         if(dirty){service_display();run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
     }

@@ -22,7 +22,8 @@ static void library_input(void){
             if(playing)transport();
             save_slot=17+n;run(11,1);save_slot=old;project_dirty=was;
         }else{
-            PRO_BANK(15);RECORD(n)[0]=0;PRO_BANK(3);
+            // Explicit deletion must not look like a power loss during save.
+            PRO_BANK(15);memset(RECORD(n),0,3);EX[60+SLOTCOUNT+n]=0;PRO_BANK(3);
         }
         nav=4;field=0;return;
     }
@@ -411,6 +412,7 @@ static void playlist_grid(uint8_t color){
 
     }
     for(x=0;x<4;x++){
+        if(playing)run(1,0);
         pos=(cursor&12)+x;xx=4+4*x;
         if(!color){
             number(xx+1,4,pos+1);

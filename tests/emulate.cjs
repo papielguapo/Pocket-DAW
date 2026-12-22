@@ -113,10 +113,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
  if(process.argv[3]==="navAudio"){
    const mode=process.argv[4]||"rack";
-   const seq=mode==="windows"?["select","right","right","left","left","B"]:
+   const seq=mode==="bassFxOpen"?["A","B"]:mode==="windows"?["select","right","right","left","left","B"]:
      mode==="switch"?["select","right","right","A","B"]:
      ["playlist","mixer","piano"].includes(mode)?["right","right","left","left"]:
      ["down","down","down","up","up","up"];
+   if(mode==="bassFxOpen"){
+     write(projectAddress+1035,3);go("down",2);press("A");check("nav",5);go("down",3);
+   }
    if(mode==="playlist")bar(3);
    if(mode==="browser"){bar(1);check("nav",7);}
    if(mode==="bassBrowse"){go("down",2);bar(1);check("nav",7);}
@@ -131,7 +134,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let i=0;i<32;i++)write(guard+i,0xa5);
    press("start");check("playing",1);
    let last=0,prev=state("play_step"),skips=0,quiet=0,maxQuiet=0,blocks=0,changes=0;
-   for(let f=0;f<1440;f++){
+   const cycles=Number(process.env.POCKET_NAV_CYCLES||1);
+   assert(Number.isSafeInteger(cycles)&&cycles>=1&&cycles<=100);
+   for(let f=0;f<1440*cycles;f++){
      const key=seq[Math.floor(f/24)%seq.length];
      if(mode!=="idle"&&(f%24===0||f%24===5))M["_set_joyp_"+key](e,f%24===0?1:0);
      const goal=M._emulator_get_ticks_f64(e)+70224;
@@ -163,9 +168,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    // Let the last browser preview return from drawing before inspecting RAM.
    frames(90);assert(before.equals(song()));assert(blocks>490&&changes>1000);
    assert.equal(skips,0,"navigation skipped a step at frame resolution");
-   assert(Math.abs(stats.steps-240)<=2,"unexpected transport drift");
+   // 150 BPM, four steps per beat, using the physical frame duration.
+   assert(Math.abs(stats.steps-Math.round(1440*cycles*70224*10/4194304))<=2,"unexpected transport drift");
    assert(stats.max<=(mode==="idle"?8:dmg?17:12),"late transport during navigation");
    if(mode==="windows"||mode==="switch")assert(views.size>1);
+   if(mode==="bassFxOpen"){
+     assert.deepEqual([...views].sort(),["5/0","6/0"],"FX backtracking drifted out of Instrument");
+     check("nav",5);check("choice",3);
+   }
    for(let i=0;i<32;i++)assert.equal(read(guard+i),0xa5,"navigation stack guard "+i);
    console.log("PASS navAudio",JSON.stringify(stats));return;
  }
@@ -722,7 +732,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("A");if(state("nav")==13){press("down");press("A");}
      finishSetup();assert.equal(read(projectAddress+1057),101+i);
      bar(5);go("down",5);press("A");go("down",i+1);press("left");press("A");check("nav",21);
-     snap("deleteTemplate");press("A");check("nav",4);expectText(6,6+i*2,"+ ADD");press("up");
+     snap("deleteTemplate");press("A");check("nav",4);expectText(6,6+i*2,"+ ADD");
+     write(0x4000,15);
+     const erased=0xa300+i*0x990;
+     assert.deepEqual([read(erased),read(erased+1),read(erased+2),read(0xa000+77+i)],[0,0,0,0]);
+     write(0x4000,3);press("up");
    }
    console.log("PASS independent templates save, load and delete");return;
  }
@@ -1014,6 +1028,35 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    expectText(10,4,"ABCDEFGH");press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"OPEN HAT");
    console.log("PASS legacy drum label migration and eight characters");return;
  }
+ if(process.argv.includes("renameFlow")){
+   press("down");press("A");press("A");finishSetup();
+   press("A");go("down",10);press("A");expectText(13,2,"PU1");expectText(4,8,"CUSTOM");snap("renamePU1");
+   press("A");press("up");press("B");check("choice",16);press("B");check("nav",5);check("choice",10);
+   press("A");go("down",2);expectText(4,8,"KEYS");press("A");expectText(10,4,"KEYS");
+   go("down",2);press("A");go("down",10);press("A");expectText(13,2,"BASS");
+   press("up");expectText(4,8,"REESE");snap("renameBass");press("A");expectText(10,10,"REESE");
+   press("down");press("A");go("down",9);press("A");check("choice",18);press("A");
+   press("B");check("choice",18);expectText(1,2,"RENAME DRUM");snap("renamePicker");
+   press("B");check("nav",5);check("choice",9);check("track",3);check("page",0);
+   press("A");press("A");press("A");check("page",7);
+   combo(["B","select"]);press("A");press("B");check("tools_open",1);check("tool_choice",0);
+   press("B");check("tools_open",0);check("nav",0);
+   console.log("PASS named PU/Bass presets and cancel to instrument, drum picker and tools");return;
+ }
+ if(process.argv.includes("renameNoise")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   press("down");press("A");press("down");press("A");press("down");press("A");
+   check("nav",28);press("B");press("B");check("track",3);check("rack_row",0);
+   press("A");assert(read(projectAddress+1131)&1);
+   combo(["select","down"]);go("down",2);press("A");go("up",2);
+   expectText(4,8,"CUSTOM");press("A");press("up");press("right");go("up",2);
+   expectText(4,8,"AB");press("start");check("playing",1);
+   let hit=false;
+   for(let f=0;f<180;f++){frames(1);if(read(0xff26)&8)hit=true;}
+   assert(hit,"NOI hit while editing name");
+   press("start");check("playing",0);press("A");expectText(3,6,"AB");
+   console.log("PASS custom drum name survives active noise channel");return;
+ }
  if(process.argv.includes("aliases")){
    press("down");press("A");press("A");finishSetup();
    for(let ch=0;ch<3;ch++){
@@ -1027,7 +1070,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
    for(let ch=0;ch<3;ch++)expectText(10,4+ch*3,"ABC"[ch]);
    press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"HI-HAT");
-   console.log("PASS aliases and SAV reload");return;
+   press("B");bar(4);go("A",4);press("up");check("tab",5);
+   for(let ch=0;ch<3;ch++)expectText(2,4+ch*2,"ABC"[ch]);
+   expectText(2,10,"HI-HAT");snap("aliasMix");
+   console.log("PASS aliases, SAV reload and submix order");return;
  }
  if(process.argv.includes("rowEdit")){
    const p=projectAddress,hit=(pat,k)=>p+1119+20*pat+2*k;
@@ -1324,7 +1370,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    M._set_joyp_A(e,0);assert(hit,"uncommitted write window");frames(70);
    check("message",3);check("project_dirty",1);assert.equal(read(p),41);
    const partial=saved();assert.equal(partial[0][0],0);assert.deepEqual(partial.slice(1),before.slice(1));
-   press("A");check("message",1);check("project_dirty",0);
+   overwrite();press("A");check("message",1);check("project_dirty",0);
    const [core,side,mix,locks]=saved();
    assert.equal(core.toString("ascii",0,3),"PDA");assert.equal(core[8],41);assert.equal(core[520]&15,15);
    assert.equal(mix[2176],9);assert.equal(locks[8],5);
@@ -2152,6 +2198,26 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS SQUARE PCM bytes and active audio frames at 100/50/25 plus reverse and start",JSON.stringify([full,half,quarter,trimmed]));return;
  }
  if(process.argv.includes("pcmEffects")){
+   // Reference rasterizer for all 108 tiles. Compare the LCD data, not
+   // the renderer scratch buffer that other panels are allowed to reuse.
+   function verifyWave(drive,reverse,start,gate){
+     frames(60);
+     const expected=Buffer.alloc(1728),base=symbols._wave_plot+1728;
+     for(let x=0;x<144;x++){
+       const value=read(base+(reverse?143-x:x));
+       const height=Math.min(21,Math.floor(Math.abs((value>>4)+(value&15)-16)*(drive+2)*3/4));
+       const active=x>=9*start&&x<(144>>gate);
+       for(let y=0;y<48;y++){
+         const at=288*(y>>3)+16*(x>>3)+2*(y&7),bit=128>>(x&7);
+         if(y>=23-height&&y<=24+height)expected[at+Number(active)]|=bit;
+         if(active&&(y===0||x===start*9||x===(144>>gate)-1)){
+           expected[at]|=bit;expected[at+1]|=bit;
+         }
+       }
+     }
+     blanking();
+     for(let i=0;i<expected.length;i++)assert.equal(read(0x8800+i),expected[i],"PCM tile byte "+i);
+   }
    const drums=process.argv.includes("drumsFX"),ch=drums?3:2;
    press("down");press("A");press("A");finishSetup();
    if(drums){press("up");press("right");press("A");check("page",7);selectThenB();press("select");press("right");expectText(14,8,"WAV");press("B");press("B");combo(["select","A"]);}
@@ -2167,12 +2233,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("A");assert.equal(read(symbols._trim_start+ch),1);assert.equal(read(symbols._gate_shift+ch),2);
      console.log("PASS live PCM drive, offset, gate and stopped audition",ch);return;
    }
-   expectText(3,9,"DRIVE");press("right");press("down");expectText(3,11,"REVERSE");
+   expectText(3,9,"DRIVE");verifyWave(0,false,0,0);
+   press("right");press("down");expectText(3,11,"REVERSE");
    press("right");press("A");assert.equal(read(symbols._reversed+ch),128);
    snap("reverseChannel"+ch);
    press("down");press("right");press("down");press("left");expectText(14,15," 50%");press("A");
    assert.equal(read(symbols._trim_start+ch),1);assert.equal(read(symbols._gate_shift+ch),1);
-   snap("trimFx"+ch);
+   verifyWave(1,true,1,1);snap("trimFx"+ch);
    if(drums){press("down");press("right");press("A");assert.equal(read(symbols._cut_id),1);snap("cutBy");
      go("down",3);expectText(3,15,"FADE IN");press("right");press("A");assert.equal(state("drum_fades"),1);
      press("down");expectText(3,15,"FADE OUT");press("right");press("A");assert.equal(state("drum_fades"),3);

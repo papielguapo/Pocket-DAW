@@ -176,7 +176,10 @@ static void quick_edit(uint8_t open){
         if(i==h[2]){tile(1,y,30);memset(attributes+20*y,9,20);}
         text(3,y,names[a]);
         if(i!=h[2]&&a!=Q_LANES)memset(attributes+20*y+15,3,4);
-        if(a==Q_ZOOM)text(8,y,EX[0x1f49]==1?"TO 16":"TO 08");
+        if(a==Q_ZOOM){
+            text(8,y,EX[0x1f49]==1?"TO 16":"TO 08");
+            if(playing)text(14,y,"PAUSE");
+        }
         if(a>=Q_SOUND)tile(18,y,30);
         if(a==Q_LEN)number(17,y,project.lengths[p][track][x]);
         if(a==Q_VEL||a==Q_DRUMVEL)number(17,y,VEL(vel));
@@ -187,13 +190,18 @@ static void quick_edit(uint8_t open){
         if(a==Q_BRUSH){text(17,y,"X");tile(18,y,17+EX[0x1f84+track]);}
     }
     if(n==10){
-        if(x!=cursor){text(14,13,"S");number(16,13,x+1);}
+        if(x!=cursor){text(1,1,"NOTE STARTS AT");number(16,1,x+1);}
     }else if(page==1&&playing)text(1,13,"ZOOM WHEN STOPPED");
     else if(!drum&&has&&x!=cursor){text(1,13,"NOTE STARTS AT");number(16,13,x+1);}
     memset(attributes+280,8,80);
     text(0,14,PAD_UD ":PICK A:OPEN B:BACK");
     text(0,15,"SEL:ALL SHORTCUTS");
-    if(!drum&&!playing)text(0,16,"START:REC");
+    i=items[h[2]];
+    if(i==Q_SOUND)text(0,16,"CHANGE THIS NOTE");
+    else if(i==Q_PAINT)text(0,16,"BRUSH FOR NEW NOTES");
+    else if(i==Q_USED)text(0,16,"REUSE PATTERN SOUND");
+    else if(i==Q_ZOOM&&playing)text(0,16,"APPLIES AFTER STOP");
+    else if(!drum&&!playing)text(0,16,"START:REC");
     else text(0,16,playing?"PLAYING":has?"CURRENT HIT":"EMPTY STEP");
     if(undo_valid||redo_valid)text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO   " PAD_RIGHT ":REDO":undo_valid?PAD_LEFT ":UNDO":PAD_RIGHT ":REDO");
     else if(has)text(0,17,"HOLD A:EDIT IN GRID");
@@ -211,18 +219,20 @@ static void stage_undo(void){
     uint8_t b=staged_bank,i,*list=wave_plot+1500;
     uint16_t n,off=staged_bytes;
     uint8_t *source,*dest;
-    if(off==STAGE_SIZE)return;
+    // Do not keep scanning cartridge banks on every idle tick when full.
+    if(off==STAGE_SIZE||b==255)return;
     if(!b){
         PRO_BANK(4);memcpy(list,EX+0x1fe0,22);
-        if(list[0]>=10||list[11])goto stop;
+        if(list[0]>=10||list[11])goto full;
         for(b=14;b>=5;--b){
             if(!vacant(b))continue;
             for(i=1;i<=list[0]&&list[i]!=b;++i);
             if(i>list[0])break;
         }
-        if(b<5)goto stop;
+        if(b<5)goto full;
         staged_bank=b;
-    }
+    }else if(!vacant(b))goto full;
+    PRO_BANK(3);
     if(off<sizeof(Mix)){
         n=sizeof(Mix)-off;if(n>192)n=192;
         PRO_BANK(4);source=(uint8_t*)(MIX+1);dest=EX+0x980;
@@ -233,8 +243,9 @@ static void stage_undo(void){
     memcpy(wave_plot,source+off,n);
     PRO_BANK(b);memcpy(dest+off,wave_plot,n);
     staged_bytes=staged_bytes+n;
-stop:
-    PRO_BANK(3);
+    PRO_BANK(3);return;
+full:
+    staged_bank=255;PRO_BANK(3);
 }
 static uint8_t staged(uint8_t op){
     uint8_t ready=0;

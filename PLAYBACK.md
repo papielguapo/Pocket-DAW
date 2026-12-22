@@ -1,5 +1,9 @@
 # Sustained playback
 
+## Alpha 45.0 · Quick Edit and save protection
+
+Idle undo copies check the target slot before each chunk. If all history slots are busy, retries stop until the next edit. The latest undo remains available. The fullLive emulator test fills the ten candidate areas with full and partial signatures, compares their bytes after painting, and checks undo. The maxForm case exercises 64 bars. Both are part of the 336-case release run.
+
 ## Alpha 14.0 · Live note entry
 
 Eight consecutive taps spaced by cursor moves took 3 frames each on CGB and 5 on DMG in the livePaintPulse emulator scenario. The previous run measured 3–5 and 5–9. These are input-to-memory times, not speaker latency. The editor stages 192 bytes per eligible idle pass in an unused undo slot. Full history, active link, or back-to-back edits can fall back to a normal copy. Static allocations end at 0xDE94, leaving 364 bytes for stack and runtime use. The liveHistory test checks four successive undos and redos with lane data.

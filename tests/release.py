@@ -136,6 +136,8 @@ recordTake
 midiTake
 history
 liveHistory
+fullLive
+creator maxForm
 pulseQuick
 protectHistory
 autoDraw

@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## Alpha 45.0 · Quick Edit and save protection
+
+Hold **SELECT** on a PU1 or PU2 note for Quick Edit. The help row distinguishes changes to one note, a brush for future notes and reuse of a pattern sound. Zoom changes made during playback apply when stopped.
+
+![One note](previews/guide/instrumentQuick0.png) ![Brush](previews/guide/instrumentQuick1.png) ![Used sounds](previews/guide/instrumentQuick2.png)
+
 ## Alpha 14.0 · Quick Edit
 
 Hold **SELECT** on a PU1 or PU2 note in Piano Roll. **Note Sound** sets that note, **Paint Sound** sets the brush for new notes and **Used Sounds** picks a sound from the pattern. In Playlist, hold **SELECT** and press **B** for **Song Form**. Time estimates one pass at the internal tempo, including repeats.

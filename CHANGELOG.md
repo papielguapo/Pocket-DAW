@@ -1,5 +1,9 @@
 # Pocket DAW Simple
 
+## Alpha 45.0 · Quick Edit and save protection
+
+Idle undo copies check the target slot before each chunk. If all history slots are busy, retries stop until the next edit. The latest undo remains available. The fullLive emulator test fills the ten candidate areas with full and partial signatures, compares their bytes after painting, and checks undo. The maxForm case exercises 64 bars. Both are part of the 336-case release run.
+
 ## Alpha 14.0 · Quick Edit
 
 Hold **SELECT** on a PU1 or PU2 note in Piano Roll. **Note Sound** sets that note, **Paint Sound** sets the brush for new notes and **Used Sounds** picks a sound from the pattern. In Playlist, hold **SELECT** and press **B** for **Song Form**. Time estimates one pass at the internal tempo, including repeats. Live Piano Roll edits stage undo data in small chunks while idle. The save format stays unchanged.

@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## Alpha 45.0 · Quick Edit and save protection
+
+El menú de edición rápida explica qué modifica cada opción. Al mantener SELECT sobre una nota de PU1 o PU2, la fila de ayuda distingue nota, pincel y lista de instrumentos. Si ajustas el zoom en reproducción, se aplica al parar.
+
+![One note](previews/guide/instrumentQuick0.png) ![Brush](previews/guide/instrumentQuick1.png) ![Used sounds](previews/guide/instrumentQuick2.png)
+
 ## Alpha 14.0 · Quick Edit
 
 En PU1 y PU2, mantén SELECT sobre una nota del Piano Roll. NOTE SOUND cambia esa nota, PAINT SOUND elige el pincel y USED SOUNDS recupera los instrumentos del patrón. En Playlist, mantén SELECT y pulsa B para ver la duración aproximada en SONG FORM. Se incluyen las repeticiones al tempo interno.

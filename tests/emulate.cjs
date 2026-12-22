@@ -517,7 +517,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   const checkRoll=n=>{expectText(0,17,"HOLD A:EDIT   B:BACK");expectText(18,16,"X"+n);};
+   const checkRoll=n=>{expectText(0,17,"HOLD A:EDIT SEL:MORE");expectText(18,16,"X"+n);};
    cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else expectText(0,16,"SEL+A:SLIDE OFF");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
@@ -1470,6 +1470,24 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert(times.every(([painted,heard])=>heard>0&&heard<=(dmg?2:1)&&painted>0&&painted<=(dmg?8:4)),"input latency regression");
    console.log("PASS latency frames [note,pulse]",JSON.stringify(times));return;
  }
+ if(process.argv.includes("fullLive")){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   const area=(bank,fill)=>{
+     write(0x4000,bank);
+     if(fill){
+       // Protect both full and incomplete slot signatures.
+       write(0xb300,bank%2?80:0);write(0xb301,68);write(0xb302,65);
+       for(const off of [0xa980,0xac30,0xb308,0xb900,0xbe10])write(off,bank+30);
+     }
+     const bytes=Buffer.from(Array.from({length:0x1491},(_,i)=>read(0xa980+i)));
+     write(0x4000,3);return bytes;
+   };
+   const before=Array.from({length:10},(_,i)=>area(5+i,true));
+   press("start");press("A");frames(90);press("right");press("A");frames(90);press("start");
+   for(let i=0;i<10;i++)assert(before[i].equals(area(5+i,false)),"occupied SRAM bank "+(i+5));
+   press("select",65);press("left");assert(read(projectAddress));assert.equal(read(projectAddress+1),0);
+   console.log("PASS full SRAM, partial headers and latest undo");return;
+ }
  if(process.argv.includes("liveHistory")){
    press("down");press("A");press("A");finishSetup();bar(2);press("start");
    const lane=0xa000+1270;
@@ -1490,7 +1508,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");press("A");finishSetup();bar(2);press("A");
    for(let i=0;i<3;i++){
      press("select",65);expectText(3,9,"NOTE SOUND");expectText(3,10,"PAINT SOUND");expectText(3,11,"USED SOUNDS");
-     go("up",5-i);press("A");check("nav",8);check("choice",11-i);press("B");check("nav",0);
+     go("up",5-i);expectText(0,16,["CHANGE THIS NOTE","BRUSH FOR NEW NOTES","REUSE PATTERN SOUND"][i]);snap("instrumentQuick"+i);press("A");check("nav",8);check("choice",11-i);press("B");check("nav",0);
    }
    console.log("PASS quick pulse instrument, brush and used list");return;
  }
@@ -1657,7 +1675,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    open();expectText(3,4,"ZOOM TO 08");snap("quickEmpty");press("A");check("page",1);
    open();expectText(3,4,"ZOOM TO 16");press("A");
    const p=projectAddress+ch*16;write(p,25);write(p+512,4);go("right",2);
-   open();expectText(3,4,"LENGTH / DUP");expectText(17,4,"04");expectText(15,6," OFF");expectText(16,13,"01");go("down",2);snap("quickNote"+ch);
+   open();expectText(3,4,"LENGTH / DUP");expectText(17,4,"04");expectText(15,6," OFF");expectText(16,ch<2?1:13,"01");go("down",2);snap("quickNote"+ch);
    press("select");expectText(1,0,"MORE / SHORTCUTS");press("down");snap("quickKeys");press("B");
    expectText(1,6,">");press("A");check("nav",8);check("choice",2);check("cursor",0);
    press("A");press("B");check("cursor",2);check("nav",0);expectText(0,16,"SEL+A:SLIDE ON");

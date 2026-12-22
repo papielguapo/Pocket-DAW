@@ -455,12 +455,15 @@ static const char * const credits[]={
 static void about(uint8_t op){
     uint8_t i,j;
     if(op==30){
-        about_tick=clock_read();credit_row=0;worm_palette(1);
+        about_tick=clock_read();credit_row=0;
         set_bkg_data(128,sizeof(worm_art)/16,worm_art);set_bkg_data(200,1,about_eye);return;
     }
-    if(op==34){worm_palette(0);return;}
+    if(op==34){EX[0x1f70]=0;return;}
     if(op==32){
-        memset(attributes+20,0,340);memset(attributes+60,2,80);
+        // Keep the green transport palette intact. Only the worm uses slot 5.
+        static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(26,22,16),RGB(31,29,23)};
+        if(_cpu==CGB_TYPE)set_bkg_palette(5,1,cream);
+        memset(attributes+20,0,340);memset(attributes+91,5,2);memset(attributes+106,5,7);
         memset(attributes+320,8,40);return;
     }
     if(op==33){

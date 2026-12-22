@@ -1388,9 +1388,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("about")){
    press("down");press("A");press("A");finishSetup();bar(7);check("nav",12);snap("settings");
    press("up");check("choice",7);expectText(3,15,"ABOUT");snap("aboutMenu");
-   press("A");expectText(5,1,"POCKET DAW");snap("about");
+   const headerPixels=()=>{const ptr=M._get_frame_buffer_ptr(e);return Buffer.from(M.HEAPU8.slice(ptr,ptr+160*8*4))};
+   const barPixels=headerPixels();
+   press("A");expectText(5,1,"POCKET DAW");snap("about");assert(headerPixels().equals(barPixels),"About changed transport colors");
    const before=text(0,8,20);frames(145);assert.notEqual(text(0,8,20),before);
-   press("A");expectText(3,15,"ABOUT");press("start");check("playing",1);
+   press("A");expectText(3,15,"ABOUT");assert(headerPixels().equals(barPixels),"About did not restore colors");press("start");check("playing",1);
    press("A");frames(125);check("playing",1);press("B");expectText(3,15,"ABOUT");check("playing",1);
    console.log("PASS About, credits, A/B and transport");return;
  }

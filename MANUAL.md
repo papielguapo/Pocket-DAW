@@ -1,5 +1,12 @@
 # Pocket DAW • Player’s manual
 
+## Alpha 13.7.1 · Settings → About
+
+New cartridge artwork and scrolling credits with Pocket Worm. Open **Settings**, press **↑** from the first row and choose **About**. **A** or **B** returns to the same row. **START** controls playback without leaving the credits.
+
+![Title](previews/guide/emulated-start.png) ![Settings](previews/guide/aboutMenu.png) ![Credits](previews/guide/about.png)
+
+
 [Visual shortcut index](docs/Shortcuts.md)
 
 **Alpha 13.7 · Game Boy and Game Boy Color**

@@ -77,14 +77,6 @@ uint8_t run(uint8_t bank,uint8_t op){
 }
 #include "project_edit.h"
 /* Called in fixed ROM, before enabling interrupts. */
-const uint8_t *unpack_boot(const uint8_t *src,uint8_t *dst,uint16_t size){
-    uint8_t count=0;
-    while(size--){
-        if(!count&&!(*src)){src++;count=*src++;}
-        if(count){*dst++=0;count--;}else *dst++=*src++;
-    }
-    return src;
-}
 void read_cache(void){
     uint8_t *d=(uint8_t *)0xB000;const uint8_t *s=(const uint8_t *)0x4000;
     ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(3);
@@ -106,15 +98,6 @@ void read_cache(void){
     while(d<(uint8_t *)0xBE60)*d++=*s++;
     *(volatile uint8_t *)0x2000=1;
     memset(d,0,320);
-}
-void read_boot(void){
-    const uint8_t *p=(const uint8_t *)0x7600;
-    *(volatile uint8_t *)0x2000=2;
-    p=unpack_boot(p,(uint8_t *)&undo_project,1280);
-    p=unpack_boot(p,(uint8_t *)&redo_project,1072);
-    p=unpack_boot(p,screen,360);
-    unpack_boot(p,attributes,360);
-    *(volatile uint8_t *)0x2000=1;
 }
 // DMG uses a scanline palette switch because it has no tile attributes.
 volatile uint8_t footer_line=127;
@@ -1062,18 +1045,17 @@ paint:
 }
 #include "ui_input.h"
 void startup_image(void){
-    static const uint16_t logo[]={
-        RGB(2,3,5),0,RGB(31,12,0),RGB(31,29,24),
-        RGB(2,3,5),0,RGB(13,26,0),RGB(31,29,24),
-        RGB(2,3,5),0,RGB(31,12,0),RGB(13,26,0)};
-    disable_interrupts();read_boot();
-    set_bkg_data(0,80,(uint8_t *)&undo_project);
-    set_bkg_data(80,67,(uint8_t *)&redo_project);
-    set_bkg_tiles(0,0,20,18,screen);
+    // Bank 30 holds the title and a mirror of the GBDK graphics helpers.
+    disable_interrupts();
+    *(volatile uint8_t *)0x2000=30;
+    set_bkg_data(0,128,(const uint8_t *)0x4000);
+    set_bkg_data(128,128,(const uint8_t *)0x4800);
+    set_bkg_tiles(0,0,20,18,(const uint8_t *)0x5000);
     if(_cpu==CGB_TYPE){
-        set_bkg_palette(0,3,logo);
-        VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;
+        set_bkg_palette(0,8,(const uint16_t *)0x52d0);
+        VBK_REG=1;set_bkg_tiles(0,0,20,18,(const uint8_t *)0x5168);VBK_REG=0;
     }else BGP_REG=0x1B;
+    *(volatile uint8_t *)0x2000=1;
     enable_interrupts();SHOW_BKG;DISPLAY_ON;
     input_previous=cmd=0;
     do{

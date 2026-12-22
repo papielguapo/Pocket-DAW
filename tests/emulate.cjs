@@ -1385,6 +1385,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    console.log("PASS vinyl and wind noise modulation");return;
  }
+ if(process.argv.includes("about")){
+   press("down");press("A");press("A");finishSetup();bar(7);check("nav",12);snap("settings");
+   press("up");check("choice",7);expectText(3,15,"ABOUT");snap("aboutMenu");
+   press("A");expectText(5,1,"POCKET DAW");snap("about");
+   const before=text(0,8,20);frames(145);assert.notEqual(text(0,8,20),before);
+   press("A");expectText(3,15,"ABOUT");press("start");check("playing",1);
+   press("A");frames(125);check("playing",1);press("B");expectText(3,15,"ABOUT");check("playing",1);
+   console.log("PASS About, credits, A/B and transport");return;
+ }
  if(process.argv.includes("identity")){
    snap("welcome");press("A");snap("rack");
    const corner=name=>fs.readFileSync(path.join(process.env.POCKET_PREVIEWS||path.join(root,"previews"),name+".rgba"));

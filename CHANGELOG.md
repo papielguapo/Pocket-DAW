@@ -1,5 +1,10 @@
 # Pocket DAW Simple
 
+## Alpha 13.7.1 · Settings → About
+
+New cartridge artwork and scrolling credits with Pocket Worm. Open **Settings**, press **↑** from the first row and choose **About**. **A** or **B** returns to the same row. **START** controls playback without leaving the credits.
+
+
 ## Alpha 13.7
 
 - Restore melodic labels and colors after pulse drums or bass. Show MULTI for mixed families and MIX in compact views.

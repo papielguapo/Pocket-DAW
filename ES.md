@@ -1,5 +1,12 @@
 # Pocket DAW Simple
 
+## Alpha 13.7.1 · Settings → About
+
+Nueva portada y créditos con Pocket Worm. Pulsa A o B para volver a Ajustes. START controla la música.
+
+![Title](previews/guide/emulated-start.png) ![Settings](previews/guide/aboutMenu.png) ![Credits](previews/guide/about.png)
+
+
 **Alpha 13.3** · Pulsa START para reproducir. En Channel Rack, selecciona PU1 o PU2, pulsa ← y ajusta DUTY o LEVEL. Durante la reproducción aparece una onda simplificada. Al parar recupera el detalle completo. Los ajustes rápidos de un mismo control se agrupan para deshacerlos juntos.
 
 Al grabar con A o MIDI, la preescucha respeta el sonido del patrón y el sample elegido para la nota. Los slides nativos mantienen su duración y el bajo conserva el zoom del piano roll.

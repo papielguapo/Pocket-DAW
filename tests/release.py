@@ -8,6 +8,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CASES = """
 identity
+about
 drawIntegrity 0
 drawIntegrity 1
 drawIntegrity 2

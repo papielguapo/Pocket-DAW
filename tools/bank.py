@@ -33,19 +33,10 @@ for d,rate in enumerate([4096,2048]):
     bank[pos:pos+len(raw)]=raw
     pos+=cap
 assert pos<=0x3600
-import itertools
 boot=P("assets/boot.bin").read_bytes()
-assert len(boot)==3072
-blob=bytearray()
-for start,end in [(0,1280),(1280,2352),(2352,2712),(2712,3072)]:
- for val,group in itertools.groupby(boot[start:end]):
-    n=len(list(group))
-    if val:blob.extend([val]*n)
-    else:
-        while n:
-            k=min(n,255);blob.extend([0,k]);n-=k
-assert len(blob)<=2560,len(blob)
-bank[0x3600:0x3600+len(blob)]=blob
+assert len(boot)==4096+360*2+64
+assert len(set(data[30*16384:31*16384]))==1
+data[30*16384:30*16384+len(boot)]=boot
 data[32768:49152]=bank
 from kits import add
 add(data)
@@ -198,6 +189,10 @@ for kind in range(6):
 data[0x21ff0:0x21ff8]=b"PDWAVE11"
 from voice import install as install_voice
 install_voice(data)
+# Startup calls the same banked video routines as the editor.
+title_start=sym('_startup_image')
+assert 0x5400<title_start<start
+data[30*16384+title_start-16384:31*16384]=data[title_start:32768]
 data[334:336]=bytes(2)
 data[334:336]=(sum(data)&65535).to_bytes(2,'big')
 rom.write_bytes(data)

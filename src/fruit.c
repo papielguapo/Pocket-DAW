@@ -443,7 +443,44 @@ static void fruit_update(void){
 }
 
 #include "pulse_roles.h"
+static const uint8_t about_eye[]={60,60,126,126,255,255,227,227,227,227,255,255,126,126,60,60};
+static uint16_t about_tick;
+static uint8_t credit_row;
+static const char * const credits[]={
+    "CREATED BY","PAPIELGUAPO","","CODE & DESIGN","PAPIELGUAPO","OPENAI CODEX","",
+    "BUILT WITH","GBDK / SDCC","","SPECIAL THANKS","TO THE CHIPTUNE","COMMUNITY","",
+    "THANKS FOR PLAYING","", "", ""
+};
+#define CREDIT_COUNT (sizeof(credits)/sizeof(credits[0]))
+static void about(uint8_t op){
+    uint8_t i,j;
+    if(op==30){
+        about_tick=clock_read();credit_row=0;worm_palette(1);
+        set_bkg_data(128,sizeof(worm_art)/16,worm_art);set_bkg_data(200,1,about_eye);return;
+    }
+    if(op==34){worm_palette(0);return;}
+    if(op==32){
+        memset(attributes+20,0,340);memset(attributes+60,2,80);
+        memset(attributes+320,8,40);return;
+    }
+    if(op==33){
+        if((uint16_t)(clock_read()-about_tick)<256u)return;
+        about_tick=clock_read();if(++credit_row==CREDIT_COUNT)credit_row=0;
+    }else{
+        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(4,2,"ALPHA 13.7.1");
+        tile(6,5,141);for(i=7;i<12;i++)tile(i,5,134);
+        tile(12,5,136);tile(11,4,200);tile(12,4,200);
+        text(2,16,"START:PLAY/STOP");text(5,17,"A/B:BACK");
+    }
+    memset(screen+160,0,160);
+    for(i=0;i<7;i++){
+        j=credit_row+i;if(j>=CREDIT_COUNT)j-=CREDIT_COUNT;
+        text((20-strlen(credits[j]))/2,8+i,credits[j]);
+    }
+    if(op==33)set_bkg_tiles(0,8,20,8,screen+160);
+}
 void worm_bank(uint8_t op){
+    if(op>=30){about(op);return;}
     if(op>=10){pulse_ui(op);return;}
     if(op==5){
         wave_plot[511]=nav;no_walls=named=worm_level=auto_worm=0;dj_next=0;nav=15;dj_hold=0;

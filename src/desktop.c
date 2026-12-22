@@ -12,10 +12,10 @@ static uint8_t memory_view;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait;
 
 static const char * const home[]={"CONTINUE","NEW SONG","OPEN SONG","TEMPLATES","SETTINGS"};
-static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK","GUIDE","THEME","GHOST NOTES"};
+static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK","GUIDE","THEME","GHOST NOTES","ABOUT"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW SONG","INSTRUMENT","","","","SONGS","","","SETTINGS","DISCARD SONG?"};
-static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,11,0,0,7,2};
+static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,11,0,0,8,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==4)field=0;if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
 static void rack(void){rack_plus=0;if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
@@ -138,6 +138,12 @@ static void bpm(int8_t dx){
 static void menus(void){
     uint8_t e=proedges,n=nav==5&&(removable()||has_slide())?12:counts[nav],old_icon=icon,refresh=dirty;
     int8_t dx=e&J_LEFT?-1:e&J_RIGHT?1:0,dy=e&J_UP?-1:e&J_DOWN?1:0;
+    if(nav==12&&memory_view==2){
+        if(e&(J_A|J_B)){memory_view=0;b_used=dirty=1;run(26,34);}
+        else if(e&J_START)transport();
+        else run(26,33);
+        return;
+    }
     if(!e)return;dirty=1;
     if(nav==5){
         n++;
@@ -188,6 +194,7 @@ static void menus(void){
         if(!choice&&dx&&!playing)save_slot=(save_slot+17+dx)%17;
         if(choice==4)bpm(dx);
     }
+    if(nav==12&&choice==7&&(e&J_A)){memory_view=2;run(26,30);return;}
     if(nav==12&&choice==6&&(dx||(e&J_A))){options^=8;PRO_BANK(15);EX[2]=options;PRO_BANK(3);return;}
     if(nav==12&&choice==5&&(dx||(e&J_A))){run(21,dx<0?4:3);return;}
     if(nav==12&&choice==4&&dx)e|=J_A;
@@ -474,21 +481,22 @@ static void popup(uint8_t c){
     uint8_t i,y,n=counts[nav],start=nav==5||nav==4?4:5;
     const char *s;
     if(nav==5){proarg=has_slide()?1:removable()?2:0;run(22,140+c);return;}
-    if(nav==12&&memory_view){show_memory(c);return;}
+    if(nav==12&&memory_view){if(memory_view==2)run(26,31+c);else show_memory(c);return;}
     if(!c){
         memset(screen+60,0,300);if(nav!=12){text(2,3,heads[nav]);tile(18,3,5);}
 
         for(i=0;i<n;i++){
             y=start+i;
-            if(n<=6)y=5+2*i;else if(nav==12)y=3+2*i;
+            if(n<=6)y=5+2*i;else if(nav==12){if(choice==7&&!i)continue;if(choice!=7&&i==7)break;y=3+2*(i-(choice==7));}
             s=nav==3?home[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
-            if(nav==12){if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"BASIC":"FULL");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
+            if(nav==12){if(i==7)tile(17,y,30);else if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"BASIC":"FULL");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
 
         if(nav==12){
             memset(screen+40,0,20);text(1,2,"SETTINGS");text(11,2,"SEL:RAM");
-            text(1,16,choice<3?PAD_UD ":ROW   A:TOGGLE":PAD_UD ":ROW    " PAD_LR ":SET");
+            text(19,choice==7?3:15,choice==7?PAD_UP:PAD_DOWN);
+            text(1,16,choice==7?PAD_UD ":ROW   A:ABOUT":choice<3?PAD_UD ":ROW   A:TOGGLE":PAD_UD ":ROW    " PAD_LR ":SET");
             text(1,17,"START:PLAY  B:BACK");
         }else{
             text(1,16,nav==9?PAD_LR ":ADJUST":PAD_UD ":CHOOSE");text(1,17,"A:OPEN      B:BACK");
@@ -499,7 +507,7 @@ static void popup(uint8_t c){
         memset(attributes+60,0,300);memset(attributes+60,8,20);
         if(nav==12){memset(attributes+40,8,20);memset(attributes+60,0,20);}
         if(nav==4)memset(attributes+302,2,16);
-        y=nav==12?3+2*choice:n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
+        y=nav==12?3+2*(choice==7?6:choice):n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
         memset(attributes+320,8,40);
     }
 }

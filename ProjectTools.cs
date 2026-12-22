@@ -1,6 +1,5 @@
 ﻿﻿using System;
 using System.IO;
-using System.Drawing;
 using System.Text;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,7 +77,7 @@ partial class Kit {
             int a=15*8192+0x300+(n-17)*0x990;
             return new[]{a,a+1152,(n-5)*8192,LockOffset(n),PulseOffset(n)};
         }
-        if(n<0||n>16)throw new Exception("Ranura fuera de rango");
+        if(n<0||n>16)throw new Exception("Slot number is out of range.");
         int b=8192*(n<7?n+5:n-2);
         return new[]{n<7?n*1152:b+0x1300,n<7?8192*(1+n/4)+2048*(n%4):b+0x1780,b+(n<7?0:0x980),LockOffset(n),PulseOffset(n)};
     }
@@ -113,13 +112,13 @@ partial class Kit {
     static void CheckSong(byte[] p,bool legacyFl=false){
         int size=BaseSize(p);
         if(size!=Tail&&(size!=FullProject||!ValidTrailer(p,Core+Side)))
-            throw new InvalidDataException("Extensión de proyecto no válida.");
+            throw new InvalidDataException("Invalid project extension data.");
         if(Encoding.ASCII.GetString(p,0,3)!="PDA"||p[3]!=9||p[6]!=119||p[7]!=4||
            SongHash(p)!=p[4]+256*p[5]||p[1064]<1||p[1064]>16||p[1065]<40||p[1065]>240||
            (p[Core+Side+2217]&127)>6||p[Core+Side+2218]>11||!ValidCore(p)||(!legacyFl&&p[1126]!=0))
-            throw new InvalidDataException("Proyecto v9 incompatible o dañado.");
-        if(p.Length-size>=PulseSize&&!ValidPulse(p,p.Length-PulseSize,0))throw new InvalidDataException("Datos de pulso incorrectos.");
-        if((p.Length-size==LockSize||p.Length-size==LockSize+PulseSize)&&!ValidLocks(p,size,0))throw new InvalidDataException("Datos de Sample Lock dañados.");
+            throw new InvalidDataException("This v9 project is incompatible or damaged.");
+        if(p.Length-size>=PulseSize&&!ValidPulse(p,p.Length-PulseSize,0))throw new InvalidDataException("Invalid pulse data.");
+        if((p.Length-size==LockSize||p.Length-size==LockSize+PulseSize)&&!ValidLocks(p,size,0))throw new InvalidDataException("Damaged sample lock data.");
     }
     static byte[] ImportProject(byte[] p){
         // Older FL Studio templates padded all twelve title bytes with spaces.
@@ -133,7 +132,7 @@ partial class Kit {
         return copy;
     }
     static byte[] TransferSong(byte[] sav,int slot,byte[] input){
-        if(sav.Length!=ArchiveSize)throw new InvalidDataException("Se necesita un guardado de 128 KiB.");
+        if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         int[] at=Offsets(slot);
         int tag=at[2]+Mix,size;
         byte[] p=input;
@@ -225,13 +224,13 @@ partial class Kit {
     static byte[] ReadPocketFile(string path,bool isArchive){
         using(var reader=new BinaryReader(File.OpenRead(path))){
             long size=reader.BaseStream.Length;
-            if(isArchive&&size!=ArchiveSize)throw new InvalidDataException("Abre un .sav de Pocket DAW de 128 KiB.");
+            if(isArchive&&size!=ArchiveSize)throw new InvalidDataException("Open a 128 KiB Pocket DAW .sav file.");
             if(!isArchive&&(size>ArchiveSize||BaseSizeFor((int)size)<0))
-                throw new InvalidDataException("Tamaño de proyecto .pdaw no válido.");
+                throw new InvalidDataException("Invalid .pdaw project size.");
             var data=reader.ReadBytes((int)size);
-            if(data.Length!=size)throw new EndOfStreamException("No se pudo leer el archivo completo.");
+            if(data.Length!=size)throw new EndOfStreamException("Could not read the entire file.");
             if(!isArchive)return ImportProject(data);
-            if(!KnownArchive(data))throw new InvalidDataException("No se reconoce este .sav de Pocket DAW.");
+            if(!KnownArchive(data))throw new InvalidDataException("Unrecognized Pocket DAW save file.");
             return data;
         }
     }
@@ -249,7 +248,7 @@ partial class Kit {
                 file.Position=0;
                 using(var reader=new BinaryReader(file))
                     if(file.Length!=data.Length||!reader.ReadBytes(data.Length).SequenceEqual(data))
-                        throw new IOException("No se pudo verificar la copia.");
+                        throw new IOException("Could not verify the exported copy.");
             }
             File.Move(temp,path);
             staged=false;
@@ -263,7 +262,7 @@ partial class Kit {
         using(var f=new SaveFileDialog{Filter=filter,FileName=name,OverwritePrompt=false}){
             while(f.ShowDialog()==DialogResult.OK){
                 if(File.Exists(f.FileName)){
-                    MessageBox.Show("Ese archivo ya existe. Elige otro nombre para conservar ambas copias.","Pocket DAW");
+                    MessageBox.Show("That file already exists. Choose a different name to keep both copies.","Pocket DAW");
                     continue;
                 }
                 WriteCopy(f.FileName,data);
@@ -272,37 +271,19 @@ partial class Kit {
             return false;
         }
     }
-    readonly List<Control>[] pages={new List<Control>(),new List<Control>(),new List<Control>()};
-    readonly Button[] tabs=new Button[3];
-    int currentView;
     byte[] archive;
     string archiveName;
     bool archiveDirty;
-    Label archiveLabel;
-    ListBox songs,templates;
-    void View(int index){
-        SuspendLayout();currentView=index;
-        for(int i=0;i<3;i++){
-            foreach(var c in pages[i])c.Visible=i==index;
-            tabs[i].BackColor=i==index?orange:slate;tabs[i].ForeColor=i==index?dark:Color.White;
-        }
-        ResumeLayout();Invalidate();
-    }
-    void CapturePage(int page,int start){
-        for(int i=start;i<Controls.Count;i++)pages[page].Add(Controls[i]);
-    }
-    ListBox LibraryList(int x,int y,int w,int h){
-        var list=new ListBox{BorderStyle=BorderStyle.None,IntegralHeight=false,Bounds=new Rectangle(x,y,w,h),Font=new Font("Consolas",13),BackColor=Color.FromArgb(10,18,28),ForeColor=Color.White};
-        Controls.Add(list);return list;
-    }
+    ListBox songs=new ListBox(),templates=new ListBox();
+
     bool ExportArchive(){
         Pick(false);
-        if(!SaveNew(archive,"Game Boy|*.sav",Path.GetFileNameWithoutExtension(archiveName)+"-edit.sav"))return false;
+        if(!SaveNew(archive,"Pocket DAW save|*.sav",Path.GetFileNameWithoutExtension(archiveName)+"-edit.sav"))return false;
         archiveDirty=false;RefreshArchive();return true;
     }
     bool CloseArchive(){
         if(!archiveDirty)return true;
-        var choice=MessageBox.Show("¿Exportar una copia .sav antes de continuar? Si eliges No, se descartarán los cambios.",
+        var choice=MessageBox.Show("Export a .sav copy before continuing? Choosing No will discard your changes.",
             "Pocket DAW",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Warning);
         if(choice!=DialogResult.Yes)return choice==DialogResult.No;
         try{return ExportArchive();}
@@ -314,22 +295,21 @@ partial class Kit {
         return sav[a]=='P'||(sav[a+1]=='D'&&sav[a+2]=='A');
     }
     void RefreshArchive(){
-        archiveLabel.Text=archive==null?"Abre un .sav o empieza un archivo nuevo":archiveName+(archiveDirty?"    /    Sin exportar":"");
         foreach(var list in new[]{songs,templates}){
             int selectedIndex=Math.Max(0,list.SelectedIndex);list.Items.Clear();
             if(archive==null)continue;
             int first=list==songs?0:17;
             for(int j=0;j<(first==0?17:3);j++){
-                int n=j+first;string desc="  Libre";
+                int n=j+first;string desc="  Empty";
                 if(HasRecord(archive,n)){
                     try{
                         byte[] p=TransferSong(archive,n,null);
                         desc="  "+Encoding.ASCII.GetString(p,1115,11).Split((char)0)[0].TrimEnd().PadRight(15)+p[1065].ToString().PadLeft(3)+" BPM";
-                        if(archive[Offsets(n)[0]+1126]!=0)desc+="  FL antiguo";
-                        else if(BaseSize(p)==Tail&&TrailerTag(archive,Offsets(n)[2]+Mix))desc+="  Extra inválido";
+                        if(archive[Offsets(n)[0]+1126]!=0)desc+="  Legacy FL";
+                        else if(BaseSize(p)==Tail&&TrailerTag(archive,Offsets(n)[2]+Mix))desc+="  Invalid extras";
                         else if(BaseSize(p)<p.Length)desc+=p.Length-BaseSize(p)==PulseSize?"  PU":p.Length-BaseSize(p)==LockSize?"  SMP":"  PU+SMP";
-                        else if(LockTag(archive,LockOffset(n)))desc+="  SMP inválido";
-                    }catch(Exception){desc="  No compatible";}
+                        else if(LockTag(archive,LockOffset(n)))desc+="  Invalid SMP";
+                    }catch(Exception){desc="  Incompatible";}
                 }
                 list.Items.Add("  "+(j+1).ToString("00")+desc);
             }
@@ -339,34 +319,34 @@ partial class Kit {
     void OpenArchive(string path){
         var data=path==null?new byte[ArchiveSize]:ReadPocketFile(path,true);
         if(!CloseArchive())return;
-        archive=data;archiveName=path==null?"Nuevo.sav":Path.GetFileName(path);archiveDirty=false;RefreshArchive();
+        archive=data;archiveName=path==null?"New.sav":Path.GetFileName(path);archiveDirty=false;RefreshArchive();
     }
     int Pick(bool template){
         int n=(template?templates:songs).SelectedIndex;
-        if(archive==null||n<0)throw new Exception("Abre un .sav o pulsa Nuevo.");
+        if(archive==null||n<0)throw new Exception("Open a save file or create a new one, then select a slot.");
         return n+(template?17:0);
     }
     void PutSong(int n,byte[] song){
-        if(HasRecord(archive,n)&&MessageBox.Show("¿Sustituir "+(n<17?"la canción "+(n+1):"la plantilla "+(n-16))+" en la copia?","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        if(HasRecord(archive,n)&&MessageBox.Show("Replace "+(n<17?"song "+(n+1):"template "+(n-16))+" in the working copy?","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
         TransferSong(archive,n,song);archiveDirty=true;RefreshArchive();
     }
     void ExportSong(bool template){
         int n=Pick(template);var p=TransferSong(archive,n,null);
-        SaveNew(p,"Pocket DAW|*.pdaw",(template?"Plantilla-":"Cancion-")+(n<17?n+1:n-16)+".pdaw");
+        SaveNew(p,"Pocket DAW project|*.pdaw",(template?"Template-":"Song-")+(n<17?n+1:n-16)+".pdaw");
     }
     void ImportSong(bool template){
         int n=Pick(template);
-        using(var f=new OpenFileDialog{Filter="Pocket DAW|*.pdaw"})if(f.ShowDialog()==DialogResult.OK)PutSong(n,ReadPocketFile(f.FileName,false));
+        using(var f=new OpenFileDialog{Filter="Pocket DAW project|*.pdaw"})if(f.ShowDialog()==DialogResult.OK)PutSong(n,ReadPocketFile(f.FileName,false));
     }
     static void SwapTracks(byte[] sav,int a,int b){
-        if(sav.Length!=ArchiveSize)throw new InvalidDataException("Se necesita un guardado de 128 KiB.");
+        if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         if(a<0||b<0||a>=17||b>=17||a==b)throw new ArgumentOutOfRangeException();
         int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize,PulseSize};
         // Check both tracks first. Leave unrecognized or older records untouched.
         foreach(int slot in new[]{a,b}){
             int start=Offsets(slot)[0];
             if(HasRecord(sav,slot))TransferSong(sav,slot,null);
-            else if(sav[start]!=0&&sav[start]!=255)throw new Exception("Ranura desconocida.");
+            else if(sav[start]!=0&&sav[start]!=255)throw new Exception("Unrecognized slot data.");
         }
         for(int i=0;i<sizes.Length;i++)for(int j=0;j<sizes[i];j++){
             byte tmp=sav[left[i]+j];sav[left[i]+j]=sav[right[i]+j];sav[right[i]+j]=tmp;
@@ -380,7 +360,7 @@ partial class Kit {
         else if(sav[active]==b)sav[active]=(byte)a;
     }
     static void ClearSlot(byte[] sav,int n){
-        if(sav.Length!=ArchiveSize)throw new InvalidDataException("Se necesita un guardado de 128 KiB.");
+        if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         int[] at=Offsets(n);
         Array.Clear(sav,at[0],Core);Array.Clear(sav,at[1],Side);
         Array.Clear(sav,at[2],FullMix);Array.Clear(sav,at[3],LockSize);Array.Clear(sav,at[4],PulseSize);
@@ -391,57 +371,27 @@ partial class Kit {
         if(to<0||to>=17)return;
         SwapTracks(archive,from,to);archiveDirty=true;RefreshArchive();songs.SelectedIndex=to;
     }
-    void ProjectTools(){
-        int start=Controls.Count;
-        B("Abrir .sav",24,90,150,delegate{using(var f=new OpenFileDialog{Filter="Pocket DAW|*.sav"})if(f.ShowDialog()==DialogResult.OK)OpenArchive(f.FileName);});
-        B("Nuevo",184,90,108,delegate{OpenArchive(null);});
-        archiveLabel=L("",314,99,510,11,Color.White);
-        var save=B("Exportar copia .sav",839,90,217,delegate{ExportArchive();});save.BackColor=orange;save.ForeColor=dark;
-        L("PLAYLIST / 17",24,162,225,14,lime);
-        B("Subir",265,152,119,delegate{MoveTrack(-1);});
-        B("Bajar",394,152,119,delegate{MoveTrack(1);});
-        L("MIS PLANTILLAS    /    03",564,162,490,14,lime);
-        songs=LibraryList(24,206,489,358);templates=LibraryList(564,206,492,108);
-        B("Importar .pdaw",24,580,239,delegate{ImportSong(false);});
-        B("Extraer .pdaw",274,580,239,delegate{ExportSong(false);});
-        B("Importar .pdaw",564,327,240,delegate{ImportSong(true);});
-        B("Extraer .pdaw",816,327,240,delegate{ExportSong(true);});
-        L("COPIAR ENTRE RANURAS",564,397,480,12,orange);
-        L("Selecciona una fila de cada lista.",564,426,490,11,Color.White);
-        B("Canción  >  Plantilla",564,468,240,delegate{int from=Pick(false);PutSong(Pick(true),TransferSong(archive,from,null));});
-        B("Plantilla  >  Canción",816,468,240,delegate{int from=Pick(true);PutSong(Pick(false),TransferSong(archive,from,null));});
-        B("Eliminar plantilla seleccionada",564,580,492,delegate{
-            int n=Pick(true);
-            if(MessageBox.Show("¿Eliminar la plantilla "+(n-16)+" de la copia?","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-            ClearSlot(archive,n);
-            archiveDirty=true;RefreshArchive();
-        }).ForeColor=Color.LightSalmon;
-        L("Ordena las canciones con Subir y Bajar. Exporta una copia .sav para usar ese orden en la consola.",24,639,1032,11,Color.LightGray);
-        RefreshArchive();CapturePage(1,start);start=Controls.Count;
-        var slot=new NumericUpDown{Minimum=1,Maximum=17,Value=1,BackColor=slate,ForeColor=Color.White};
-        slot.SetBounds(258,104,75,35);Controls.Add(slot);
-        L("Ranura de canción",32,104,215,13,Color.White);
-        L("Origen: .sav o .pdaw",365,105,350,11,Color.LightGray);
-        RenderButton(slot);
-        L("MIDI",32,180,480,18,lime);L("LSDj",566,180,480,18,lime);
-        L("MIDI  >  Pocket DAW",32,250,475,14,Color.White);
-        L("Elige un .sav base y un MIDI.",32,292,470,11,Color.LightGray);
-        L("Pocket DAW  >  MIDI",32,434,470,14,Color.White);
-        L("Elige un .sav para extraer la ranura.",32,476,480,11,Color.LightGray);
-        L("LSDj  >  Pocket DAW",566,250,470,14,Color.White);
-        L("Selecciona un proyecto LSDj.",566,292,470,11,Color.LightGray);
-        L("Pocket DAW  >  LSDj",566,434,470,14,Color.White);
-        L("Usa un .pdaw y una base .lsdsng.",566,476,470,11,Color.LightGray);
-        LSDJButton(slot);MidiButton(slot);
-        B("Exportar MIDI",32,524,462,delegate{
-            using(var f=new OpenFileDialog{Filter="Pocket DAW|*.sav"})if(f.ShowDialog()==DialogResult.OK)
-                SaveNew(Midi(TransferSong(ReadPocketFile(f.FileName,true),(int)slot.Value-1,null)),"MIDI|*.mid",Path.GetFileNameWithoutExtension(f.FileName)+".mid");
-        });
-        FlButtons(slot);
-        CapturePage(2,start);
-        for(int i=0;i<3;i++){
-            int j=i;tabs[i]=B(new[]{"Samples","Canciones y plantillas","MIDI / FLP / LSDj"}[i],346+i*238,14,230,delegate{View(j);});
+    void ChooseArchive(){
+        using(var f=new OpenFileDialog{Filter="Pocket DAW save|*.sav"})
+            if(f.ShowDialog()==DialogResult.OK)OpenArchive(f.FileName);
+    }
+    void CopySelection(bool fromTemplate){
+        int from=Pick(fromTemplate),to=Pick(!fromTemplate);
+        PutSong(to,TransferSong(archive,from,null));
+    }
+    void DeleteTemplate(){
+        int n=Pick(true);
+        if(MessageBox.Show("Delete template "+(n-16)+" from the working copy?","Pocket DAW",
+            MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        ClearSlot(archive,n);
+        archiveDirty=true;RefreshArchive();
+    }
+    void MidiOut(int slot){
+        if(slot<1||slot>17)throw new ArgumentOutOfRangeException("slot","Choose a song slot from 1 to 17.");
+        using(var f=new OpenFileDialog{Filter="Pocket DAW save|*.sav"}){
+            if(f.ShowDialog()!=DialogResult.OK)return;
+            var song=TransferSong(ReadPocketFile(f.FileName,true),slot-1,null);
+            SaveNew(Midi(song),"MIDI file|*.mid",Path.GetFileNameWithoutExtension(f.FileName)+".mid");
         }
-        View(0);
     }
 }

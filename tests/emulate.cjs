@@ -3308,15 +3308,38 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS Studio playlist order loaded in ROM");return;
  }
  if(process.argv.includes("slots")){
-   press("A");bar(5);press("down");press("A");check("message",1);
-   for(let i=1;i<17;i++){
-     press("up");press("right");check("save_slot",i);
-     write(projectAddress+1057,140+i);
-     press("down");press("A");check("message",1);
+   // binjgb starts with random SRAM. Seed only the song headers, leaving
+   // the running project's scratch banks intact. Exercise both partial
+   // signatures that the ROM protects with an overwrite confirmation.
+   const offset=i=>i<7?1152*i:(i-2)*8192+0x1300;
+   for(let i=0;i<17;i++){
+     const pos=offset(i),addr=0xa000+(pos%8192);
+     write(0x4000,pos>>13);
+     write(addr,i===14?80:0);write(addr+1,i===15?68:0);write(addr+2,i===15?65:0);
    }
+   write(0x4000,3);
+   press("A");bar(5);
+   // Give Studio's export/import fixtures a real note, even on an empty cartridge.
+   if(process.argv.includes("fixture")){write(projectAddress,37);write(projectAddress+512,3);}
+   for(let i=0;i<17;i++){
+     if(i){press("up");press("right");}
+     check("save_slot",i);
+     write(projectAddress+1057,140+i);
+     press("down");press("A");
+     if(i===14||i===15){
+       check("confirm_action",1);check("confirm_target",i);
+       press("down");press("A");
+     }
+     check("confirm_action",0);check("message",1);
+   }
+   // Opening a song now goes through Song Setup and back to the rack.
+   press("down");press("A");
    for(let i=16;i>=0;i--){
-      press("down");press("A");check("nav",22);press("A");check("message",2);assert.equal(read(projectAddress+1057),140+i);
-      if(i){go("up",2);press("left");press("down")}
+     if(i<16){bar(5);press("A");press("up");}
+     check("nav",22);check("field",i);
+     write(projectAddress+1057,90);
+     press("A");check("message",2);check("save_slot",i);assert.equal(read(projectAddress+1057),140+i);
+     finishSetup();
    }
    if(process.argv.includes("fixture")){
      const data=Buffer.alloc(131072);
@@ -3324,7 +3347,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        write(0x4000,bank);
        for(let j=0;j<8192;j++)data[8192*bank+j]=read(0xa000+j);
      }
-     write(0x4000,3);fs.writeFileSync(path.join(root,"build/fixture.sav"),data);
+     write(0x4000,3);
+     for(let i=0;i<17;i++){
+       assert.equal(data.toString("ascii",offset(i),offset(i)+3),"PDA");
+       assert.equal(data[offset(i)+1065],140+i,"fixture BPM in slot "+(i+1));
+     }
+     fs.writeFileSync(path.join(root,"build/fixture.sav"),data);
    }
    console.log("17 distinct songs saved and reloaded");return;
  }

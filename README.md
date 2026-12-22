@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC6 · Studio and live editing
+
+[Windows Studio guide](#pocket-daw-studio-for-windows) · [Emulator checks](RC6-CHECKS.md)
+
+Studio opens with the RC6 factory cartridge ready to edit. Use **F1** for samples, **F2** for saves and **F3** for conversions. The ROM keeps the v9 save format. Live note entry now updates the pattern before completing the undo snapshot.
+
 ## Alpha 45.0 · Quick Edit and save protection
 
 Hold **SELECT** on a PU1 or PU2 note for Quick Edit. The help row distinguishes changes to one note, a brush for future notes and reuse of a pattern sound. Zoom changes made during playback apply when stopped.
@@ -418,7 +424,7 @@ An asterisk in the transport means the project has changes. After saving you may
 |---|---|---|
 | ![TEMPLATES](previews/guide/templates.png) | ![AMEN PICK](previews/guide/amenPick.png) | ![TECHNO PICK](previews/guide/technoPick.png) |
 
-[Download the 11-song starter save](Pocket-DAW-Playlist.sav). Keep your own save separate. In Studio, open **Canciones y plantillas → Abrir .sav**, select a track, use **Subir / Bajar**, then **Exportar copia .sav**. Match the copy’s filename to your ROM. The first 11 slots hold editable tracks and six are free. The ROM contains no built-in songs. Playback between songs is manual.
+[Download the 11-song starter save](Pocket-DAW-Playlist.sav). Keep your own save separate. In Studio, open **F2 Songs → Open SAV**, select a track, use **Move Up / Move Down**, then **Export SAV**. Match the copy’s filename to your ROM. The first 11 slots hold editable tracks and six are free. The ROM contains no built-in songs. Playback between songs is manual.
 
 ![Songs on Game Boy Color](previews/guide/mySongs.png)
 
@@ -931,37 +937,52 @@ Eat **11 fruits on each map** to unlock the next one. After a short celebration 
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio with the sample library and project tools](previews/studio-simple.png)
+![Pocket DAW Studio RC6 with the factory sample bank](previews/studio-simple.png)
 
-1. Run **SampleStudio.exe** and select **Abrir ROM** to load a compatible .gb file. Work on a copy and back up your .sav.
-2. Pick a library folder. **808s, Kicks, Snares, Hats, Claps, Percs, Crash, FX, Vocals and Startup** live under Documents/Pocket DAW/Samples. **Carpeta** selects a different root. **+ WAV** or dragging files onto the list copies WAV files into the current folder. Duplicate names get a suffix.
-3. Use **Preescucha** to audition a file and **Stop** to end playback. Choosing a group proposes a destination. The two selectors and the ROM library use the same groups. Kicks and Percs divide one bank. Crash, FX and Vocals use separate ranges of another bank. The stock Vocal slots contain chip sounds until you import your own one-shots. Select a different ROM bank on the left and a variant above the waveform before applying. Folders organize files on disk and add no hardware voices.
-4. For a pitched sample, enter its root frequency in Hz. Check the duration limit, then choose **Aplicar WAV a la ROM**. Review the destination and trimming prompt. **Escuchar** plays the bank sound. Startup replaces one shared sound for Start on the title screen, successful saves and opening a saved project. The default is an original 0.36-second pulse chime. One WAV updates both CGB and DMG playback when you export a ROM copy.
-5. Choose **Exportar copia** and give the patched ROM a new name. Keep the matching ROM with your song backups because the samples live in the ROM.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC6 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+
+#### F1 · Samples
+
+1. Choose a bank on the left. Click the sound name above the waveform or use the left and right arrows to change slots. **CGB** and **DMG** preview the two stored versions at 4,096 Hz and 2,048 Hz. The edit applies to both versions.
+2. Drag the orange endpoints on the waveform to trim. Drag the gain and fade faders or use the mouse wheel for smaller changes. **A** plays the current slot dry. **B** plays the pending edit. **Loop** repeats the preview. The playhead shows elapsed preview time.
+3. Press **Enter** or **Apply** to commit the edit in memory. **Reset** clears pending controls. **Ctrl+Z** clears a pending preview first, then undoes committed changes. **Ctrl+Y** restores them. History holds 24 changes for this ROM. **Save WAV** writes the edited version at the selected preview rate.
+4. Choose **Open WAV** for a one-off replacement. To build a collection, use **+ Add WAV** or drop WAV files onto the window to copy them into the current library folder. Duplicate names get a suffix. Select a file, press **Listen**, then **Use File** to review the target and any trimming. The wheel scrolls through longer lists. **Folder** changes the library root from Documents/Pocket DAW/Samples.
+5. The 10 groups share 79 PCM slots. Kicks and Percs share a bank. Crash, FX and Vocals use separate ranges of another bank. The stock Vocal slots contain chip sounds until you import your own one-shots. The library selector can browse a different group while keeping the ROM destination fixed. Click **808 Root Frequency** to enter a pitched file’s root in Hz. **Startup** replaces the shared sound for Start, save and open.
+6. **Export ROM** writes the working ROM and pending edits to a new file. Keep the matching ROM with your song backups. The samples live in the cartridge.
+
+![Sample trim with reverse and a fade](previews/studio-edit.png)
+
+#### F2 · Songs
 
 ![Songs and templates](previews/studio-1.png)
 
-In **Canciones y plantillas**, choose **Abrir .sav** or **Nuevo**. Select a row on each side to copy in either direction. Each list has its own **Importar .pdaw** and **Extraer .pdaw**. **Eliminar plantilla seleccionada** removes only that template in memory. Click **Exportar copia .sav** to write a new save. Keep the original as a backup.
+Use **Open SAV** to load a save or **New Save** for a blank archive. Select a song on the left and a template on the right to copy in either direction. **Move Up** and **Move Down** swap adjacent slots. Import or extract .pdaw files from either list. **Delete TPL** clears the selected template in memory. Choose **Export SAV** to write a new copy. Keep the original as a backup.
 
-![MIDI, FLP and LSDj](previews/studio-2.png)
+#### F3 · Convert
+
+![MIDI, FLP, LSDj and audio rendering](previews/studio-2.png)
+
+Choose the slot for .sav files. Each converter asks for its own input files. Export any unsaved changes in Songs before converting them.
+
+Use **Ctrl+O** and **Ctrl+S** to open and export. They act on the save in Songs and on the ROM elsewhere. **Tab** and **Shift+Tab** move focus. **Enter** activates a focused button. **Space** plays or stops a sample and **Esc** stops playback or closes a menu.
 
 ### Export WAV stems on Windows
 
-Open the matching 512 KiB ROM in Samples. In **MIDI / FLP / LSDj**, choose the slot, click **WAV / Mix + 4 pistas**, select a .sav or .pdaw and name a new folder. Wait for the completion message before closing Studio. This function requires Node.js under Program Files. The emulator and its license are embedded in the EXE.
+Open the matching 512 KiB ROM in Samples. In **F3 Convert**, choose the slot, click **Export 5 WAV Files**, select a .sav or .pdaw and name a new folder. Wait for the completion message before closing Studio. This function requires Node.js under Program Files. The emulator and its license are embedded in the EXE.
 
 Studio plays one song cycle through the bundled CGB emulator and writes Mix, PU1, PU2, WAV and NOI as synchronized 44.1 kHz 16-bit stereo WAVs. Use the mix or the four stems, not all five simultaneously. These are hardware voices. A sample kick and a WAV bass may share a stem. All five passes run locally against a temporary copy. Use the ROM from this release or a sample-patched copy with the same memory layout.
 
 ### FL Studio 2026 bridge (experimental, Windows EXE)
 
-1. Open the exact ROM used for your song in Samples. In **MIDI / FLP / LSDj**, choose a save slot and click **Exportar FLP**. Select a .sav or .pdaw and give the output folder a new name. **Plantilla FL 26** starts a blank Pattern 1 with the selected song's instruments. Studio reads the installed Minimal / Basic template from FL Studio 2026.
+1. Open the exact ROM used for your song in Samples. In **F3 Convert**, choose a save slot and click **Export FLP**. Select a .sav or .pdaw and give the output folder a new name. **Template** starts a blank Pattern 1 with the selected song's instruments. Studio reads the installed Minimal / Basic template from FL Studio 2026.
 2. Keep the .flp, Base.pdaw and all WAV files together. Open the FLP and edit **Pattern 1** in the Piano Roll. Keep the 14 channel names intact. The drum rows share GB voices. The WAV and noise rows can interrupt other sounds on the same hardware voice.
-3. Save in FL Studio and select **FLP > .pdaw** in Studio. Import the resulting .pdaw into a spare slot in a copy of your save. Audition it in the ROM.
+3. Save in FL Studio and select **Import FLP** in Studio. Import the resulting .pdaw into a spare slot in a copy of your save. Audition it in the ROM.
 
 **Limits.** Edited patterns support up to 16 4/4 bars at 40–240 BPM, using up to eight distinct patterns per playlist lane. Identical bars share a pattern. Use a sixteenth-note grid, monophonic voices and notes ending within a bar. Even subdivisions of 2, 3 or 4 strikes use the same pitch and first velocity. Drum hits share one velocity per step. Lengths round to sixteenths. Unchanged note data keeps the original song from Base.pdaw. Editing notes rebuilds the sequence and replaces its arrangement, per-step effects and automation. Playlist edits, plugins, mixer moves and edited WAVs do not transfer. PCM files use the loaded ROM bank. Pulse, wavetable and noise samples approximate the hardware. Playback envelopes, slides, timing and shared-channel cuts may differ.
 
 Tested with an FL Studio 26.2.1 resave and the local fixture suite. The bridge reads FLP events directly. See the [PyFLP event reference](https://pyflp.readthedocs.io/en/stable/reference/events.html) for background on event types.
 
-**MIDI / FLP / LSDj** opens its own source files. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
+**F3 Convert** opens its own source files. MIDI import accepts formats 0 and 1, up to eight bars on channels 1–5 and 10. Export MIDI for a sequencer. Both LSDj conversion directions are experimental. Keep the originals and audition timing, effects and instruments after conversion.
 
 ### Mobile and hardware
 

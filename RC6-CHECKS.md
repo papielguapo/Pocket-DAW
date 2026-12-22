@@ -74,3 +74,15 @@ For the RC6 undo checks, run `node tests/emulate.cjs cgb liveCellUndo 0` with ID
 | RC6 | `E7A3D1CA74F45512B7A773E220A5A72B9545852401F7D968DF852B69894AA88A` |
 
 The RC6 emulator regression suite passed all 400 checks. No physical hardware was tested.
+
+## Studio for Windows
+
+Run `./tests/studio.ps1` from PowerShell after building the ROM. It compiles the EXE, exercises the audio slots and checks the new interface off screen. The test screens go to `build/ui6`.
+
+- The audio checks passed on 79 CGB and 79 DMG slot variants, with reverse, trim, fade, silence, gain, checksum and reload checks.
+- The editor tests opened every sound, applied a trim and reverse, undid and redid the change, tested the 24-entry history limit, reloaded a patched cartridge, selected a song, moved it back and forth and checked the eight converter actions were registered.
+- The save transfer checks passed across 17 song slots and three templates. The extended harness saved and reloaded 17 songs at 140–156 BPM on both CGB and DMG. It explicitly tested confirmation on two partial song headers.
+- The conversion fixtures covered MIDI export and import, an experimental LSDj note round trip, FLP generation and parsing for 17 songs, a template, a triplet and a 16-bar arrangement. The FLP check used the installed Basic.flp template. It did not run FL Studio interactively.
+- A separate 150 BPM song produced one mix and four non-silent, aligned stereo stems at 44.1 kHz. The relative RMS difference between the mix and the summed stems was 0.00414.
+
+The playhead in the sample editor estimates elapsed time. The checks do not measure Windows audio endpoint latency. Native file dialogs and system error messages may follow the Windows display language.

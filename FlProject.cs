@@ -43,9 +43,9 @@ partial class Kit {
     static List<Ev> FlEvents(string file,out int ppq){
         var list=new List<Ev>();
         using(var r=new BinaryReader(File.OpenRead(file))){
-            if(r.BaseStream.Length>32000000||r.ReadInt32()!=0x64684c46||r.ReadInt32()!=6||r.ReadInt16()!=0)throw new Exception("FLP incompatible");
+            if(r.BaseStream.Length>32000000||r.ReadInt32()!=0x64684c46||r.ReadInt32()!=6||r.ReadInt16()!=0)throw new Exception("Unsupported FLP file. Use a valid project up to 32 MB.");
             r.ReadUInt16();ppq=r.ReadUInt16();
-            if(ppq==0||r.ReadInt32()!=0x74644c46||r.ReadInt32()!=r.BaseStream.Length-22)throw new Exception("FLP incompleto");
+            if(ppq==0||r.ReadInt32()!=0x74644c46||r.ReadInt32()!=r.BaseStream.Length-22)throw new Exception("The FLP file is incomplete.");
             while(r.BaseStream.Position<r.BaseStream.Length){
                 int id=r.ReadByte(),n=1<<(id/64);
                 // FL Studio 26 writes extended event IDs followed by a typed payload.
@@ -54,9 +54,9 @@ partial class Kit {
                     id=256+kind;n=1<<(kind/64);
                 }
                 if(id>=448||(id>=192&&id<256)){
-                    n=0;for(int j=0;;j+=7){if(j>21)throw new Exception("FLP corrupto");int b=r.ReadByte();n|=(b&127)<<j;if(b<128)break;}
+                    n=0;for(int j=0;;j+=7){if(j>21)throw new Exception("Invalid FLP event length.");int b=r.ReadByte();n|=(b&127)<<j;if(b<128)break;}
                 }
-                if(n>r.BaseStream.Length-r.BaseStream.Position||list.Count>200000)throw new Exception("FLP fuera de limites");
+                if(n>r.BaseStream.Length-r.BaseStream.Position||list.Count>200000)throw new Exception("The FLP event data is incomplete or exceeds the supported size.");
                 list.Add(new Ev(id,r.ReadBytes(n)));
             }
         }
@@ -105,7 +105,7 @@ partial class Kit {
     static void WriteFl(string file,string template,byte[] p,List<int[]> notes){
         int ppq;var ev=FlEvents(template,out ppq);
         int start=ev.FindIndex(x=>x.id==64),end=ev.FindIndex(start+1,x=>x.id==64),arr=ev.FindIndex(x=>x.id==99);
-        if(ppq!=96||start<0||end<=start||arr<=end||!ev.Skip(start).Take(end-start).Any(x=>x.id==196)||ev.Any(x=>x.id==224))throw new Exception("Usa la plantilla Minimal / Basic de FL Studio 2026");
+        if(ppq!=96||start<0||end<=start||arr<=end||!ev.Skip(start).Take(end-start).Any(x=>x.id==196)||ev.Any(x=>x.id==224))throw new Exception("Use the Minimal / Basic template from FL Studio 2026.");
         using(var w=new BinaryWriter(File.Open(file,FileMode.CreateNew))){
             w.Write(0x64684c46);w.Write(6);w.Write((short)0);w.Write((short)Tracks.Length);w.Write((short)96);w.Write(0x74644c46);w.Write(0);
             foreach(var a in ev.Take(start)){
@@ -147,9 +147,9 @@ partial class Kit {
         if(k>=0&&!noise)mode=voice;
         double hz=261.625565;
         if(mode>=0){
-            int v=Math.Min(12,(int)p[1056+mode]),n=v==0?mode:7+6*(v-1)+mode;
+            int v=Math.Min(12,(int)p[1056+(k>=0?k:mode)]),n=v==0?mode:7+6*(v-1)+mode;
             int e=E(n,0);off=Base(n)+U(bank,e);sz=U(bank,e+2)*2;
-            if(sz==0||off+sz/2>bank.Length)throw new Exception("Banco sin sample "+Tracks[c]);
+            if(sz==0||off+sz/2>bank.Length)throw new Exception("The ROM has no valid sample for "+Tracks[c]+".");
             rate=mode==0&&c==2?32768:8192;
         }
         int width=15;
@@ -200,20 +200,20 @@ partial class Kit {
             if(a.id==156)bpm=(BitConverter.ToInt32(a.d,0)+500)/1000;
             if(a.id==65)pat=U(a.d,0);
             if(a.id==224&&a.d.Length!=0){
-                if(pat!=1||a.d.Length%24!=0)throw new Exception("Usa solo Pattern 1 de la plantilla Pocket DAW.");
+                if(pat!=1||a.d.Length%24!=0)throw new Exception("Use only Pattern 1 of the Pocket DAW template.");
                 for(int j=0;j<a.d.Length;j+=24){
                     int start=BitConverter.ToInt32(a.d,j),len=BitConverter.ToInt32(a.d,j+8);
-                    if(start<0||start>=ppq*256||len<=0||len>ppq*256)throw new Exception("Nota fuera de rango");
+                    if(start<0||start>=ppq*256||len<=0||len>ppq*256)throw new Exception("A note starts or lasts beyond the supported range.");
                     notes.Add(new[]{(int)Math.Round(start*96.0/ppq),U(a.d,j+6),a.d[j+12],(int)Math.Round(len*96.0/ppq),(int)a.d[j+21]});
                 }
             }
         }
-        if(names.Values.Distinct().Count()!=Tracks.Length||bpm<40||bpm>240)throw new Exception("Usa la plantilla Pocket DAW sin renombrar canales. BPM 40-240.");
-        foreach(var n in notes){if(!names.ContainsKey(n[1]))throw new Exception("Canal ajeno a la plantilla");n[1]=names[n[1]];}
+        if(names.Values.Distinct().Count()!=Tracks.Length||bpm<40||bpm>240)throw new Exception("Keep the original Pocket DAW channel names and set the tempo to 40–240 BPM.");
+        foreach(var n in notes){if(!names.ContainsKey(n[1]))throw new Exception("A note uses a channel outside the Pocket DAW template.");n[1]=names[n[1]];}
         bool rebuild=!NoteData(notes.OrderBy(n=>n[0]).ThenBy(n=>n[1]).ToList()).SequenceEqual(NoteData(FlNotes(source)));
         var p=rebuild?CopyWithoutLocks(source):(byte[])source.Clone();p[1065]=(byte)bpm;
         if(rebuild){
-            if(notes.Count==0)throw new Exception("Pattern 1 vacio");
+            if(notes.Count==0)throw new Exception("Pattern 1 is empty.");
             p[1066]=0;
             for(int j=0;j<8;j++)p[1048+j]=(byte)j;
             Array.Clear(p,8,1024);Array.Clear(p,Core,1280);Array.Clear(p,MX,2176);ClearPulseSlides(p);Array.Clear(p,1127,24);
@@ -221,7 +221,7 @@ partial class Kit {
             for(int i=0;i<16;i++)p[2483+i]&=63;
             // The four playlist lanes can reuse patterns independently.
             int bars=1+notes.Max(n=>n[0])/384;
-            if(bars>16)throw new Exception("Maximo 16 compases editados.");
+            if(bars>16)throw new Exception("Keep the edited sequence within 16 bars.");
             int[] ends=new int[4];
             var ids=new int[bars,4];
             for(int lane=0;lane<4;lane++){
@@ -232,19 +232,19 @@ partial class Kit {
                     if(local.Count==0){ids[b,lane]=15;continue;}
                     string key=Convert.ToBase64String(NoteData(local));
                     if(!known.Contains(key))known.Add(key);
-                    if(known.Count>8)throw new Exception("Mas de 8 patrones distintos en "+(lane==3?"Drums":Tracks[lane])+". Repite o simplifica un compas.");
+                    if(known.Count>8)throw new Exception((lane==3?"Drums":Tracks[lane])+" has more than 8 different patterns. Repeat or simplify a bar.");
                     ids[b,lane]=known.IndexOf(key);
                 }
             }
             foreach(var group in notes.GroupBy(n=>n[0]/24*16+n[1]).OrderBy(g=>g.Key)){
                 var ns=group.OrderBy(n=>n[0]).ToList();int[] n0=ns[0];int step=n0[0]/24,bar=step/16,t=step%16,c=n0[1],key=n0[2]-23;
-                if(key<(c<2?13:1)||key>(c>=4?63:c==2&&p[1043]>=3&&p[1043]<=8?84:96)||ns.Count>(c==3?1:4))throw new Exception("Una nota por voz y 4 golpes por paso. Paso "+(step+1));
-                for(int r=0;r<ns.Count;r++)if(ns[r][0]!=step*24+r*24/ns.Count||ns[r][2]!=n0[2])throw new Exception("Ajusta a 1/16 o roll uniforme en el paso "+(step+1));
+                if(key<(c<2?13:1)||key>(c>=4?63:c==2&&p[1043]>=3&&p[1043]<=8?84:96)||ns.Count>(c==3?1:4))throw new Exception("Check the pitch and hit count on "+Tracks[c]+" at step "+(step+1)+". Maximum hits per step: "+(c==3?1:4)+".");
+                for(int r=0;r<ns.Count;r++)if(ns[r][0]!=step*24+r*24/ns.Count||ns[r][2]!=n0[2])throw new Exception("At step "+(step+1)+", snap to 1/16 or use an evenly spaced roll on one pitch.");
                 bar=ids[bar,Math.Min(3,c)];
                 int ix=bar*64+c*16+t;
                 if(c<4){
                     int len=Math.Max(1,(n0[3]+12)/24);
-                    if(ends[c]>step||len+t>16)throw new Exception("Solapamiento o nota entre compases en "+Tracks[c]);
+                    if(ends[c]>step||len+t>16)throw new Exception("On "+Tracks[c]+", a note overlaps another note or crosses a bar line at step "+(step+1)+".");
                     ends[c]=step+len;p[8+ix]=(byte)key;p[520+ix]=(byte)(len-1);
                 }else{
                     int k=c-4;if(k>0)p[MX+2205+k]&=253;p[520+bar*40+k*4+t/4]|=(byte)(16<<(t%4));
@@ -271,9 +271,9 @@ partial class Kit {
         return p;
     }
     static void FlBundle(string dir,string template,byte[] p,byte[] bank,bool blank){
-        if(!Extended(bank))throw new Exception("Abre la ROM de Pocket DAW con tus samples.");
+        if(!Extended(bank))throw new Exception("Open the Pocket DAW ROM that contains your samples.");
         p=ImportProject(p);
-        if(Directory.Exists(dir)||File.Exists(dir))throw new Exception("Elige un nombre de carpeta nuevo.");
+        if(Directory.Exists(dir)||File.Exists(dir))throw new Exception("Choose a new folder name.");
         if(blank)p=BlankFlProject(p);
         string tmp=dir+"-"+Guid.NewGuid().ToString("N");Directory.CreateDirectory(tmp);
         for(int i=0;i<Tracks.Length;i++)Sound(tmp,i,p,bank);
@@ -295,33 +295,40 @@ partial class Kit {
         File.WriteAllText(Path.Combine(tmp,"Playlist.csv"),map.ToString(),Encoding.UTF8);
         string file=Path.Combine(tmp,"Pocket DAW.flp");
         WriteFl(file,template,p,blank?new List<int[]>():FlNotes(p));
-        if(!ReadFl(file,p).SequenceEqual(p))throw new Exception("Fallo al comprobar FLP");
-        File.WriteAllText(Path.Combine(tmp,"LEEME.txt"),"FL Studio 2026 - Pocket DAW\r\nConsulta Playlist.csv para localizar las secciones y patrones de cada compas. Edita solo Pattern 1 en Piano Roll. Guarda el FLP junto a Base.pdaw y los WAV. Usa 1/16 y hasta 16 compases editados con 8 patrones distintos por pista. Evita acordes por canal. En percusion, rolls de 2/3/4 equidistantes. La vuelta importa notas y tempo, no plugins, Playlist, mezcla, automatizaciones ni cambios a los WAV. El proyecto base conserva el banco original. En Studio importa el FLP y despues importa el .pdaw a una copia del SAV.");
-        if(BaseSize(p)<p.Length)File.AppendAllText(Path.Combine(tmp,"LEEME.txt"),
-            "\r\nSample Lock: Base.pdaw conserva los samples por nota. El canal WAV del FLP usa un solo sonido. Para escuchar cada asignación, exporta la pista WAV con Studio y la ROM correspondiente. Al cambiar notas en el FLP se eliminan los Sample Locks de la secuencia anterior.");
+        if(!ReadFl(file,p).SequenceEqual(p))throw new Exception("The exported FLP failed verification.");
+        File.WriteAllText(Path.Combine(tmp,"README.txt"),"Pocket DAW in FL Studio 2026\r\n\r\n"+
+            "1. Open Pocket DAW.flp. Use Playlist.csv to find each bar's section and pattern numbers.\r\n"+
+            "2. Edit Pattern 1 in the Piano Roll. Keep the original channel names. Use a 1/16 grid and one pitch per channel at a time. Drum rolls can have 2, 3 or 4 evenly spaced hits.\r\n"+
+            "3. Keep the edited sequence within 16 bars and use up to 8 distinct patterns per track. End notes before the next bar.\r\n"+
+            "4. Save the FLP beside Base.pdaw and the WAV files. In Pocket DAW Studio, import the FLP and add the resulting .pdaw project to a copy of your save.\r\n\r\n"+
+            "Studio reads Pattern 1 and the tempo. Base.pdaw keeps the original sound bank settings. Changes to plugins, the Playlist, mixer, automation and WAV files stay in FL Studio.\r\n");
+        if(BaseSize(p)<p.Length)File.AppendAllText(Path.Combine(tmp,"README.txt"),
+            "\r\nBase.pdaw retains per-note sample and pulse assignments. The FLP uses one sound per channel. To hear the original assignments, render stems in Studio using the matching ROM. Editing notes in FL Studio clears those assignments on import.");
         Directory.Move(tmp,dir);
     }
     void FlButtons(NumericUpDown slot){
         Action<bool> export=delegate(bool blank){
-            if(rom==null)throw new Exception("Abre la ROM en Samples primero.");
-            using(var f=new OpenFileDialog{Title="Cancion o base de sonidos",Filter="Pocket DAW|*.sav;*.pdaw"})
-            using(var dest=new SaveFileDialog{Title="Nombre de carpeta nueva",FileName=blank?"Plantilla Pocket":"Pocket FL",AddExtension=false}){
-                if(f.ShowDialog()!=DialogResult.OK||dest.ShowDialog()!=DialogResult.OK)return;
-                byte[] p=File.ReadAllBytes(f.FileName);
-                if(p.Length==131072)p=TransferSong(p,(int)slot.Value-1,null);
+            if(rom==null)throw new Exception("Open a Pocket DAW ROM in Samples first.");
+            using(var f=new OpenFileDialog{Title=(blank?"Choose a sound bank source":"Choose a song")+" (save slot "+slot.Value+")",Filter="Pocket DAW|*.sav;*.pdaw"})
+            using(var dest=new SaveFileDialog{Title="Name a new folder for the FL Studio project",FileName=blank?"Pocket Template":"Pocket FL",AddExtension=false}){
+                if(f.ShowDialog(this)!=DialogResult.OK)return;
+                bool save=Path.GetExtension(f.FileName).Equals(".sav",StringComparison.OrdinalIgnoreCase);
+                byte[] p=ReadPocketFile(f.FileName,save);
+                if(save)p=TransferSong(p,(int)slot.Value-1,null);
+                if(dest.ShowDialog(this)!=DialogResult.OK)return;
                 FlBundle(dest.FileName,Basic(),p,rom,blank);
-                MessageBox.Show("Proyecto creado en "+dest.FileName+". Consulta Playlist.csv y edita Pattern 1. Lee LEEME.txt antes de volver a importar.");
+                MessageBox.Show(this,"Project saved in "+dest.FileName+"\n\nUse Playlist.csv to find sections. Edit Pattern 1 and read README.txt before importing the FLP.","FL Studio 2026");
             }
         };
-        B("Exportar FLP",32,604,316,delegate{export(false);});
-        B("Plantilla FL 26",374,604,322,delegate{export(true);});
-        B("FLP > .pdaw",722,604,334,delegate{
-            using(var f=new OpenFileDialog{Filter="Pocket FL|*.flp"}){
-                if(f.ShowDialog()!=DialogResult.OK)return;
+        Register("flOut",delegate{export(false);});
+        Register("flTemplate",delegate{export(true);});
+        Register("flIn",delegate{
+            using(var f=new OpenFileDialog{Title="Choose an FLP exported by Pocket DAW Studio",Filter="Pocket FL|*.flp"}){
+                if(f.ShowDialog(this)!=DialogResult.OK)return;
                 string path=Path.Combine(Path.GetDirectoryName(f.FileName),"Base.pdaw");
-                if(!File.Exists(path))throw new Exception("Falta Base.pdaw junto al FLP");
-                if(MessageBox.Show("Solo Pattern 1 y BPM. Editar las notas reconstruye la secuencia y elimina los Sample Locks. No se importan automatizaciones, mezcla de FL, efectos ni cambios de Playlist. ¿Continuar?","FL Studio 26",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-                SaveNew(ReadFl(f.FileName,File.ReadAllBytes(path)),"Pocket DAW|*.pdaw","FL-Edit.pdaw");
+                if(!File.Exists(path))throw new Exception("Place the original Base.pdaw in the same folder as the FLP file.");
+                if(MessageBox.Show(this,"Import Pattern 1 and the tempo? Edited notes rebuild the sequence and clear per-note sample and pulse assignments.\n\nFL Studio automation, mixer settings, effects, Playlist edits and WAV changes stay in FL Studio.","FL Studio 2026",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                SaveNew(ReadFl(f.FileName,ReadPocketFile(path,false)),"Pocket DAW|*.pdaw","FL-Edit.pdaw");
             }
         });
     }

@@ -17,7 +17,7 @@ partial class Kit {
             int b=r.ReadByte();v=(v<<7)|(b&127);
             if(b<128)return v;
         }
-        throw new InvalidDataException("Delta MIDI no válido");
+        throw new InvalidDataException("Invalid MIDI event timing.");
     }
     static byte[] ImportMidi(byte[] source,byte[] midi,out int skipped){
         CheckSong(source);
@@ -27,15 +27,15 @@ partial class Kit {
         var events=new List<int[]>();
         int tempo=0,ppq;
         skipped=0;
-        if(midi.Length>4194304)throw new InvalidDataException("MIDI superior a 4 MiB");
+        if(midi.Length>4194304)throw new InvalidDataException("The MIDI file exceeds 4 MiB.");
         using(var r=new BinaryReader(new MemoryStream(midi))){
-            if(ReadInt(r,4)!=0x4d546864||ReadInt(r,4)!=6||ReadInt(r,2)>1)throw new InvalidDataException("Usa MIDI 0 o 1");
+            if(ReadInt(r,4)!=0x4d546864||ReadInt(r,4)!=6||ReadInt(r,2)>1)throw new InvalidDataException("Use a type 0 or type 1 MIDI file.");
             int tracks=ReadInt(r,2);ppq=ReadInt(r,2);
-            if(ppq==0||ppq>=32768)throw new InvalidDataException("Usa reloj PPQ");
+            if(ppq==0||ppq>=32768)throw new InvalidDataException("Export the MIDI file with PPQ timing.");
             while(tracks-->0){
-                if(ReadInt(r,4)!=0x4d54726b)throw new InvalidDataException("MTrk");
+                if(ReadInt(r,4)!=0x4d54726b)throw new InvalidDataException("Missing MIDI track header.");
                 int size=ReadInt(r,4);long end=r.BaseStream.Position+size;
-                if(end>midi.Length)throw new EndOfStreamException();
+                if(end>midi.Length)throw new EndOfStreamException("The MIDI track is incomplete.");
                 int run=0,time=0;
                 while(r.BaseStream.Position<end){
                     time=checked(time+ReadVar(r));
@@ -47,13 +47,13 @@ partial class Kit {
                         continue;
                     }
                     if(status<128){status=run;r.BaseStream.Position--;}
-                    if(status<128||status>=240)throw new InvalidDataException("Estado MIDI");
+                    if(status<128||status>=240)throw new InvalidDataException("Invalid MIDI event status.");
                     run=status;
                     int op=status>>4,a=r.ReadByte(),b=op==12||op==13?0:r.ReadByte();
-                    if(a>127||b>127)throw new InvalidDataException("Dato MIDI");
+                    if(a>127||b>127)throw new InvalidDataException("Invalid MIDI event data.");
                     if(op==8||op==9)events.Add(new[]{(int)Math.Min(129,(time*4L+ppq/2)/ppq),status&15,a,op==9?b:0});
                 }
-                if(r.BaseStream.Position!=end)throw new InvalidDataException("Tamaño MIDI");
+                if(r.BaseStream.Position!=end)throw new InvalidDataException("Invalid MIDI track length.");
             }
         }
         Array.Clear(p,8,1024);Array.Clear(p,1127,24);Array.Clear(p,Core,1280);
@@ -78,6 +78,7 @@ partial class Kit {
                 int kind=ch==4?0:Array.IndexOf(drums,(byte)note);
                 if(kind<0||(ch==4&&(note<24||note>86))){skipped++;continue;}
                 int pos=520+40*bar+kind*4+t/4;
+                if(kind>0)p[Core+Side+2205+kind]&=253;
                 p[pos]|=(byte)(16<<(t%4));
                 if(ch==4)p[Core+160*bar+t]=(byte)(note-23);
             }else if(ch<4&&note>=(ch<2?36:24)&&note<=119){
@@ -87,7 +88,7 @@ partial class Kit {
             }else{skipped++;continue;}
             used=Math.Max(used,bar+1);
         }
-        if(used==0)throw new Exception("Sin notas compatibles en los primeros 8 compases.");
+        if(used==0)throw new Exception("No supported notes in the first 8 bars. Use MIDI channels 1 to 5 or 10.");
         p[1064]=(byte)used;
         for(int ch=0;ch<4;ch++)for(int j=0;j<used;j++){
             int ix=1083+8*ch+j/2;
@@ -97,20 +98,23 @@ partial class Kit {
         CheckSong(p);return p;
     }
     void MidiButton(NumericUpDown slot){
-        B("Importar MIDI",32,340,462,delegate{
-            using(var f=new OpenFileDialog{Filter="Plantilla de Pocket DAW v9|*.sav"})
-            using(var g=new OpenFileDialog{Filter="MIDI|*.mid;*.midi"}){
-                if(f.ShowDialog()!=DialogResult.OK||g.ShowDialog()!=DialogResult.OK)return;
+        Register("midiIn",delegate{
+            using(var f=new OpenFileDialog{Title="Choose a save with a song in slot "+slot.Value,Filter="Pocket DAW v9 save|*.sav"})
+            using(var g=new OpenFileDialog{Title="Choose a type 0 or type 1 MIDI file",Filter="MIDI|*.mid;*.midi"}){
+                if(f.ShowDialog(this)!=DialogResult.OK)return;
                 int n=(int)slot.Value-1,skipped;
-                var sav=File.ReadAllBytes(f.FileName);
+                var sav=ReadPocketFile(f.FileName,true);
                 var source=TransferSong(sav,n,null);
+                if(g.ShowDialog(this)!=DialogResult.OK)return;
+                if(new FileInfo(g.FileName).Length>4194304)throw new InvalidDataException("The MIDI file exceeds 4 MiB.");
                 var p=ImportMidi(source,File.ReadAllBytes(g.FileName),out skipped);
-                string locks=source.Length>BaseSize(source)?" Se eliminan los Sample Locks de las notas anteriores.":"";
-                if(MessageBox.Show("Se sustituye la secuencia del slot "+(n+1)+" en una copia."+locks+" Primeros 8 compases a semicorcheas. Notas omitidas: "+skipped+". ¿Continuar?","MIDI",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                string locks=source.Length>BaseSize(source)?" This clears the old per-note sample and pulse assignments.":"";
+                if(MessageBox.Show(this,"Replace the sequence in slot "+(n+1)+" in a new copy of the save?"+locks+
+                    "\n\nStudio uses the first 8 bars on channels 1 to 5 and 10, quantized to 1/16. Skipped notes: "+skipped+".",
+                    "Import MIDI",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                 TransferSong(sav,n,p);
                 SaveNew(sav,"Game Boy|*.sav",Path.GetFileNameWithoutExtension(g.FileName)+"-midi.sav");
             }
         });
-        L("MIDI 0/1  ·  8 compases  ·  canales 1–5 y 10",32,596,496,10,lime);
     }
 }

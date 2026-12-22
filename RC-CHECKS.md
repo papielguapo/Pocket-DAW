@@ -1,8 +1,25 @@
-# Pocket DAW RC2 · Stability checks
+# Pocket DAW RC3 · Stability checks
 
 This build uses Alpha 45.0 song storage. Keep the original ROM and save together. Use a copy of the battery save for testing. Do not load emulator save states across builds.
 
-## Changes since RC1
+## RC3 · Live Piano Roll
+
+The renderer builds the 16-step backing strip once for all twelve rows. It reuses the bottom screen row until the final pass. While editing during playback the internal clock can advance between drawing stages. External sync, queued launches and follow mode stay on the main transport path.
+
+Run `node tests/emulate.cjs dmg rapidPaint` and repeat with `cgb`. Each run paints eight notes, checks the cursor, samples transport position once per frame, then undoes and redoes all eight edits. Times below are emulator frames, not measured speaker latency.
+
+| Model | Build | Note write mean / max | Cursor mean / max | Longest step interval |
+|---|---|---|---|---|
+| DMG | RC2 | 13.75 / 20 | 8.43 / 16 | 21 |
+| DMG | RC3 | 7.00 / 8 | 1.29 / 2 | 12 |
+| CGB | RC2 | 3.125 / 4 | 1.14 / 2 | 16 |
+| CGB | RC3 | 3.00 / 3 | 1.14 / 2 | 11 |
+
+This improvement is specific to live editing. Spaced taps still averaged 4.25 frames on DMG and 3 on CGB. Playback of twelve saved songs per model completed 6,144 steps with no missed steps. The longest step intervals in those Playlist runs were unchanged.
+
+All 16 CGB screenshots matched RC2. Ten of sixteen DMG frames differed only at scanline 15 or 16 near the palette split. The slide test now selects the bend record bank after its last frame, since a frame boundary can land in the middle of a bank switch.
+
+## RC2 changes retained
 
 The Piano Roll now shows HOLD SEL:QUICK EDIT on a melodic note. Hold A still opens the note editor. Quick Edit describes how to tune drum hits, edit a sound, select notes and repeat melodic notes or drum hits.
 
@@ -10,7 +27,7 @@ On DMG, a low-priority sample hat is rejected before the wave channel can interr
 
 The editor stages up to 320 bytes per idle pass. If a new edit arrives early, it can reuse the completed portion of the mixer and lane backup after checking that the destination bank is still free. The undo project is reused only after a complete copy.
 
-## Live input benchmark
+## Previous live input benchmark
 
 Eight A presses during playback with a right tap between notes, 33 frames between successive attacks. Values count frames from button press to the note write. Audio output latency depends on the system and was not measured.
 

@@ -799,6 +799,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const cell=symbols._screen+20*(15+state("floor_note")-from)+4;
    assert.equal(read(cell+85),160);
    M._set_joyp_start(e,1);frames(4);M._set_joyp_start(e,0);frames(10);
+   // The final sample can land inside a mixer bank switch. Read the
+   // actual bend records from bank 3 after the last emulated frame.
+   write(0x4000,3);
    assert.equal(read(0xbf45+ch),from-4);
    const u16=a=>read(a)+256*read(a+1);
    assert(((u16(symbols._ticks)-u16(0xbf4a+2*ch))&65535)<128,"slide lost the high byte of note time");
@@ -1488,16 +1491,38 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    // Never poke cartridge RAM mid-frame. The editor can be copying a
    // different bank at the exact moment the harness samples a frame.
    const times=[],lane=0xa000+1270;write(lane,40);press("start");
+   let frame=0,last=0,step=state("play_step"),skips=0;
+   const gaps=[],moves=[];
+   function tick(){
+     frames(1);frame++;
+     const next=state("play_step");
+     if(next<16&&next!==step){
+       if(last)gaps.push(frame-last);
+       skips+=((next-step+16)%16)-1;step=next;last=frame;
+     }
+   }
    for(let j=0;j<8;j++){
-     if(j){M._set_joyp_right(e,1);frames(4);M._set_joyp_right(e,0);frames(8);}
+     if(j){
+       M._set_joyp_right(e,1);
+       for(let k=1;k<=12;k++){
+         tick();if(k===4)M._set_joyp_right(e,0);
+         if(moves.length<j&&state("cursor")===j)moves.push(k);
+       }
+     }
      M._set_joyp_A(e,1);let f=0;
      for(let k=1;k<=21;k++){
-       frames(1);if(k===5)M._set_joyp_A(e,0);
+       tick();if(k===5)M._set_joyp_A(e,0);
+       if(moves.length<j&&state("cursor")===j)moves.push(12+k);
        if(!f&&read(projectAddress+j))f=k;
      }
      assert(f,"note "+j+" times "+times);check("cursor",j);times.push(f);check("playing",1);
    }
-   console.log("rapid frames",times.join(","));
+   console.log(JSON.stringify({times,moves,gaps,skips}));
+   assert.equal(moves.length,7);assert(gaps.length>10);
+   assert.equal(skips,0,"step missing at frame resolution during painting");
+   assert(Math.max(...times)<=(dmg?10:4),"live note latency regression");
+   assert(Math.max(...moves)<=4,"live cursor latency regression");
+   assert(Math.max(...gaps)<=13,"transport starved during Piano Roll redraw");
    frames(60);press("start");
    for(let j=7;j>=0;j--){
      press("select",65);press("left");

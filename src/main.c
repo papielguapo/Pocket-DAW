@@ -892,6 +892,41 @@ static void move_pitch(int8_t direction){
     if(pitch>floor_note+11)floor_note=pitch-11;
     row=floor_note+11-pitch;
 }
+static void advance_transport(void) {
+    uint16_t now=clock_read();
+    while(consumed!=now||((linkmode==3||linkmode==5)&&linkticks>=6)) {
+        if(linkmode==3||linkmode==5){
+            consumed=now;if(linkticks<6)break;
+            linkticks-=6;phase=step_limit;
+        }else ++consumed;
+        if(playing) {
+            if(linkmode!=3&&linkmode!=5)phase+=((uint16_t)project.bpm*4);
+            if(phase>=step_limit) {
+                phase-=step_limit;if(live!=1)++play_step;
+                if(play_step==16) {
+                    play_step=0;
+                    if(dj_next){
+                        EX[0x1e60]=0;
+                        if(dj_next>8){song_pos=(dj_next-9)%project.length;song_mode=1;play_pattern=project.song[song_pos];}
+                        else{pattern=dj_next-1;song_mode=0;}
+                        dj_next=baridx=bar=0;dirty=1;
+                    }else if(song_mode) { run(20,4);play_pattern=project.song[song_pos]; }
+                    else if(++bar>=bars())bar=0;
+                }
+                step_play();
+            }
+        }
+    }
+}
+
+// Bound the time between sequencer updates during a live grid repaint.
+// Only run on the pinned editor, with bank 3 mapped, outside a control
+// gesture and never while the link, launch queue or follow view owns time.
+static void service_piano(void) {
+    if(playing&&page==1&&!nav&&!studio&&!linkmode&&!live&&!dj_next&&
+       dirty&&EX[0x1f87]&&!EX[0x1f88]&&!tools_open&&!sound_dialog&&!confirm_action)
+        advance_transport();
+}
 void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
     static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","BEAT FX","PATTERN BARS"};
@@ -941,23 +976,39 @@ void draw(void) {
             scan_rack();
             if(!drum_piano){full=0;if(!PU_LOCK)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];}
         }else full=0;
-        /* Keyboard + 12 semitones, high notes at the top. */
+        // The 12 rows share one backing strip. Build it in the bottom
+        // row, copy it before adding notes, then finish that row last.
+        // No extra WRAM, and only 16 collision tests instead of 192.
+        {
+        uint8_t *base=screen+304,*line=screen+84;
+        uint16_t bit=1;
+        for(x=0;x<16;x++,bit<<=1){
+            base[x]=piano_pitch[x]?(x%4?100:106):
+                (full&bit)?0:!(x%4)?111:(x&4)?108:109;
+        }
         for(y=0;y<12;++y) {
             n=floor_note+11-y;valid=playable(n);
             idx=(n-1)%12;
             tile(0,4+y,(idx==1||idx==3||idx==6||idx==8||idx==10)?102:101);
             tile(1,4+y,(uint8_t)("CCDDEFFGGAAB"[idx]-32));
             tile(2,4+y,idx==0?17+(n-1)/12:(idx==1||idx==3||idx==6||idx==8||idx==10)?3:0);tile(3,4+y,y==row?30:0);
-            for(x=0;x<16;++x) {
-                v=(x%4==0)?111:((x/4)&1)?108:109;
-                if(piano_pitch[x])v=x%4?100:106;
-                if(!valid||(!piano_pitch[x]&&(full&((uint16_t)1<<x))))v=0;
-                if(piano_pitch[x]==n) v=107;
-                if(piano_pitch[x]==n&&(drum_piano||project.notes[pattern][track][x])) v=103;
-                if(track==2&&!drum_piano&&(full&((uint16_t)1<<x))&&v==107)v=13;
-                if(v&&valid&&x==cursor&&y==row&&v!=107)v=v==103?104:98;
-                tile(4+x,4+y,v);
+            if(valid){
+                if(y!=11)memcpy(line,base,16);
+                if(y==row&&line[cursor])line[cursor]=98;
+            }else if(y==11)memset(line,0,16);
+            line+=20;
+        }
+        // Existing notes stay visible on scale-locked rows.
+        for(x=0;x<16;x++){
+            y=floor_note+11-piano_pitch[x];
+            if(y>=12)continue;
+            if(drum_piano||project.notes[pattern][track][x])v=103;
+            else v=track==2&&(full&((uint16_t)1<<x))?13:107;
+            if(x==cursor&&y==row&&v!=107&&playable(piano_pitch[x])){
+                v=v==103?104:98;
             }
+            tile(4+x,4+y,v);
+        }
         }
     } else if(page==2) {
         run(9,2);
@@ -1011,8 +1062,10 @@ void draw(void) {
     if(tools_open)draw_tools();
     if(confirm_action)draw_confirm();
 paint:
+    service_piano();
     if(nav<3)run(9,4);run(13,1);run(16,10);run(21,1);
     if(_cpu==CGB_TYPE)run(21,30);
+    service_piano();
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE) {
         if(!studio&&nav<3){
@@ -1104,30 +1157,8 @@ void main(void) {
             // After a slow redraw, service overdue audio before waiting another frame.
             wait_vbl_done();
         }
-        if(linkmode==1||linkmode==3||linkmode==5)run(11,10);now=clock_read();
-        while(consumed!=now||((linkmode==3||linkmode==5)&&linkticks>=6)) {
-            if(linkmode==3||linkmode==5){
-                consumed=now;if(linkticks<6)break;
-                linkticks-=6;phase=step_limit;
-            }else ++consumed;
-            if(playing) {
-                if(linkmode!=3&&linkmode!=5)phase+=((uint16_t)project.bpm*4);
-                if(phase>=step_limit) {
-                    phase-=step_limit;if(live!=1)++play_step;
-                    if(play_step==16) {
-                        play_step=0;
-                        if(dj_next){
-                            EX[0x1e60]=0;
-                            if(dj_next>8){song_pos=(dj_next-9)%project.length;song_mode=1;play_pattern=project.song[song_pos];}
-                            else{pattern=dj_next-1;song_mode=0;}
-                            dj_next=baridx=bar=0;dirty=1;
-                        }else if(song_mode) { run(20,4);play_pattern=project.song[song_pos]; }
-                        else if(++bar>=bars())bar=0;
-                    }
-                    step_play();
-                }
-            }
-        }
+        if(linkmode==1||linkmode==3||linkmode==5)run(11,10);
+        advance_transport();
         keys=old_keys;pressed=0;
         CRITICAL {
             if(input_read!=input_write){keys=input_keys[input_read];pressed=input_edges[input_read];input_read=(input_read+1)&15;}
@@ -1149,6 +1180,6 @@ void main(void) {
         // Coalesce intermediate sequencer redraws during bursts of input.
         // Process each edge (including releases) and keep the playback clock live.
         if(dirty&&!nav&&input_read!=input_write&&(studio?playing&&tab==12:page<=2||page==7))continue;
-        if(dirty){run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
+        if(dirty){service_piano();run(21,27);draw();run(21,28);run(20,8);}else run(20,9);
     }
 }

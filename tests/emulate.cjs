@@ -1618,6 +1618,186 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(times.length,12);assert(Math.max(...times)<=(dmg?20:14));
    console.log("PASS burst delays",process.argv[2],JSON.stringify(times));return;
  }
+ if(process.argv[3]==="liveBeat"){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   const p=projectAddress,guard=symbols.s__HEAP;
+   check("page",1);check("pattern",0);check("track",0);
+   // Original 150 BPM loop. Seed PU2, PCM bass and noise before Play.
+   // Only joypad input changes the melody once the clock starts.
+   write(p+1057,150);write(p+1035,3);
+   write(p+1024,10);write(p+1028,6);
+   for(const [x,n] of [[0,49],[2,56],[3,52],[6,56],[8,44],[10,51],[12,47],[15,51]]){
+     write(p+16+x,n);write(p+528+x,1);
+   }
+   for(const [x,n] of [[0,25],[4,25],[8,20],[12,23]]){
+     write(p+32+x,n);write(p+544+x,4);
+   }
+   for(const [k,mask] of [[4,0x1041],[6,0xc414],[7,0x0100]]){
+     write(p+1119+2*k,mask&255);write(p+1120+2*k,mask>>8);
+   }
+   write(0x4000,4);write(0xa000+2211,0);write(0xa000+2212,0);write(0x4000,3);
+   for(let j=0;j<32;j++)write(guard+j,0xa5);
+   const edits=[],events=new Map(),taps=[],gaps=[],times=[],sounds=[0,0,0,0];
+   let at=12,x=0,rowPitch=0;
+   function tap(b){events.set(at,[b,1]);events.set(at+5,[b,0]);at+=22;}
+   for(const [pos,pitch] of [[0,0],[3,3],[6,7],[8,3],[11,2],[14,0]]){
+     while(x<pos){tap("right");x++;}
+     while(rowPitch!==pitch){const d=pitch>rowPitch?1:-1;tap(d>0?"up":"down");rowPitch+=d;}
+     edits.push([at,pos]);tap("A");at+=24;
+   }
+   const capture=process.env.POCKET_NAV_AUDIO?[]:null;
+   press("start");check("playing",1);
+   let prev=state("play_step"),last=0,skips=0,active=0;
+   for(let f=0;f<1440;f++){
+     if(events.has(f)){const [b,v]=events.get(f);M["_set_joyp_"+b](e,v);}
+     const goal=M._emulator_get_ticks_f64(e)+70224;
+     while(M._emulator_get_ticks_f64(e)<goal){
+       const ev=M._emulator_run_until_f64(e,goal);assert(!(ev&24));
+       if(capture&&(ev&2)){
+         const a=M._get_audio_buffer_ptr(e);capture.push(Buffer.from(M.HEAPU8.subarray(a,a+4096)));
+       }
+     }
+     for(let i=0;i<4;i++)if(read(0xff26)&(1<<i))sounds[i]++;
+     if(read(symbols._pcm_active+2))active++;
+     const step=state("play_step");
+     if(step<16&&step!==prev){
+       if(last)gaps.push(f-last);
+       skips+=((step-prev+16)%16)-1;prev=step;last=f;
+     }
+     const next=edits[times.length];
+     if(next&&read(p+next[1])){times.push(f-next[0]+1);taps.push(read(p+next[1]));}
+   }
+   if(capture)fs.writeFileSync(process.env.POCKET_NAV_AUDIO,Buffer.concat(capture));
+   const report=JSON.stringify({times,taps,sounds,active,steps:gaps.length+1,skips,max:Math.max(...gaps)});
+   console.log(report);
+   assert.deepEqual(taps.map(v=>v-taps[0]),[0,3,7,3,2,0]);
+   assert(active>100&&sounds.every(n=>n>0));assert(times.every(n=>n>0));
+   assert.equal(skips,0);assert(Math.abs(gaps.length+1-241)<=2);
+   check("nav",0);check("playing",1);press("start");check("playing",0);
+   for(let j=0;j<32;j++)assert.equal(read(guard+j),0xa5,"live stack "+j);
+   console.log("PASS live beat",report);return;
+ }
+ if(process.argv[3]==="liveFeedback"){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   press("start");check("playing",1);
+   const writes=[],tiles=[];
+   for(let j=0;j<8;j++){
+     if(j)press("right");
+     check("cursor",j);
+     const tile=0x9800+(4+state("row"))*32+4+j;
+     blanking();assert.equal(read(tile),98,"expected empty focus");
+     M._set_joyp_A(e,1);
+     for(let k=1;k<=25;k++){
+       frames(1);if(k===5)M._set_joyp_A(e,0);
+       if(!writes[j]&&read(projectAddress+j))writes[j]=k;
+       blanking();if(!tiles[j]&&read(tile)===104)tiles[j]=k;
+     }
+     assert(writes[j]&&tiles[j],"missing note or highlight "+j);
+     assert.equal(read(tile),104,"highlight changed after redraw");
+   }
+   press("start");check("playing",0);
+   const report=JSON.stringify({writes,tiles});
+   console.log(report);
+   assert(Math.max(...tiles)<=(dmg?4:3),"late focus "+report);
+   console.log("PASS live feedback",report);return;
+ }
+ if(process.argv[3]==="liveCellUndo"){
+   const ch=Number(process.argv[4]),drums=ch>=3,x=1;
+   press("down");press("A");press("A");finishSetup();
+   if(drums){press("up");press("right");press("A");if(ch===4)combo(["B","A"]);}
+   else{go("down",ch);bar(2);}
+   press("right");check("cursor",x);
+   // Seed non-default packed neighbours, roll, slide and a stale length
+   // while the editor is stopped. Compare every byte, including untouched lanes.
+   const poke=(bank,addr,v)=>{write(0x4000,bank);write(addr,v);write(0x4000,3);};
+   const bytes=(a,n)=>Buffer.from(Array.from({length:n},(_,i)=>read(a+i)));
+   function snapshot(){
+     const blocks=[bytes(projectAddress,1399)];
+     for(const [bank,a,n] of [[3,0xa000,1284],[4,0xa000,2432],[1,0xa510,160],[2,0xbb00,64]]){
+       write(0x4000,bank);blocks.push(bytes(a,n));
+     }
+     write(0x4000,3);return Buffer.concat(blocks);
+   }
+   if(!drums){
+     write(projectAddress+512+ch*16+x,7);
+     poke(4,0xa000+16*ch+x,0x45);write(0xbf84+ch,2);
+     if(ch<2){
+       poke(4,0xa000+2399+2*ch,6);poke(1,0xa510+10*ch,0x32);
+       poke(1,0xa518+10*ch,2);write(0xbf5c+ch,5);
+     }else{
+       write(projectAddress+1281,6);poke(2,0xbb00,0x53);
+     }
+   }else{write(0xa000+16*4+x,0x59);write(symbols._drum_brush,2);}
+   const before=snapshot(),guard=symbols.s__HEAP;
+   for(let i=0;i<32;i++)write(guard+i,0xa5);
+   press("start");press("A");frames(50);press("start");check("playing",0);
+   const after=snapshot();
+   assert(drums?(after[1127]&2):after[ch*16+x],"onset missing");
+   if(!drums)assert.equal(after[1399+1284+16*ch+x],0x85);
+   function verify(dir,reference){
+     press("select",65);press(dir);
+     const actual=snapshot();
+     assert(actual.equals(reference),dir+" mismatch at "+actual.findIndex((v,i)=>v!==reference[i]));
+   }
+   verify("left",before);verify("right",after);
+   for(let i=0;i<32;i++)assert.equal(read(guard+i),0xa5,"stack guard "+i);
+   console.log("PASS live cell undo and redo",ch,before.length);return;
+ }
+ if(process.argv[3]==="rapidDrum"){
+   const piano=process.argv[4]==="piano",holdFrames=3,period=8;
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   check("page",7);check("pattern",0);check("cursor",0);check("rack_row",4);check("track",2);
+   if(piano){combo(["B","A"]);check("drum_piano",1);check("drum_kind",4);}
+   // Observe project.hits in WRAM. SRAM and the VRAM tile map are not safe
+   // to sample every frame. This measures edit commit latency, not DAC onset.
+   const base=projectAddress+1119,line=base+2*4,mask=()=>read(line)|(read(line+1)<<8);
+   const hits=()=>Array.from({length:160},(_,i)=>read(base+i)),before=hits();
+   assert.equal(mask(),0);press("start");check("playing",1);
+   frames(Number(process.argv[5]||0)); // optional start phase in video frames
+   let t=0,last=0,step=state("play_step"),skips=0,bits=0,x=0;
+   const commands=[],observed=[],gaps=[];
+   function tick(){
+     frames(1);t++;
+     const next=state("play_step");
+     if(next<16&&next!==step){
+       if(last)gaps.push(t-last);
+       skips+=((next-step+16)%16)-1;step=next;last=t;
+     }
+     const h=mask(),c=state("cursor");
+     if(h!==bits){observed.push([t,"A",h]);bits=h;}
+     if(c!==x){observed.push([t,c>x?"right":"left",c]);x=c;}
+   }
+   function tap(b,expected){
+     commands.push([t,b,expected]);
+     M["_set_joyp_"+b](e,1);
+     for(let i=0;i<period;i++){if(i===holdFrames)M["_set_joyp_"+b](e,0);tick();}
+   }
+   // Paint eight hits, then erase in reverse. No waits for UI completion.
+   for(let j=0;j<8;j++){if(j)tap("right",j);tap("A",(2<<j)-1);}
+   for(let j=7;j>=0;j--){if(j<7)tap("left",j);tap("A",(1<<j)-1);}
+   for(let i=0;i<30;i++)tick();
+   const delays={paint:[],erase:[],move:[]};
+   for(const [name,match] of [["hit",a=>a[1]==="A"],["move",a=>a[1]!=="A"]]){
+     const expected=commands.filter(match),actual=observed.filter(match);
+     assert.deepEqual(actual.map(a=>a.slice(1)),expected.map(a=>a.slice(1)),name+" sequence");
+     actual.forEach(([at],i)=>{
+       const dt=at-expected[i][0];assert(dt>0,"edit before input");
+       delays[name==="move"?name:i<8?"paint":"erase"].push(dt);
+     });
+   }
+   assert.deepEqual(hits(),before,"unchanged drum masks after erasing");
+   check("playing",1);check("nav",0);check("page",piano?1:7);check("pattern",0);check("cursor",0);
+   const stats={paint:Math.max(...delays.paint),erase:Math.max(...delays.erase),
+     move:Math.max(...delays.move),gap:Math.max(...gaps),skips,steps:gaps.length+1};
+   const report=JSON.stringify(stats);
+   // RC5 maxima over offsets 0..7, plus one frame for sampling jitter.
+   const limit=dmg?(piano?[20,23,14,13]:[13,14,7,15]):(piano?[14,15,11,11]:[9,9,5,12]);
+   assert.equal(skips,0,"step missing at frame resolution "+report);
+   assert(stats.steps>=34&&stats.steps<=38,"transport drift "+report);
+   assert(stats.paint<=limit[0]&&stats.erase<=limit[1]&&stats.move<=limit[2]&&stats.gap<=limit[3],"drum latency regression "+report);
+   console.log("PASS rapidDrum",report);return;
+ }
+
  if(process.argv.includes("rapidPaint")){
    press("down");press("A");press("A");finishSetup();bar(2);
    // Never poke cartridge RAM mid-frame. The editor can be copying a

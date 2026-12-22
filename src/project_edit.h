@@ -27,9 +27,9 @@ void remember_change(void){
     run(23,1);
     // Both history operations restore bank 3. Let live notes start between
     // the copies, before the editor writes the first byte of the new take.
-    if(page==1&&!nav&&playing){dirty=1;run(1,0);}
+    if((page==1||page==7)&&!nav&&playing){dirty=1;run(1,0);}
     run(11,3);
-    if(page==1&&!nav&&playing)run(1,0);
+    if((page==1||page==7)&&!nav&&playing)run(1,0);
     memcpy(EXUNDO,EX,EXTRA);memcpy(&undo_project,&project,sizeof(Project));undo_was_dirty=project_dirty;
     undo_valid=1;redo_valid=0;
 }

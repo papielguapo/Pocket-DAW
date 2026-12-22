@@ -75,12 +75,9 @@ void rack_input(uint8_t keys,uint8_t pressed){
     line=&project.hits[pattern][kind];bit=(uint16_t)1<<cursor;
     if(keys&J_A){
         if(pressed&J_A)paint_on=(*line&bit)==0;
-        remember_gesture();
-        if(paint_on){
-            if(*line&bit)return;
-            *line|=bit;LANE(pattern,kind)[cursor]=(LANE(pattern,kind)[cursor]&63)|(drum_brush<<6);
-            if(!playing&&!(pressed&J_A)){rack_fire(kind);preview_time=clock_read();}
-        }else{*line&=~bit;LANE(pattern,kind)[cursor]=0;}
+        if(paint_on&&(*line&bit)){remember_gesture();return;}
+        run(31,paint_on?17:18);
+        if(paint_on&&!playing&&!(pressed&J_A)){rack_fire(kind);preview_time=clock_read();}
     }
 }
 void fx_input(uint8_t keys,uint8_t pressed){

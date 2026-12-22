@@ -61,6 +61,7 @@ void polish(uint8_t op);
 uint8_t sampler_bank(uint8_t op);
 void worm_bank(uint8_t op);
 void pcm_fx_bank(uint8_t op);
+void live_edit(uint8_t op);
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
 void create_bank(uint8_t op);
@@ -72,7 +73,7 @@ uint8_t run(uint8_t bank,uint8_t op){
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
     if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
-    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else result=song_bank(op);
+    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;
 }
@@ -1096,13 +1097,7 @@ paint:
             }
             if(page==8)for(y=0;y<3;y++){memset(attributes+(4+3*y)*20,2+y,40);attributes[(5+3*y)*20+cursor+3]=1;}
             if(page==9){memset(attributes+140,1,20);memset(attributes+180,2,20);}
-            if(page==1)for(y=4;y<16;y++){
-                if(y==row+4)memset(attributes+y*20,1,4);
-                for(x=4;x<20;x++){
-                    uint16_t cell=(uint16_t)y*20+x;
-                    attributes[cell]=screen[cell]==100||screen[cell]==106?6:screen[cell]==107?2+track:x==cursor+4&&y==row+4?1:screen[cell]==109?6:screen[cell]==110?7:2+track;
-                }
-            }
+            if(page==1)run(31,20);
         }
         }
         if(nav<3)run(9,5);

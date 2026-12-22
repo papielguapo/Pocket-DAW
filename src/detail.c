@@ -269,9 +269,11 @@ static void overlay(uint8_t color){
     uint8_t x,t,n,a;
     uint16_t pos;
     if(drum_piano){
+        uint16_t hits=project.hits[pattern][drum_kind];
+        uint8_t *velocity=MIX->pat[pattern].velocity[3+drum_kind];
         PRO_BANK(4);
-        for(x=0;x<16;x++)if(project.hits[pattern][drum_kind]&(1u<<x)){
-            a=MIX->pat[pattern].velocity[3+drum_kind][x];
+        for(x=0;hits;x++,hits>>=1)if(hits&1){
+            a=velocity[x];
             if(!a||screen[64+x]==97)continue;
             if(color)attributes[64+x]=3;
             else tile(x+4,3,(a>>6)==1?28:(a>>6)==2?30:10);

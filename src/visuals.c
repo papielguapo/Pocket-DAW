@@ -125,14 +125,15 @@ static void slide_keys(void){
 }
 static void roll(uint8_t color){
     uint8_t i,x,c=drum_piano?4:colors[track];
+    uint8_t *cell=screen+84;
     if(!color){
         // Carry ghost notes through their actual lengths, under the active take.
         if(!(options&8))for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){
-            uint8_t end=0,pitch=0;
+            uint8_t end=0,pitch=0,*notes=project.notes[pattern][i],*lengths=project.lengths[pattern][i];
             for(x=0;x<16;x++){
                 uint16_t pos;
-                if(project.notes[pattern][i][x]){
-                    pitch=project.notes[pattern][i][x];end=x+project.lengths[pattern][i][x];
+                if(notes[x]){
+                    pitch=notes[x];end=x+lengths[x];
                 }
                 if(x>=end||pitch<floor_note||pitch>=floor_note+12)continue;
                 pos=20u*(15+floor_note-pitch)+4+x;
@@ -144,23 +145,24 @@ static void roll(uint8_t color){
         if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
         if(!(EX[0x1f82]&1)){set_bkg_data(167,10,roll_guides);EX[0x1f82]|=1;}
         if(!drum_piano&&track<3)run(23,42);
-        for(i=0;i<12;i++){
-            uint8_t *line=screen+84+20u*i;
+        // Walk only the 16 grid cells per row. The next four tiles are keys.
+        for(i=0;i<12;i++,cell+=4){
             if(playing&&!(i&3))run(1,0);
-            for(x=0;x<16;x++){
-                uint8_t v=line[x];
-                if(v==103)line[x]=x<15&&line[x+1]==107?172:171;
-                else if(v==107)line[x]=x==cursor&&i==row?175:x<15&&line[x+1]==107?173:174;
-                else if(v==110)line[x]=176;
-                else if(v==100||v==106)line[x]=169;
-                else if(v==108||v==109||v==111){
-                    if(i==row)line[x]=x%4?167:168;
-                    else if(x==cursor)line[x]=170;
-                }
+            for(x=0;x<16;x++,cell++){
+                uint8_t v=*cell;
+                if((v&252)==108){
+                    if(v==110)*cell=176;
+                    else if(i==row)*cell=(x&3)?167:168;
+                    else if(x==cursor)*cell=170;
+                }else if(v==100||v==106)*cell=169;
+                else if(v==103)*cell=x<15&&cell[1]==107?172:171;
+                else if(v==107)*cell=x==cursor&&i==row?175:x<15&&cell[1]==107?173:174;
             }
         }
     }
     if(color){
+        uint8_t *ink=attributes+84;
+        uint8_t focus=!playing&&EX[0x1f49]==1?2*(cursor&7):cursor;
         if(!drum_piano&&screen[49]==44&&screen[53]==54){
             memset(attributes+45,c,3);memset(attributes+49,0,3);
             memset(attributes+53,3,3);memset(attributes+57,1,2);
@@ -168,21 +170,17 @@ static void roll(uint8_t color){
         memset(attributes+60,8,20);
         memset(attributes+60,8+c,3);
         attributes[64+cursor]=9;
-        for(i=0;i<12;i++){
-            uint16_t pos=80u+i*20;
+        for(i=0;i<12;i++,cell+=4,ink+=4){
             if(playing&&!(i&3))run(1,0);
-            if(i==row)memset(attributes+pos,8+c,4);
-            for(x=4;x<20;x++){
-                uint8_t t=screen[pos+x];
-                if(t==103||t==107||t>=130&&t<=132)attributes[pos+x]=c;
-                if(t==104||(t>=18&&t<=20))attributes[pos+x]=1;
-                if(t>=171&&t<=174)attributes[pos+x]=c;
-                if(t==175)attributes[pos+x]=1;
-                if(t>=160&&t<=164)attributes[pos+x]=(x==((!playing&&EX[0x1f49]==1)?4+2*(cursor&7):cursor+4)&&i==row)?1:c;
-                if(t==176||t==110||t==169)attributes[pos+x]=6;
-                if(t==167||t==168)attributes[pos+x]=6;
-                if(t==170)attributes[pos+x]=c;
-                if(t==98)attributes[pos+x]=1;
+            if(i==row)memset(ink-4,8+c,4);
+            for(x=0;x<16;x++,cell++,ink++){
+                uint8_t t=*cell;
+                // Plain background cells already have the correct palette.
+                if((t&252)==108){if(t==110)*ink=6;continue;}
+                if((uint8_t)(t-167)<3||t==176)*ink=6;
+                else if((uint8_t)(t-170)<5||t==103||t==107||(uint8_t)(t-130)<3)*ink=c;
+                else if(t==98||t==104||t==175||(uint8_t)(t-18)<3)*ink=1;
+                else if((uint8_t)(t-160)<5)*ink=x==focus&&i==row?1:c;
             }
         }
         return;

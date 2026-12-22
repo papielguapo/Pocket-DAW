@@ -12,7 +12,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','fruit'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','fruit','live_edit'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
@@ -20,7 +20,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
     if ($unit -eq 'create') {$deps+=Get-Item src/designer.h,src/bass.h}
-    if ($unit -in 'songs','workflow','sampler','polish') {$deps+=Get-Item src/smp_save.h}
+    if ($unit -in 'songs','workflow','sampler','polish','live_edit') {$deps+=Get-Item src/smp_save.h}
     if ($unit -eq 'sampler') {$deps+=Get-Item src/detail.h,src/bass.h,src/live_scope.h}
     if ($unit -eq 'engine') {$deps+=Get-Item src/arp_table.h,src/mod_grid.h}
     if ($unit -eq 'visuals') {$deps+=Get-Item src/monitor.h,src/bass.h}

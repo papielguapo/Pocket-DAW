@@ -402,7 +402,7 @@ void perform_bank(uint8_t op){
     if(nav==28&&op<=2){run(22,133+op);return;}
     if(op==10){proarg=collision(proarg);return;}
     if(op==9){
-        if(playing&&!linkmode&&!nav&&!studio&&page==1&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place)run(23,9);
+        if(playing&&!linkmode&&!nav&&!studio&&(page==1||page==7)&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place)run(23,9);
         return;
     }
     if(op>=8){footer(op==8);return;}

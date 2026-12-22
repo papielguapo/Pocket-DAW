@@ -539,11 +539,12 @@ void arrangement(uint8_t op){
     memset(screen+320,0,40);
     if(page==1&&!(EX[0x1f82]&1))set_bkg_data(130,3,piano_digits);
     if(page==1&&drum_piano){
-        uint8_t x,n,r;
-        for(x=0;x<16;x++){
-            uint8_t m=LANE(pattern,drum_kind)[x];
-            r=m>>6;n=(m&63)?m&63:25;
-            if(r&&n>=floor_note&&n<floor_note+12&&(project.hits[pattern][drum_kind]&(1u<<x))){
+        uint8_t x,n,r,*lane=LANE(pattern,drum_kind);
+        uint16_t hits=project.hits[pattern][drum_kind];
+        for(x=0;hits;x++,hits>>=1){
+            if(!(hits&1)||!(r=lane[x]>>6))continue;
+            n=lane[x]&63;if(!n)n=25;
+            if(n>=floor_note&&n<floor_note+12){
                 uint8_t y=15+floor_note-n;
                 tile(4+x,y,(x==cursor&&y==4+row?17:129)+r);
             }

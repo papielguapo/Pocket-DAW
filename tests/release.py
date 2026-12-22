@@ -132,6 +132,15 @@ main
 latency
 livePaintPulse
 rapidPaint
+liveFeedback
+liveBeat
+liveCellUndo 0
+liveCellUndo 1
+liveCellUndo 2
+liveCellUndo 3
+liveCellUndo 4
+rapidDrum rack
+rapidDrum piano
 renameFlow
 renameNoise
 aliases

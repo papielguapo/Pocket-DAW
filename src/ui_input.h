@@ -14,7 +14,7 @@ void drum_edit(uint8_t keys,uint8_t pressed){
     dirty=1;
     if(keys&J_B){
         if(pressed!=J_B)b_used=1;
-        if(pressed&J_A){remember_gesture();*line&=~bit;*m=0;}
+        if(pressed&J_A)run(31,18);
         if((pressed&J_START)&&track==3){remember_gesture();project.song[14+(rack_row>>1)]^=1<<(rack_row&1);}
     }else if(pressed&J_START){transport();return;}
     else if(keys&J_SELECT){
@@ -36,8 +36,8 @@ void drum_edit(uint8_t keys,uint8_t pressed){
             return;
         }
         scan_rack();if(!rack_free())return;
-        remember_gesture();if(baridx)run(15,3);*line|=(uint16_t)1<<cursor;
-        m=LANE(pattern,drum_kind)+cursor;*m=(repeat_mode<<6)|(floor_note+11-row);
+        run(31,17);
+        m=LANE(pattern,drum_kind)+cursor;
     }
     if(!playing&&!(keys&J_B&&pressed&J_A)&&pressed!=J_B){
         silence();playing_mod=*m;rack_fire(drum_kind);playing_mod=0;preview_time=clock_read();
@@ -170,13 +170,10 @@ void edit(uint8_t keys,uint8_t pressed){
                 if(full&((uint16_t)1<<cursor))return;
             }
             if(page==1){if(!playable(floor_note+11-row)||tail())return;audition(floor_note+11-row);}
-            remember_gesture();if(page==2){clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
+            if(page==2){remember_gesture();clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
             else{
-                if(baridx)run(15,3);
-                if(!project.notes[pattern][track][cursor]&&track<3)run(18,22);
-                max=floor_note+11-row;project.notes[pattern][track][cursor]=max;
                 for(level=1;level<brush&&cursor+level<16&&!(track==2&&(full&((uint16_t)1<<(cursor+level))))&&!project.notes[pattern][track][cursor+level];level++);
-                project.lengths[pattern][track][cursor]=level;
+                run(31,level);
 
             }
         }

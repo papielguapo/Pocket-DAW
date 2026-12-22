@@ -236,7 +236,7 @@ static void quick_edit(uint8_t open){
 }
 // Copy only immutable undo data into a free history slot between input frames.
 // The slot stays unlisted until the next edit. A partial copy is never popped.
-#define STAGE_CHUNK 320u
+#define STAGE_CHUNK 960u
 static void stage_undo(void){
     uint8_t b=staged_bank,i,*list=wave_plot+1500;
     uint16_t n,off=staged_bytes;
@@ -257,10 +257,10 @@ static void stage_undo(void){
     // The previous undo project is immutable until history() consumes it.
     // Copy directly from WRAM while the vacant slot is mapped.
     if(off>=STAGE_SIDE){
-        n=STAGE_SIZE-off;if(n>STAGE_CHUNK)n=STAGE_CHUNK;
-        off-=STAGE_SIDE;
-        memcpy(EX+0x1308+off,(uint8_t*)&undo_project+off,n);
-        staged_bytes=staged_bytes+n;
+        // A single WRAM copy is cheaper than two 960-byte SRAM passes.
+        // A partial Project could never be reused by history().
+        memcpy(EX+0x1308,&undo_project,sizeof(Project));
+        staged_bytes=STAGE_SIZE;
         PRO_BANK(3);return;
     }
     PRO_BANK(3);

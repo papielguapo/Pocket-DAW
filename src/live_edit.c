@@ -95,6 +95,49 @@ static void drum(uint8_t add){
     cell[EXTRA]=old;
 }
 
+// Single-step drum notes have no sustain tails. Build the shaded columns
+// once in the backing strip, then copy them behind all twelve pitches.
+extern uint8_t piano_pitch[16];
+static void drum_grid(void){
+    static const uint8_t sharp[]={0,1,0,1,0,0,1,0,1,0,1,0};
+    uint8_t x,y,idx=(floor_note+10)%12,*base=screen+304,*line=screen+80;
+    for(x=0;x<16;x++){
+        if(piano_pitch[x])base[x]=169;
+        else if(x==cursor&&base[x])base[x]=170;
+    }
+    for(y=0;y<12;y++,line+=20){
+        line[0]=101+sharp[idx];
+        line[1]="CCDDEFFGGAAB"[idx]-32;
+        line[2]=idx?(sharp[idx]?3:0):17+(floor_note+10-y)/12;
+        if(y!=11)memcpy(line+4,base,16);
+        if(y==row){
+            line[3]=30;
+            for(x=0;x<16;x++)if(line[4+x]&&line[4+x]!=169)line[4+x]=(x&3)?167:168;
+            if(line[4+cursor])line[4+cursor]=98;
+        }
+        idx=idx?idx-1:11;
+    }
+    run(1,0);
+    for(x=0;x<16;x++){
+        y=floor_note+11-piano_pitch[x];
+        if(y<12)screen[84+20u*y+x]=x==cursor&&y==row?104:171;
+    }
+}
+
+// Drum hits have no ties or slide tails. During playback their final
+// palette can be assigned from the completed tiles in a single pass.
+static void drum_ink(void){
+    uint8_t x,y,*s=screen+84,*a=attributes+84;
+    for(y=0;y<12;y++,s+=4,a+=4){
+        if(!(y&3))run(1,0);
+        for(x=0;x<16;x++,s++,a++){
+            uint8_t v=*s;
+            *a=v==109||v==176||(uint8_t)(v-167)<3?6:4;
+        }
+    }
+    attributes[84+20u*row+cursor]=1;
+}
+
 // Apply the backing palette in a single pass, before the overlay layers.
 static void piano_ink(void){
     uint8_t *s=screen+84,*a=attributes+84,x,y,c=2+track;
@@ -112,7 +155,11 @@ static void piano_ink(void){
 }
 
 void live_edit(uint8_t op){
-    if(op==20)piano_ink();
+    if(op==21)drum_grid();
+    else if(op==20){
+        if(drum_piano&&playing&&!nav&&!selecting&&!phrase_place)drum_ink();
+        else piano_ink();
+    }
     else if(op==17||op==18)drum(op==17);
     else melodic(op);
 }

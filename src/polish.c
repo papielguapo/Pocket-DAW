@@ -89,7 +89,8 @@ static void join_points(void){
 // waveform workspace and upload once per edit, never on a playback tick.
 static void dot(uint8_t x,uint8_t y,uint8_t ink){
     uint8_t *p=wave_plot+((uint16_t)(y>>3)<<8)+((uint16_t)(x&248)<<1)+((y&7)<<1);
-    uint8_t bit=128>>(x&7);
+    static const uint8_t mask[]={128,64,32,16,8,4,2,1};
+    uint8_t bit=mask[x&7];
     if(ink&1)p[0]|=bit;else p[0]&=~bit;
     if(ink&2)p[1]|=bit;else p[1]&=~bit;
 }
@@ -106,6 +107,7 @@ static void graph(void){
         }
     }
     if(POINTS)interpolate(levels);
+    if(playing)run(1,0);
     memset(wave_plot,0,1536);
     for(j=0;j<6;j++){
         p=wave_plot+((uint16_t)j<<8);
@@ -118,6 +120,7 @@ static void graph(void){
     }
     last=heights[levels[0]];
     for(i=0;i<16;i++){
+        if(playing)run(1,0);
         y=heights[levels[i]];origin=last;
         for(j=1;j<=8;j++){
             x=i*8+j-4;
@@ -134,6 +137,7 @@ static void graph(void){
     for(x=125;x<128;x++)dot(x,last,3);
     if(!POINTS)return;
     for(i=0;i<16;i++){
+        if(playing&&!(i&1))run(1,0);
         wide=i==POS||i==PIN?3:1;
         x=i*8+4;y=heights[levels[i]];
         for(j=0;j<=2*wide;j++)for(v=0;v<=2*wide;v++){
@@ -201,6 +205,7 @@ static void menu_draw(uint8_t color){
     text(1,2,channels[t]);text(12,2,"VOLUME");
     memset(wave_plot,0,512);
     for(x=0;x<16;x++){
+        if(playing&&!(x&3))run(1,0);
         v=level_at(x);
         for(y=0;y<16;y++){
             uint8_t *p=wave_plot+((uint16_t)(y>>3)<<8)+x*16+2*(y&7);
@@ -209,6 +214,7 @@ static void menu_draw(uint8_t color){
         }
         tile(x+2,3,128+x);tile(x+2,4,144+x);
     }
+    if(playing)run(1,0);
     set_bkg_data(128,32,wave_plot);
     if(POINTS==3){
         text(3,7,"RESET VOLUME?");
@@ -282,7 +288,12 @@ static void draw(uint8_t color){
     }
     memset(screen+20,0,340);
     text(1,1,POINTS?"VOLUME CURVE":"LFO");text(14,1,"PAT");number(17,1,pattern+1);
-    graph();set_bkg_data(128,96,wave_plot);
+    graph();
+    for(x=0;x<96;x+=16){
+        if(playing)run(1,0);
+        set_bkg_data(128+x,16,wave_plot+16u*x);
+    }
+    if(playing)run(1,0);
     for(y=3,v=128;y<9;y++)for(x=2;x<18;x++)tile(x,y,v++);
     if(POINTS){
         text(1,2,TRACK_ID==3?"DRUMS":TRACK_ID==2?"BASS":TRACK_ID?"MELODY":"HARMONY");

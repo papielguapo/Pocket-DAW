@@ -138,12 +138,15 @@ static void roll(uint8_t color){
                 if(x>=end||pitch<floor_note||pitch>=floor_note+12)continue;
                 pos=20u*(15+floor_note-pitch)+4+x;
                 // The 130..132 tiles are actual notes with repeats, never blanks.
-                if((screen[pos]>=108&&screen[pos]<=111)||screen[pos]==100||screen[pos]==106)screen[pos]=110;
+                if(playing&&drum_piano){
+                    if((uint8_t)(screen[pos]-108)<4||(uint8_t)(screen[pos]-167)<4)screen[pos]=176;
+                }else if((screen[pos]>=108&&screen[pos]<=111)||screen[pos]==100||screen[pos]==106)screen[pos]=110;
             }
         }
         text(0,3,"S");number(1,3,cursor+1);
         if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
         if(!(EX[0x1f82]&1)){set_bkg_data(167,10,roll_guides);EX[0x1f82]|=1;}
+        if(playing&&drum_piano)return; // drum_grid has drawn the guides
         if(!drum_piano&&track<3)run(23,42);
         // Walk only the 16 grid cells per row. The next four tiles are keys.
         for(i=0;i<12;i++,cell+=4){
@@ -170,6 +173,11 @@ static void roll(uint8_t color){
         memset(attributes+60,8,20);
         memset(attributes+60,8+c,3);
         attributes[64+cursor]=9;
+        if(playing&&drum_piano){
+            // The common keyboard pass clears the left edge after drum_ink.
+            memset(attributes+80+20u*row,8+c,4);
+            return;
+        }
         for(i=0;i<12;i++,cell+=4,ink+=4){
             if(playing&&!(i&3))run(1,0);
             if(i==row)memset(ink-4,8+c,4);

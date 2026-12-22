@@ -105,7 +105,8 @@ static const uint8_t fader_art[]={
 // Five tile rows in the existing waveform buffer. The hold is illustrative.
 static void env_dot(uint8_t x,uint8_t y,uint8_t ink){
     uint8_t *p=wave_plot+((uint16_t)(y>>3)<<8)+((uint16_t)(x&248)<<1)+((y&7)<<1);
-    uint8_t b=128>>(x&7);
+    static const uint8_t mask[]={128,64,32,16,8,4,2,1};
+    uint8_t b=mask[x&7];
     if(ink&1)p[0]|=b;else p[0]&=~b;
     if(ink&2)p[1]|=b;else p[1]&=~b;
 }
@@ -115,11 +116,13 @@ static void env_graph(uint8_t *a,uint8_t r,uint8_t c){
     px[0]=2;px[1]=7+2*(a[1]&15);px[2]=px[1]+6+2*(a[2]&15);
     px[3]=119-2*(a[4]&15);px[4]=124;
     py[0]=py[4]=36;py[1]=3;py[2]=py[3]=34-2*(a[3]&15);
+    MIX_AUDIO_YIELD();
     memset(wave_plot,0,1280);
-    for(x=4;x<128;x+=8)for(y=4;y<40;y+=8)env_dot(x,y,1);
+    for(j=0;j<80;j++)wave_plot[16u*j+8]=8;
     for(i=1;i<=4;i++){
         h=py[i-1]*128;inc=((int16_t)py[i]-py[i-1])*128/(px[i]-px[i-1]);
         for(x=px[i-1];x<px[i];x++,h+=inc){
+            if(!(x&7))MIX_AUDIO_YIELD();
             y=(h+64)>>7;
             if(!(x&1))for(j=y+3;j<38;j+=3)env_dot(x,j,1);
             k=(h+inc+64)>>7;
@@ -128,6 +131,7 @@ static void env_graph(uint8_t *a,uint8_t r,uint8_t c){
         }
     }
     for(i=1;i<=4;i++){
+        MIX_AUDIO_YIELD();
         v=r==i?3:2;
         for(x=px[i]-v;x<=px[i]+v;x++)for(y=py[i]-v;y<=py[i]+v;y++)
             env_dot(x,y,x==px[i]-v||x==px[i]+v||y==py[i]-v||y==py[i]+v?3:r==i?2:0);
@@ -144,7 +148,11 @@ static void env_graph(uint8_t *a,uint8_t r,uint8_t c){
         }
     }
     wave_plot[1432]=wave_plot[1433]=255;
-    set_bkg_data(128,90,wave_plot);
+    for(i=0;i<90;i+=15){
+        MIX_AUDIO_YIELD();
+        set_bkg_data(128+i,15,wave_plot+16u*i);
+    }
+    MIX_AUDIO_YIELD();
     for(y=0;y<5;y++)for(x=0;x<16;x++){
         tile(x+2,y+3,128+16*y+x);
         attributes[62+20*y+x]=r&&x*8<=px[r]&&x*8+7>=px[r-1]?1:c;

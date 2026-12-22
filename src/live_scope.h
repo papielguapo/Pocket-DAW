@@ -25,7 +25,10 @@ static const uint8_t live_tiles[]={
 };
 #undef SEG
 static void live_scope_init(void){
-    set_bkg_data(129,34,live_tiles);
+    set_bkg_data(129,17,live_tiles);
+    MIX_AUDIO_YIELD();
+    set_bkg_data(146,17,live_tiles+272);
+    MIX_AUDIO_YIELD();
     run(11,29);
 }
 static void live_scope_draw(void){
@@ -38,6 +41,7 @@ static void live_scope_draw(void){
     }
     for(y=0;y<6;y++)memset(screen+61+20*y,129,18);
     for(x=0;x<18;x++){
+        if(x==6||x==12)MIX_AUDIO_YIELD();
         k=(x&7)*4;
         if(pcm){
             int16_t raw;

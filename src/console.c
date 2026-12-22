@@ -401,12 +401,16 @@ static void slide_panel(uint8_t color){
     uint16_t bits;GET_SLIDES(bits,pattern,track);
     if(track==2&&project.inst[2].wave==3)run(17,12);
     else for(x=0;x<16;x++)wave_plot[50+x]=project.lengths[pattern][track][x]*8;
+    if(playing)run(1,0);
     set_bkg_data(146,sizeof(note_tiles)/16,note_tiles);
     memset(screen+20,0,340);
     text(1,1,"NOTE LANES");text(13,1,"STEP");number(17,1,cursor+1);
     text(1,2,track==0?"PU1 SLIDE":track==1?"PU2 SLIDE":project.inst[2].wave==3?"808 SLIDE":"BASS SLIDE");text(13,2,!h?"EMPTY":(bits&(1u<<head))?"ON":"OFF");
     text(2,4,"1   2   3   4");tile(2+cursor,4,30);
-    for(x=0;x<16;x++)for(y=5;y<=10;y++)tile(x+2,y,x==cursor?130:(x&3)?128:129);
+    for(x=0;x<16;x++){
+        if(playing&&!(x&3))run(1,0);
+        for(y=5;y<=10;y++)tile(x+2,y,x==cursor?130:(x&3)?128:129);
+    }
     for(x=0;x<16;x++){
         if(!(p=notes[x]))continue;
         y=p>h+3?5:p+2<h?10:8+h-p;

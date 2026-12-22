@@ -734,16 +734,22 @@ void trigger(uint8_t ch, uint8_t note) {
         }
         route(pulse?0:ch,pan[ch]);
         osc_note=note;
-        CRITICAL { borrowed[ch]=0;set_sample(ch,in->wave-3); pcm_position[ch]=0; pcm_fraction[ch]=0; pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1]; pcm_gain[ch]=vol<<4;if(ch==2&&in->wave==3)run(22,0); pcm_active[ch]=1; }
+        // A bank call ends with EI. Hold the replacement voice inactive
+        // until its descriptor, gain and envelope are all ready for the ISR.
+        CRITICAL {reps[ch]=0;pcm_active[ch]=0;}
+        borrowed[ch]=0;set_sample(ch,in->wave-3);
+        pcm_position[ch]=0;pcm_fraction[ch]=0;
+        pcm_stride[ch]=in->wave==3?pcm_tuning[note-1]:pcm_drum_tuning[note-1];
+        pcm_gain[ch]=vol<<4;
         if(ch==2&&in->wave==3){
+            run(22,0);
             run(12,12);
-            CRITICAL {
-                target=pcm_stride[2];
-                if(glide&&prev_pitch&&target!=prev_pitch){pcm_stride[2]=prev_pitch;porta=glide<<2;}
-                prev_pitch=target;bass_env=bass_age=(env_active&4)?0:decay;
-                bass_gain((env_active&4)?0:vol);
-            }
+            target=pcm_stride[2];
+            if(glide&&prev_pitch&&target!=prev_pitch){pcm_stride[2]=prev_pitch;porta=glide<<2;}
+            prev_pitch=target;bass_env=bass_age=(env_active&4)?0:decay;
+            bass_gain((env_active&4)?0:vol);
         }
+        pcm_active[ch]=1;
         return;
     }
     route(pulse?0:ch,pan[ch]);
@@ -839,13 +845,20 @@ void rack_fire(uint8_t kind){
         return;
     }
     route(2,pan[3+kind]);
+    // Build the new drum gain table with interrupts enabled. The old
+    // retrigger must not re-arm this slot while its bank is being changed.
+    CRITICAL {reps[voice]=0;pcm_active[voice]=0;}
+    borrowed[voice]=1;set_sample(voice,kind);
+    pcm_position[voice]=0;pcm_fraction[voice]=0;
+    pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];
+    pcm_gain[voice]=vol<<4;
+    if(kind)run(22,kind);
     CRITICAL {
         if(!bypass_duck&&kind&&playing&&pcm_active[2]&&!borrowed[2]&&pcm_kind[2]==0&&remaining[2]){
             cross_target=4;if(instant_duck)cross_mix=4;
         }else cross_target=cross_mix=0;
         native_ramp=0;
-        borrowed[voice]=1;set_sample(voice,kind);pcm_position[voice]=0;pcm_fraction[voice]=0;
-        pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];pcm_gain[voice]=vol<<4;if(kind)run(22,kind);pcm_active[voice]=!schedule_hit(voice);
+        pcm_active[voice]=!schedule_hit(voice);
     }
     hit_count++;
 }
@@ -922,16 +935,21 @@ static void advance_transport(void) {
 }
 
 static uint8_t last_mod_frame;
+// These views can spend many timer ticks rasterizing a graph. Schedule
+// the envelope and pitch updates by VBlank even while the frame is built.
+static uint8_t timed_view(void){
+    return nav==7||nav==18||nav==31||(nav==6&&mixpage)||(studio&&tab==12)||(!nav&&page==5);
+}
 // Only at bank-neutral boundaries, with VBK=0. Dirty prevents sequencer
 // marker writes while the new frame is incomplete. Keep clock owners and
 // screens with step callbacks on their original path.
 static void service_display(void) {
-    if(!playing||!dirty||linkmode||live||dj_next||nav==18||nav==27)return;
+    if(!playing||!dirty||linkmode||live||dj_next||nav==27)return;
     if(EX[0x1f88]&&!song_mode)return;
     if((uint16_t)(clock_read()-consumed)>=2)advance_transport();
     // Keep envelopes and pitch tables moving through long wave previews.
     // Rate-limit by VBlank, not by the number of columns or CPU speed.
-    if((nav==7||(nav==6&&mixpage))&&
+    if(timed_view()&&
        (uint8_t)(sys_time-last_mod_frame)>=(_cpu==CGB_TYPE?1:2)){
         last_mod_frame=(uint8_t)sys_time;
         if(env_active)run(12,1);
@@ -991,6 +1009,8 @@ void draw(void) {
             base[x]=piano_pitch[x]?(x%4?100:106):
                 (full&bit)?0:!(x%4)?111:(x&4)?108:109;
         }
+        if(drum_piano&&playing&&!nav&&!selecting&&!phrase_place)run(31,21);
+        else{
         // Adjacent keys descend by one semitone. Only wrap once per octave.
         idx=(floor_note+10)%12;
         for(y=0;y<12;++y) {
@@ -1017,6 +1037,7 @@ void draw(void) {
             tile(4+x,4+y,v);
         }
         }
+        }
     } else if(page==2) {
         run(9,2);
     } else if(page==3) {
@@ -1038,7 +1059,7 @@ void draw(void) {
     // drum_grid builds both occupancy masks. Editing checks collisions separately.
     if(page==8)draw_fx();if(page==7){service_display();run(15,4);}
     if(page==5){
-        plot_wave();
+        run(9,10);
         for(y=0;y<8;++y)for(x=0;x<16;++x)tile(x+2,y+4,128+y*16+x);
         text(2,3,"YOUR WAVE - 32PT");
         text(2,13,"PT");number(5,13,wave_cursor+1);text(9,13,"LEVEL");number(15,13,wave_level(wave_cursor));
@@ -1176,7 +1197,7 @@ void main(void) {
         }
         if(env_active)run(12,1);
         if(playing&&(_cpu==CGB_TYPE||!(ticks&4))&&
-           ((nav!=7&&!(nav==6&&mixpage))||last_mod_frame!=(uint8_t)sys_time)){
+           (!timed_view()||last_mod_frame!=(uint8_t)sys_time)){
             last_mod_frame=(uint8_t)sys_time;
             run(10,1);
         }

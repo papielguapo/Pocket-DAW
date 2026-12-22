@@ -604,7 +604,8 @@ void desktop(uint8_t op){
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav==1){run(18,9+op);return;}
-    if(op==2&&page==1&&!nav&&(drum_piano||track>=2))run(18,15);
+    if(op==2&&page==1&&!nav&&(drum_piano||track>=2)&&
+       !(drum_piano&&playing&&!selecting&&!phrase_place))run(18,15);
     if(nav>=3){
         if(nav==4||nav==21)run(17,op);else if(nav==19)run(16,12+op);else if(nav==18)run(16,op);else if(nav==17)run(11,22+op);else if(nav==16)run(10,op+6);else if(nav==15)run(26,op);else if(nav==14)dj_panel(op);else if(nav==6||nav==7)run(14,op);
         else if(nav==8||nav==10||nav==11)run(15,op);

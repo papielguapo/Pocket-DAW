@@ -111,15 +111,86 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="navStress7"){
+   // Fixed 24-second route. Only the bass plays, so silence cannot hide behind
+   // another voice. Four contiguous low 808s avoid natural tail gaps.
+   const mode=process.argv[4]||"route",bpm=Number(process.argv[5]||150),p=projectAddress;
+   assert(["route","osc","idle"].includes(mode)&&[150,240].includes(bpm));
+   press("down");press("A");press("A");finishSetup();
+   write(p+1035,3);write(p+1048,0);write(p+1056,1);write(p+1057,bpm);write(symbols._song_mode,1);
+   for(let ch=0;ch<4;ch++)write(p+1075+8*ch,0);
+   for(const j of [0,4,8,12]){write(p+32+j,13);write(p+544+j,4);}
+   const project=()=>Buffer.from(Array.from({length:1143},(_,i)=>read(p+i))),before=project();
+   const route=("down down A down down down A B B left B up up "+
+     "select right A down up B right A B right A B right A B right right A B right right right A").split(" ");
+   const seq=mode==="osc"?["down","down",...Array(35).fill(["left","B"]).flat()]:route;
+   const framesRun=1440,gaps=[],views=new Map(),audio=process.env.POCKET_NAV_AUDIO?[]:null;
+   press("start");check("playing",1);
+   let last=0,step=state("play_step"),skips=0,pcm=0,off=0,maxOff=0,sample=-1,flat=0,maxFlat=0,blocks=0;
+   let longest=0,worst="",missed=[];
+   for(let f=1;f<=framesRun;f++){
+     const at=(f-1)%20,b=seq[Math.floor((f-1)/20)%seq.length];
+     if(mode!=="idle"&&(at===0||at===5))M["_set_joyp_"+b](e,at===0?1:0);
+     const goal=M._emulator_get_ticks_f64(e)+70224;
+     while(M._emulator_get_ticks_f64(e)<goal){
+       const ev=M._emulator_run_until_f64(e,goal);assert(!(ev&24),"CPU stopped");
+       if(ev&2){
+         const a=M._get_audio_buffer_ptr(e),buf=M.HEAPU8;blocks++;
+         if(audio)audio.push(Buffer.from(buf.subarray(a,a+4096)));
+         for(let j=a;j<a+4096;j+=2){
+           const pair=buf[j]+(buf[j+1]<<8);
+           flat=sample===pair?flat+1:0;maxFlat=Math.max(maxFlat,flat);sample=pair;
+         }
+       }
+     }
+     assert.equal(state("playing"),1);
+     const nav=state("nav"),view=state("studio")?"OSC":nav===6&&state("mixpage")===2?"FX":nav+"/"+state("page");
+     if(read(symbols._pcm_active+2)){views.set(view,(views.get(view)||0)+1);pcm++;off=0;}
+     else maxOff=Math.max(maxOff,++off);
+     const next=state("play_step");
+     if(next<16&&next!==step){
+       const skip=((next-step+16)%16)-1;
+       if(skip)missed.push([f,view,step,next]);
+       if(last){gaps.push(f-last);if(f-last>longest){longest=f-last;worst=view;}}
+       skips+=skip;step=next;last=f;
+     }
+   }
+   if(audio)fs.writeFileSync(process.env.POCKET_NAV_AUDIO,Buffer.concat(audio));
+   const flatMs=Math.round(maxFlat/44.1),steps=gaps.length+1;
+   const stats={mode,bpm,steps,skips,longest,worst,late:gaps.filter(g=>g>9).length,
+     pcm,maxOff,flatMs,blocks,views:[...views],missed:missed.slice(0,6)};
+   const report=JSON.stringify(stats);console.log(report);
+   frames(90);assert(before.equals(project()),"navigation modified the project");
+   check("nav",0);check("page",0);check("studio",0);check("track",mode==="osc"?2:0);
+   if(mode==="route")for(const v of ["5/0","FX","OSC","7/0","0/1","0/2","6/0","16/0"])
+     assert(views.get(v)>=8,"screen never active with PCM: "+v);
+   if(mode==="osc")assert(views.get("OSC")>400);
+   assert(blocks>490&&pcm>framesRun*.9&&maxOff<=2&&flatMs<=(dmg?38:24),"PCM continuity");
+   assert.equal(skips,0,"step missing at video frame resolution");
+   assert(Math.abs(steps-Math.round(framesRun*70224*bpm/15/4194304))<=2,"transport drift");
+   assert(longest<=(mode==="idle"?8:dmg?18:12),"late sequencer during navigation");
+   console.log("PASS navStress7",report);return;
+ }
  if(process.argv[3]==="navAudio"){
    const mode=process.argv[4]||"rack";
    const seq=mode==="bassFxOpen"?["A","B"]:mode==="windows"?["select","right","right","left","left","B"]:
+     ["env","lfo"].includes(mode)?["down","down","up","up"]:
+     mode==="curve"?["left","left","right","right"]:
      mode==="switch"?["select","right","right","A","B"]:
      ["playlist","mixer","piano"].includes(mode)?["right","right","left","left"]:
      ["down","down","down","up","up","up"];
    if(mode==="bassFxOpen"){
      write(projectAddress+1035,3);go("down",2);press("A");check("nav",5);go("down",3);
    }
+   if(mode==="env"){
+     press("A");go("down",2);press("A");check("tab",12);press("select");check("mod_page",4);
+   }
+   if(mode==="curve"||mode==="lfo"){
+     press("A");go("down",7);press("A");check("nav",31);
+     if(mode==="lfo")go("down",2);
+     press("A");
+   }
+   const initialView=[state("nav"),state("studio"),state("tab"),state("mod_page")];
    if(mode==="playlist")bar(3);
    if(mode==="browser"){bar(1);check("nav",7);}
    if(mode==="bassBrowse"){go("down",2);bar(1);check("nav",7);}
@@ -171,6 +242,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    // 150 BPM, four steps per beat, using the physical frame duration.
    assert(Math.abs(stats.steps-Math.round(1440*cycles*70224*10/4194304))<=2,"unexpected transport drift");
    assert(stats.max<=(mode==="idle"?8:dmg?17:12),"late transport during navigation");
+   if(["env","curve","lfo"].includes(mode)){
+     assert.deepEqual([state("nav"),state("studio"),state("tab"),state("mod_page")],initialView);
+     assert(stats.max<=(dmg?12:9),"late transport while drawing graphs");
+   }
    if(mode==="windows"||mode==="switch")assert(views.size>1);
    if(mode==="bassFxOpen"){
      assert.deepEqual([...views].sort(),["5/0","6/0"],"FX backtracking drifted out of Instrument");

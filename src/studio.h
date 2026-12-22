@@ -52,6 +52,9 @@ typedef struct{
 
 #define MIX ((Mix *)0xA000)
 #define PRO_BANK(n) (*(volatile uint8_t*)0x4000=(n))
+// Only for display code entered with MIX in SRAM bank 4. The transport
+// and its modulator require the live project scratch bank (3).
+#define MIX_AUDIO_YIELD() do{if(playing){PRO_BANK(3);run(1,0);PRO_BANK(4);}}while(0)
 extern Project project;
 extern uint8_t floor_note,page,pattern,track,cursor,row,octave,playing,song_mode,play_pattern,play_step,song_pos;
 extern uint8_t tools_open,confirm_action,sound_dialog,dirty,gate_closed,remaining[4],screen[360],attributes[360];

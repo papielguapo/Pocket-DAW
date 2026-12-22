@@ -300,7 +300,7 @@ partial class Kit {
         base.Dispose(disposing);
     }
     Kit(string sandbox){
-        Text="Pocket DAW Studio   •   RC6";AutoScaleMode=AutoScaleMode.None;
+        Text="Pocket DAW Studio   •   RC7";AutoScaleMode=AutoScaleMode.None;
         DoubleBuffered=true;ResizeRedraw=true;BackColor=C(Ink);KeyPreview=true;
         StartPosition=FormStartPosition.CenterScreen;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);badge=StudioBadge();
@@ -330,7 +330,7 @@ partial class Kit {
         OpenArchive(null);
         using(var stream=typeof(Kit).Assembly.GetManifestResourceStream("factory.gb")){
             if(stream==null)throw new FileNotFoundException("Missing factory bank.");
-            using(var br=new BinaryReader(stream))SetRom(br.ReadBytes((int)stream.Length),"Pocket-DAW-RC6.gb");
+            using(var br=new BinaryReader(stream))SetRom(br.ReadBytes((int)stream.Length),"Pocket-DAW-RC7.gb");
         }
     }
     [STAThread] static void Main(string[] args){

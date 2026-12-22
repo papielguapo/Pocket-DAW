@@ -526,7 +526,31 @@ static void step_panel(uint8_t color){
         else if(nav==8&&track<2&&(choice==9||choice==10))run(26,18);else run(23,41);
     }
 }
+extern uint8_t wave_cursor;
+static void plot_wave(void){
+    uint8_t col,y,left,right,a,b,grid,base;
+    uint8_t *dst;
+    // Render one 16-tile row (256 bytes) at a time. The entire
+    // 2048-byte grid would overwrite project notes past PLOT_BYTES.
+    for(base=0;base<64;base+=8){
+        dst=wave_plot;
+        for(col=0;col<16;++col){
+            uint8_t pair=project.user_wave[col];
+            a=63-(pair>>4)*4;b=63-(pair&15)*4;
+            for(y=base;y!=(uint8_t)(base+8);++y){
+                grid=(y%16)==15?1:0;
+                left=y>=a?(wave_cursor==(uint8_t)(col*2)?3:2):grid;
+                right=y>=b?(wave_cursor==(uint8_t)(col*2+1)?3:2):grid;
+                *dst++=((left&1)?0xF0:0)|((right&1)?15:0);
+                *dst++=((left&2)?0xF0:0)|((right&2)?15:0);
+            }
+        }
+        if(playing)run(1,0);
+        set_bkg_data(128+base*2,16,wave_plot);
+    }
+}
 void studio_bank(uint8_t op){
+    if(op==10){plot_wave();return;}
     if(op==8||op==9){step_panel(op==9);return;}
     if(op==7){assign_drum();return;}
     if(op==6)meters(1);if(op==4)trim();if(op==5)finish();if(!op)input();

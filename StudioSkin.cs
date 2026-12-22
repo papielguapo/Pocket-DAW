@@ -151,7 +151,7 @@ partial class Kit {
         var t=focus>=0&&focus<targets.Count?targets[focus]:Under(pointer);
         string hint=notice!=""?notice:t!=null?t.Hint:currentView==0?"SPACE  Play    A/B  Compare    CTRL+Z  Undo    ENTER  Apply":a?"Select a slot to import, extract or reorder songs.":"Choose a file when prompted. Exports always use a new file.";
         Txt(hint,307,702,764,34,15,notice!=""?Green:Aqua,-1);
-        Txt("RC6  /  WIN",1066,702,118,34,15,Dim,1);
+        Txt("RC7  /  WIN",1066,702,118,34,15,Dim,1);
     }
     protected override void OnPaintBackground(PaintEventArgs e){}
     protected override void OnPaint(PaintEventArgs e){DrawDesk(e.Graphics,ClientSize);}
@@ -411,7 +411,7 @@ partial class Kit {
         Txt("Choose files for each conversion. The slot applies to .sav files only.",350,130,810,40,17,Blue,-1);
         string[] titles={"MIDI SEQUENCES","FL STUDIO 26","LSDj TRANSFER","AUDIO RENDER"};
         string[] info={"Type 0 / 1   •   Quantized steps","Use Pattern 1 and keep the channel names.","Experimental   /   Note and rhythm transfer","Stereo mix + PU1, PU2, WAV and NOISE stems"};
-        string[] extraInfo={"Open a MIDI file or export a song from a SAV.","Build a project with your ROM's instruments.","Check the result in both trackers before use.","Requires Node.js and matching RC6 ROM symbols."};
+        string[] extraInfo={"Open a MIDI file or export a song from a SAV.","Build a project with your ROM's instruments.","Check the result in both trackers before use.","Requires Node.js and matching RC7 ROM symbols."};
         string[][] names={new[]{"IMPORT MIDI","EXPORT MIDI"},new[]{"EXPORT FLP","TEMPLATE","IMPORT FLP"},new[]{"LSDj > POCKET","POCKET > LSDj"},new[]{renderBusy?"RENDERING...":"EXPORT 5 WAV FILES"}};
         string[][] keys={new[]{"midiIn","midiOut"},new[]{"flOut","flTemplate","flIn"},new[]{"lsIn","lsOut"},new[]{"render"}};
         for(int i=0;i<4;i++){

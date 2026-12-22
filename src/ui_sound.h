@@ -86,26 +86,6 @@ static void choose_sound(void) {
         open_piano();audition(25);
     }
 }
-static void plot_wave(void){
-    uint8_t col,y,left,right,a,b,grid,base;
-    uint8_t *dst;
-    // Render one 16-tile row (256 bytes) at a time. The entire
-    // 2048-byte grid would overwrite project notes past PLOT_BYTES.
-    for(base=0;base<64;base+=8){
-        dst=wave_plot;
-        for(col=0;col<16;++col){
-            a=63-wave_level(col*2)*4;b=63-wave_level(col*2+1)*4;
-            for(y=base;y!=(uint8_t)(base+8);++y){
-                grid=(y%16)==15?1:0;
-                left=y>=a?(wave_cursor==(uint8_t)(col*2)?3:2):grid;
-                right=y>=b?(wave_cursor==(uint8_t)(col*2+1)?3:2):grid;
-                *dst++=((left&1)?0xF0:0)|((right&1)?15:0);
-                *dst++=((left&2)?0xF0:0)|((right&2)?15:0);
-            }
-        }
-        set_bkg_data(128+base*2,16,wave_plot);
-    }
-}
 static void draw_sound_dialog(void){
     uint8_t x,y,first=(sound_choice/6)*6,item;
     for(y=3;y<=15;++y)for(x=1;x<19;++x)tile(x,y,0);

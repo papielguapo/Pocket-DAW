@@ -160,6 +160,7 @@ static void lanes(uint8_t color){
         for(x=0;x<16;x++)for(y=3;y<=14;y++){
             uint16_t pos=20*y+x+2;
             uint8_t id=screen[pos];
+            if(playing&&y==3&&!(x&3))run(1,0);
             attributes[pos]=x==cursor?1:y==9?8:id==131?3:id==139||id==138?2:
                 id>=133&&id<=135?(y<11?1:2):6;
         }
@@ -185,6 +186,7 @@ static void lanes(uint8_t color){
         if(selected_range()){lo=sel_start<sel_end?sel_start:sel_end;hi=sel_start>sel_end?sel_start:sel_end;}
         wave_plot[32]=tool;wave_plot[33]=notice;
         for(x=0;x<16;x++){
+            if(playing&&!(x&3))run(1,0);
             v=active(x)?(tool==9?"ALRC"[read_level(x)>>6]-32:97):0;
             wave_plot[x]=v;
             if(x>=lo&&x<=hi){
@@ -196,6 +198,7 @@ static void lanes(uint8_t color){
         run(14,6);return;
     }
     for(x=0;x<16;x++){
+        if(playing&&!(x&3))run(1,0);
         tile(x+2,9,x==cursor?30:x%4?140:17+(x>>2));
         for(y=3;y<=8;y++)tile(x+2,y,x==cursor?130:(x&3)?128:129);
         for(y=10;y<=14;y++)tile(x+2,y,(tool==1||tool==9)&&y==12?137:136);

@@ -59,7 +59,7 @@ static void air_tick(void){
     }
 }
 // The timer reads the same descriptor layout from WRAM as from the ROM kit.
-// Called inside trigger's critical section before publishing the new voice.
+// Called while the replacement voice is inactive, before publication.
 extern volatile uint16_t pcm_index[4];
 extern uint16_t bass_offset;
 uint16_t bass_sample_size(void);

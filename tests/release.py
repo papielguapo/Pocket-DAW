@@ -148,6 +148,13 @@ legacyAliases
 rowEdit
 myTemplates
 navAudio idle
+navAudio env
+navAudio curve
+navAudio lfo
+navStress7 route 150
+navStress7 route 240
+navStress7 osc 150
+navStress7 osc 240
 navAudio rack
 navAudio windows
 navAudio switch

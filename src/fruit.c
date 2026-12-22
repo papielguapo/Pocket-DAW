@@ -8,7 +8,7 @@
 #define moved (*(uint16_t *)(wave_plot+496))
 #define worm_level (wave_plot[499]) // 0 = classic, 1..5 = challenge
 #define WALL 149
-#define TARGET 11u
+#define TARGET (10u*worm_level)
 #define no_walls wave_plot[481]
 #define NEXT_DELAY 640u // 2.5 seconds at the shared 256 Hz clock
 #define unlocked wave_plot[478]
@@ -35,7 +35,7 @@ static const uint8_t worm_art[]={
     8,8,8,8,8,8,8,8,15,15,0,0,0,0,0,0,
     8,8,8,8,8,8,8,8,248,248,0,0,0,0,0,0,
     0,0,60,126,255,255,255,255,255,255,126,255,0,126,0,0,
-    14,14,24,24,102,102,255,255,255,255,126,255,60,126,0,60,
+    12,12,24,24,102,102,223,255,191,255,126,255,60,126,0,60,
     60,60,126,126,255,255,255,255,255,255,126,255,60,126,0,60,
     102,102,255,255,153,153,0,24,126,126,126,126,60,126,0,60,
     102,102,51,51,51,51,102,126,126,126,126,126,60,126,0,60,
@@ -50,23 +50,9 @@ static const uint8_t worm_art[]={
     0,0,248,248,252,252,254,254,254,254,254,254,0,254,0,126,
     126,126,254,254,254,254,254,254,254,254,252,252,0,248,0,0,
     // 149: inset square with a bright lip, distinct from round fruit.
-    0,126,126,255,66,253,94,225,94,225,126,129,255,129,126,0
+    0,126,0,255,126,129,126,129,126,129,126,129,255,0,126,0
 };
 
-// Each pair describes one run of solid tiles. Space at (3..9,6) is
-// reserved for the starting worm and fruit on every board. The complete
-// outer ring is free, even when No Walls is toggled during a run.
-#define HOR(x,y,n) (uint8_t)((y)*18u+(x)),(n)
-#define VER(x,y,n) (uint8_t)((y)*18u+(x)),(uint8_t)(128u+(n))
-static const uint8_t lines[]={HOR(6,3,6),HOR(6,8,6),255u};
-static const uint8_t gates[]={VER(4,1,4),VER(13,1,4),VER(4,7,4),VER(13,7,4),255u};
-static const uint8_t beats[]={VER(3,1,3),VER(7,1,4),VER(10,1,3),VER(14,1,2),
-    VER(3,8,3),VER(7,9,2),VER(10,8,3),VER(14,7,4),255u};
-static const uint8_t cross_map[]={HOR(2,3,5),VER(4,2,3),HOR(11,3,5),VER(13,2,3),
-    HOR(2,8,5),VER(4,7,3),HOR(11,8,5),VER(13,7,3),VER(8,5,1),VER(9,7,1),VER(11,5,2),255u};
-static const uint8_t maze[]={HOR(2,2,6),HOR(10,2,6),VER(2,3,2),VER(15,3,2),
-    HOR(5,4,8),HOR(2,9,6),HOR(10,9,6),VER(2,7,2),VER(15,7,2),HOR(6,7,6),VER(9,1,2),VER(8,9,2),255u};
-static const uint8_t * const maps[]={lines,gates,beats,cross_map,maze};
 static const char * const titles[]={"LINES","GATES","BEATS","CROSS","MAZE"};
 // SRAM bank 2 ends with six independent 64-byte records, immediately
 // after the last sample undo page (1E40..1E7F). The editor and the
@@ -89,7 +75,8 @@ static uint16_t rank_sum(void){
     uint8_t i;
     uint16_t s=0x5752u+worm_level;
     for(i=4;i<64;i++)s=((s<<1)|(s>>15))^rank_data[i];
-    return s;
+    // Separate the 10/20/30/40/50 rules from old 11-fruit records.
+    return rank_data[1]==32+worm_level?s^0x524du:s;
 }
 // Four six-bit characters per triplet. Keep unused glyphs blank.
 static void pack_name(uint8_t *dst,const char *src){
@@ -112,7 +99,7 @@ static void load_ranks(void){
     uint16_t s;
     PRO_BANK(2);memcpy(rank_data,RANK_SAVE,64);PRO_BANK(3);
     s=rank_sum();
-    if(rank_data[0]=='W'&&rank_data[1]==16+worm_level&&
+    if(rank_data[0]=='W'&&(rank_data[1]==16+worm_level||(worm_level&&rank_data[1]==32+worm_level))&&
        rank_data[2]==(uint8_t)s&&rank_data[3]==s>>8)return;
     memset(rank_data,0,64);
     if(!worm_level&&best){
@@ -124,14 +111,17 @@ static void load_ranks(void){
 static void read_progress(void){
     for(worm_level=1;worm_level<5;worm_level++){
         load_ranks();
-        if(rank_data[4]<TARGET)break;
+        if(rank_data[4]<TARGET&&!(rank_data[1]==16+worm_level&&rank_data[4]>=11))break;
     }
     unlocked=worm_level;worm_level=0;
 }
 static void save_ranks(void){
-    uint16_t s=rank_sum();
+    uint16_t s;
     uint8_t *d=RANK_SAVE;
-    rank_data[1]=16+worm_level;rank_data[2]=s;rank_data[3]=s>>8;
+    // Keep an earned legacy unlock through renames and shorter new runs.
+    // Reaching eleven on a previously locked board no longer unlocks it.
+    rank_data[1]=(!worm_level||(worm_level<unlocked&&rank_data[1]==16+worm_level&&rank_data[4]>=11)?16:32)+worm_level;
+    s=rank_sum();rank_data[2]=s;rank_data[3]=s>>8;
     PRO_BANK(2);*d=0;memcpy(d+1,rank_data+1,63);*d='W';PRO_BANK(3);
 }
 static uint16_t move_count(const uint8_t *p){
@@ -231,12 +221,59 @@ static void rank_draw(uint8_t op){
     text(0,16,PAD_UD ":RANK");text(10,16,"A:MY NAME");
     text(0,17,playing?"START:STOP    B:BACK":"START:PLAY    B:BACK");
 }
+// The manual boards have a free outer ring and two clear center rows.
+// Generate within separated strips. Every strip has a way back to that
+// ring even when doors and edge wrapping are disabled.
+#define map_state (*(uint16_t *)(wave_plot+482))
+static uint8_t random_tile(void){
+    uint16_t s=map_state;
+    s^=s<<7;s^=s>>9;s^=s<<8;
+    map_state=s;
+    return (uint8_t)s;
+}
+static void wall_run(uint8_t x,uint8_t y,uint8_t n,uint8_t stride){
+    uint8_t i=x+18*y;
+    while(n--){USED[i]=WALL;i+=stride;}
+}
 static void walls(void){
-    const uint8_t *r=maps[worm_level-1];
-    while(*r!=255){
-        uint8_t i=*r++,n=*r++,stride=n&128?18:1;
-        n&=127;
-        while(n--){USED[i]=WALL;i+=stride;}
+    uint8_t half,i,x,y,v,n,gap;
+    for(half=0;half<2;half++){
+        y=half?7:1;
+        switch(worm_level){
+        case 1: // Lines: two offset horizontal bars.
+            v=random_tile();
+            wall_run(2+(v&7),y+1+((v>>3)&1),5+((v>>4)&3),1);
+            break;
+        case 2: // Gates: the center gap changes independently on each side.
+            for(i=0;i<2;i++){
+                v=random_tile();x=3+i*8+(v&3);
+                n=3+((v>>2)&1);wall_run(x,y+(half?4-n:0),n,18);
+            }
+            break;
+        case 3: // Beats: a pair of irregular four-bar level meters.
+            for(i=0;i<4;i++){
+                v=random_tile();x=2+i*4+(v&1);
+                n=1+((v>>1)&3);
+                wall_run(x,y+((v&8)?4-n:0),n,18);
+            }
+            break;
+        case 4: // Cross: leave at least one free column between the arms.
+            for(i=0;i<2;i++){
+                v=random_tile();x=4+i*8+(v&1);n=1+((v>>1)&1);
+                wall_run(x-n,y+1+((v>>2)&1),2*n+1,1);
+                wall_run(x,y,4,18);
+            }
+            break;
+        default: // Maze: alternate the opening in each of four baffles.
+            for(i=0;i<2;i++){
+                v=random_tile();gap=2+((v>>2)&1);
+                x=4+(v&3)+((i^half)?5:0);
+                n=y+2*i+1-half;
+                wall_run(2,n,x-2,1);
+                wall_run(x+gap,n,16-x-gap,1);
+            }
+            break;
+        }
     }
 }
 static void scatter(void){
@@ -247,9 +284,9 @@ static void scatter(void){
     food=i;
 }
 static void worm_palette(uint8_t on){
-    static const uint16_t normal[]={RGB(2,3,5),RGB(7,9,11),RGB(12,15,17),RGB(17,31,10)};
+    static const uint16_t normal[]={RGB(2,3,5),RGB(4,6,9),RGB(8,12,16),RGB(20,25,29)};
     static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(26,22,16),RGB(31,29,23)};
-    if(_cpu==CGB_TYPE)set_bkg_palette(2,1,on?cream:normal);
+    if(_cpu==CGB_TYPE)set_bkg_palette(6,1,on?cream:normal);
 }
 // Two overlapping 8px sprites let the eyes extend beyond one board cell.
 static const uint8_t eyes[]={60,0,66,60,129,126,141,126,141,126,129,126,66,60,60,0,60,0,66,60,129,126,129,126,153,126,153,126,66,60,60,0,60,0,66,60,129,126,177,126,177,126,129,126,66,60,60,0,60,0,66,60,153,126,153,126,129,126,129,126,66,60,60,0};
@@ -282,9 +319,10 @@ static uint8_t celltile(uint8_t i){
     return 0;
 }
 static uint8_t cellcolor(uint8_t i){
-    if(i==BODY[0])return 2;
-    if(USED[i])return USED[i]==WALL?3:2;
-    return i==food?1:0;
+    static const uint8_t channel_color[]={2,3,5,4};
+    if(i==BODY[0])return 6;
+    if(USED[i])return USED[i]==WALL?0:6;
+    return i==food?channel_color[wormlen&3]:0;
 }
 static void dot(uint8_t i){
     uint8_t x=1+i%18,y=3+i/18;
@@ -322,7 +360,11 @@ static void fruit_draw(uint8_t op){
             for(y=3;y<15;y++)if(!portal(y-3)){tile(0,y,129);tile(19,y,129);}
         }
         if(!auto_worm&&(paused||over))text(4,2,open?PAD_DOWN " NO WALLS  ":gates?PAD_DOWN " SIDE DOORS":PAD_DOWN " WALLS     ");
-        for(i=0;i<BOARD;i++)tile(1+i%18,3+i/18,celltile(i));
+        for(y=3,i=0;y<15;y++){
+            uint8_t *dst=screen+20u*y+1,x;
+            for(x=0;x<18;x++)*dst++=celltile(i++);
+            if(playing&&!(y&3))run(1,0);
+        }
         if((paused&&!worm_level)||over==1||over==2){text(4,BODY[0]>=90&&BODY[0]<126?10:8,paused?"   PAUSED   ":over==2?"  PERFECT!  ":"  GAME OVER ");}
         if(locked_hint||over>=CLEARED){
             uint8_t *line=screen+20u*hint+2;
@@ -341,7 +383,11 @@ static void fruit_draw(uint8_t op){
         if(!auto_worm&&(paused||over))text(15,16,PAD_UP "TOP5");
     }else{
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,0,20);
-        for(i=0;i<BOARD;i++)attributes[61+20*(i/18)+i%18]=cellcolor(i);
+        for(y=3,i=0;y<15;y++){
+            uint8_t *dst=attributes+20u*y+1,x;
+            for(x=0;x<18;x++)*dst++=cellcolor(i++);
+            if(playing&&!(y&3))run(1,0);
+        }
         if((paused&&!worm_level)||over==1||over==2)memset(attributes+(BODY[0]>=90&&BODY[0]<126?204:164),9,12);
         if(!auto_worm&&(paused||over))memset(attributes+44,3,12);
         if(locked_hint||over>=CLEARED)memset(attributes+20u*hint+2,locked_hint?9:10,16);
@@ -359,7 +405,12 @@ static uint8_t towards(uint8_t a,uint8_t b){
 static void fruit_update(void){
     uint8_t e=proedges,h=BODY[0],tail=BODY[wormlen-1],dest=h,d=turn,i,ate;
     uint16_t now=clock_read();
-    if(e&J_START){transport();dirty=1;return;}
+    if(e&J_START){
+        transport();dirty=1;
+        if(rank_view||paused||over||auto_worm)return;
+        // A transport toggle must not swallow a simultaneous turn.
+        e&=15;
+    }
     if(rank_view){rank_input(e);moved=now;return;}
     if(e&J_B){
         HIDE_SPRITES;
@@ -384,29 +435,56 @@ static void fruit_update(void){
     if(e&J_A){
         locked_hint=0;
         if(over==WON){worm_level=1;restart();paused=1;return;}
-        if(over)restart();else{paused^=1;dirty=1;moved=now;}
+        if(over)restart();else{
+            paused^=1;dirty=1;moved=now;beat=play_step;
+            turn=dir;queued=255;
+        }
         return;
     }
     if(over||paused)return;
     if(auto_worm){
         uint8_t x=h%18,y=h/18;
         if(!playing||beat==play_step)return;
-        beat=play_step;
+        beat=play_step;moved=now;
         // A closed path covers every cell, reserving column zero for the return.
         if(x==0)d=y?3:0;
         else if(y&1)d=x>1||y==11?2:1;
         else d=x==17?1:0;
-        turn=d;
-
+        dir=turn=d;
     }else{
-        if(e&J_RIGHT)d=0;if(e&J_DOWN)d=1;if(e&J_LEFT)d=2;if(e&J_UP)d=3;
-        if(e&15){
-            if(dir==turn){if((dir^2)!=d)turn=d;}
-            else if(d!=turn&&(turn^2)!=d)queued=d;
+        uint8_t period;
+        uint16_t elapsed=now-moved;
+        if(worm_level){
+            // Longer boards need room for precise turns. Taper from one
+            // tick per fruit to one per two, then one per four.
+            i=wormlen-4;
+            if(i>8)i=8+((i-8)>>1);
+            if(i>16)i=16+((i-16)>>1);
+            period=60-worm_level*2-i;
+        }else period=wormlen<24?68-wormlen*2:20;
+        // Preserve the first two turns in order. A diagonal press only
+        // contributes its perpendicular edge. When both slots are full,
+        // defer a new edge until this move has freed one.
+        if(queued>=4){
+            e&=(turn&1)?(J_LEFT|J_RIGHT):(J_UP|J_DOWN);
+            if(e){
+                d=(e&J_UP)?3:(e&J_LEFT)?2:(e&J_DOWN)?1:0;
+                if(dir==turn)turn=d;else queued=d;
+            }
+            e=0;
         }
-        if((uint16_t)(now-moved)<(wormlen<24?68-wormlen*2-worm_level*2:20))return;
+        if(elapsed<period)return;
+        // Carry the fraction of a frame past the nominal deadline. After
+        // a stall, rebase to now instead of rushing through missed cells.
+        elapsed-=period;
+        moved=elapsed>(period>>1)?now:now-elapsed;
+        dir=turn;
+        if(queued<4){
+            turn=queued;queued=255;
+            e&=(turn&1)?(J_LEFT|J_RIGHT):(J_UP|J_DOWN);
+            if(e)queued=(e&J_UP)?3:(e&J_LEFT)?2:(e&J_DOWN)?1:0;
+        }
     }
-    moved=now;dir=turn;if(queued<4){turn=queued;queued=255;}
     if(dir==0||dir==2){
         if(h%18==(dir?0:17)){
             if(no_walls||portal(h/18))dest=dir?h+17:h-17;
@@ -421,7 +499,13 @@ static void fruit_update(void){
     if(moves<65534u)++moves;
     ate=dest==food;
     if(ate)wormlen++;else USED[tail]=0;
-    for(i=wormlen-1;i;i--)BODY[i]=BODY[i-1];
+    // Overlapping ranges need a backwards copy. Keep the existing
+    // head-first layout without relying on a banked memmove helper.
+    {
+        uint8_t *segment;
+        i=wormlen-1;segment=BODY+i;
+        do{*segment=segment[-1];--segment;}while(--i);
+    }
     BODY[0]=dest;USED[dest]=1;
     // The old head becomes a bend or a straight segment.
     i=towards(h,BODY[2]);
@@ -433,7 +517,7 @@ static void fruit_update(void){
     if(ate){
         if(worm_level&&wormlen-4>=TARGET){
             if(worm_level==unlocked&&unlocked<5){++unlocked;level_up=1;}
-            food=255;over=worm_level==5?WON:CLEARED;dirty=1;look();record_run();return;
+            moved=now;food=255;over=worm_level==5?WON:CLEARED;dirty=1;look();record_run();return;
         }
         if(!auto_worm&&!worm_level&&wormlen-4>best){best=wormlen-4;PRO_BANK(15);EX[512]=83;EX[513]=best;PRO_BANK(3);}
         scatter();if(over){if(auto_worm)restart();else record_run();dirty=1;return;}
@@ -494,6 +578,7 @@ void worm_bank(uint8_t op){
         if(_cpu!=CGB_TYPE){ENABLE_OAM_DMA;}
         if(!song_mode){song_mode=1;song_pos=0;}
         if(!playing&&linkmode!=3&&linkmode!=5)transport();
+        map_state=(clock_read()^((uint16_t)DIV_REG<<8))|1u;
         read_progress();restart();return;
     }
     if(nav==15){if(op)fruit_draw(op);else fruit_update();return;}

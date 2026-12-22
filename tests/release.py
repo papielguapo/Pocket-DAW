@@ -226,6 +226,9 @@ wormGlobal
 fruit
 visual
 wormLevels
+wormRandom
+wormMotion
+wormColors
 wormRank
 dj
 bassWaves

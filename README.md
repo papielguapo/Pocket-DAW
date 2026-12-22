@@ -1,8 +1,10 @@
 # Pocket DAW Simple
 
-## RC10.1 · Shared sounds and playback
+## RC10.2 · Pocket Worm and shared sounds
 
-[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC10.1 test report](RC10.1-CHECKS.md) · [RC10 test report](RC10-CHECKS.md) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
+[Windows Studio guide](#pocket-daw-studio-for-windows) · [RC10.2 test report](RC10.2-CHECKS.md) · [RC10.1 test report](RC10.1-CHECKS.md) · [RC10 test report](RC10-CHECKS.md) · [RC9 display checks](RC9-CHECKS.md) · [RC8 editing checks](RC8-CHECKS.md)
+
+**Play [Pocket Worm](#pocket-worm)** with your own music. Enter **↑ ↑ ↓ ↓ ← → ← →**, pause with **A** and press **→** to try Lines. Five challenge boards now generate new walls on selection and retry. The fruit cycles through the four Channel Rack colors.
 
 ### Use one instrument across a song
 
@@ -44,9 +46,9 @@ Open a melodic channel's Sound Designer, start playback and use **SELECT** to sw
 
 While playing, quick adjustments to the same ADSR control form one undo step. Change rows or pause for a little over half a second to start a new one. To undo from the rack, hold **SELECT** until the shortcuts appear, then press **←** for Undo or **→** for Redo. The available history depth depends on unused save slots. Existing v9 songs still load without conversion.
 
-To try an existing set, keep matching filenames such as `Pocket-DAW-RC10.1.gb` and `Pocket-DAW-RC10.1.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
+To try an existing set, keep matching filenames such as `Pocket-DAW-RC10.2.gb` and `Pocket-DAW-RC10.2.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
 
-Studio includes the RC10.1 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
+Studio includes the RC10.2 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
 
 ## Alpha 45.0 · Quick Edit and save protection
 
@@ -958,7 +960,23 @@ From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. Wit
 
 Pocket Worm starts in **Classic**, an endless score run. **A** pauses and **→** selects Lines, the first challenge. From Classic, **←** jumps to your highest unlocked map. Press **A** to play. Changing maps starts a fresh run.
 
-Eat **11 fruits on each map** to unlock the next one. After a short celebration the next map starts automatically. Press **A** to skip the wait or **↑** to open the leaderboard and hold the transition. Clear Maze to finish. You can replay any unlocked board with **← →** while paused. Progress comes from the saved high scores. Classic and automatic play are separate.
+| Board | Fruit in one run | What changes |
+| --- | ---: | --- |
+| Lines | 10 | Two horizontal walls vary in length and position. |
+| Gates | 20 | Four columns leave an open lane through the middle. |
+| Beats | 30 | Eight vertical bars vary in height like level meters. |
+| Cross | 40 | Four crosses leave room to turn near the side doors. |
+| Maze | 50 | Four rows have alternating openings. |
+
+Each goal counts fruit on that board alone. A new selection, retry or automatic advance generates a layout. Pausing, checking scores or toggling No Walls preserves the board. The starting lane and outer ring stay free of obstacles. Returning players keep maps unlocked under the previous 11-fruit rule. The 10–50 progression uses the same leaderboard space. Keep a backup before opening a newer save in an older build.
+
+The controls remember two turns in order. Speed increases gradually and levels off as your worm gets longer. **START** continues to control the music. Fruit changes color after each bite on Game Boy Color. All colors are worth one point. On the original Game Boy, look for the small stem.
+
+| PU1 · Green | PU2 · Blue | Bass · Purple | Drums · Orange |
+| --- | --- | --- | --- |
+| ![Green fruit](previews/guide/wormFruit0.png) | ![Blue fruit](previews/guide/wormFruit1.png) | ![Purple fruit](previews/guide/wormFruit2.png) | ![Orange fruit](previews/guide/wormFruit3.png) |
+
+Reach the goal to unlock the next map. After a short celebration the next map starts automatically. Press **A** to skip the wait or **↑** to open the leaderboard and hold the transition. Clear Maze to finish. You can replay any unlocked board with **← →** while paused. Progress comes from the saved high scores. Classic and automatic play are separate.
 
 | Next goal | Level complete |
 |---|---|
@@ -984,9 +1002,9 @@ Eat **11 fruits on each map** to unlock the next one. After a short celebration 
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio RC10.1 with the factory sample bank](previews/studio-simple.png)
+![Pocket DAW Studio RC10.2 with the factory sample bank](previews/studio-simple.png)
 
-Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC10.1 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC10.2 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
 
 #### F1 · Samples
 

@@ -709,6 +709,11 @@ void trigger(uint8_t ch, uint8_t note) {
     uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
     if(!note || note>96 || (project.muted & (1<<ch)) || !vol || (ch<2&&note<13)) return;
     if(ch==2&&!pulse&&(in->wave<3||in->wave>8)&&(pcm_active[0]||pcm_active[1]))return;
+    // Reject low-priority hats before touching the wave DAC or either tail.
+    if(_cpu!=CGB_TYPE&&in->wave==5){
+        uint8_t other;
+        for(other=0;other<4;++other)if(pcm_active[other]&&(pcm_kind[other]==1||pcm_kind[other]==3))return;
+    }
     if(ch==2&&!pulse){
         NR30_REG=0;
         CRITICAL { pcm_active[2]=pcm_active[3]=0;pcm_was_active=cross_mix=cross_target=native_ramp=0; }
@@ -719,9 +724,6 @@ void trigger(uint8_t ch, uint8_t note) {
         /* DMG budget: one bass sample plus one drum sample. Snare/clap outrank hats. */
         if(_cpu!=CGB_TYPE) {
             uint8_t other;
-            if(in->wave==5){
-                for(other=0;other<4;++other)if(pcm_active[other]&&(pcm_kind[other]==1||pcm_kind[other]==3))return;
-            }
             CRITICAL {
                 for(other=0;other<4;++other)if(other!=ch&&pcm_active[other]){
                     if((in->wave==3&&pcm_kind[other]==0)||(in->wave!=3&&pcm_kind[other]!=0))pcm_active[other]=0;

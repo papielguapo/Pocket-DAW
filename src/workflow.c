@@ -15,14 +15,19 @@ static uint8_t vacant(uint8_t bank){
     // partial PDA signatures, using the same rule as the save browser.
     return EX[0x1300]!='P'&&(EX[0x1301]!='D'||EX[0x1302]!='A');
 }
-static uint8_t staged(uint8_t op);
+static uint8_t staged_bank;
+static volatile uint16_t staged_bytes;
+#define STAGE_SIDE (sizeof(Mix)+EXTRA)
+#define STAGE_SIZE (STAGE_SIDE+sizeof(Project))
 static void history(uint8_t op){
     uint8_t redo=op==2||op==5,pop=op==3||op==5,b,i;
     uint8_t *list=wave_plot+1500,*s=list+(redo?11:0),*extra=redo?EXREDO:EXUNDO;
     uint8_t *mix=(uint8_t*)(MIX+(redo?2:1)),*d=redo?&redo_was_dirty:&undo_was_dirty;
     Project *p=redo?&redo_project:&undo_project;
     uint16_t off,n;
-    uint8_t ready=staged(op);
+    uint8_t ready=op==1?staged_bank:0;
+    uint16_t copied=staged_bytes;
+    staged_bank=0;staged_bytes=0;
     PRO_BANK(4);memcpy(list,EX+0x1fe0,22);
     if(list[0]>10||list[11]>10)memset(list,0,22);
     if(op==1)list[11]=0;
@@ -49,17 +54,22 @@ static void history(uint8_t op){
             --s[0];
         }
         s[++s[0]]=b;
-        if(b!=ready)memcpy(EX+0x1308,p,sizeof(Project));
+        if(b!=ready||copied<STAGE_SIZE)memcpy(EX+0x1308,p,sizeof(Project));
         EX[0x1e10]=*d;
     }
-    if(b==ready)goto side_data;
-    for(off=0;off<sizeof(Mix);off+=1024){
+    // Reuse only the verified prefix of this exact vacant slot. Pop,
+    // redo, full history and newly occupied banks always copy from zero.
+    if(b!=ready)copied=0;
+    if(copied>=STAGE_SIDE)goto side_data;
+    for(off=copied;off<sizeof(Mix);off+=1024){
         n=sizeof(Mix)-off;if(n>1024)n=1024;
         PRO_BANK(pop?b:4);memcpy(wave_plot,(pop?EX+0x980:mix)+off,n);
         PRO_BANK(pop?4:b);memcpy((pop?mix:EX+0x980)+off,wave_plot,n);
     }
-    PRO_BANK(pop?b:3);memcpy(wave_plot,pop?EX+0x1900:extra,EXTRA);
-    PRO_BANK(pop?3:b);memcpy(pop?extra:EX+0x1900,wave_plot,EXTRA);
+    off=copied>sizeof(Mix)?copied-sizeof(Mix):0;
+    n=EXTRA-off;
+    PRO_BANK(pop?b:3);memcpy(wave_plot,(pop?EX+0x1900:extra)+off,n);
+    PRO_BANK(pop?3:b);memcpy((pop?extra:EX+0x1900)+off,wave_plot,n);
 side_data:
     PRO_BANK(2);
     if(pop)memcpy(redo?SML_REDO:SML_UNDO,SML_HISTORY(b),SML_BYTES);
@@ -203,11 +213,15 @@ static void quick_edit(uint8_t open){
     else if(i==Q_USED)text(0,16,"REUSE PATTERN SOUND");
     else if(i==Q_ZOOM&&playing)text(0,16,"APPLIES AFTER STOP");
     else if(i==Q_SLIDE)text(0,16,"GLIDE TO NEXT NOTE");
-    else if(i==Q_ROLL||i==Q_DRUMROLL)text(0,16,"REPEAT THIS HIT");
+    else if(i==Q_ROLL)text(0,16,"REPEAT THIS NOTE");
+    else if(i==Q_DRUMROLL)text(0,16,"REPEAT THIS HIT");
     else if(i==Q_VEL||i==Q_DRUMVEL)text(0,16,"LEVEL OF ONE NOTE");
     else if(i==Q_PAN)text(0,16,"PAN THIS HIT L/C/R");
     else if(i==Q_LANES)text(0,16,"EDIT STEPS IN A ROW");
     else if(i==Q_BRUSH)text(0,16,"ROLL FOR NEW NOTES");
+    else if(i==Q_PIANO)text(0,16,"TUNE DRUM HITS");
+    else if(i==Q_LAB)text(0,16,"EDIT DRUM SOUND");
+    else if(i==Q_TOOLS)text(0,16,"SELECT COPY MOVE");
     else if(i==Q_FILL)text(0,16,"PREVIEW THEN APPLY");
     else if(i==Q_ROW)text(0,16,"EDIT DRUM CHANNEL");
     else if(i==Q_PITCH||i==Q_DRUMPITCH)text(0,16,"TUNE THIS NOTE");
@@ -222,10 +236,7 @@ static void quick_edit(uint8_t open){
 }
 // Copy only immutable undo data into a free history slot between input frames.
 // The slot stays unlisted until the next edit. A partial copy is never popped.
-static uint8_t staged_bank;
-static volatile uint16_t staged_bytes;
-#define STAGE_SIDE (sizeof(Mix)+EXTRA)
-#define STAGE_SIZE (STAGE_SIDE+sizeof(Project))
+#define STAGE_CHUNK 320u
 static void stage_undo(void){
     uint8_t b=staged_bank,i,*list=wave_plot+1500;
     uint16_t n,off=staged_bytes;
@@ -246,7 +257,7 @@ static void stage_undo(void){
     // The previous undo project is immutable until history() consumes it.
     // Copy directly from WRAM while the vacant slot is mapped.
     if(off>=STAGE_SIDE){
-        n=STAGE_SIZE-off;if(n>192)n=192;
+        n=STAGE_SIZE-off;if(n>STAGE_CHUNK)n=STAGE_CHUNK;
         off-=STAGE_SIDE;
         memcpy(EX+0x1308+off,(uint8_t*)&undo_project+off,n);
         staged_bytes=staged_bytes+n;
@@ -254,10 +265,10 @@ static void stage_undo(void){
     }
     PRO_BANK(3);
     if(off<sizeof(Mix)){
-        n=sizeof(Mix)-off;if(n>192)n=192;
+        n=sizeof(Mix)-off;if(n>STAGE_CHUNK)n=STAGE_CHUNK;
         PRO_BANK(4);source=(uint8_t*)(MIX+1);dest=EX+0x980;
     }else{
-        off-=sizeof(Mix);n=EXTRA-off;if(n>192)n=192;
+        off-=sizeof(Mix);n=EXTRA-off;if(n>STAGE_CHUNK)n=STAGE_CHUNK;
         source=EXUNDO;dest=EX+0x1900;
     }
     memcpy(wave_plot,source+off,n);
@@ -266,12 +277,6 @@ static void stage_undo(void){
     PRO_BANK(3);return;
 full:
     staged_bank=255;PRO_BANK(3);
-}
-static uint8_t staged(uint8_t op){
-    uint8_t ready=0;
-    if(op==1&&staged_bytes==STAGE_SIZE)ready=staged_bank;
-    staged_bank=0;staged_bytes=0;
-    return ready;
 }
 void workflow(uint8_t op){
     if(op==9){stage_undo();return;}

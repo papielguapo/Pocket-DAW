@@ -53,6 +53,7 @@ oscTiming
 pcmDecode
 pcmMix
 pcmReject
+hatReject
 editTiming 90
 editTiming 140
 editTiming 150
@@ -130,6 +131,7 @@ hearEdit
 main
 latency
 livePaintPulse
+rapidPaint
 timedBeat holds plugRun
 monitor runningSwitch
 monitor scopeZoom

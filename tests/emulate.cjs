@@ -9,17 +9,23 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const rom=fs.readFileSync(process.env.POCKET_TEST_ROM||path.join(root,'build/pocket-daw.gb'));
  const dmg=process.argv[2]==='dmg';
  if(dmg){rom[0x143]=0;let h=0;for(let a=0x134;a<0x14d;a++)h=(h-rom[a]-1)&255;rom[0x14d]=h;rom[0x14e]=rom[0x14f]=0;let sum=rom.reduce((a,b)=>a+b,0)&65535;rom.writeUInt16BE(sum,0x14e);}
- const symbols=Object.fromEntries([...fs.readFileSync(path.join(root,'build/pocket-daw.noi'),'utf8').matchAll(/^DEF (\S+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
+ const symbols=Object.fromEntries([...fs.readFileSync(process.env.POCKET_TEST_NOI||path.join(root,'build/pocket-daw.noi'),'utf8').matchAll(/^DEF (\S+) (0x[0-9A-Fa-f]+)$/gm)].map(m=>[m[1],Number(m[2])]));
  const kernel=["pcmDecode","pcmMix"].includes(process.argv[3])?require("./pcm_kernel.cjs")(root,rom,symbols,process.argv[3]==="pcmDecode"):null;
  // Invoke trigger(2, 0) in an isolated ROM buffer with PCM in flight.
  // SDCC passes channel in A and note in E. Sentinel proves the call returned.
- if(process.argv[3]==="pcmReject"){
+ if(["pcmReject","hatReject"].includes(process.argv[3])){
    const bytes=[0xf3,0x31,0xfc,0xdf];
    const put=(addr,value)=>bytes.push(0x3e,value,0xea,addr&255,addr>>8);
    put(symbols._project+1027+8,3);
    put(symbols._pcm_active+2,1);put(symbols._pcm_was_active,1);
    put(symbols._pan+2,1);put(0xff26,128);put(0xff1a,128);put(0xff25,0xff);
-   bytes.push(0x1e,0,0x3e,2,0xcd,symbols._trigger&255,symbols._trigger>>8);
+   const hat=process.argv[3]==="hatReject";
+   if(hat){
+     put(symbols.__cpu,1);put(symbols._playing,0);
+     put(symbols._project+1058,0);put(symbols._project+1032,15);
+     put(symbols._project+1035,5);put(symbols._pcm_kind+2,1);
+   }
+   bytes.push(0x1e,hat?25:0,0x3e,2,0xcd,symbols._trigger&255,symbols._trigger>>8);
    put(0xc000,0x55);bytes.push(0x18,0xfe);
    rom.set([0xc3,0x50,1],0x100);rom.set(bytes,0x150);
  }
@@ -71,10 +77,18 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
    write(0x4000,0);
  }
- if(process.argv[3]==="pcmReject"){
+ const fixture=path.join(root,"build","compat-"+process.argv[2]+".sav");
+ if(process.argv[3]==="compatRead"){
+   const raw=fs.readFileSync(fixture);assert.equal(raw.length,131072);
+   write(0,10);
+   for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
+   write(0x4000,0);
+ }
+ if(["pcmReject","hatReject"].includes(process.argv[3])){
    frames(3);assert.equal(read(0xc000),0x55);
    assert.equal(read(symbols._pcm_active+2),1);
    assert.equal(read(symbols._pcm_was_active),1);
+   if(process.argv[3]==="hatReject")assert.equal(read(symbols._pcm_kind+2),1);
    assert.equal(read(0xff1a)&128,128);assert.equal(read(0xff25),255);
    console.log("PASS rejected note preserves PCM, DAC and stereo routing");return;
  }
@@ -97,6 +111,24 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="compatWrite"||process.argv[3]==="compatRead"){
+   const notes=()=>Buffer.from(Array.from({length:1024},(_,j)=>read(projectAddress+j)));
+   if(process.argv[3]==="compatWrite"){
+     press("down");press("A");press("A");finishSetup();bar(2);
+     press("A");go("right",4);press("up");press("A");
+     const before=notes();assert(before[0]&&before[4]&&before[0]!==before[4]);
+     bar(5);press("down");press("A");check("message",1);
+     const raw=Buffer.alloc(131072);
+     for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)raw[b*8192+j]=read(0xa000+j);}
+     assert.equal(raw.toString("ascii",0,3),"PDA");
+     fs.writeFileSync(fixture,raw);fs.writeFileSync(fixture+".notes",before);
+   }else{
+     go("down",2);press("A");check("nav",22);press("A");finishSetup();
+     assert(notes().equals(fs.readFileSync(fixture+".notes")));
+     press("start");check("playing",1);frames(120);press("start");check("playing",0);
+   }
+   console.log("PASS",process.argv[3]);return;
+ }
  if(process.argv.includes("mixReadout")){
    press("down");press("A");press("A");finishSetup();bar(4);check("strip",1);
    press("A");check("field",1);expectText(15,2,"CTR");press("up");expectText(15,2,"LEFT");snap("panReadout");
@@ -536,7 +568,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+ch*16,ch===2?25:37);write(p+512+ch*16,4);write(p+1027+ch*4,w);
    go("down",ch);press("right");press("A");check("page",1);check("track",ch);press("right");
    const cycle=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(10)};
-   const checkRoll=n=>{expectText(0,17,"HOLD A:FX SEL:QUICK");expectText(18,16,"X"+n);};
+   const checkRoll=n=>{expectText(0,17,"HOLD SEL:QUICK EDIT");expectText(18,16,"X"+n);};
    cycle();cycle();checkRoll(3);
    if(w===3){combo(["select","A"]);expectText(0,16,"SEL+A:SLIDE ON");}else expectText(0,16,"SEL+A:SLIDE OFF");
    if(w===3){assert.equal(read(symbols._screen+20*(15+state("floor_note")-25)+4),131);assert.equal(read(symbols._screen+64),62);}
@@ -1450,6 +1482,30 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    check("cursor",12);check("playing",1);
    assert.equal(times.length,12);assert(Math.max(...times)<=(dmg?20:14));
    console.log("PASS burst delays",process.argv[2],JSON.stringify(times));return;
+ }
+ if(process.argv.includes("rapidPaint")){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   // Never poke cartridge RAM mid-frame. The editor can be copying a
+   // different bank at the exact moment the harness samples a frame.
+   const times=[],lane=0xa000+1270;write(lane,40);press("start");
+   for(let j=0;j<8;j++){
+     if(j){M._set_joyp_right(e,1);frames(4);M._set_joyp_right(e,0);frames(8);}
+     M._set_joyp_A(e,1);let f=0;
+     for(let k=1;k<=21;k++){
+       frames(1);if(k===5)M._set_joyp_A(e,0);
+       if(!f&&read(projectAddress+j))f=k;
+     }
+     assert(f,"note "+j+" times "+times);check("cursor",j);times.push(f);check("playing",1);
+   }
+   console.log("rapid frames",times.join(","));
+   frames(60);press("start");
+   for(let j=7;j>=0;j--){
+     press("select",65);press("left");
+     assert.equal(read(projectAddress+j),0);assert.equal(read(lane),40);
+     if(j)assert(read(projectAddress+j-1));
+   }
+   for(let j=0;j<8;j++){press("select",65);press("right");assert(read(projectAddress+j));}
+   console.log("PASS rapid edits, eight undo/redo",times.join(","));return;
  }
  if(process.argv.includes("livePaintPulse")){
    press("down");press("A");press("A");finishSetup();bar(2);

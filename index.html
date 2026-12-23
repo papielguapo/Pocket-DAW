@@ -9,7 +9,7 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 @media (orientation:landscape) and (max-height:600px){main{width:100%;display:grid;grid-template-columns:53% 45%;gap:0 2%;padding:5px 12px}#display{grid-area:1/1/5/2;width:min(100%,100dvh)}header{grid-area:1/2;margin:0}#msg{grid-area:2/2;margin:0}#controls{width:100%;grid-area:3/2}.pad{height:45dvh}.cross{max-width:42dvh}.transport{margin:4px}footer{grid-area:4/2}}
 </style></head>
 <body><main>
-<header><h1>POCKET <b>DAW</b></h1><small><i class="led"></i>GBC / SIMPLE</small><button id="pause" aria-label="Pausar emulador">Ⅱ</button></header>
+<header><h1>POCKET <b>DAW</b></h1><small><i class="led"></i><a style="color:#67d6fc" href="./v1/">1.1 RC ↗</a></small><button id="pause" aria-label="Pausar emulador">Ⅱ</button></header>
 <div id="display"><div class="frame"><canvas width="160" height="144" aria-label="Game Boy Color"></canvas></div></div>
 <div id="msg" role="status">Cargando Pocket DAW…</div>
 <section id="controls">
@@ -33,7 +33,7 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 <select id="sound"><option>Bass · 808</option><option>Drums · Snare</option><option>Drums · Hi-hat</option><option>Drums · Clap</option><option>Drums · Kick / Perc</option><option>Drums · Crash</option><option>Inicio, guardar y abrir</option></select>
 <div class="grid tools"><label class="file">Cargar WAV<input type="file" id="wav" accept="audio/*"></label><button id="downloadRom">Descargar .gb</button></div>
 <p>Descarga la ROM modificada para conservar los sonidos al cerrar la app. Tus archivos se procesan en el dispositivo.</p></section>
-<section id="guide" hidden><h3>Primer beat</h3><p>Pulsa Start y abre Templates. Elige Gassed Up para plugg o Shine N Peace para jerk. Pulsa A para abrir la canción. Start reproduce y detiene. Select abre la barra. B vuelve. En el Piano Roll, mantén A y cruza el paso 16 con → o el 1 con ← para seguir pintando en otro PAT. Mantén A sin moverte sobre una nota para editarla. Usa dos dedos para las combinaciones.</p>
+<section id="guide" hidden><p>Este emulador usa la versión Simple. <a style="color:#67d6fc" href="./v1/">Descargar Quick Edit 1.1 RC y consultar la guía</a></p><h3>Primer beat</h3><p>Pulsa Start y abre Templates. Elige Gassed Up para plugg o Shine N Peace para jerk. Pulsa A para abrir la canción. Start reproduce y detiene. Select abre la barra. B vuelve. En el Piano Roll, mantén A y cruza el paso 16 con → o el 1 con ← para seguir pintando en otro PAT. Mantén A sin moverte sobre una nota para editarla. Usa dos dedos para las combinaciones.</p>
 <h3>Ventana de mezcla</h3><p>En Mixer elige PU1, PU2, BAS o DRM y mantén A. La onda permanece arriba mientras recorres la lista con ↑ ↓. Cambia valores con ← →. A permite escuchar el sonido con la canción parada. B vuelve al Mixer. Ducking y Crossfade solo se conservan durante la sesión.</p>
 <h3>Monitor</h3><p>Desde el rack pulsa Select, ← y A. Start reproduce el beat. Con ← → elige MIX, PU1, PU2, WAV o NOI. A congela la imagen sin parar la música. B sale. SIM indica una onda aproximada. Los medidores estiman actividad.</p>
 <h3>Rack a medida</h3><p>En Empty empieza con Kick. Baja a + ADD y pulsa A. Busca el banco con ← → y el sonido con ↑ ↓. A añade, B cancela. B junto con ↑ ↓ mueve una fila. Mantén A en un paso libre para crear un golpe y ajustar Roll X a 3 para tresillos. Piano Roll permite afinarlo.</p>

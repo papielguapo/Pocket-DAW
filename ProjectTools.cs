@@ -22,7 +22,20 @@ partial class Kit {
             if((p[a+8+x/8]&(1<<(x%8)))!=0&&((p[a+x/2]>>((x%2)*4))&15)>3)return false;
         return true;
     }
-    static int BaseSizeFor(int length){
+    const int ProdSize=32;
+    static int ProdOffset(int n){
+        return 8192+(n==0?0x7e0:n<4?0xf90+32*(n-1):n<7?0x1790+32*(n-4):0x1e50+32*(n-7));
+    }
+    static bool ValidProd(byte[] p,int offset,int song){
+        if(p[offset]!=0xb6||p[offset+2]!=p[song+4]||p[offset+3]!=p[song+5]||
+           p[offset+30]>=6||p[offset+31]>=3)return false;
+        int h=83;
+        for(int i=4;i<32;i++)h=(((h<<1)|(h>>7))^p[offset+i])&255;
+        return h==p[offset+1];
+    }
+    static int ExtraSize(int length){return BasicSize(length-ProdSize)>0?ProdSize:0;}
+    static int BaseSizeFor(int length){return BasicSize(length-ExtraSize(length));}
+    static int BasicSize(int length){
         foreach(int n in new[]{Tail,FullProject}){
             int d=length-n;
             if(d==0||d==LockSize||d==PulseSize||d==PulseSize+LockSize)return n;
@@ -75,11 +88,11 @@ partial class Kit {
     static int[] Offsets(int n){
         if(n>=17&&n<20){
             int a=15*8192+0x300+(n-17)*0x990;
-            return new[]{a,a+1152,(n-5)*8192,LockOffset(n),PulseOffset(n)};
+            return new[]{a,a+1152,(n-5)*8192,LockOffset(n),PulseOffset(n),ProdOffset(n)};
         }
         if(n<0||n>16)throw new Exception("Slot number is out of range.");
         int b=8192*(n<7?n+5:n-2);
-        return new[]{n<7?n*1152:b+0x1300,n<7?8192*(1+n/4)+2048*(n%4):b+0x1780,b+(n<7?0:0x980),LockOffset(n),PulseOffset(n)};
+        return new[]{n<7?n*1152:b+0x1300,n<7?8192*(1+n/4)+2048*(n%4):b+0x1780,b+(n<7?0:0x980),LockOffset(n),PulseOffset(n),ProdOffset(n)};
     }
     static int HashPart(byte[] p,int i,int count){
         int h=0x1234;
@@ -93,8 +106,10 @@ partial class Kit {
         RefreshTrailer(p);
         int h=SongHash(p),size=BaseSize(p);
         p[4]=(byte)h;p[5]=(byte)(h>>8);
-        if(size<p.Length){p[size+4]=p[4];p[size+5]=p[5];}
-        if(p.Length-size==PulseSize+LockSize){p[size+LockSize+4]=p[4];p[size+LockSize+5]=p[5];}
+        int end=p.Length-ExtraSize(p.Length);
+        if(end<p.Length){p[end+2]=p[4];p[end+3]=p[5];}
+        if(size<end){p[size+4]=p[4];p[size+5]=p[5];}
+        if(end-size==PulseSize+LockSize){p[size+LockSize+4]=p[4];p[size+LockSize+5]=p[5];}
     }
     // Same bounds as valid_project and read_song on the cartridge. An editor
     // can recompute a valid checksum for data the ROM would still reject.
@@ -117,8 +132,10 @@ partial class Kit {
            SongHash(p)!=p[4]+256*p[5]||p[1064]<1||p[1064]>16||p[1065]<40||p[1065]>240||
            (p[Core+Side+2217]&127)>6||p[Core+Side+2218]>11||!ValidCore(p)||(!legacyFl&&p[1126]!=0))
             throw new InvalidDataException("This v9 project is incompatible or damaged.");
-        if(p.Length-size>=PulseSize&&!ValidPulse(p,p.Length-PulseSize,0))throw new InvalidDataException("Invalid pulse data.");
-        if((p.Length-size==LockSize||p.Length-size==LockSize+PulseSize)&&!ValidLocks(p,size,0))throw new InvalidDataException("Damaged sample lock data.");
+        int end=p.Length-ExtraSize(p.Length);
+        if(end<p.Length&&!ValidProd(p,end,0))throw new InvalidDataException("Damaged production settings.");
+        if(end-size>=PulseSize&&!ValidPulse(p,end-PulseSize,0))throw new InvalidDataException("Invalid pulse data.");
+        if((end-size==LockSize||end-size==LockSize+PulseSize)&&!ValidLocks(p,size,0))throw new InvalidDataException("Damaged sample lock data.");
     }
     static byte[] ImportProject(byte[] p){
         // Older FL Studio templates padded all twelve title bytes with spaces.
@@ -142,13 +159,13 @@ partial class Kit {
             size=ValidTrailer(sav,at[2])?FullProject:Tail;
             // Older ROMs can reuse a slot without removing its sidecar.
             // As on the cartridge, ignore any stale or damaged lock data.
-            p=new byte[size+(ValidLocks(sav,at[3],at[0])?LockSize:0)+(ValidPulse(sav,at[4],at[0])?PulseSize:0)];
+            p=new byte[size+(ValidLocks(sav,at[3],at[0])?LockSize:0)+(ValidPulse(sav,at[4],at[0])?PulseSize:0)+(ValidProd(sav,at[5],at[0])?ProdSize:0)];
         }else{
             p=ImportProject(p); // Validate the entire .pdaw before changing the archive.
             size=BaseSize(p);
         }
-        int pulse=p.Length-size>=PulseSize?PulseSize:0;
-        int[] lengths={Core,Side,size-Core-Side,p.Length-size-pulse,pulse};
+        int extra=ExtraSize(p.Length),pulse=p.Length-size-extra>=PulseSize?PulseSize:0;
+        int[] lengths={Core,Side,size-Core-Side,p.Length-size-pulse-extra,pulse,extra};
         for(int i=0,j=0;i<lengths.Length;j+=lengths[i++]){
             if(input==null)Array.Copy(sav,at[i],p,j,lengths[i]);
             else Array.Copy(p,j,sav,at[i],lengths[i]);
@@ -156,6 +173,7 @@ partial class Kit {
         if(input==null)return ImportProject(p);
         if(size==Tail)Array.Clear(sav,tag,FullMix-Mix);
         if(lengths[3]==0)Array.Clear(sav,at[3],LockSize);
+        if(extra==0)Array.Clear(sav,at[5],ProdSize);
         if(pulse==0)Array.Clear(sav,at[4],PulseSize);
         sav[15*8192+60+slot]=(byte)(1+p[Tail-1]);
         return p;
@@ -341,7 +359,7 @@ partial class Kit {
     static void SwapTracks(byte[] sav,int a,int b){
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         if(a<0||b<0||a>=17||b>=17||a==b)throw new ArgumentOutOfRangeException();
-        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize,PulseSize};
+        int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize,PulseSize,ProdSize};
         // Check both tracks first. Leave unrecognized or older records untouched.
         foreach(int slot in new[]{a,b}){
             int start=Offsets(slot)[0];
@@ -363,7 +381,7 @@ partial class Kit {
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         int[] at=Offsets(n);
         Array.Clear(sav,at[0],Core);Array.Clear(sav,at[1],Side);
-        Array.Clear(sav,at[2],FullMix);Array.Clear(sav,at[3],LockSize);Array.Clear(sav,at[4],PulseSize);
+        Array.Clear(sav,at[5],ProdSize);Array.Clear(sav,at[2],FullMix);Array.Clear(sav,at[3],LockSize);Array.Clear(sav,at[4],PulseSize);
         sav[15*8192+60+n]=0;
     }
     void MoveTrack(int delta){

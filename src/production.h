@@ -9,3 +9,9 @@
 #define TSTEP(i,x) PROD[14u+4u*(i)+(x)]
 #define SLICE_ROW PROD[26]
 #define SLICE_DIV PROD[27]
+
+// HRAM follows the piano pitch scratch (FFDC..FFEB). Interrupts read
+// the slice selector only, never touch a switchable SRAM window.
+#define HIT_LAG (*(volatile uint8_t *)0xffec)
+#define SLICE_KEY (*(volatile uint8_t *)0xffed)
+#define ACTIVE_TABLES (*(volatile uint8_t *)0xffee)

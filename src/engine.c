@@ -1,5 +1,6 @@
 #pragma bank 10
 #include "studio.h"
+#include "production.h"
 #include "bass.h"
 uint8_t is_noise(uint8_t k);
 extern uint8_t guide_off;
@@ -13,13 +14,22 @@ extern uint8_t hat_lag;
 extern volatile int8_t note_slope[3];
 extern volatile uint8_t delays[5],reloads[5];
 uint8_t rack_voice(uint8_t kind);
+// Delay and alternate-step swing are fractions of one sequencer step.
+static uint8_t lag_for(uint8_t i,uint8_t pos){
+    uint8_t a,v;
+    PRO_BANK(1);a=GROOVE(i);PRO_BANK(3);
+    if(!a)return 0;
+    v=(a&15)+((pos&1)?a>>4:0);
+    return ((uint16_t)v*duration+16)>>5;
+}
 static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
     uint8_t fx=project.chain[p][4],family;
-    hat_lag=0;
+    hat_lag=lag_for(kind+3,pos);
     if((pos&2)&&(fx&136)){
         family=rack_voice(kind);
-        if(family==2||family==6)hat_lag=fx&128?duration/4:(duration+4)/8;
+        if(family==2||family==6)hat_lag+=fx&128?duration/4:(duration+4)/8;
     }
+    if(hat_lag>=duration)hat_lag=duration-1;
     rack_fire(kind);hat_lag=0;
 }
 #include "arp_table.h"
@@ -227,19 +237,23 @@ void play_bank(void) {
                 if(i==2&&PU_LOCK&&note<13)note+=12;
                 arpnote[i]=note;
             }
+            HIT_LAG=i<3?lag_for(i,pos):0;
             if(i<3)run(24,40+i);else trigger(i,note);if(linkmode==2&&levels[i]&&!(project.muted&(1<<i)))link_note(i,note+23);if(i<3&&!(project.muted&(1<<i)))peaks[i]=levels[i];
             if(i<3&&levels[i]&&!(project.muted&(1<<i))&&(i==2||note>=13||active_wave[i]>=3)){
                 uint8_t repeats,code;
                 PRO_BANK(4);code=MIX->pat[play_pattern].velocity[i][pos];repeats=code>>6;
                 start_bend(i,play_pattern,pos,slow,note);
-                if(repeats){
-                    uint8_t gap=duration/(repeats+1);
+                if(repeats||HIT_LAG){
+                    uint8_t gap=(duration-HIT_LAG)/(repeats+1);
+                    uint8_t first=HIT_LAG?HIT_LAG:gap?gap:1;
+                    if(HIT_LAG)repeats+=129;
                     note_slope[i==2&&PU_LOCK?0:i]=(code&48)==32?2:(code&48)==48?-2:0;
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
-                    if(i==2&&PU_LOCK){active_wave[0]=0;pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=reloads[0]=gap?gap:1;reps[0]=repeats;}
-                    else{delays[i]=reloads[i]=gap?gap:1;reps[i]=repeats;}
+                    if(i==2&&PU_LOCK){active_wave[0]=0;pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=first;reloads[0]=gap?gap:1;reps[0]=repeats;}
+                    else{delays[i]=first;reloads[i]=gap?gap:1;reps[i]=repeats;}
                 }
             }
+            HIT_LAG=0;
             remaining[i]=project.lengths[play_pattern][i][pos];if(slow)remaining[i]*=2;
         }
     }
@@ -399,99 +413,8 @@ static void mod_edit(int8_t dx){
 }
 #include "mod_grid.h"
 // Create tools share the Create cursor in bank 3.
-extern uint8_t rack_plus;
-#define LAB(i) EX[0x1ea0u+(i)]
-static void production(uint8_t op){
-
-    static const char *const styles[]={"BROKEN","SPARSE","STRAIGHT","OFFBEAT","PAIRS","SYNCOPATED","BOOM BAP","DEMBOW","DNB BREAK"};
-    static const char *const title[]={"DRUM KITS","INSTRUMENTS","RIFF MACHINE","WAVE SYNTH","MOD TABLE"};
-    static const char *const chs[]={"HARMONY","MELODY","BASS"};
-    uint8_t m=choice-14,e=proedges,v=LAB(5),ch=LAB(7),i,f;
-    if(m==3){run(30,op);return;}
-    if(op==20){
-        if(ch==3)LAB(7)=0;
-        return;
-    }
-
-    if(op==21){
-        uint8_t n=!m?10:m==1?15:m==2?9:3;
-        if(e&15)LAB(2)=0;
-        if(m==1){
-            if(e&(J_UP|J_DOWN))v=(v+(e&J_UP?14:2))&15;
-            if(e&(J_LEFT|J_RIGHT))v^=1;
-            LAB(5)=v;
-            if(v==15&&(e&J_A)){LAB(7)=(ch+1)%3;return;}
-        }else if(e&(J_UP|J_DOWN))LAB(5)=v=(v+(e&J_UP?n-1:1))%n;
-        if(e&(J_LEFT|J_RIGHT)){
-            if(!m)LAB(16)^=1;
-
-            if(m==2)LAB(1)=(LAB(1)+(e&J_LEFT?3:1))&3;
-        }
-        if(!(e&J_A))return;
-        if(!m||m==2){
-            if(playing){LAB(2)=4;return;}
-            if(m==2&&((!ch&&PU_LOCK)||(ch==2&&project.inst[2].wave==3&&run(25,216)))){LAB(2)=5;return;}
-            if(LAB(2)!=1){LAB(2)=1;return;}
-            if(!m)LAB(2)=run(25,255)?2:3;
-            else{run(19,7);LAB(2)=2;}
-            return;
-        }
-        if(m==4){
-            ch=v;
-            if((!ch&&PU_LOCK)||(ch==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8)){LAB(2)=5;return;}
-        }else if(v<9&&ch==2)ch=0;
-        else if(v==9||v==10)ch=2;
-        else if(v==11||v==12)ch=3;
-        track=ch;page=drum_piano=rack_plus=0;
-        if(m==4||v==14){
-            studio=1;nav=0;staff=ch;selected=2;tab=12;focus=gesture=0;mod_page=8;
-            if(v==14)run(12,16);
-        }else{nav=7;proarg=v;run(17,20);}
-        return;
-    }
-    f=v&8;
-    if(op==23){
-        memset(attributes,0,360);memset(attributes,9,20);
-        memset(attributes+20,3,20);memset(attributes+280,2,20);
-        memset(attributes+300,8,60);
-        if(m==1){
-            for(i=0;i<8;i++){
-                uint8_t a=61+(i>>1)*60+(i&1)*10;
-                memset(attributes+a+20,i+f==v?9:8,9);
-                attributes[a+4]=i+f==v?1:2+(i&3);
-            }
-            for(i=2;i<15;i++){
-                attributes[19+20*i]=1;
-            }
-        }else memset(attributes+60+20*v,9,20);
-        return;
-    }
-    text(1,0,title[m]);text(16,0,"P");number(17,0,LAB(0)+1);
-    if(!m){
-        text(1,1,LAB(16)?"SAVE CURRENT KIT":"LOAD / KEEP BEAT");
-        PRO_BANK(5);
-        for(i=0;i<10;i++){
-            PRO_BANK(5+i);number(2,3+i,i+1);
-            if(EX[0x1f70]==213){memcpy(wave_plot,EX+0x1fe6,11);wave_plot[11]=0;text(6,3+i,(char*)wave_plot);}
-            else text(6,3+i,"EMPTY");
-        }
-        PRO_BANK(3);
-    }else{
-        if(m==1){
-            run(25,214);
-        }else text(1,1,m==4?"CHOOSE VOICE":chs[ch]);
-        if(m!=1)for(i=0;i<(m==2?9:3);i++)text(3,i+3,m==2?styles[i]:chs[i]);
-        if(m==2){text(2,13,"VARIATION");number(15,13,LAB(1)+1);}
-    }
-    if(m==1)tile((v&1)*10,4+((v&6)>>1)*3,30);else tile(0,3+v,30);
-    i=LAB(2);
-    if(i)text(1,14,i==1?"A AGAIN TO REPLACE":i==2?"DONE":i==3?"EMPTY OR DAMAGED":i==4?"STOP PLAYBACK":"USE NATIVE SYNTH");
-    text(1,15,m==1?PAD_LR ":COLUMN":m==2?PAD_LR ":VARIATION":!m?PAD_LR ":LOAD / SAVE":"LEVEL PAN TONE");
-    text(1,16,PAD_UD ":PICK A:OK");
-    text(1,17,"B:BACK START:PLAY");
-}
 void monitor(uint8_t op){
-    if(op>=20&&op<=23){production(op);return;}
+    if(op>=20&&op<=23){run(19,op);return;}
     if(op==10)mod_edit(proedges&J_RIGHT?1:proedges&J_LEFT?-1:0);
     else if(op==11)table_edit();
     else if(op==12)table_view();

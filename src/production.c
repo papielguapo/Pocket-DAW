@@ -1,6 +1,8 @@
 #pragma bank 32
 #include "studio.h"
 #include "production.h"
+#include "detail.h"
+#include "designer.h"
 extern uint8_t wave_cursor;
 static void legacy(void){
     uint8_t x,y,packed=project.user_wave[(wave_cursor&31)>>1];
@@ -67,6 +69,56 @@ static void draw_pads(void){
     text(1,16,PAD_UD PAD_LR ":PAD  A:LAUNCH");
 }
 
+
+static uint8_t records(uint8_t op){
+    uint8_t *p=PROD_SLOT(save_slot),i,hash=83,any=0;
+    PRO_BANK(1);
+    if(op==10||op==12)memset(PROD,0,PROD_BYTES);
+    if(op==10||save_slot>=20)goto end;
+    if(op==12&&(p[0]!=0xb6||p[2]!=wave_plot[4]||p[3]!=wave_plot[5]))goto end;
+    for(i=0;i<PROD_BYTES;i++){
+        uint8_t v=op==11?PROD[i]:p[i+4];
+        hash=(hash<<1|hash>>7)^v;any|=v;
+    }
+    if(op==11){
+        p[0]=0;
+        if(any){
+            memcpy(p+4,PROD,PROD_BYTES);p[1]=hash;p[2]=wave_plot[4];p[3]=wave_plot[5];p[0]=0xb6;
+            if(memcmp(p+4,PROD,PROD_BYTES)||p[1]!=hash||p[2]!=wave_plot[4]||p[3]!=wave_plot[5]||p[0]!=0xb6){PRO_BANK(3);return 0;}
+        }
+    }else if(hash==p[1]&&p[30]<6&&p[31]<3)memcpy(PROD,p+4,PROD_BYTES);
+end:
+    ACTIVE_TABLES=LONG_SEQ&7;HIT_LAG=0;
+    PRO_BANK(3);return 1;
+}
+
+static const char * const lanes[]={"PU1","PU2","BASS","KIT","W SNARE","W HAT","W CLAP","KICK","W CRASH","N HAT","N SNARE","N CLAP","N CRASH"};
+static void groove(uint8_t e,int8_t dx,int8_t dy){
+    uint8_t k,v;
+    if(dy){rowId=move(rowId,dy,13);if(rowId==3)rowId=move(rowId,dy,13);}
+    if(e&J_SELECT)col^=1;
+    if(dx||(e&J_A)){
+        k=rowId;
+        PRO_BANK(1);
+        v=GROOVE(k);
+        if(e&J_A)v=0;
+        else if(col)v=(v&15)|(move(v>>4,dx,16)<<4);
+        else v=(v&240)|move(v&15,dx,16);
+        GROOVE(k)=v;PRO_BANK(3);mark_changed();
+    }
+}
+static void groove_view(void){
+    uint8_t k=rowId,i,v;
+    PRO_BANK(1);v=GROOVE(k);PRO_BANK(3);
+    text(1,2,lanes[k]);text(13,2,"1/32");
+    text(2,5,"DELAY");number(16,5,v&15);
+    text(2,8,"SWING");number(16,8,v>>4);
+    for(i=0;i<15;i++){tile(2+i,6,i<(v&15)?97:96);tile(2+i,9,i<(v>>4)?97:96);}
+    tile(0,5+3*col,30);
+    text(1,12,"SWING:ODD STEPS");
+    text(1,15,PAD_UD ":LANE " PAD_LR ":TIME");
+    text(1,16,"SEL:FIELD A:RESET");
+}
 static void tools(uint8_t op){
     uint8_t e=proedges,i;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
@@ -80,6 +132,7 @@ static void tools(uint8_t op){
             item=move(item,dy,4);
             if(e&J_A){pageId=item+1;group=col=noteId=0;rowId=track<3?track:0;sel=pattern;isScene=0;}
         }else if(pageId==1)pads(e,dx,dy);
+        else if(pageId==2)groove(e,dx,dy);
         // edit hooks
         return;
     }
@@ -87,6 +140,7 @@ static void tools(uint8_t op){
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+40,3,20);
         if(!pageId)memset(attributes+80+40*item,9,20);
         else if(pageId==1)for(i=0;i<8;i++)memset(attributes+81+(i&1)*10+40*(i>>1),(sel&7)==i?9:2+(i>>1),8);
+        else if(pageId==2)memset(attributes+100+60*col,9,20);
         // color hooks
         return;
     }
@@ -96,10 +150,15 @@ static void tools(uint8_t op){
         for(i=0;i<4;i++){text(2,4+2*i,titles[i]);tile(0,4+2*i,i==item?30:0);}
         text(1,15,"SEL:TOP   B:CREATE");text(1,16,PAD_UD ":PICK A:OPEN");
     }else if(pageId==1)draw_pads();
+    else if(pageId==2)groove_view();
     // draw hooks
     text(1,17,"B:BACK START:PLAY");
 }
 uint8_t production(uint8_t op){
+    if(op==14)designer_tabs();
+    if(op==15)design_panel();
+    if(op==16)design_edit();
+    if(op>=10&&op<=12)return records(op);
     if(op<4)tools(op);
     if(op==5||op==9)legacy();
     return 0;

@@ -1,4 +1,5 @@
 #include "studio.h"
+#include "production.h"
 #include <gb/isr.h>
 #include "bass.h"
 #include "bass_tables.h"
@@ -84,6 +85,7 @@ uint8_t run(uint8_t bank,uint8_t op){
 #include "project_edit.h"
 /* Called in fixed ROM, before enabling interrupts. */
 void read_cache(void){
+    HIT_LAG=SLICE_KEY=ACTIVE_TABLES=0;
     uint8_t *d=(uint8_t *)0xB000;const uint8_t *s=(const uint8_t *)0x4000;
     ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(3);
     *(volatile uint8_t *)0x2000=8;
@@ -741,7 +743,7 @@ void number(uint8_t x, uint8_t y, uint8_t n) __naked {
     __endasm;
 }
 void silence(void) {
-    uint8_t j;env_active=0;porta=tape=bass_env=0;prev_pitch=0;NR51_REG=255;for(j=0;j<5;j++)reps[j]=0;
+    uint8_t j;HIT_LAG=SLICE_KEY=0;env_active=0;porta=tape=bass_env=0;prev_pitch=0;NR51_REG=255;for(j=0;j<5;j++)reps[j]=0;
     CRITICAL { pulse_wait[0]=pulse_wait[1]=roll_wait=cut_wait=slide_left=0;pcm_active[0]=pcm_active[1]=pcm_active[2]=pcm_active[3]=0; pcm_was_active=cross_mix=cross_target=native_ramp=0; }
     NR12_REG=0; NR22_REG=0; NR30_REG=0; NR42_REG=0;
 }
@@ -933,7 +935,7 @@ void trigger(uint8_t ch, uint8_t note) {
             prev_pitch=target;bass_env=bass_age=(env_active&4)?0:decay;
             bass_gain((env_active&4)?0:vol);
         }
-        pcm_active[ch]=1;
+        pcm_active[ch]=!HIT_LAG;
         return;
     }
     route(pulse?0:ch,pan[ch]);
@@ -943,16 +945,16 @@ void trigger(uint8_t ch, uint8_t note) {
     case 0:
         NR10_REG=0; NR11_REG=in->duty<<6;
         NR12_REG=(env_active&(pulse?4:1))?8:(vol<<4)|in->decay;
-        NR13_REG=(uint8_t)f; NR14_REG=0x80|(f>>8); break;
+        NR13_REG=(uint8_t)f; if(!HIT_LAG)NR14_REG=0x80|(f>>8); break;
     case 1:
         NR21_REG=in->duty<<6; NR22_REG=(env_active&2)?8:(vol<<4)|in->decay;
-        NR23_REG=(uint8_t)f; NR24_REG=0x80|(f>>8); break;
+        NR23_REG=(uint8_t)f; if(!HIT_LAG)NR24_REG=0x80|(f>>8); break;
     case 2:
         wave_load(in->wave); NR30_REG=0x80;
         NR32_REG=(env_active&4)?0:vol>10?0x20:vol>5?0x40:0x60;
         /* Wave generator frequency is half the pulse generator frequency. */
         f = wave_frequencies[note-1];
-        NR33_REG=(uint8_t)f; wave_hi=0x80|(f>>8); NR34_REG=wave_hi; break;
+        NR33_REG=(uint8_t)f; wave_hi=0x80|(f>>8); if(!HIT_LAG)NR34_REG=wave_hi; break;
     case 3:
         NR41_REG=0; NR42_REG=(vol<<4)|in->decay;
         NR43_REG=((note%8)<<4)|((in->duty&1)<<3)|((note/8)&7);

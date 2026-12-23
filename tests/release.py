@@ -38,6 +38,7 @@ stepClock bassFxOpen
 stepClock playlist
 stepClock piano
 stepClock adsr
+editClock adsr 24 --tiles --check-redraw
 stepClock idle
 stepClock monitor
 stepClock monitorXY

@@ -79,7 +79,9 @@ static void live_envelope(void){
         if(!(flags&1)){text(15,9,"ON ");set_bkg_tiles(15,9,3,1,screen+195);}
         for(i=0;i<5;i++)t[i]=i<(pos>>3)?217:i==(pos>>3)?208+(pos&7):216;
         set_bkg_tiles(10,y,5,1,t);
-        osc_pending=(_cpu==CGB_TYPE)?12:15;dirty=0;
+        // Count idle input passes, not frames. The CGB can finish its
+        // plot sooner, before the next adjustment in a short gesture.
+        osc_pending=(_cpu==CGB_TYPE)?4:15;dirty=0;
     }
 }
 static uint16_t pressed_at;

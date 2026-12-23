@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC34 · Envelope refresh
+
+On Game Boy Color the ADSR plot now starts refreshing after four idle input passes. DMG keeps its RC33 schedule. The release suite checks that the Attack curve changes and returns to the original shape after the value is restored. Controls and v9 songs remain compatible.
+
+[RC34 measurements and limitations](RC34-CHECKS.md)
+
 ## RC33 · Playback while editing
 
 Each sequencer step resolves its pattern assignments after queued scene changes. The mixer skips redundant gain and humanization calculations while preserving the random sequence. Meter decay uses a single pass over all 13 channels.

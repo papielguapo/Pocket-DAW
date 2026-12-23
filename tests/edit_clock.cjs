@@ -83,6 +83,20 @@ module.exports = ({M, e, press, go, read, write, state, check, projectAddress}) 
     check("osc_pending",0); check("osc_tail",0); check("playing",1);
     const final = tiles();
     assert.equal(final.filter((v,i)=>v!==initial[i]).length,0,"chart tiles changed");
+    if (mode==="adsr" && process.argv.includes("--check-redraw")) {
+      // An unchanged trace could also mean the renderer never ran.
+      // End on a different attack value, then restore it and check both plots.
+      for (const delta of [dir,-dir]) {
+        press(delta<0?"left":"right");
+        const end=now()+190*70224;
+        while (now()<end) advance(end);
+        check("osc_pending",0); check("osc_tail",0); check("playing",1);
+        const plot=tiles();
+        assert.equal(digits(),delta===dir?first+dir:first,"attack readout");
+        assert.equal(plot.equals(initial),delta!==dir,"stale ADSR plot");
+      }
+      console.log("PASS redraw", model);
+    }
     console.log("PASS chart",model,mode,initial.length/16,"tiles",paused,"interruptions");
   }
   times.sort((a,b)=>a-b);

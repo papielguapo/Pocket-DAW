@@ -1,8 +1,18 @@
-# Pocket DAW 1.0
+# Pocket DAW 1.1 | Quick Edit RC
 
-[Official website](https://papielguapo.github.io/Pocket-DAW/v1/) · [Download 1.0](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.0.0/Pocket-DAW.zip) · [English manual](MANUAL.md)
+[Website](https://papielguapo.github.io/Pocket-DAW/v1/) · [Try Quick Edit RC](https://github.com/papielguapo/Pocket-DAW/releases/tag/v1.1.0-rc.1) · [Stable 1.0 + three demos](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.0.0/Pocket-DAW.zip) · [Player's manual](MANUAL.md)
 
-**Right on Home** opens six beginner lessons. The demo save includes three original arrangements. Use a fresh folder so your personal songs stay safe. See the manual for v10 recovery. Tested on emulated DMG and CGB. Hardware verification is pending.
+## Your first beat
+
+On Home, press **Right** for eight short lessons. In a project, press **SELECT**, highlight **More / Shortcuts** and press **Down** to see your pattern. Pick **Settings → Guide → Beginner** for short explanations of the selected controls.
+
+| First Beat | Drum Piano | Bass FX |
+|---|---|---|
+| ![Kick pattern](previews/guide/beatKick.png) | ![Quick Edit](previews/guide/quickDrum.png) | ![Gate help](previews/guide/helpGate.png) |
+
+Hold **SELECT** on a step for Quick Edit. Drum Rack and Drum Piano use the same order for Roll, Velocity, Pan and Pitch. Quick Edit shows P01 through P16. Tap **SELECT** again for shortcuts or **B** to return.
+
+**Before testing** back up your SAV. The RC ships without a save file. Use a copy of your own save with the same base name as the ROM. Twenty slots share compressed storage. Tested in emulation on DMG and GBC. Physical cartridge testing is pending.
 
 ![Playlist](launch/demo0.png)
 

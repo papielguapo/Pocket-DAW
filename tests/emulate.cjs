@@ -2363,7 +2363,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("up");check("choice",7);expectText(3,15,"ABOUT");snap("aboutMenu");
    const headerPixels=()=>{const ptr=M._get_frame_buffer_ptr(e);return Buffer.from(M.HEAPU8.slice(ptr,ptr+160*8*4))};
    const barPixels=headerPixels();
-   press("A");expectText(5,1,"POCKET DAW");snap("about");assert(headerPixels().equals(barPixels),"About changed transport colors");
+   press("A");expectText(5,1,"POCKET DAW");expectText(8,2,"V1.0");snap("about");assert(headerPixels().equals(barPixels),"About changed transport colors");
+   if(process.argv.includes("wink")){
+     const eye=()=>{readable();return read(0x9800+3*32+11);};
+     for(const [id,name] of [[160,"creditBlink"],[133,"creditOpen"]]){
+       let left=215;while(eye()!==id&&--left)frames(1);
+       assert(left,name);frames(2);capture(name);
+     }
+   }
    const before=text(0,8,20);frames(145);assert.notEqual(text(0,8,20),before);
    press("A");expectText(3,15,"ABOUT");assert(headerPixels().equals(barPixels),"About did not restore colors");press("start");check("playing",1);
    press("A");frames(125);check("playing",1);press("B");expectText(3,15,"ABOUT");check("playing",1);

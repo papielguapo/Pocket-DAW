@@ -641,6 +641,16 @@ static void fruit_update(void){
 #include "pulse_roles.h"
 // About mascot, 8 x 4 tiles. Loaded in place of the game tiles.
 
+static const uint8_t closed_eyes[]={
+0,0,14,0,63,14,127,63,255,127,255,127,255,255,255,206,
+0,0,1,0,135,1,207,135,255,207,255,207,255,223,255,89,
+0,0,192,0,240,192,248,240,252,248,252,248,254,252,254,204,
+255,241,255,127,255,127,127,63,63,14,31,1,31,15,31,15,
+255,222,255,207,255,207,255,183,255,121,255,254,255,255,255,255,
+254,60,252,248,252,248,248,240,240,192,192,0,64,128,64,128
+};
+static uint16_t eye_frame;
+static uint8_t shut;
 static uint16_t about_tick;
 static uint8_t credit_row;
 static const char * const credits[]={
@@ -653,7 +663,8 @@ static void about(uint8_t op){
     uint8_t i,j;
     if(op==30){
         about_tick=clock_read();credit_row=0;
-        run(33,10);return;
+        run(33,10);set_bkg_data(160,6,closed_eyes);
+        shut=0;eye_frame=sys_time;return;
     }
     if(op==34){EX[0x1f70]=0;return;}
     if(op==32){
@@ -664,11 +675,19 @@ static void about(uint8_t op){
         memset(attributes+320,8,40);return;
     }
     if(op==33){
+        if((uint16_t)(sys_time-eye_frame)>=(shut?8:178)){
+            shut^=1;eye_frame=sys_time;
+            for(i=0;i<2;i++){
+                for(j=0;j<3;j++)tile(11+j,3+i,(shut?160+3*i:133+8*i)+j);
+                set_bkg_tiles(11,3+i,3,1,screen+71+20*i);
+            }
+        }
         if((uint16_t)(clock_read()-about_tick)<256u)return;
         about_tick=clock_read();if(++credit_row==CREDIT_COUNT)credit_row=0;
     }else{
-        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(7,2,"RC 30");
+        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(8,2,"V1.0");
         for(i=0;i<32;i++)tile(6+(i&7),3+(i>>3),128+i);
+        if(shut)for(i=0;i<6;i++)tile(11+i%3,3+i/3,160+i);
         text(2,16,"START:PLAY/STOP");text(5,17,"A/B:BACK");
     }
     memset(screen+160,0,160);

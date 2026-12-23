@@ -10,6 +10,7 @@
 #define FRAME W[28]
 #define LAST W[29]
 #define MODE W[30]
+#define PENDING W[65]
 #define BASE (W+32)
 #define AVAL (wave_plot+1300)
 extern uint16_t morph_age;
@@ -77,19 +78,61 @@ static void interpolate(uint8_t *dest,const uint8_t *start,uint8_t end,uint8_t t
 }
 // Keep the DAC running during interpolation. Only the 16-byte upload
 // requires disabling channel 3. Never touch the UI's plotting workspace.
+static uint8_t morph_buffer[16];
 static void play_frame(Mix *mix){
     uint8_t *m=mix->mod[2],*a=mix->adsr[2],t,end,flags,rate;
-    uint8_t frame[16];
+
     PRO_BANK(4);
     end=(m[0]>>4)-5;flags=a[0];
     rate=((m[0]>>3)&1)|((m[1]>>2)&2)|((flags>>5)&4);
     t=at_phase(morph_age,rate>4?4:rate,(flags>>2)&3,(flags>>4)&7,a+1);
     PRO_BANK(3);
     if(t==morph_last||end>=11)return;
-    interpolate(frame,project.user_wave,end,t,drive);
-    NR30_REG=0;
-    memcpy((void*)0xff30,frame,16);
-    NR30_REG=128;NR34_REG=wave_hi;morph_last=t;
+    interpolate(morph_buffer,project.user_wave,end,t,drive);
+    // Keep all interpolation, bank switches and pointer setup outside
+    // the WAV mute interval. No loop, call or interrupt masking here.
+    __asm
+        ld hl,#_morph_buffer
+        xor a
+        ldh (_NR30_REG),a
+        ld a,(hl+)
+        ldh (0x30),a
+        ld a,(hl+)
+        ldh (0x31),a
+        ld a,(hl+)
+        ldh (0x32),a
+        ld a,(hl+)
+        ldh (0x33),a
+        ld a,(hl+)
+        ldh (0x34),a
+        ld a,(hl+)
+        ldh (0x35),a
+        ld a,(hl+)
+        ldh (0x36),a
+        ld a,(hl+)
+        ldh (0x37),a
+        ld a,(hl+)
+        ldh (0x38),a
+        ld a,(hl+)
+        ldh (0x39),a
+        ld a,(hl+)
+        ldh (0x3a),a
+        ld a,(hl+)
+        ldh (0x3b),a
+        ld a,(hl+)
+        ldh (0x3c),a
+        ld a,(hl+)
+        ldh (0x3d),a
+        ld a,(hl+)
+        ldh (0x3e),a
+        ld a,(hl+)
+        ldh (0x3f),a
+        ld a,#0x80
+        ldh (_NR30_REG),a
+        ld a,(#_wave_hi)
+        ldh (_NR34_REG),a
+    __endasm;
+    morph_last=t;
 }
 static uint8_t sample(uint8_t shape,uint8_t i){
     uint8_t z=bass_cycles[shape][(i&31)>>1];
@@ -124,20 +167,78 @@ static void render_source(void){
             low+=(coeff*band)>>5;
             hi=s*16-low-((band*damp)>>5);
             band+=(coeff*hi)>>5;
-            if(j<96){if(playing&&!(j&31))run(1,0);continue;}
+            if(playing&&!(j&15))run(1,0);
+            if(j<96)continue;
             s=(f==1?low:f==2?hi:band)>>4;
         }
+        if(playing&&!(i&7))run(1,0);
         y=color_sample(s);
         if(i&1)BASE[i>>1]=(last<<4)|y;
         last=y;
     }
 }
 
+// Bank 15, bytes 696..767. Template storage starts at 768.
+// The recipe is optional. Validate both the controls and the rendered wave.
+static uint8_t recipe[25],recipe_valid;
+static uint16_t wave_id;
+static uint16_t fingerprint(const uint8_t *wave){
+    uint8_t i;
+    uint16_t h=0x9d37;
+    for(i=0;i<16;i++)h=(h*33)^wave[i];
+    return h;
+}
+static void recipe_io(uint8_t op){
+    uint8_t i,j=3,ok=1;
+    uint8_t *slot=EX+696u+(op&3)*24u;
+    uint16_t h=fingerprint(project.user_wave);
+    if(project.inst[2].wave!=9)ok=0;
+    PRO_BANK(15);
+    if(op<11){
+        slot[0]=0;
+        if(ok&&recipe_valid&&wave_id==h){
+            for(i=0;i<25;i++)if(limits[i]){
+                slot[j++]=recipe[i];h=h*33^recipe[i];
+            }
+            slot[1]=h;slot[2]=h>>8;slot[0]=0x57;
+        }
+    }else{
+        recipe_valid=0;wave_id=h;
+        if(slot[0]==0x57&&ok){
+            for(i=0;i<25;i++)if(limits[i]){
+                recipe[i]=slot[j++];if(recipe[i]>=limits[i])ok=0;
+                h=h*33^recipe[i];
+            }
+            if(ok&&slot[1]==(uint8_t)h&&slot[2]==(h>>8))recipe_valid=1;
+        }
+    }
+    PRO_BANK(4);
+}
+// Audition the selected shape on the idle WAV voice without replacing
+// the song's patch, changing undo history or interrupting transport.
+static void audition(uint8_t index){
+    uint16_t freq;
+    uint8_t t=FRAME;
+    if(playing||linkmode||!(options&1))return;
+    if(index>=21)t=W[index];
+    else if(index==16)t=15;
+    else if(index==17||index==18||index==20)t=8;
+    if(W[16]&&t)interpolate(wave_plot+1280,BASE,W[16]-1,t,drive);
+    else interpolate(wave_plot+1280,BASE,0,0,drive);
+    freq=wave_frequencies[24];
+    silence();
+    memcpy((void*)0xff30,wave_plot+1280,16);
+    NR30_REG=128;NR32_REG=0x40;NR33_REG=freq;NR34_REG=128|(freq>>8);
+    preview_time=clock_read();
+}
 static void init(void){
-    memset(W,0,48);
+    memset(W,0,48);PENDING=W[64]=0;
     W[1]=3;W[2]=4;W[4]=1;W[6]=10;W[7]=3;W[11]=6;W[12]=1;
     W[16]=2;W[17]=1;W[18]=1;
     W[22]=5;W[23]=10;W[24]=15;
+    if(project.inst[2].wave==9&&recipe_valid&&wave_id==fingerprint(project.user_wave)){
+        memcpy(W,recipe,25);FRAME=W[19];STATUS=5;
+    }
     LAST=clock_read();
     render_source();
 }
@@ -153,6 +254,7 @@ static void apply(Mix *mix){
     render_source();
     memcpy(project.user_wave,BASE,16);
     project.inst[2].wave=9;
+    memcpy(recipe,W,25);wave_id=fingerprint(project.user_wave);recipe_valid=1;
     for(i=0;i<4;i++)wave_plot[i]=W[21+i]<<4;
     PRO_BANK(4);
     if(((a[0]>>4)&7)==4&&(m[0]>>4)>=5)for(i=0;i<4;i++)a[i+1]&=15;
@@ -164,6 +266,10 @@ static void apply(Mix *mix){
     PRO_BANK(3);
     mark_changed();silence();preview_time=clock_read();trigger(2,25);
     STATUS=2;MODE=0;FRAME=W[19]=W[31]=0;LAST=clock_read();
+}
+static void slider(uint8_t id){
+    uint8_t i,n=id==19?FRAME:(uint16_t)W[id]*15/(limits[id]-1);
+    for(i=0;i<16;i++)tile(i+2,13,i==n?97:96);
 }
 static void edit_wave(void){
     uint8_t e=proedges,index,count;
@@ -181,7 +287,18 @@ static void edit_wave(void){
         else if(index>=15){MODE=0;FRAME=0;}
         if(index>=21)W[20]=4;
         if(index==16&&!W[16])FRAME=0;
-        render_source();LAST=clock_read();
+        // The current song keeps its applied patch. Publish numeric changes
+        // immediately, then rebuild the trace once after a live gesture.
+        if(playing&&(index==2||index==3||index==6||index==7||index==11||index==12)
+           &&screen[160+20*ROW]==30&&screen[TAB*4]=="OFDMM"[TAB]-32){
+            uint8_t y=8+ROW;
+            number(16,y,W[index]+(index==12));
+            set_bkg_tiles(16,y,2,1,screen+20*y+16);
+            slider(index);set_bkg_tiles(2,13,16,1,screen+262);
+            PENDING=1;LAST=clock_read();dirty=0;return;
+        }
+        if(index<=15)render_source();
+        audition(index);LAST=clock_read();
     }
     if(e&J_A)apply(MIX);
 }
@@ -214,11 +331,19 @@ static void draw_wave(uint8_t color){
         memset(attributes+260,1,20);memset(attributes+20*y,9,20);memset(attributes+280,STATUS?1:3,20);
         memset(attributes+300,8,60);return;
     }
+    if(PENDING){PENDING=0;render_source();}
     text(0,0,"OSC FIL DRV MRP MOD");
     text(1,1,"WAVE PRO");text(12,1,MODE?"HOLD":"PHASE");number(18,1,FRAME+1);
     if(W[16])interpolate(wave_plot+1280,BASE,W[16]-1,FRAME,0);
     else memcpy(wave_plot+1280,BASE,16);
-    run(25,213);
+    // During playback only upload changed trace tiles. A screen or
+    // modal transition invalidates the cache on entering the editor.
+    if(!playing||!W[64]||memcmp(W+48,wave_plot+1280,16)){
+        memcpy(W+48,wave_plot+1280,16);W[64]=1;
+        run(25,213);
+    }else{
+        for(i=0;i<80;i++)tile(2+(i&15),2+(i>>4),128+i);
+    }
     for(i=0;i<16;i++)tile(i+2,7,i==FRAME?97:96);
     for(i=0;i<lengths[t];i++){
         x=t*5+i;text(1,8+i,labels[x]);display_value(x,i+8);
@@ -227,10 +352,9 @@ static void draw_wave(uint8_t color){
     if(t==1)text(1,12,W[5]?"FILTER ACTIVE":"CHOOSE FILTER");
     if(t==2)text(1,12,W[10]==4?"SET BITS":W[10]?"SET AMOUNT":"CHOOSE DRIVE");
     if(id==2||id==3||id==6||id==7||id==11||id==12||id==19||id>=21){
-        uint8_t n=id==19?FRAME:(uint16_t)W[id]*15/(limits[id]-1);
-        for(i=0;i<16;i++)tile(i+2,13,i==n?97:96);
+        slider(id);
     }
-    text(1,14,STATUS==1?"REPLACE BASS WAVE?":STATUS==2?"APPLIED":STATUS==4?"STOP PLAYBACK":
+    text(1,14,STATUS==5?"PATCH RESTORED":STATUS==1?"REPLACE BASS WAVE?":STATUS==2?"APPLIED":STATUS==4?"STOP PLAYBACK":
         t==0?"OSCILLATOR":t==1?"CYCLIC FILTER":t==2?"DISTORTION":t==3?"MORPH / 16 FRAMES":"MODULATION");
     text(1,15,PAD_UD ":ROW " PAD_LR ":EDIT");
     text(1,16,STATUS==2?"SEL:TAB A:SAVE AS":STATUS==1?"SEL:TAB A:CONFIRM":"SEL:TAB A:APPLY");
@@ -238,11 +362,13 @@ static void draw_wave(uint8_t color){
 }
 void wave_pro(uint8_t op){
     if(!op){play_frame(MIX);return;}
+    if(op>=8&&op<=14){recipe_io(op);return;}
     if(op==20)init();
     else if(op==21)edit_wave();
     else if(op==24){
         uint8_t n=clock_read(),i,t;
-        if(MODE||!W[16]||STATUS==1||(uint8_t)(n-LAST)<(20+W[17]*8))return;
+        if(PENDING){if((uint8_t)(n-LAST)>90)dirty=1;return;}
+        if(playing||MODE||!W[16]||STATUS==1||(uint8_t)(n-LAST)<(20+W[17]*8))return;
         LAST=n;
         if(TAB<3&&STATUS!=2)return;
         for(i=0;i<4;i++)wave_plot[1312+i]=W[21+i]<<4;

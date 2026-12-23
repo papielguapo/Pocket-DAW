@@ -219,6 +219,7 @@ static void input(void){
     if(e&J_B){if(section)section=alert=0;else nav=0;b_used=1;return;}
     if(e&J_START){transport();return;}
     if(!section){
+        if(e&J_SELECT){choice=choice<14?14:0;return;}
         if(dy)choice=wrap(choice,dy,19);
         if(d)target=wrap(target,d,8);
         if(!(e&J_A))return;
@@ -265,7 +266,7 @@ static const char * const guide[][4]={
  {"SAVE A SONG","SELECT THEN PROJECT","CHOOSE A FREE SLOT","SAVE SONG WITH A"},
  {"PLAY LIVE","LIVE SET:" PAD_LR " PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
 static void draw(uint8_t color){
-    uint8_t i,first=choice>9?choice-9:0;
+    uint8_t i,first=choice>9?9:0;
     if(section&&choice>=14){run(10,color?23:22);return;}
     if(color){
         if(section&&choice==6){
@@ -288,7 +289,7 @@ static void draw(uint8_t color){
     text(1,1,names[channel]);
     if(!section){
         for(i=0;i<10;i++){text(3,i+3,items[first+i]);tile(18,i+3,30);}
-        tile(1,3+choice-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
+        text(1,13,choice<14?"SEL:KITS RIFF WAV":"SEL:BACK TO TOP");tile(1,3+choice-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
     }else{
         if(!choice){
             text(2,4,"VARIATION");number(15,4,variant+1);text(2,6,"PART");text(12,6,modes[lead]);

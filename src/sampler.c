@@ -506,6 +506,7 @@ static void synth_trace(void){
         if(!(i&3))p[0]=0x80;
     }
     for(x=0;x<128;x++){
+        if(playing&&!(x&15))run(1,0);
         i=x>>2;k=(i+1)&31;
         a=s[i>>1];b=s[k>>1];
         a=i&1?a&15:a>>4;b=k&1?b&15:b>>4;

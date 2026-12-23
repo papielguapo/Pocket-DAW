@@ -1093,7 +1093,7 @@ static uint8_t last_mod_frame;
 // These views can spend many timer ticks rasterizing a graph. Schedule
 // the envelope and pitch updates by VBlank even while the frame is built.
 static uint8_t timed_view(void){
-    return nav==7||nav==18||nav==31||(nav==6&&mixpage)||(studio&&tab==12)||(!nav&&page==5);
+    return nav==25||nav==7||nav==18||nav==31||(nav==6&&mixpage)||(studio&&tab==12)||(!nav&&page==5);
 }
 // Only at bank-neutral boundaries, with VBK=0. Dirty prevents sequencer
 // marker writes while the new frame is incomplete. Keep clock owners and

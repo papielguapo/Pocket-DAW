@@ -838,6 +838,53 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    press("A");finishSetup();
    selectThenB();check("nav",25);
+   if(id==="edit15"){
+     go("up",2);press("A");go("A",2);
+     write(p+32,25);write(p+544,16);
+     press("select");press("right");press("down");press("start");check("playing",1);
+     let prev=state("play_step"),skips=0,steps=0,max=0,last=0,active=0,seen=new Set(),changes=0,display=0;
+     const n=process.env.POCKET_MORPH_SOAK?36000:1440;
+     for(let i=0;i<n;i++){
+       if(!(i%16))M._set_joyp_right(e,1);
+       if(i%16===5)M._set_joyp_right(e,0);
+       frames(1);const val=read(symbols._screen+197);if(val&&val!==display){changes++;display=val;}
+       const next=state("play_step");seen.add(read(symbols._morph_last));
+       if(read(0xff26)&4)active++;
+       if(next<16&&next!==prev){max=Math.max(max,i-last);last=i;steps++;skips+=((next-prev+16)%16)-1;prev=next;}
+     }
+     frames(130);snap("liveFilter");
+     console.log(JSON.stringify({n,steps,skips,active,max,changes,phases:seen.size}));
+     assert(steps>n/9&&changes>n/24&&active>n*.8);assert.equal(skips,0);assert.equal(seen.size,16);
+     console.log("PASS morph while editing");return;
+   }
+   if(id==="slots15"){
+     const slot=+process.argv[5], addr=0xa000+696+24*slot;
+     write(0x4000,15);write(addr-1,199);write(addr+24,166);write(0x4000,3);
+     press("select");go("down",3);press("A");press("right");go("A",3);
+     check("mod_page",9);go("right",slot);go("A",2);expectText(0,15,"SAVED");
+     write(0x4000,15);assert.equal(read(addr),87);assert.equal(read(addr-1),199);assert.equal(read(addr+24),166);
+     write(addr+3,255);write(0x4000,3);
+     press("down");press("A");expectText(0,15,"APPLIED");
+     bar(0);selectThenB();press("select");go("down",3);press("A");expectText(10,8,"SINE");
+     console.log("PASS slot bounds and damaged recipe fallback",slot);return;
+   }
+   if(id==="patch15"){
+     const openWave=()=>{
+       press("select");check("choice",14);snap("fastCreate");
+       go("down",3);press("A");expectText(1,8,"SOURCE");
+     };
+     const song=()=>Array.from({length:1143},(_,i)=>read(p+i));
+     const before=song();openWave();press("right");assert(audioFrames>0,"preview WAV");
+     press("B");assert.deepEqual(song(),before);
+     press("A");write(symbols._options,state("options")&254);press("right");assert.equal(audioFrames,0);
+     write(symbols._options,state("options")|1);press("select");press("right");press("down");press("right");
+     go("A",3);check("mod_page",9);go("A",2);expectText(0,15,"SAVED");
+     write(0x4000,15);assert.equal(read(0xa000+696),87);write(0x4000,3);
+     press("down");press("A");expectText(0,15,"APPLIED");
+     bar(0);selectThenB();openWave();expectText(1,14,"PATCH RESTORED");expectText(10,8,"DEEP SUB");
+     press("select");expectText(10,8,"LOW PASS");expectText(16,9,"11");snap("recipe15");
+     console.log("PASS preview, cancel, CREATE shortcut, Bass recipe");return;
+   }
    const item={kit:14,browse:15,riff:16,wave:17,wavepro:17,bounce:17,once:17,reverse:17,cycle:17,table:18}[id];
    go("up",19-item);check("choice",item);press("A");snap("pro"+id);
    if(id==="kit"){

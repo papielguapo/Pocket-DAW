@@ -1,5 +1,19 @@
 # Pocket DAW Simple
 
+## RC15 · Editing during playback
+
+**Get to the creative tools.** From Channel Rack, hold SELECT and tap B. Tap SELECT in CREATE to jump to Drum Kits, Instruments, Riff Machine, Wave Synth and Mod Table. Tap SELECT again to return to the top. Inside Wave Synth, SELECT still changes tabs.
+
+| Creative tools | Restored Bass settings | Editing during playback |
+|---|---|---|
+| ![CREATE page](previews/guide/fastCreate.png) | ![Cutoff recall](previews/guide/recipe15.png) | ![Filter](previews/guide/liveFilter.png) |
+
+**Hear an edit.** Enable Settings → Auto Preview. With playback stopped and Link off, Left/Right plays a short WAV audition of the edited shape. The END control auditions the target, FRAME auditions that position and STEPS auditions each target. Rate and mode give a static reference. Apply and hold a long note to hear the moving result. B leaves an unconfirmed edit without changing the song.
+
+**Keep the knobs.** Apply twice with A, then press A again for My Sounds. Select one of the three Bass slots and save the named instrument. LOAD it and return to Wave Synth to recover the controls. The optional RC15 settings record is checked against the rendered waveform. Older patches keep their original audio data. Their original controls cannot be recovered. Back up the full battery save, as these extra settings live outside individual song records. CURRENT always refers to the current custom waveform.
+
+During playback the applied patch stays active. Numeric oscillator, filter and drive edits update the control first, then refresh the trace when the gesture ends. Stop before replacing the Bass instrument.
+
 ## RC14 · Wave Synth Pro
 
 From Channel Rack, hold SELECT and tap B. In CREATE press Up twice and open WAVE SYNTH. This instrument always edits the native Bass WAV voice. Save your current patch first if you need it later.
@@ -22,7 +36,7 @@ Use Up/Down to select a parameter and Left/Right to edit. SELECT cycles through 
 * **MRP** interpolates 16 positions from OSC, a factory source or CURRENT (the project's custom wave) to one of 11 target waves. OFF disables morphing. Editing OSC, FIL or DRV returns START to OSC. Use LOOP, PING PONG, ONE SHOT or REVERSE with five rates. Each note restarts the motion. Long notes make slow settings easier to hear.
 * **MOD** selects linear movement, an LFO, ENV IN, ENV OUT or four editable frame targets. Changing any STEP selects STEPS. Step targets share the Bass motion table's four level/pan fields. Save a separate preset before replacing those fields. ENV IN and ENV OUT shape the morph position. The volume ADSR remains in Sound Designer.
 
-**Save and reuse.** After applying, press A to open MY SOUNDS. On SAVE AS, select one of three Bass slots with Left/Right, press A, edit the name and press A to save. LOAD recalls the rendered 32-sample wave, motion and instrument settings. Original oscillator, filter and drive knob values are baked into the start wave. Reopening Wave Synth starts a fresh edit. Pick CURRENT in MRP to reuse the saved start wave. Pattern and note locks can override the selected sound.
+**Save and reuse.** After applying, press A to open MY SOUNDS. On SAVE AS, select one of three Bass slots with Left/Right, press A, edit the name and press A to save. LOAD recalls the rendered 32-sample wave, motion and instrument settings. For patches made before RC15 the original oscillator, filter and drive values are baked into the start wave. Reopening Wave Synth without a matching RC15 preset starts a fresh edit. Pick CURRENT in MRP to reuse the saved start wave. Pattern and note locks can override the selected sound.
 
 The animated editor preview runs while stopped on MRP and MOD. Its speed is illustrative. Audio uses the note clock and updates Wave RAM between notes or during a held note when the frame changes. PCM playback retains priority. The ROM keeps the v9 save layout. Use RC14 for songs with new motion settings. Earlier ROMs do not implement these modes.
 

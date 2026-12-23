@@ -125,7 +125,7 @@ static void patch_edit(int8_t dx){
             p->name[i]=alphabet[(n+(e&J_UP?1:37))%38];
         }
         if(e&J_A){
-            capture(p);patch_slot(1);DESK->letter=0;DESK->status=1;
+            capture(p);patch_slot(1);if(staff==2)run(30,8+DESK->slot);DESK->letter=0;DESK->status=1;
         }
     }else if(e&J_SELECT){
         if(AB_TAG!=1&&AB_TAG!=2){capture(ab);AB_TAG=1;DESK->status=6;}
@@ -149,7 +149,7 @@ static void patch_edit(int8_t dx){
             if(!DESK->valid)DESK->status=2;
             else if(focus==2&&n!=7)DESK->status=7;
             else{
-                patch_history();capture(ab);AB_TAG=1;recall(p);
+                patch_history();capture(ab);AB_TAG=1;recall(p);if(staff==2)run(30,12+DESK->slot);
                 if(focus==2){PRO_BANK(3);proarg=staff;run(31,45);PRO_BANK(4);}
                 DESK->status=3;hear=1;
             }

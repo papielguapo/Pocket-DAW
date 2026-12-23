@@ -1132,7 +1132,7 @@ Open **More / Shortcuts** and use ← → to reach **Pocket Worm** (topic 33). F
 
 From the title or any DAW window, enter **↑ ↑ ↓ ↓ ← → ← →**. With the internal clock, a stopped song starts playing. Steer with the D-pad, eat fruit to grow and avoid the walls and your tail. The worm speeds up as you score. Your best score is saved.
 
-**A** pauses, resumes or retries after a crash. **Start** controls only the music. **Select** toggles automatic steering. **B** returns to the previous window and leaves the music running. From the title it returns to the normal startup menu or rack. The normal arrow sequence can also navigate the current editor. To keep it from editing values, press Select + B + Up together for the first Up, release B, hold Select through the remaining seven directions, then release Select.
+**A** pauses, resumes or retries after a crash. **Start** controls only the music. While moving, **Select** toggles automatic steering. While paused, **Select** opens **Settings**. Use ↑ ↓ to choose No Walls, Speed or Top 5. Use ← → to change a value or A to open Top 5. B returns to the paused board. A resumes. **B** returns to the previous window and leaves the music running. From the title it returns to the normal startup menu or rack. The normal arrow sequence can also navigate the current editor. To keep it from editing values, press Select + B + Up together for the first Up, release B, hold Select through the remaining seven directions, then release Select.
 
 ### Speed and records
 
@@ -1189,6 +1189,7 @@ Reach the goal to unlock the next map. After a short celebration the next map st
 | ![Scores](previews/guide/wormRank.png) | ![Sign a score](previews/guide/wormName.png) | ![DMG scores](previews/guide/wormRank-dmg.png) |
 
 - **↑** while paused or after a run opens the current board's **Top 5**. **↑ ↓** selects a score to see the moves. **B** goes back one screen.
+- When you make the Top 5, the worm celebrates your rank and score. Press **A** to enter a name or **B** to keep the current name. B from the leaderboard returns to the result screen.
 - Finishing a manual run with at least one fruit records a qualifying score automatically. More fruit wins. Fewer moves breaks ties. Automatic play earns no scores. The earlier Classic record appears as **LEGACY**.
 - Open **Top 5** during a pause to set your name in advance. You can also sign a new score before the next map starts, retrying or leaving. Press **A**, choose each character with **↑ ↓**, move with **← →**, then press **A** to save or **B** to cancel. Use up to 12 letters, numbers, spaces or hyphens. **PLAYER** is the default. Your chosen name is reused until you leave Pocket Worm.
 - All six boards share 384 bytes of leaderboard data in the local SAV. Five map records use another 20 bytes. They stay with the save when you move individual songs in Studio.

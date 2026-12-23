@@ -146,7 +146,7 @@ static void record_run(void){
             *p=points;p[1]=moves;p[2]=moves>>8;
             pack_name(p+3,named?(const char *)nick:guest);
             new_row=rank_focus=i;
-            save_ranks();return;
+            save_ranks();rank_view=3;run(33,11);return;
         }
     }
 }
@@ -363,7 +363,7 @@ static void restart(void){
     }
     USED[BODY[3]]=141;food=117;fruitseed=clock_read();dirty=1;moved=clock_read();
     PRO_BANK(15);best=EX[512]==83&&EX[513]<=212?EX[513]:0;PRO_BANK(3);
-    moves=0;rank_view=rank_focus=level_up=locked_hint=0;new_row=5;load_ranks();
+    wave_plot[493]=0;moves=0;rank_view=rank_focus=level_up=locked_hint=0;new_row=5;load_ranks();
     lap=0;map_time(0);lap_tick=moved;
 }
 static uint8_t celltile(uint8_t i){
@@ -394,6 +394,7 @@ static uint8_t portal(uint8_t y){
 static void fruit_draw(uint8_t op){
     uint8_t i,y,hint=BODY[0]<108?13:4;
     uint8_t open=no_walls&&!auto_worm,gates=!open&&worm_level>=4;
+    if(rank_view>=3){run(33,11+op);return;}
     if(rank_view){rank_draw(op);return;}
     if(op==1){
         SHOW_SPRITES;
@@ -438,7 +439,7 @@ static void fruit_draw(uint8_t op){
             memset(screen+300,0,20);
             if(over>=CLEARED){
                 text(1,15,"RUN");show_time(5,15,lap);text(11,15,"PB");show_time(14,15,personal_best);
-            }else text(2,15," " PAD_UP " TOP 5 / SPEED ");
+            }else if(paused)text(1,15,"SEL:SETTINGS " PAD_UP ":TOP5");else text(2,15," " PAD_UP " TOP 5 / SPEED ");
         }
         text(0,17,auto_worm?"SEL:PLAY":over==WON?"A:AGAIN":over==CLEARED?"A:NEXT":over?"A:RETRY":paused?"A:GO":"A:PAUSE/MAPS");
         if(!auto_worm&&(paused||over))text(8,17,PAD_LR ":MAP");
@@ -488,7 +489,20 @@ static void fruit_update(void){
         // A transport toggle must not swallow a simultaneous turn.
         e&=15;
     }
-    if(rank_view){rank_input(e);moved=now;return;}
+    if(rank_view>=3){
+        moved=now;
+        if(rank_view==3&&(e&J_A)){rank_view=1;rank_input(J_A);}
+        else run(33,14);
+        return;
+    }
+    if(rank_view){
+        rank_input(e);
+        if(!rank_view&&wave_plot[493]){rank_view=4;wave_plot[493]=0;}
+        moved=now;return;
+    }
+    if(paused&&!auto_worm&&(e&J_SELECT)){
+        rank_view=4;wave_plot[492]=0;dirty=1;run(33,11);return;
+    }
     if(e&J_B){
         HIDE_SPRITES;
         if(_cpu!=CGB_TYPE){DISABLE_OAM_DMA;}
@@ -626,40 +640,7 @@ static void fruit_update(void){
 
 #include "pulse_roles.h"
 // About mascot, 8 x 4 tiles. Loaded in place of the game tiles.
-static const uint8_t about_worm[]={
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,
-    0,0,14,0,63,14,127,63,255,127,248,120,244,244,240,240,
-    0,0,1,0,135,1,207,135,255,207,255,207,126,94,126,94,
-    0,0,192,0,240,192,248,240,252,248,28,24,142,140,14,12,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,3,0,63,3,127,63,
-    0,0,0,0,0,0,0,0,0,0,248,0,254,248,191,254,
-    1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    240,240,248,120,255,127,127,63,63,14,31,1,31,15,31,15,
-    126,94,255,207,255,207,255,183,255,121,255,254,255,255,255,255,
-    14,12,28,24,252,248,248,240,240,192,192,0,64,128,64,128,
-    0,0,0,0,0,0,0,0,16,0,63,16,79,63,39,31,
-    0,0,1,0,3,1,7,3,31,7,126,15,254,127,253,255,
-    255,127,255,255,255,255,255,255,255,255,255,255,248,255,240,255,
-    191,255,127,255,255,255,255,255,255,255,255,255,31,255,15,255,
-    192,0,224,192,252,224,255,248,255,255,247,255,247,255,239,255,
-    31,15,63,31,127,31,255,127,251,255,251,255,247,255,255,255,
-    255,255,254,255,254,255,253,254,249,254,250,252,246,248,228,248,
-    128,0,128,0,128,0,0,0,0,0,0,0,0,0,0,0,
-    19,15,9,7,12,3,6,1,3,0,0,0,0,0,0,0,
-    255,255,255,255,0,255,0,255,255,0,0,0,0,0,0,0,
-    199,248,140,240,48,192,96,128,128,0,0,0,0,0,0,0,
-    231,31,51,15,8,7,4,3,3,0,0,0,0,0,0,0,
-    255,255,255,255,127,255,31,255,131,127,224,31,28,3,3,0,
-    255,255,255,255,254,255,240,255,129,254,14,240,112,128,128,0,
-    200,240,144,224,32,192,64,128,128,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-};
+
 static uint16_t about_tick;
 static uint8_t credit_row;
 static const char * const credits[]={
@@ -672,7 +653,7 @@ static void about(uint8_t op){
     uint8_t i,j;
     if(op==30){
         about_tick=clock_read();credit_row=0;
-        set_bkg_data(128,32,about_worm);return;
+        run(33,10);return;
     }
     if(op==34){EX[0x1f70]=0;return;}
     if(op==32){

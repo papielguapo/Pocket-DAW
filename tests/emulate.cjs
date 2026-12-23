@@ -4402,9 +4402,20 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        const h=head();M._set_joyp_down(e,1);until(()=>head()!==h,"turn down");M._set_joyp_down(e,0);
        assert.equal(head(),h+18);
      }
-     until(()=>over()===1,"wall collision");top();check("playing",1);
+     until(()=>over()===1,"wall collision");frames(12);
+     if(w(472)===3){
+       frames(8);expectText(4,1,"YOU MADE IT");if(points===5){
+         snap("wormCongrats");const phase=w(494);
+         until(()=>w(494)!==phase&&!(w(494)&7),"wink");frames(4);capture("wormWink");check("playing",1);
+       }
+       press("A");assert.equal(w(472),2);press("B");expectText(14,0,"TOP 5");
+     }else top();
+     check("playing",1);
    }
-   enter();top();legacy();press("B");assert(paused());
+   enter();expectText(1,15,"SEL:SETTINGS");press("select");expectText(6,1,"SETTINGS");snap("wormSettings");
+   press("A");assert(w(481));press("left");assert(!w(481));press("down");press("right");assert.equal(w(484),2);press("left");assert.equal(w(484),1);
+   press("down");press("A");expectText(14,0,"TOP 5");press("B");expectText(6,1,"SETTINGS");press("B");assert(paused());
+   top();legacy();press("B");assert(paused());
    play(5);legacy();expectText(3,6,"PLAYER");expectText(16,6,"005");
    const original=table();
    assert.deepEqual(scores(original),[11,5,0,0,0]);assert(moves(original,1)>0);
@@ -4637,6 +4648,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("B");until(()=>state("nav")===from,"return from Pocket Worm");check("playing",1);
    }
    function locked(){
+     frames(12);if(w(472)===3){press("B");press("B");}
      const board=()=>[level(),paused(),over(),head(),w(500),food()];
      const before=board();
      press("right");expectText(1,0,"LOCKED");
@@ -4689,7 +4701,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(const to of hit[1])step(to);
    step(neighbors(hit[0]).find(i=>used(i)===149));assert.equal(over(),1);
    locked();press("left");ready(0);press("right");ready(1);
-   // Automatic play still uses the open classic board.
+   // SELECT opens settings while paused, auto play while moving.
+   resume();
    press("select");assert.equal(w(508),1);assert.equal(walls().length,0);
    until(()=>w(500)>4,"automatic growth");assert.equal(over(),0);check("playing",1);
    press("select");assert.equal(w(508),0);assert.equal(level(),0);assert.equal(walls().length,0);
@@ -4730,7 +4743,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        for(const x of [0,19])assert.equal(read(symbols._screen+(r+3)*20+x),gap?0:129,"side opening");
      }
      grow(goal);until(over,"level clear");assert.equal(over(),n===5?4:3);
+     frames(12);const celebration=w(472)===3;
+     if(celebration){frames(8);expectText(4,1,"YOU MADE IT");press("B");expectText(14,0,"TOP 5");}
+     // Count the delay from leaving the ranking, including the release frames.
      const clearedAt=M._emulator_get_ticks_f64(e);
+     if(celebration)press("B");
      expectText(1,0,n===5?"ALL CLEAR":"LEVEL CLEAR");
      assert(lap()>0&&pb()===lap(),"best time missing");
      times.set(n,pb());expectText(10,1,String(goal+(goal>>3)));

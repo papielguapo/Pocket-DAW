@@ -356,6 +356,7 @@ extern uint8_t conflict;
 uint8_t rack_hidden(uint8_t kind);
 static void input(void){
     uint8_t e=proedges,k=prokeys;
+    if(nav==45){cmd=255;if(e&(J_START|J_B))run(34,7);return;}
     if(nav==15){cmd=255;run(26,0);return;}
     // Select held through the code isolates it from parameter editors.
     if(k&J_SELECT && (guard || (k&J_B && e&J_UP))){
@@ -399,7 +400,7 @@ static void input(void){
         return;
     }
     if(page==1&&!drum_piano&&track<3&&(e||k!=old_keys))save_view();
-    if((k&J_SELECT)&&(e&J_START)){selectwait=0;cmd=0;return;}
+    if((k&J_SELECT)&&(e&J_START)){selectwait=0;if(page==2&&!playing&&run(34,6))return;cmd=0;return;}
     if(page==9&&e==J_SELECT&&k==J_SELECT){uint8_t p=part(bar_cursor);remember_gesture();project.mode[p]^=64;if(!(project.mode[p]&64)){project.chain[p][1]^=8;if(!(project.chain[p][1]&8))project.chain[p][1]^=128;}dirty=1;return;}
     if(e==J_SELECT&&!(k&J_B)){selectwait=1;return;}
     if(selectwait){
@@ -641,6 +642,7 @@ void desktop(uint8_t op){
         }
         return;
     }
+    if(nav==45){run(34,10+op);return;}
     if(nav==31){header(op==2);run(24,22+op);return;}
     if(nav==30){header(op==2);run(22,128+op);return;}
     if(nav>=25){run(nav==25?19:20,op);return;}

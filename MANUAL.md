@@ -1,6 +1,20 @@
 # Pocket DAW • Player’s manual
 
-## Alpha 45.0 · Quick Edit and save protection
+## Continuous Playlist
+
+**RC39** · [Arrangement](#arrangement) · [Saving](#saving) · [Test notes](RC39.md)
+
+1. Stop playback. Press **SELECT**, move to **Channel Rack** and press **↑** three times to reach **PAT**. Use **← / →** to choose P01–P16. P08 → P09 and P01 ← P16 cross banks. Finish any undo operation first. Changing banks clears the current selection and undo history.
+2. In P01–P08, open **SELECT → Playlist**. Use **B + ← / →** to select a pattern in this bank and **A** to paint. **B + A** clears a clip. **B + ↑ / ↓** adjusts the length. Hold **SELECT** and tap **B** for Song Form and repeats.
+3. Switch to P09–P16 and arrange the second part. For a first test, put P08 at the end of bank one and P09 at the start of bank two. The four tracks can use different patterns within each bank.
+4. In Playlist, press **SELECT + START** together while stopped. **ALL 16** starts at the first bar of P01–P08, plays both arrangements in order and loops. It plays the assigned clips, not every pattern in numerical order. Unused positions inside the chosen length count as time.
+5. Check **BAR** for position across both banks and **PASS** for repeats. The four columns show the patterns feeding PU1, PU2, WAV and NOI. A dash means an empty clip. **B** or **START** stops playback and restores the editor. Use **START** alone for local playback and live edits.
+
+![Launch ALL](docs/rc39/launch39.png) ![Bank two](docs/rc39/cross39.png)
+
+If ALL does not open, stop transport, disable Link, clear queued scenes and release live effects. Use a fresh or compressed save. Legacy saves only expose eight patterns. Cross-bank clip mixing in a single bar is unavailable.
+
+## Quick Edit and save protection
 
 Hold **SELECT** on a PU1 or PU2 note for Quick Edit. The help row distinguishes changes to one note, a brush for future notes and reuse of a pattern sound. Zoom changes made during playback apply when stopped.
 
@@ -181,11 +195,21 @@ In **Mixer**, use **← →** to choose a strip and tap **A** to cycle to **Subm
 
 ## Saving
 
+**RC38 and RC39 use the same compressed format.** Saving a song writes both banks together. Twenty directory slots share 240 sectors of 256 bytes. Large songs can exhaust the pool before slot 20. A replacement needs room for a new copy. If **SONG MEMORY FULL** appears, keep the project open. Back up the battery save before freeing space. Changing slot alone cannot create space. Extended undo history is disabled in this format.
+
+A populated v9 save opens in legacy mode. To import a supported 128 KiB v9 save, back it up and run the following command from the repository root with Python 3. Use a fresh destination filename.
+
+```sh
+python tools/convert38.py original.sav Pocket-DAW-RC39.sav
+```
+
+Pair the new file with Pocket-DAW-RC39.gb. Do not run this converter on an RC38 compressed save. Copy that save directly under the new ROM name. Keep the original with its matching ROM. Older Studio builds and older ROMs cannot edit compressed saves safely.
+
 1. Open **Select → Songs**. Choose a free slot and **Save Song**. Confirm an overwrite only if you intend to replace that slot. Save again after renaming.
 2. Keep the **.gb** and **.sav** together under the same base name. The ROM contains the samples. The battery save holds patterns, arrangement and settings. A save state is a different file.
 3. On mobile, import the battery save in your emulator. Export any existing save first. Back up the pair before changing samples, emulator or cartridge.
-4. If saving reports an error, keep the current project open and retry in a different slot. An interrupted overwrite can damage the destination.
-5. In Windows Studio, work on a copy. Export individual projects as **.pdaw** and keep their matching ROM. [Song and slot reference](README.md#song-files)
+4. Wait for save confirmation before switching off. Check the memory warning above if a write fails.
+5. For legacy v9 files only, work on a copy in Windows Studio. Export individual projects as **.pdaw** and keep their matching ROM. [Song and slot reference](README.md#song-files)
 
 ## Coming from LSDj
 

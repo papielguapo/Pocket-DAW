@@ -382,6 +382,7 @@ void play_bank(void) {
     }
 #endif
     if(nav){
+        if(nav==45){run(34,9);return;}
         if(nav==18)run(16,9);
         if(nav==14&&!dirty){
             uint8_t prev=(play_step+15)&15;

@@ -492,7 +492,7 @@ void flow_bank(uint8_t op){
     }
     if(op==19){record_take(2);return;}
     if(op==20){release_key();return;}
-    if(op==18){help_input();return;}
+    if(op==18){if(nav!=45)help_input();return;}
     if(op==16||op==17){melodic_roll(op==16);return;}
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
     if(op>=12){drum_lab(op);return;}

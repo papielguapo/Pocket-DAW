@@ -152,6 +152,124 @@ static void show_memory(uint8_t color){
     text(1,14,"128K SAVE 1M ROM");
     text(1,17,"B:SETTINGS");
 }
+// Continuous audition. The editable pages stay intact in SRAM 5/6.
+// Two four-track sets alternate. Only write the inactive set during play.
+static uint8_t count39[2],at39,pass39,repeat39[2],clip39[8],savedMode39;
+static uint8_t next39(void){
+    uint8_t n=at39+1;
+    return n==count39[0]+count39[1]?0:n;
+}
+static void plan39(uint8_t set,uint8_t pos){
+    uint8_t bank=pos>=count39[0],ch,v,p;
+    if(bank)pos-=count39[0];
+    PRO_BANK(5+bank);
+    // The top two bits of the first drum velocity store extra passes.
+    repeat39[set]=EX[323+48+pos]>>6;
+    for(ch=0;ch<4;ch++){
+        v=META[ch*8+(pos>>1)];
+        p=pos&1?v&15:v>>4;
+        clip39[set*4+ch]=p<8?p+8*bank:255;
+        clip_set(ch,set,p<8?set*4+ch:15);
+    }
+    PRO_BANK(3);
+}
+static void slice39(uint8_t row,uint8_t part){
+    uint8_t id=clip39[row],*a;
+    if(id==255)return;
+    a=EX+(uint16_t)(id&7)*640;
+    PRO_BANK(5+(id>>3));
+    if(!part){
+        memcpy(project.notes[row],a,64);
+        memcpy(project.lengths[row],a+64,64);
+        memcpy(project.hits[row],a+128,20);
+        memcpy(project.fx[row],a+148,6);
+        memcpy(project.chain[row],a+154,8);
+        project.mode[row]=a[162];
+    }else if(part==1){
+        memcpy(wave_plot,a+163,160);
+        PRO_BANK(3);memcpy(LANE(row,0),wave_plot,160);
+    }else if(part==2){
+        memcpy(wave_plot,a+323,160);
+        PRO_BANK(4);memcpy(&MIX->pat[row],wave_plot,160);
+    }else{
+        memcpy(wave_plot,a+483,144);
+        PRO_BANK(4);memcpy((uint8_t*)&MIX->pat[row]+160,wave_plot,112);
+        memcpy(MIX->pulseSlides[row],wave_plot+112,4);
+        PRO_BANK(1);memcpy(PU_DATA+20*row,wave_plot+116,20);
+        PRO_BANK(2);memcpy(SML_ACTIVE+8*row,wave_plot+136,8);
+    }
+    PRO_BANK(3);
+}
+static void display39(uint8_t full){
+    uint8_t i,x,n,bank=at39>=count39[0];
+    if(full){
+        text(1,0,"PLAYLIST    ALL 16");
+        text(1,2,"BAR   /    PASS ");
+        number(8,2,count39[0]+count39[1]);
+        text(1,4,"BANK");
+        text(1,7,"PU1  PU2  WAV  NOI");
+        text(1,12,"STEP");text(1,5,"------------------");
+        text(1,16,"START / B   STOP");
+        text(1,17,"BACK TO PLAYLIST");
+    }
+    number(5,2,at39+1);number(17,2,pass39+1);
+    text(7,4,bank?"P09 - P16":"P01 - P08");
+    for(i=0;i<4;i++){
+        x=1+i*5;n=clip39[4*song_pos+i];
+        if(n==255)text(x,9,"---");
+        else{text(x,9,"P");number(x+1,9,n+1);}
+    }
+    if(!full){
+        set_bkg_tiles(5,2,14,1,screen+45);
+        set_bkg_tiles(7,4,9,1,screen+87);
+        set_bkg_tiles(1,9,18,1,screen+181);
+    }
+}
+static uint8_t chain39(uint8_t op){
+    uint8_t i;
+    if(op==6){
+        if(playing||linkmode||live||dj_next)return 0;
+        page_io(5+bank38,1);
+        for(i=0;i<2;i++){
+            PRO_BANK(5+i);count39[i]=META[32];PRO_BANK(3);
+            if(!count39[i]||count39[i]>16)return 0;
+        }
+        savedMode39=song_mode;at39=pass39=0;
+        project.length=2;plan39(0,0);
+        for(i=0;i<16;i++)slice39(i>>2,i&3);
+        PRO_BANK(5);memcpy(project.song+8,META+41,8);PRO_BANK(3);
+        nav=45;song_mode=1;transport();
+    }else if(op==7){
+        if(playing)transport();
+        page_io(5+bank38,0);song_mode=savedMode39;
+        b_used=1;nav=0;dirty=1;
+    }else if(op==9){
+        if(!play_step){
+            plan39(song_pos^1,next39());
+
+            if(!dirty)display39(0);
+        }
+        slice39(((song_pos^1)<<2)+(play_step>>2),play_step&3);
+        if(!dirty){
+            set_bkg_tile_xy(2+((play_step+15)&15),13,96);
+            set_bkg_tile_xy(2+play_step,13,97);
+        }
+    }else if(op==10){
+        if(++pass39>repeat39[song_pos]){
+            pass39=0;at39=next39();song_pos^=1;
+        }
+        PRO_BANK(5+(at39>=count39[0]));
+        memcpy(project.song+8,META+41,8);PRO_BANK(3);
+    }else if(op==11){
+        display39(1);memset(screen+262,96,16);screen[262+play_step]=97;
+    }else if(op==12){
+        memset(attributes,0,360);memset(attributes,8,20);
+        for(i=0;i<4;i++){uint8_t c=2+(i<2?i:5-i);memset(attributes+141+i*5,c,3);memset(attributes+181+i*5,c,3);}
+        memset(attributes+87,1,9);memset(attributes+262,2,16);
+        memset(attributes+320,8,40);
+    }
+    return 1;
+}
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
     if(op==0){
@@ -168,6 +286,7 @@ uint8_t storage38(uint8_t op){
     if(op>=64&&op<84)return slot_label(op-64,proarg);
     if(op==4||op==5){show_memory(op-4);return 1;}
     if(media38!=1)return 0;
+    if(op>=6&&op<=12)return chain39(op);
     if(op>=32&&op<52)return slot38(op-32);
     if(playing||save_slot>=20)return 0;
     if(op==3){

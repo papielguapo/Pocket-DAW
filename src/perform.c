@@ -455,7 +455,7 @@ void perform_bank(uint8_t op){
     if(op>=8){footer(op==8);return;}
     if(op==7){event_sound();return;}
     if(op==6){nav=27;barAt=armed=used=S[6]=0;S[5]=1;pick=pattern;choice=4;return;}
-    if(op==4){step_bar();if(nav==26)dirty=1;return;}
+    if(op==4){if(nav==45){run(34,10);return;}step_bar();if(nav==26)dirty=1;return;}
     if(op==5){capture();return;}
     if(op==3){barAt=page==2&&cursor<project.length?cursor:0;S[5]=1;S[7]=choice=0;return;}
     if(nav==27){if(!op)live_input();else live_view(op==2);return;}

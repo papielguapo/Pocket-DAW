@@ -612,7 +612,7 @@ void arrangement(uint8_t op){
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){if(playing&&_cpu!=CGB_TYPE)run(1,0);run(18,17);}
         if(track==2)run(25,1);
-    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT    HOLD A:CLIP");number(6,16,pattern+1+8*bank38);text(0,17,"SEL+A:DUP SEL+B:FORM");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);{extern uint8_t media38;if(media38==1&&!playing&&!linkmode)text(9,2,"SEL+ST:ALL ");}text(0,16,"A:PUT    HOLD A:CLIP");number(6,16,pattern+1+8*bank38);text(0,17,"SEL+A:DUP SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

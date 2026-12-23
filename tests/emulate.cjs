@@ -3048,6 +3048,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let i=0;i<16;i++){
      check("pattern",i%8);check("bank38",i>>3);
      if(i===8||i===15){expectText(17,0,String(i+1).padStart(2,"0"));snap("editor38-"+(i+1));}
+     if(process.argv.includes("chain39")){
+        write(p+1056,8);write(p+1057,process.argv.includes("fast39")?240:180);
+        for(let t=0;t<4;t++){
+          for(let x=0;x<8;x+=2)write(p+1075+8*t+(x>>1),((x+t)%8)*16+(x+t+1)%8);
+          write(p+64*(i%8)+16*t,32+i+t);
+        }
+     }
      write(p+64*(i%8),32+i);write(p+512+64*(i%8),4);
      press("right");
    }
@@ -3059,6 +3066,57 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
       check("bank38",i>>3);check("pattern",i%8);
       assert.equal(read(p+64*(i%8)),32+i,"wrong note P"+(i+1));
       press("right");
+   }
+   if(process.argv.includes("chain39")){
+      press("B");bar(3);check("page",2);snap("launch39");
+      const save=()=>Buffer.from(Array.from({length:1407},(_,i)=>read(p+i)));
+      const orig=save();
+      combo(["select","start"]);check("nav",45);check("playing",1);
+      const bpm=read(p+1057),ts=()=>M._emulator_get_ticks_f64(e);
+      let curr=-1,seen=0,prev=state("play_step"),last,periods=[];
+      const tick39=()=>{
+        const goal=ts()+70224;
+        while(ts()<goal){
+          const result=M._emulator_run_until_f64(e,Math.min(goal,ts()+1024));
+          assert(!(result&24),"CPU stopped");
+          const step=state("play_step");
+          if(step===16||step===prev)continue;
+          assert.equal(step,(prev+1)%16,"skipped sequencer step");
+          prev=step;
+          if(last!==undefined)periods.push((ts()-last)*1000/4194304);
+          last=ts();
+        }
+      };
+      for(let f=0;f<2500&&seen<17;f++){
+        tick39();const set=state("song_pos");
+        if(set===curr||state("play_step")!==8)continue;
+        curr=set;const index=seen%16;
+        if(index===8)capture("cross39");
+        for(let t=0;t<4;t++)assert.equal(read(p+64*(4*set+t)+16*t),32+(index&8)+(index+t)%8+t,"bar "+index+" track "+t);
+        seen++;
+      }
+      assert.equal(seen,17);
+      const mean=periods.reduce((a,b)=>a+b)/periods.length;
+      console.log({bpm,steps:periods.length,mean,max:Math.max(...periods),min:Math.min(...periods)});
+      assert(Math.abs(mean-15000/bpm)<1);
+      press("B");check("playing",0);check("nav",0);check("page",2);
+      assert(save().equals(orig),"playback must restore the edited page");
+      // Two passes on the opening bar. Leave the first drum clip empty.
+      write(0x4000,4);write(0xa030,(read(0xa030)&63)|64);write(0x4000,3);
+      write(p+1075+24,read(p+1075+24)|240);
+      const repeated=save();
+      combo(["select","start"]);check("nav",45);
+      assert.equal(read(p+1075+24)>>4,15);
+      let wraps=0,old=state("play_step");
+      for(let f=0;f<250&&wraps<2;f++){
+        frames(1);const next=state("play_step");
+        if(old===15&&next===0){wraps++;frames(1);check("song_pos",wraps===1?0:1);}
+        old=next;
+      }
+      assert.equal(wraps,2);press("start");check("playing",0);check("nav",0);
+      assert(save().equals(repeated),"START must restore the edited page");
+      console.log("PASS repeated bar, empty drum clip, START stop");
+      console.log("PASS continuous 16 bars, four independent sources, loop, return to editor");
    }
    if(process.argv.includes("listen38")){
      press("left");check("bank38",1);check("pattern",7);press("B");

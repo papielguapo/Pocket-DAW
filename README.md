@@ -1,13 +1,27 @@
 # Pocket DAW Simple
 
-## RC37 · Beat to song
+## RC39 · Continuous Playlist
+
+**In Playlist, stop playback and press SELECT + START together** to hear both banks as one looping arrangement. The header calls this **SEL+ST:ALL**. Press **B** or **START** to stop and return to the same editor. Use **START** alone for normal playback while editing.
+
+| Playlist | Crossing into P09–P16 | Original Game Boy |
+| --- | --- | --- |
+| ![Playlist shortcut](docs/rc39/launch39.png) | ![Four separate clips at bar nine](docs/rc39/cross39.png) | ![Continuous playback on DMG](docs/rc39/cross39-dmg.png) |
+
+[Arrange your first song](MANUAL.md#continuous-playlist) · [Save compatibility](MANUAL.md#saving) · [RC39 test results](RC39.md)
+
+- Edit 16 patterns in two banks of eight. Each bank holds up to 16 positions and its own repeats. All plays bank one, then bank two, then loops. It follows the clips you paint, including empty bars.
+- All is a playback view. Switch back to the editor to change notes. Use the internal clock and turn off Link and live effects first.
+- RC38 compressed saves work directly. The shared pool has 20 song slots. **Keep compressed saves out of older Studio builds and older ROMs.** A populated v9 save stays in legacy mode until you convert a copy.
+
+## Beat to song
 
 | Song Form | Build Song | Review |
 |---|---|---|
 | ![Open Build Song](docs/rc37/form-cgb.png) | ![Arrange four parts](docs/rc37/plan-cgb.png) | ![Confirm the arrangement](docs/rc37/review-cgb.png) |
 
 1. Stop playback. In **Playlist**, hold **SELECT** and tap **B** for **Song Form**. Release SELECT and tap it again for **Build Song**.
-2. Choose **BAR** to keep the current bar's mix of clips or **PAT 01–08** for a single pattern. An empty bar defaults to the current pattern. Select 8, 12 or 16 bars. The top line estimates the duration of the new section.
+2. Choose **BAR** to keep the current bar's mix of clips or a pattern in the active bank for a single pattern. An empty bar defaults to the current pattern. Select 8, 12 or 16 bars. The top line estimates the duration of the new section.
 3. Choose **APPEND** to keep earlier bars or **REPLACE** to rebuild the active playlist. Check the mode before applying. A one-bar project defaults to Replace.
 4. Move down to **Intro, Verse, Hook or Outro**. Left/right picks a track and **A** toggles it. Columns 1 and 2 are the pulses, B is bass and D is drums. A dash means no notes are available. For a quick build, press up from Source to jump to **Apply to Song**.
 5. Press **A** to review and **A** again to confirm, or **B** to cancel. Press **START** in Playlist to listen. **Song Form → Undo** reverses the arrangement as one edit.
@@ -107,7 +121,7 @@ From Channel Rack hold SELECT, tap B and release both buttons to open CREATE. Ta
 
 ### Save compatibility
 
-Use the RC30 Studio build with the 1 MiB ROM. Keep a backup of your .sav before trying another version. The v9 song layout and 20 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
+The RC30 Studio build supports legacy v9 files only. Keep a backup of your .sav before trying another version. The v9 song layout and 20 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
 
 ## RC15 · Editing during playback
 
@@ -608,7 +622,7 @@ Hold **Select first**, then tap **B** in Channel Rack to open **Create**. Use Le
 
 Chord Stamp and Strum use both pulse channels. Use Variation, Step FX and Groove to change the rhythm. In **Sound Lab**, use **↑ ↓** to pick Attack, Decay, Sustain, Release, Pitch LFO, Vol LFO or Macro. **← →** changes the value. The selected ADSR segment lights up on the curve. **A** auditions the sound when stopped. **START** plays or stops the song. Vol LFO writes pattern automation. Macro changes decay, release and tone. Use Undo if needed. Pattern automation affects every clip that shares the pattern.
 
-Hold **Select**, then tap **B** in Playlist for **Song Form**. Pick a position, label the section and set Repeat to 1-4. Choose Copy Range and Append Copy to extend the arrangement. A project holds eight patterns and 16 playlist positions. Four passes per position give up to 64 bars. Studio and mobile MIDI exports expand the repeats.
+Hold **Select**, then tap **B** in Playlist for **Song Form**. Pick a position, label the section and set Repeat to 1-4. Choose Copy Range and Append Copy to extend the arrangement. Each bank holds eight patterns and 16 playlist positions. Four passes per position give up to 64 bars per bank.
 
 | Sections | Maximum length | Live Set |
 |---|---|---|
@@ -684,6 +698,8 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 **Windows** is a second route to the editors. Move with **↑ ↓**, change the pattern or channel with **← →** where available, then press **A**. **B** from a studio panel returns to this list. **Pattern** shows which of the eight patterns have Key, Pluck, Bass or Kit data. Empty means there are no notes or hits. Pick a row with **↑ ↓** and press **A** to enter the playlist.
 
 ## Song files
+
+For RC39, read [Saving](MANUAL.md#saving) before using any external tools. Older Studio instructions below apply to legacy v9 files only.
 
 | SONGS MENU | SONG NAME | CONFIRM SAVE |
 |---|---|---|

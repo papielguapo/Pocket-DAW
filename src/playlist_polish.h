@@ -103,7 +103,7 @@ static void clip_previews(void){
 }
 
 static void playlist_polish(uint8_t op){
-    static const char * const marks[]={"","INTRO","VERSE","HOOK","BREAK","OUTRO","BUILD","DROP","BRIDGE"};
+    static const char * const marks[]={"","INTRO","VERSE","HOOK","BREAK","OUTRO","BUILD","DROP"};
     static const char * const status[]={"SEL+" PAD_RIGHT ":+BAR","OUTSIDE","EMPTY BAR","SONG FULL","B+" PAD_UP ":SHOW"};
     uint8_t ch,at=cursor,end=project.length,state,rep,label;
     uint8_t *v;
@@ -156,10 +156,10 @@ static void playlist_polish(uint8_t op){
     if(at>=end)return;
     PRO_BANK(4);
     rep=section_bits(0,at);
-    label=section_bits(1,at)|(section_bits(2,at)<<2);if(label>8)label&=7;
+    label=section_bits(1,at)|(section_bits(2,at)<<2);if(label==8)label=4;else label&=7;
     // Keep the current section visible between markers while editing.
     if(op!=52&&!playing)while(at&&!label){
-        --at;label=section_bits(1,at)|(section_bits(2,at)<<2);if(label>8)label&=7;
+        --at;label=section_bits(1,at)|(section_bits(2,at)<<2);if(label==8)label=4;else label&=7;
     }
     PRO_BANK(3);
     if(op==52){

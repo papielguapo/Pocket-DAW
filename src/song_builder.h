@@ -8,8 +8,8 @@ static uint8_t *plan_data(void){return EX+0x1e60u;}
 #define MASKS (PLAN+11)
 #define REVIEW PLAN[7]
 static const uint8_t spans[3][5]={{1,3,2,1,1},{2,4,3,1,2},{2,6,4,2,2}};
-static const uint8_t labels[5]={1,2,3,8,5};
-static const char *const parts37[]={"INTRO","VERSE","HOOK","BRIDGE","OUTRO"};
+static const uint8_t labels[5]={1,2,3,4,5};
+static const char *const parts37[]={"INTRO","VERSE","HOOK","BREAK","OUTRO"};
 static const char *const alerts37[]={"LINKED CLIPS","KEEP PATTERN LINKS","NOT ENOUGH BARS","HIDDEN BARS - EXTEND","NO NOTES IN SOURCE","EMPTY ARRANGEMENT","STOP TO BUILD"};
 static uint8_t plan_clip(uint8_t ch){
     return SOURCE==8?clip_get(ch,PLAN[1]):SOURCE;

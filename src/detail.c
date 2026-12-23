@@ -272,16 +272,17 @@ static void overlay(uint8_t color){
     uint8_t x,t,n,a;
     uint16_t pos;
     if(drum_piano){
-        uint16_t hits=project.hits[pattern][drum_kind];
-        uint8_t *velocity=MIX->pat[pattern].velocity[3+drum_kind];
+        // The beat ruler belongs to the transport. Only the two upper
+        // velocity bits carry a pan override on the selected hit.
+        if(!(project.hits[pattern][drum_kind]&(1u<<cursor)))return;
         PRO_BANK(4);
-        for(x=0;hits;x++,hits>>=1)if(hits&1){
-            a=velocity[x];
-            if(!a||screen[64+x]==97)continue;
-            if(color)attributes[64+x]=3;
-            else tile(x+4,3,(a>>6)==1?28:(a>>6)==2?30:10);
+        a=MIX->pat[pattern].velocity[3+drum_kind][cursor]>>6;
+        PRO_BANK(3);
+        if(a){
+            if(color)attributes[63]=11;
+            else tile(3,3," LRC"[a]-32);
         }
-        PRO_BANK(3);return;
+        return;
     }
     for(t=0;t<3;t++)if(t!=track&&(t||!PU_LOCK))for(x=0;x<16;x++){
         n=project.notes[pattern][t][x];

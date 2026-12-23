@@ -235,6 +235,7 @@ freeRack
 engines
 link
 panStep
+hatRuler
 halfAll
 slideLane
 melRoll 0

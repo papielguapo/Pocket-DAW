@@ -1329,6 +1329,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    M._set_joyp_A(e,1);frames(24);check("live",2);M._set_joyp_A(e,0);frames(24);check("live",0);
    press("B");check("nav",14);console.log("PASS lanes, fill, pan, rolls, scene and performance FX");return;
  }
+ if(process.argv.includes("hatRuler")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   press("down");press("right");press("right");check("track",3);check("rack_row",0);
+   press("left");press("A");combo(["B","A"]);check("drum_piano",1);
+   const ruler=()=>expectText(4,3,"1   2   3   4");
+   hold();press("down");press("left");press("B");ruler();expectText(3,3," ");
+   hold();go("down",3);press("right");press("B");
+   snap("hatRuler");ruler();expectText(3,3,"L");
+   press("start");frames(90);press("start");ruler();
+   console.log("PASS hat ruler and pan");return;
+ }
  if(process.argv.includes("panStep")){
    press("down");press("A");press("A");finishSetup();
    bar(4);go("A",4);press("up");check("tab",5);snap("submix");expectText(2,10,"KICK");

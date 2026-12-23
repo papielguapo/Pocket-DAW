@@ -338,7 +338,8 @@ static void upload_chart(void){
     if(!env&&!x){run(1,0);set_bkg_data(218,6,wave_plot+1440);}
     while(x<end){
         run(1,0);
-        if(x>=30&&input_read!=input_write){
+        // Yield after the first ENV strip on DMG. Resume from osc_tail.
+        if(x>=(env&&_cpu!=CGB_TYPE?5:30)&&input_read!=input_write){
             uint8_t keys=input_keys[input_read];
             if(keys==J_RIGHT||keys==J_LEFT){osc_tail=x;return;}
         }

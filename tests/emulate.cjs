@@ -4238,6 +4238,23 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");bar(5);
    // Give Studio's export/import fixtures a real note, even on an empty cartridge.
    if(process.argv.includes("fixture")){write(projectAddress,37);write(projectAddress+512,3);}
+   if(process.argv.includes("copy30")){
+     const label=(n)=>{const a=offset(n);write(0x4000,a>>13);const value=read(0xa000+a%8192+1065);write(0x4000,3);return value;};
+     write(projectAddress+1057,137);press("down");press("A");check("message",1);
+     write(projectAddress+1057,151);go("down",9);check("choice",10);snap("saveAsMenu");press("A");
+     expectText(1,1,"SAVE AS");expectText(13,7,"02");snap("saveAs");press("B");check("save_slot",0);
+     press("A");press("A");check("save_slot",1);check("message",1);assert.equal(label(0),137);assert.equal(label(1),151);
+     go("down",2);press("A");press("up");check("field",0);press("select");expectText(1,1,"USE AS TEMPLATE");
+     expectText(13,7,"03");snap("asTemplate");press("B");check("nav",22);check("field",0);check("save_slot",1);
+     press("select");press("A");finishSetup();check("save_slot",2);check("project_dirty",1);
+     assert.equal(read(projectAddress+1057),137);write(projectAddress+1057,162);
+     bar(5);press("down");press("A");check("message",1);assert.equal(label(0),137);assert.equal(label(2),162);
+     for(let j=3;j<20;j++){const a=offset(j);write(0x4000,a>>13);write(0xa000+a%8192,80);}write(0x4000,3);
+     go("down",9);press("A");expectText(2,7,"NO FREE SLOT");snap("noFreeSlot");press("A");check("nav",22);press("B");
+     go("up",8);press("A");press("select");expectText(2,7,"NO FREE SLOT");press("A");check("save_slot",2);press("B");check("nav",22);
+     assert.equal(label(0),137);assert.equal(label(1),151);assert.equal(label(2),162);
+     console.log("PASS Save As, template copy, cancel, full, partial slots, original preserved");return;
+   }
    for(let i=0;i<count;i++){
      if(i){press("up");press("right");}
      check("save_slot",i);

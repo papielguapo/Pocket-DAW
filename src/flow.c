@@ -35,7 +35,7 @@ static void browse(void){
     dirty=1;message=0;
     count=song_rows(ids,&pos);
     if(!count){if(e&J_A)proarg=0;return;}
-    if(e&J_SELECT){field=slot_label(save_slot,0)?save_slot:ids[0];return;}
+    if(e&J_SELECT){field=ids[pos];choice=2;return;}
     if(e&J_UP)pos=pos?pos-1:count-1;
     if(e&J_DOWN)pos=pos+1<count?pos+1:0;
     if(e&J_LEFT)pos=pos>8?pos-9:0;
@@ -47,7 +47,7 @@ static void browse(void){
     page=4;nav=drum_piano=0;row=3;choice=2;
     if(project_dirty){ask_confirm(2,field);return;}
     save_slot=field;
-    if(load_project())event_sound();else{save_slot=prev;nav=22;}
+    if(load_project())event_sound();else{save_slot=prev;nav=22;choice=0;}
 }
 extern uint8_t confirm_yes,confirm_target,name_choice,sel_track;
 static void modal(uint8_t c){
@@ -507,11 +507,29 @@ void flow_bank(uint8_t op){
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
     if(op>=12){drum_lab(op);return;}
     if(op>=8){windows(op);return;}
-    static const char * const items[]={"SAVE SLOT","SAVE SONG","OPEN SONG","RENAME","SONG SETUP","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW SONG","DJ / LINK"};
+    static const char * const items[]={"SAVE SLOT","SAVE SONG","OPEN SONG","RENAME","SONG SETUP","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW SONG","SAVE AS","DJ / LINK"};
     uint8_t i,sel=nav==9?choice:row==3?2:1;
     if(op>=5){delete_channel(op);return;}
     if(op>=3){modal(op==4);return;}
     if(!op){browse();return;}
+    if(nav==22&&choice){
+        if(op==2){
+            memset(attributes+20,0,340);memset(attributes+20,8,20);
+            memset(attributes+140,9,20);memset(attributes+320,8,40);return;
+        }
+        memset(screen+20,0,340);
+        text(1,1,choice==1?"SAVE AS":"USE AS TEMPLATE");
+        if(proarg>=20){
+            text(2,7,"NO FREE SLOT");
+        }else{
+            if(choice==1)text(2,4,project.name);
+            else{number(1,4,field+1);slot_label(field,4);}
+            text(2,7,"NEW SLOT");number(13,7,proarg+1);
+            if(choice==2&&project_dirty)text(1,10,"DISCARD EDITS?");
+            text(1,16,"A:CONFIRM");
+        }
+        text(1,17,"B:CANCEL");return;
+    }
     if(op==2){
         memset(attributes+20,0,340);memset(attributes+20,8,20);
         memset(attributes+40,3,20);
@@ -547,13 +565,13 @@ void flow_bank(uint8_t op){
         if(message==3)text(1,14,"INVALID SAVE");
         else{text(1,14,"SAVE SLOT");number(11,14,field+1);}
         text(1,15,PAD_UD ":PICK " PAD_LR ":PAGE");
-        text(1,16,"SEL:CURRENT SLOT");
+        text(1,16,"SEL:USE AS TEMPLATE");
         text(1,17,"A:OPEN    B:BACK");
     }else{
         text(1,1,"SONGS");text(11,1,song_mode?"SONG":"LOOP");
         text(1,2,project.name);
         if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
-        for(i=0;i<11;i++)text(2,4+i,items[i]);
+        for(i=0;i<12;i++)text(2,4+i,items[i]);
         number(16,4,save_slot+1);tile(0,4+sel,30);
         text(1,16,sel==0?PAD_LR ":SLOT A:LIST":sel==4?PAD_LR ":BPM  A:SETUP":"A:OPEN    B:BACK");
         text(1,17,sel==2?"ALL SONGS":sel==0||sel==4?PAD_UD ":CHOOSE B:BACK":PAD_UD ":CHOOSE");

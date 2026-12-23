@@ -21,7 +21,41 @@ static const char * const home[]={"CONTINUE","NEW SONG","OPEN SONG","TEMPLATES",
 static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK","GUIDE","THEME","GHOST NOTES","ABOUT"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW SONG","INSTRUMENT","","","","SONGS","","","SETTINGS","DISCARD SONG?"};
-static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,11,0,0,8,2};
+// A copy never targets an occupied or partially committed song.
+uint8_t slot_occupied(void);
+uint8_t load_project(void);
+static uint8_t free_song(void){
+    uint8_t old=save_slot,n;
+    for(n=0;n<20;n++){
+        save_slot=n;
+        if(!(n<17?slot_occupied():extra_occupied(n)))break;
+    }
+    save_slot=old;
+    return n;
+}
+static void copy_song(uint8_t e){
+    uint8_t old=save_slot,dest,mode=choice;
+    if(e&J_B){
+        b_used=1;dirty=1;message=0;
+        if(mode==1){nav=9;choice=10;}else choice=0;
+        return;
+    }
+    if(!(e&J_A))return;
+    dest=free_song();if(dest>=20)return;
+    if(playing)transport();
+    dirty=1;
+    if(mode==1){
+        save_slot=dest;run(11,1);
+        if(message!=1)save_slot=old;
+        nav=9;choice=0;
+    }else{
+        save_slot=field;page=4;nav=drum_piano=0;row=3;
+        if(load_project()){
+            save_slot=dest;project_dirty=1;event_sound();
+        }else{save_slot=old;nav=22;choice=0;}
+    }
+}
+static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,12,0,0,8,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==4)field=0;if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
 static void rack(void){rack_plus=0;if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
@@ -240,7 +274,7 @@ static void menus(void){
         else if(choice==3){nav=drum_piano=0;begin_name();}
         else if(choice==5||choice==7){prior=9;enter(choice==5?4:12);}
         else if(choice==6){nav=0;tools_open=1;tool_choice=0;}
-        else if(choice==8)synth(10);else if(choice==10){enter(14);dj_track=0;dj_pat=pattern;}
+        else if(choice==8)synth(10);else if(choice==10){prior=9;enter(22);choice=1;message=0;}else if(choice==11){enter(14);dj_track=0;dj_pat=pattern;}
         else if(choice==9){prior=9;pending=0;if(project_dirty)enter(13);else create(0);}
     }
 }
@@ -339,6 +373,7 @@ static void input(void){
 
     if(nav){
         if(nav==4||nav==22||nav==21){
+            if(nav==22&&choice){copy_song(e);return;}
             if(nav==22){proarg=255;if(e&J_B){b_used=1;proarg=254;}else run(18,0);}
             else run(17,0);
             if(proarg==254){uint8_t from=nav;enter(prior);choice=from==22?2:(prior==3?1:5);}
@@ -625,7 +660,7 @@ void desktop(uint8_t op){
     if(nav>=25){run(nav==25?19:20,op);return;}
     if(nav==24){header(op==2);run(18,12+op);return;}
     if(nav==23){header(op==2);run(18,5+op);return;}
-    if(nav==9||nav==22||(!nav&&page==4)){header(op==2);run(18,op);return;}
+    if(nav==9||nav==22||(!nav&&page==4)){header(op==2);if(nav==22&&choice&&op==1)proarg=free_song();run(18,op);return;}
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav==5&&choice>=16){run(31,((choice&128)?41:51)+op);return;}

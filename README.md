@@ -1,8 +1,11 @@
 # Pocket DAW Simple
 
-## RC29 · Twenty editable songs
+## RC30 · Save a variation
 
-Use **Open Song** to start from any saved arrangement. Finish Song Setup, then go to **Songs → Save Slot**, use ← → to pick a different slot and choose **Save Song**. Cancel if the overwrite prompt names a song you want to keep. Opening a song alone keeps its original save destination. The five factory templates are independent and removable, including Empty.
+- **Songs → Save As** offers the first free slot. A saves immediately and makes the copy your active song. B cancels.
+- **Open Song → highlight a song → SELECT** opens **Use as Template**. A loads the saved arrangement into Song Setup and selects a free destination. Save Song writes the new version when ready. Save current edits first if you need to keep them. B cancels before loading.
+- In the song list, SELECT replaces the previous jump to the current slot. A still opens the original. If all slots are occupied, both copy actions show **No Free Slot** and block the operation. Incomplete save signatures also count as occupied.
+- The About screen has a new cream worm in color and a monochrome version on DMG. A or B returns to Settings.
 
 **Undo with a full cartridge.** One undo and one redo have dedicated space even with 20 songs saved. Additional history uses spare space only while the corresponding song slots are unused. Open or create a song to start a fresh history. Back up your SAV before upgrading. The old personal templates now occupy slots 18–20.
 
@@ -31,7 +34,7 @@ From Channel Rack hold SELECT, tap B and release both buttons to open CREATE. Ta
 
 ### Save compatibility
 
-Use the RC29 Studio build with the 1 MiB ROM. Keep a backup of your .sav before trying another version. The v9 song layout and 20 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
+Use the RC30 Studio build with the 1 MiB ROM. Keep a backup of your .sav before trying another version. The v9 song layout and 20 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
 
 ## RC15 · Editing during playback
 

@@ -625,11 +625,45 @@ static void fruit_update(void){
 }
 
 #include "pulse_roles.h"
-static const uint8_t about_eye[]={60,60,126,126,255,255,227,227,227,227,255,255,126,126,60,60};
+// About mascot, 8 x 4 tiles. Loaded in place of the game tiles.
+static const uint8_t about_worm[]={
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,
+    0,0,14,0,63,14,127,63,255,127,248,120,244,244,240,240,
+    0,0,1,0,135,1,207,135,255,207,255,207,126,94,126,94,
+    0,0,192,0,240,192,248,240,252,248,28,24,142,140,14,12,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,3,0,63,3,127,63,
+    0,0,0,0,0,0,0,0,0,0,248,0,254,248,191,254,
+    1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    240,240,248,120,255,127,127,63,63,14,31,1,31,15,31,15,
+    126,94,255,207,255,207,255,183,255,121,255,254,255,255,255,255,
+    14,12,28,24,252,248,248,240,240,192,192,0,64,128,64,128,
+    0,0,0,0,0,0,0,0,16,0,63,16,79,63,39,31,
+    0,0,1,0,3,1,7,3,31,7,126,15,254,127,253,255,
+    255,127,255,255,255,255,255,255,255,255,255,255,248,255,240,255,
+    191,255,127,255,255,255,255,255,255,255,255,255,31,255,15,255,
+    192,0,224,192,252,224,255,248,255,255,247,255,247,255,239,255,
+    31,15,63,31,127,31,255,127,251,255,251,255,247,255,255,255,
+    255,255,254,255,254,255,253,254,249,254,250,252,246,248,228,248,
+    128,0,128,0,128,0,0,0,0,0,0,0,0,0,0,0,
+    19,15,9,7,12,3,6,1,3,0,0,0,0,0,0,0,
+    255,255,255,255,0,255,0,255,255,0,0,0,0,0,0,0,
+    199,248,140,240,48,192,96,128,128,0,0,0,0,0,0,0,
+    231,31,51,15,8,7,4,3,3,0,0,0,0,0,0,0,
+    255,255,255,255,127,255,31,255,131,127,224,31,28,3,3,0,
+    255,255,255,255,254,255,240,255,129,254,14,240,112,128,128,0,
+    200,240,144,224,32,192,64,128,128,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+};
 static uint16_t about_tick;
 static uint8_t credit_row;
 static const char * const credits[]={
-    "CREATED BY","PAPIELGUAPO","","CODE & DESIGN","PAPIELGUAPO","OPENAI CODEX","",
+    "CREATED BY","PAPIELGUAPO","","CODE / DESIGN","PAPIELGUAPO","OPENAI CODEX","",
     "BUILT WITH","GBDK / SDCC","","SPECIAL THANKS","TO THE CHIPTUNE","COMMUNITY","",
     "THANKS FOR PLAYING","", "", ""
 };
@@ -638,23 +672,22 @@ static void about(uint8_t op){
     uint8_t i,j;
     if(op==30){
         about_tick=clock_read();credit_row=0;
-        set_bkg_data(128,sizeof(worm_art)/16,worm_art);set_bkg_data(200,1,about_eye);return;
+        set_bkg_data(128,32,about_worm);return;
     }
     if(op==34){EX[0x1f70]=0;return;}
     if(op==32){
         // Keep the green transport palette intact. Only the worm uses slot 5.
         static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(26,22,16),RGB(31,29,23)};
         if(_cpu==CGB_TYPE)set_bkg_palette(5,1,cream);
-        memset(attributes+20,0,340);memset(attributes+91,5,2);memset(attributes+106,5,7);
+        memset(attributes+20,0,340);for(i=0;i<4;i++)memset(attributes+66+20*i,5,8);
         memset(attributes+320,8,40);return;
     }
     if(op==33){
         if((uint16_t)(clock_read()-about_tick)<256u)return;
         about_tick=clock_read();if(++credit_row==CREDIT_COUNT)credit_row=0;
     }else{
-        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(5,2,"ALPHA 45.0");
-        tile(6,5,141);for(i=7;i<12;i++)tile(i,5,134);
-        tile(12,5,136);tile(11,4,200);tile(12,4,200);
+        memset(screen+20,0,340);text(5,1,"POCKET DAW");text(7,2,"RC 30");
+        for(i=0;i<32;i++)tile(6+(i&7),3+(i>>3),128+i);
         text(2,16,"START:PLAY/STOP");text(5,17,"A/B:BACK");
     }
     memset(screen+160,0,160);

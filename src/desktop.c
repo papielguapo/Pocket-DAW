@@ -527,7 +527,14 @@ static void header(uint8_t color){
             memset(attributes+81+60*track,10+(track<2?track:5-track),9);
             attributes[80+60*track]=9;
             if(zone){attributes[103+60*track+cursor]=1;attributes[63+(cursor&12)]=9;}
-            else memset(attributes+90+60*track,10+(track<2?track:5-track),10);}
+            else memset(attributes+90+60*track,10+(track<2?track:5-track),10);
+            if(!nav&&PU_LOCK){
+                memset(attributes+80,8,20);
+                memset(attributes+90,9,6);
+                memset(attributes+100,0,20);
+                memset(attributes+114,5,4);
+            }
+        }
     }
 }
 uint8_t slot_occupied(void);

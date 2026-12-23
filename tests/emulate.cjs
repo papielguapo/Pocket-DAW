@@ -4135,6 +4135,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const p=projectAddress;press("down");press("A");press("A");finishSetup();write(p,37);write(p+512,5);
    go("down",2);bar(1);press("A");press("up");press("left");expectText(0,2,"ENG:PU1");snap("pulseBass");
    press("down");press("right");expectText(3,9,"DUTY");snap("pulseDuty");press("B");check("nav",7);press("B");check("nav",1);press("B");expectText(2,4,"HARMONY LOCKED");snap("harmonyLock");check("track",2);
+   if(process.argv.includes("unlock")){
+     press("up");check("track",1);expectText(2,5,"PU1 USED BY BASS");snap("lockMelody");
+     press("down");bar(1);press("A");press("up");press("right");press("B");press("B");press("B");
+     press("up");press("up");check("track",0);assert.equal(read(p),37);snap("unlockHarmony");
+     console.log("PASS unlocked PU1 with original note");return;
+   }
    press("up");check("track",1);press("up");check("track",3);press("right");press("A");check("page",7);press("up");press("A");press("right");expectText(14,8,"WAV");press("B");check("nav",17);press("B");press("A");assert.equal(read(p+1127),1);
    press("B");press("up");check("track",2);press("right");press("A");check("page",1);if(state("cursor"))press("left");press("A");assert(read(p+32)>0);assert.equal(read(p),37);
    let together=false;M._set_joyp_start(e,1);for(let f=0;f<145;f++){frames(1);if(f===10)M._set_joyp_start(e,0);if((read(0xff26)&5)===5)together=true;}assert(together,"PU1 and WAV simultaneously");press("start");

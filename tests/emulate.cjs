@@ -37,6 +37,25 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    return M._emulator_read_mem(e,a);
  };
  function frames(n){for(let i=0;i<n;i++){let target=M._emulator_get_ticks_f64(e)+70224;let guard=0;while(M._emulator_get_ticks_f64(e)<target){let result;try{result=M._emulator_run_until_f64(e,target)}catch(err){console.log("pc",M._emulator_get_PC(e).toString(16),"bus",state("bus"),"frame",i);throw err}assert(!(result&24),'Emulator stopped at PC '+M._emulator_get_PC(e).toString(16));if(++guard>100)throw Error('Emulator stalled');}}}
+ if(process.argv[3]==="pool38"){
+   frames(60);let captured=false;
+   for(let i=0;i<16000&&!read(symbols._status);i+=20){
+     frames(20);
+     if(!captured&&read(symbols._stage)===2){
+       const data=Buffer.alloc(10240);
+       for(let b=5;b<=6;b++){
+         write(0x4000,b);
+         for(let j=0;j<5120;j++)data[5120*(b-5)+j]=read(0xa000+j);
+       }
+       write(0x4000,6);
+       fs.writeFileSync(path.join(root,"build","stream-"+process.argv[2]+".bin"),data);
+       captured=true;
+     }
+   }
+   assert(captured);
+   console.log("pool38",dmg?"DMG":"GBC","status",read(symbols._status),"stage",read(symbols._stage),"slot",read(symbols._slot));
+   assert.equal(read(symbols._status),99);return;
+ }
  let audioFrames=0;function press(button,n=12){audioFrames=0;M['_set_joyp_'+button](e,1);for(let i=0;i<n;i++){frames(1);if(read(0xff26)&4)audioFrames++;}M['_set_joyp_'+button](e,0);for(let i=0;i<55;i++){frames(1);if(read(0xff26)&4)audioFrames++;}}
  function combo(buttons){buttons.forEach(b=>M['_set_joyp_'+b](e,1));frames(12);buttons.forEach(b=>M['_set_joyp_'+b](e,0));frames(24);}
  function readable(){let guard=0;while((read(0xFF41)&3)===3){M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+64);assert(++guard<100,'VRAM wait');}}
@@ -143,7 +162,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS composition beat focus and step readout");return;
  }
  if(process.argv[3]==="editClock"){
-   require("./edit_clock.cjs")({M,e,press,go,bar,read,write,state,check,projectAddress});return;
+   const verify=process.env.POCKET_STREAM38==="1"&&require("./fixture38.cjs")({write,read,symbols,projectAddress,model:process.argv[2]});
+   require("./edit_clock.cjs")({M,e,press,go,bar,read,write,state,check,projectAddress});if(verify)verify();return;
  }
  if(process.argv[3]==="stepClock"){
    require("./step_clock.cjs")({M,e,press,go,bar,frames,read,write,state,check,projectAddress,symbols});return;

@@ -257,6 +257,9 @@ static void decay_peaks(void){
         *p++=v>3?v-3:0;
     }while(--n);
 }
+#ifdef STREAM38_TEST
+#include "stream38.h"
+#endif
 void play_bank(void) {
     uint8_t src[4],i,slow,pos,half=1920/project.bpm;
     if(live==3)return;
@@ -371,6 +374,13 @@ void play_bank(void) {
         if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&event_bit(p,3))&&levels[3+i]&&!(project.muted&(i?8:4))){link_note(3,drums[i]);break;}
     }
     gate_closed=0;
+#ifdef STREAM38_TEST
+    if(song_mode && project.length==16 && (play_step&3)){
+        uint8_t next=(song_pos+1)&15,dest=6+(next&1);
+        if((play_step&3)==1)stage38(next,dest,play_step-1);
+        stage38(next,dest,play_step);
+    }
+#endif
     if(nav){
         if(nav==18)run(16,9);
         if(nav==14&&!dirty){

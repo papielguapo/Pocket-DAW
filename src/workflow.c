@@ -11,10 +11,17 @@ extern uint8_t undo_was_dirty,redo_was_dirty;
 // Two stacks share the unused upper halves of save banks 5..14.
 // Never use the header itself, even as a temporary marker.
 static uint8_t vacant(uint8_t bank){
+#ifdef STREAM38_TEST
+    // v10 owns both working pages (5/6) and all pool sectors (7..14).
+    // Only the dedicated undo and redo snapshots remain available here.
+    (void)bank;
+    return 0;
+#else
     PRO_BANK(bank);
     // Uninitialized cartridge RAM contains arbitrary bytes. Protect even
     // partial PDA signatures, using the same rule as the save browser.
     return EX[0x1300]!='P'&&(EX[0x1301]!='D'||EX[0x1302]!='A');
+#endif
 }
 static uint8_t staged_bank;
 static volatile uint16_t staged_bytes;

@@ -1,6 +1,6 @@
 # Pocket DAW 1.0
 
-[First Beat preview](launch/first44.png) · [English manual](MANUAL.md)
+[Official website](https://papielguapo.github.io/Pocket-DAW/v1/) · [Download 1.0](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.0.0/Pocket-DAW.zip) · [English manual](MANUAL.md)
 
 **Right on Home** opens six beginner lessons. The demo save includes three original arrangements. Use a fresh folder so your personal songs stay safe. See the manual for v10 recovery. Tested on emulated DMG and CGB. Hardware verification is pending.
 

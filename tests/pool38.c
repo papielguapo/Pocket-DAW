@@ -46,6 +46,13 @@ void main(void){
     if(slot>=20||!slot||p38_load(&work,slot)!=P38_OK){status=16;return;}
     P38_BANK(5);if(P38_RAM[0]!=37+slot){status=17;return;}
     P38_BANK(0);i=p38_entry(p38_lookup(0))->sector[0];
+    {
+        P38Entry *e=p38_entry(p38_lookup(0));
+        uint8_t original=e->sector[1];
+        e->sector[1]=i;e->header=p38_header(e);
+        if(p38_load(&work,0)!=P38_BAD){status=22;return;}
+        e->sector[1]=original;e->header=p38_header(e);
+    }
     p38_sector(i)[1]^=1;
     if(p38_load(&work,0)!=P38_BAD){status=18;return;}
     P38_BANK(5);if(P38_RAM[0]!=37+slot){status=19;return;}

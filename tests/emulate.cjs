@@ -3055,6 +3055,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    check("media38",1);
    press("down");press("A");press("A");finishSetup();
    const p=projectAddress;
+   if(process.argv.includes("blank45")){
+     bar(5);press("down");press("A");frames(400);
+     const data=Buffer.alloc(131072);
+     for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)data[b*8192+j]=read(0xa000+j);}
+     assert.equal(data[0],184);fs.writeFileSync(path.join(root,"build/blank45.sav"),data);return;
+   }
    const pick=()=>{press("select");check("nav",1);while(state("icon"))press("left");go("up",3);check("field",2);};
    pick();
    for(let i=0;i<16;i++){

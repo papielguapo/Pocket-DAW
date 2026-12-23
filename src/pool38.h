@@ -167,7 +167,12 @@ static uint8_t p38_load(P38Work *w,uint8_t slot){
     if(id==255)return P38_EMPTY;
     if(id==254)return P38_BAD;
     memcpy(&w->entry,p38_entry(id),sizeof(P38Entry));
-    for(i=0;i<w->entry.blocks;i++)if(w->entry.sector[i]>=P38_COUNT)return P38_BAD;
+    memset(w->occupied,0,sizeof(w->occupied));
+    for(i=0;i<w->entry.blocks;i++){
+        uint8_t sector=w->entry.sector[i];
+        if(sector>=P38_COUNT||w->occupied[sector])return P38_BAD;
+        w->occupied[sector]=1;
+    }
     if(!p38_unpack(w,0)||!p38_unpack(w,1))return P38_BAD;
     return P38_OK;
 }

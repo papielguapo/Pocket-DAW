@@ -271,7 +271,12 @@ static void input(void){
         else if(!k&&!e&&!dirty&&!--osc_pending){
             extern uint16_t phase;
             // Keep a full chart render away from the next sequencer attack.
-            if(!linkmode&&step_limit&&phase>step_limit/2){osc_pending=1;return;}
+            if(!linkmode&&step_limit){
+                // DMG needs a longer quiet window to plot a full envelope.
+                uint16_t limit=step_limit/2;
+                if(mod_page==4&&_cpu!=CGB_TYPE)limit>>=1;
+                if(phase>limit){osc_pending=1;return;}
+            }
             dirty=1;
             if(mod_page==4){
                 PRO_BANK(4);run(31,_cpu==CGB_TYPE?33:39);PRO_BANK(3);

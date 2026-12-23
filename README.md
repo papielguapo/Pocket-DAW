@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC32 · Envelope response
+
+During playback, the ADSR slider updates immediately and the plot follows after a short idle period tuned separately for DMG and GBC. On DMG with internal timing, the full envelope redraw starts in the first quarter of a step to leave time before the next note. Controls and save format are unchanged.
+
+[RC32 test report](RC32-CHECKS.md)
+
 ## RC31 · Live editing and memory
 
 - Oscillator and envelope plots yield to edits during playback. History preparation avoids pending input and unfinished graph uploads.

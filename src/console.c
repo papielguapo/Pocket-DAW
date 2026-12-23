@@ -79,7 +79,7 @@ static void live_envelope(void){
         if(!(flags&1)){text(15,9,"ON ");set_bkg_tiles(15,9,3,1,screen+195);}
         for(i=0;i<5;i++)t[i]=i<(pos>>3)?217:i==(pos>>3)?208+(pos&7):216;
         set_bkg_tiles(10,y,5,1,t);
-        osc_pending=16;dirty=0;
+        osc_pending=(_cpu==CGB_TYPE)?12:15;dirty=0;
     }
 }
 static uint16_t pressed_at;

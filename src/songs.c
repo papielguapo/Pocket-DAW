@@ -314,6 +314,15 @@ extern volatile uint8_t input_keys[16];
 // history first (0..479 and 1500..1521), so a knob edit can take undo
 // without corrupting any pending tile. Never suspend entry or tab changes.
 uint8_t osc_tail;
+// Poll for fresh edges between audio and graphics. Held keys still repeat
+// on VBlank only. Avoid changing the joypad multiplexer during its ISR.
+extern uint8_t input_previous;
+void sample_input(void);
+static void poll_edit42(void){
+    if(!input_previous&&input_read==input_write){
+        CRITICAL {if(!input_previous)sample_input();}
+    }
+}
 static void upload_chart(void){
     uint8_t env=mod_page==4,n=env?5:6,end=env?80:108,x=osc_tail;
     osc_tail=0;
@@ -321,6 +330,7 @@ static void upload_chart(void){
     while(x<end){
         run(1,0);
         // Yield after the first OSC or ENV strip. Resume from osc_tail.
+        if(!(x&1))poll_edit42();
         if(x>=n&&input_read!=input_write){
             uint8_t keys=input_keys[input_read];
             if(keys==J_RIGHT||keys==J_LEFT){osc_tail=x;return;}

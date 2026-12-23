@@ -443,7 +443,8 @@ void perform_bank(uint8_t op){
         extern uint8_t osc_tail;
         extern volatile uint8_t input_read,input_write;
         if(nav==25&&choice==17&&EX[0x1ea3]&&(!playing||EX[0x1ef2]))run(30,24);
-        if(playing&&!linkmode&&!nav&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&
+        extern uint8_t media38;
+        if(media38!=1&&playing&&!linkmode&&!nav&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&
            (studio?(tab==12&&mod_page>=4&&mod_page<=6):(page==1||page==7))){
             // Do not copy history over a suspended graph or before a step attack.
             if(studio&&(osc_tail||input_read!=input_write||

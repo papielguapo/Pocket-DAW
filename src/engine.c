@@ -156,16 +156,17 @@ static uint8_t slowed(uint8_t p,uint8_t ch){
     if(ch<2)return project.mode[p]&64;
     return project.chain[p][1]&(ch==2?8:128);
 }
+static const uint16_t step_bits[16]={1,2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768};
 static uint16_t event_bit(uint8_t p,uint8_t ch){
-    if(slowed(p,ch))return (play_step&1)?0:1u<<(play_step>>1);
-    return 1u<<play_step;
+    if(slowed(p,ch))return (play_step&1)?0:step_bits[play_step>>1];
+    return step_bits[play_step];
 }
 static void mix_step(const uint8_t *src){
     uint8_t i,ch,p,v,a,b=0,h,speed,at=0,kit_cached=0;
     const uint8_t *velocity=0;
-    uint8_t kit_human=0;
+    uint8_t kit_human=0,human;
     PRO_BANK(4);
-    speed=MIX->motionClock>>6;mod_enabled=0;
+    speed=MIX->motionClock>>6;mod_enabled=0;human=MIX->human;
     for(i=0;i<3;i++){
         cache_mod(i);
         mod_enabled|=(mods[i][0]&247)|(mods[i][1]&240)|(mods[i][2]&3);
@@ -203,8 +204,8 @@ static void mix_step(const uint8_t *src){
             if(b&&b<16)v=gain(v,b-1);
             // Keep the generator aligned even on steps without humanization.
             seed=seed*65+17;
-            if(!MIX->human&&!kit_human)goto output;
-            h=(seed>>5)&MIX->human;
+            if(!human&&!kit_human)goto output;
+            h=(seed>>5)&human;
             if(i>=4&&kit_human&&v>2&&seed<192)v-=seed>>6;
             if(v>h)v-=h;
         }
@@ -260,6 +261,15 @@ static void decay_peaks(void){
 #ifdef STREAM38_TEST
 #include "stream38.h"
 #endif
+// Poll for fresh edges between audio and graphics. Held keys still repeat
+// on VBlank only. Avoid changing the joypad multiplexer during its ISR.
+extern uint8_t input_previous;
+void sample_input(void);
+static void poll_edit42(void){
+    if(!input_previous&&input_read==input_write){
+        CRITICAL {if(!input_previous)sample_input();}
+    }
+}
 void play_bank(void) {
     uint8_t src[4],i,slow,pos,half=1920/project.bpm;
     if(live==3)return;
@@ -374,6 +384,7 @@ void play_bank(void) {
         if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&event_bit(p,3))&&levels[3+i]&&!(project.muted&(i?8:4))){link_note(3,drums[i]);break;}
     }
     gate_closed=0;
+    if(studio||nav==6)poll_edit42();
 #ifdef STREAM38_TEST
     if(song_mode && project.length==16 && (play_step&3)){
         uint8_t next=(song_pos+1)&15,dest=6+(next&1);

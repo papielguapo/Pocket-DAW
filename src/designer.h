@@ -25,6 +25,27 @@ static void design_edit(void){
     if(e&J_DOWN)r=(r+1)%count;
     if(e&J_UP)r=(r+count-1)%count;
     focus=(step<<3)|r;
+    // During playback only the two row markers need to change immediately.
+    // The existing delayed refresh updates the coloured segment and nodes.
+    if(playing&&mod_page==4&&(e==J_UP||e==J_DOWN)&&screen[24]==30&&screen[62]==128){
+        uint8_t prev=(r+(e==J_UP?1:4))%5;
+        if(screen[180+20*prev]==30){
+            extern uint8_t osc_pending;
+            tile(0,9+prev,0);tile(0,9+r,30);
+            set_bkg_tile_xy(0,9+prev,0);set_bkg_tile_xy(0,9+r,30);
+            if(_cpu==CGB_TYPE){
+                memset(attributes+180+20*prev,0,20);
+                memset(attributes+180+20*r,9,20);
+                if(prev)memset(attributes+190+20*prev,1,5);
+                if(r)memset(attributes+190+20*r,1,5);
+                VBK_REG=1;
+                set_bkg_tiles(0,9+prev,20,1,attributes+180+20*prev);
+                set_bkg_tiles(0,9+r,20,1,attributes+180+20*r);
+                VBK_REG=0;
+            }
+            osc_pending=14;dirty=0;return;
+        }
+    }
     if(mod_page==5&&r==1&&d){focus=(((step+d)&3)<<3)|1;return;}
     if(mod_page==6){
         if(!(e&J_A))return;

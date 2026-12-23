@@ -37,13 +37,13 @@ static uint8_t *scratch(void){return EX+0x1e60;}
 #define used S[3]
 #define pick S[4]
 #define take (S+16)
-static const char * const marks[]={"-","INTRO","VERSE","HOOK","BREAK","OUTRO","BUILD","DROP"};
+static const char * const marks[]={"-","INTRO","VERSE","HOOK","BREAK","OUTRO","BUILD","DROP","BRIDGE"};
 static const char * const rows[]={"POSITION","SECTION","REPEAT","COPY RANGE","APPEND COPY","FADE IN","FADE OUT","LIVE SET","UNDO","REDO"};
 static uint8_t bits(uint8_t bank,uint8_t i){return MIX->pat[bank].velocity[3][i]>>6;}
 static void put(uint8_t bank,uint8_t i,uint8_t v){
     uint8_t *a=MIX->pat[bank].velocity[3]+i;*a=(*a&63)|(v<<6);
 }
-static uint8_t label(uint8_t i){return bits(1,i)|((bits(2,i)&1)<<2);}
+static uint8_t label(uint8_t i){uint8_t v=bits(1,i)|(bits(2,i)<<2);return v<=8?v:v&7;}
 static void step_bar(void){
     uint8_t n;
     PRO_BANK(4);n=bits(0,song_pos);PRO_BANK(3);
@@ -121,7 +121,7 @@ static void form_input(void){
     if(choice==3){n=project.length-at;S[5]=1+(S[5]-1+n+d)%n;return;}
     if(choice<3){
         remember_change();PRO_BANK(4);
-        if(choice==1){v=(label(at)+8+d)&7;put(1,at,v);put(2,at,v>>2);}
+        if(choice==1){v=(label(at)+9+d)%9;put(1,at,v);put(2,at,v>>2);}
         else put(0,at,(bits(0,at)+4+d)&3);
         PRO_BANK(3);mark_changed();return;
     }

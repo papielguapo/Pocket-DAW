@@ -1,15 +1,15 @@
-// Song Form scratch in SRAM bank 3. Bytes 8..15 are before the Live Set take.
-// A plan is only four track masks. No clips are changed until confirmation.
+// Song Form scratch in SRAM bank 3. Bytes 7..15 are before the Live Set take.
+// A plan is only five track masks. No clips are changed until confirmation.
 static uint8_t *plan_data(void){return EX+0x1e60u;}
 #define PLAN (plan_data())
 #define SOURCE PLAN[8]
 #define SIZE_ID PLAN[9]
 #define APPEND PLAN[10]
 #define MASKS (PLAN+11)
-#define REVIEW PLAN[15]
-static const uint8_t spans[3][4]={{1,3,3,1},{2,4,4,2},{2,6,6,2}};
-static const uint8_t labels[4]={1,2,3,5};
-static const char *const parts37[]={"INTRO","VERSE","HOOK","OUTRO"};
+#define REVIEW PLAN[7]
+static const uint8_t spans[3][5]={{1,3,2,1,1},{2,4,3,1,2},{2,6,4,2,2}};
+static const uint8_t labels[5]={1,2,3,8,5};
+static const char *const parts37[]={"INTRO","VERSE","HOOK","BRIDGE","OUTRO"};
 static const char *const alerts37[]={"LINKED CLIPS","KEEP PATTERN LINKS","NOT ENOUGH BARS","HIDDEN BARS - EXTEND","NO NOTES IN SOURCE","EMPTY ARRANGEMENT","STOP TO BUILD"};
 static uint8_t plan_clip(uint8_t ch){
     return SOURCE==8?clip_get(ch,PLAN[1]):SOURCE;
@@ -32,7 +32,8 @@ static void suggest_parts(void){
     MASKS[0]=first;
     MASKS[1]=(m&13)?m&13:m;
     MASKS[2]=m;
-    MASKS[3]=(m&3)?m&3:first;
+    MASKS[3]=(m&6)?m&6:first;
+    MASKS[4]=(m&3)?m&3:first;
 }
 // Shortening a song does not erase its tail. Check both clips and markers.
 static uint8_t protected_bars(uint8_t end){
@@ -60,12 +61,12 @@ static void build_song(void){
     if(playing){REVIEW=6;return;}
     if(state){REVIEW=state;return;}
     if(!plan_tracks()){REVIEW=4;return;}
-    if(!(MASKS[0]|MASKS[1]|MASKS[2]|MASKS[3])){REVIEW=5;return;}
+    if(!(MASKS[0]|MASKS[1]|MASKS[2]|MASKS[3]|MASKS[4])){REVIEW=5;return;}
     if(REVIEW!=1){REVIEW=1;return;}
     // Snapshot bar sources before changing the first destination.
     for(i=0;i<4;i++)src[i]=plan_clip(i);
     remember_change();
-    for(i=0;i<4;i++)for(j=0;j<spans[SIZE_ID][i];j++,pos++){
+    for(i=0;i<5;i++)for(j=0;j<spans[SIZE_ID][i];j++,pos++){
         for(k=0;k<4;k++)clip_set(k,pos,(MASKS[i]&(1u<<k))?src[k]:15);
         write_part(pos,j?0:labels[i]);
     }
@@ -87,14 +88,14 @@ static void plan_input(void){
     }
     if(REVIEW==1){if((e&J_A)&&!(old_keys&J_A))build_song();return;}
     REVIEW=0;
-    if(e&J_UP){choice=choice==10?17:choice-1;return;}
-    if(e&J_DOWN){choice=choice==17?10:choice+1;return;}
+    if(e&J_UP){choice=choice==10?18:choice-1;return;}
+    if(e&J_DOWN){choice=choice==18?10:choice+1;return;}
     if(!(e&(J_LEFT|J_RIGHT|J_A)))return;
     if(choice==10){
         SOURCE=(SOURCE+((e&J_LEFT)?8:1))%9;suggest_parts();
     }else if(choice==11)SIZE_ID=(SIZE_ID+((e&J_LEFT)?2:1))%3;
     else if(choice==12)APPEND=APPEND^1;
-    else if(choice<17){
+    else if(choice<18){
         m=plan_tracks();
         if(e&J_A){MASKS[choice-13]=MASKS[choice-13]^(m&(1u<<field));return;}
         field=(field+((e&J_LEFT)?3:1))&3;
@@ -102,7 +103,7 @@ static void plan_input(void){
 }
 static void plan_view(uint8_t color){
     static const uint8_t ink[4]={2,3,5,4};
-    uint8_t i,j,x,y,r=choice<13?choice-8:choice==17?12:choice-6;
+    uint8_t i,j,x,y,r=choice<13?choice-8:choice==18?12:choice-6;
     uint8_t m=plan_tracks(),pos=APPEND?project.length+1:1;
     uint8_t count=8+4*SIZE_ID;
     uint16_t secs;
@@ -111,7 +112,7 @@ static void plan_view(uint8_t color){
         memset(attributes+20,3,20);memset(attributes+20*r,9,20);
         for(i=0;i<4;i++){
             x=11+i*2;attributes[120+x]=ink[i];
-            for(j=0;j<4;j++)attributes[140+20*j+x]=(choice==13+j&&field==i)?9:ink[i];
+            for(j=0;j<5;j++)attributes[140+20*j+x]=(choice==13+j&&field==i)?9:ink[i];
         }
         memset(attributes+260,REVIEW?1:3,20);memset(attributes+280,8,80);return;
     }
@@ -129,7 +130,7 @@ static void plan_view(uint8_t color){
     text(2,3,"LENGTH");number(11,3,8+4*SIZE_ID);text(14,3,"BARS");
     text(2,4,"MODE");text(11,4,APPEND?"APPEND":"REPLACE");
     text(2,6,"PART");text(8,6,"AT");text(11,6,"1 2 B D");
-    for(i=0;i<4;i++){
+    for(i=0;i<5;i++){
         y=7+i;text(2,y,parts37[i]);number(8,y,pos);pos+=spans[SIZE_ID][i];
         for(j=0;j<4;j++){
             x=11+2*j;
@@ -144,7 +145,7 @@ static void plan_view(uint8_t color){
     text(1,15,"D:DRUMS  -:EMPTY");
     if(REVIEW==1)text(1,16,"PATTERNS UNCHANGED");
     else text(1,16,PAD_UD ":ROW  " PAD_LR ":CHANGE");
-    text(1,17,REVIEW==1?"A:YES  B:CANCEL":choice==17?"A:REVIEW B:BACK":choice>=13?"A:TOGGLE B:BACK":"A:NEXT   B:BACK");
+    text(1,17,REVIEW==1?"A:YES  B:CANCEL":choice==18?"A:REVIEW B:BACK":choice>=13?"A:TOGGLE B:BACK":"A:NEXT   B:BACK");
 }
 static uint8_t section_read(uint8_t bank,uint8_t pos){
     return MIX->pat[bank].velocity[3][pos]>>6;
@@ -157,7 +158,7 @@ static void song_builder(uint8_t op){
         PRO_BANK(4);
         for(;;){
             if(back){if(!i)break;--i;}else{if(i+1>=project.length)break;++i;}
-            if(!i||section_read(1,i)||(section_read(2,i)&1)){cursor=i;break;}
+            if(!i||section_read(1,i)||section_read(2,i)){cursor=i;break;}
         }
         PRO_BANK(3);cmd=255;dirty=1;return;
     }

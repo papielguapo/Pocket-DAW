@@ -3019,6 +3019,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(arr,255);write(p+1056,1);
    press("down");press("A");press("A");check("message",2);assert.equal(read(p+1056),12);assert.equal(read(arr),0);
    press("B");bar(3);combo(["select","down"]);check("cursor",2);expectText(10,2,"VERSE");
+   combo(["select","down"]);check("cursor",6);combo(["select","down"]);check("cursor",9);expectText(10,2,"BRIDGE");
    press("start");check("playing",1);frames(120);check("playing",1);press("start");
    console.log("PASS empty source, hidden clips protected, 12 bars, save reload, labels and play");return;
  }
@@ -3029,13 +3030,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(let c=0;c<4;c++){write(p+c*16,37);write(p+512+c*16,3);}
    bar(3);const original=song();selectThenB();check("nav",26);snap("form37");
    press("select");check("choice",10);expectText(1,0,"BUILD SONG");snap("plan37");
-   press("up");check("choice",17);press("A");snap("review37");expectText(2,12,"REPLACE PLAYLIST?");
+   expectText(2,10,"BRIDGE");press("up");check("choice",18);press("A");snap("review37");expectText(2,12,"REPLACE PLAYLIST?");
    assert(original.equals(song()));press("B");press("B");check("choice",0);assert(original.equals(song()));
-   press("select");go("down",3);press("right");press("A");go("down",4);press("A");press("A");check("nav",0);
+   press("select");go("down",3);press("right");press("A");go("down",5);press("A");press("A");check("nav",0);
    check("page",2);check("song_mode",1);assert.equal(read(p+1056),8);assert.equal(clip(1,0),0);
    assert.equal(clip(1,1),15);assert.equal(clip(1,4),0);assert.equal(clip(3,7),15);snap("intro37");
    combo(["select","down"]);check("cursor",1);press("right");expectText(10,2,"VERSE");
    combo(["select","down"]);check("cursor",4);expectText(10,2,"HOOK");snap("hook37");
+   combo(["select","down"]);check("cursor",6);expectText(10,2,"BRIDGE");snap("bridge38");
+   combo(["select","up"]);check("cursor",4);
    combo(["select","up"]);check("cursor",1);
    selectThenB();go("up",2);check("choice",8);press("A");assert(original.equals(song()),"undo builder");
    press("down");press("A");assert.equal(read(p+1056),8);press("B");

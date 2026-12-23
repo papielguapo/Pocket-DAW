@@ -115,15 +115,16 @@ done:
 // Only expose actions that can run at this step. Opening the sheet never paints.
 enum { Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_PAN,Q_DRUMROLL,Q_DRUMVEL,Q_DRUMPITCH,
        Q_PIANO,Q_LAB,Q_ROW,Q_ZOOM,Q_TOOLS,Q_BRUSH,Q_LANES,Q_FILL,Q_SOUND,Q_PAINT,Q_USED,Q_RENAME,Q_NONE };
+extern uint8_t bank38;
 static void quick_edit(uint8_t open){
     static const char * const names[]={
         "LENGTH / DUP","VELOCITY","SLIDE/SPEED","ROLL","PITCH","PAN","ROLL","VELOCITY","PITCH",
         "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2","NOTE SOUND","PAINT SOUND","USED SOUNDS","RENAME"
     };
     static const char * const hints[]={
-        0,"LEVEL OF ONE NOTE","GLIDE TO NEXT NOTE","REPEAT THIS NOTE","TUNE THIS NOTE","PAN THIS HIT L/C/R",
+        "NOTE TIME / COPY","LEVEL OF ONE NOTE","GLIDE TO NEXT NOTE","REPEAT THIS NOTE","TUNE THIS NOTE","PAN THIS HIT L/C/R",
         "REPEAT THIS HIT","LEVEL OF ONE NOTE","TUNE THIS NOTE","TUNE DRUM HITS","EDIT DRUM SOUND",
-        "EDIT DRUM CHANNEL",0,"SELECT COPY MOVE","ROLL FOR NEW NOTES","EDIT STEPS IN A ROW","PREVIEW THEN APPLY",
+        "EDIT DRUM CHANNEL","SHOW 8 OR 16 STEPS","SELECT COPY MOVE","ROLL FOR NEW NOTES","EDIT STEPS IN A ROW","PREVIEW THEN APPLY",
         "CHANGE THIS NOTE","BRUSH FOR NEW NOTES","REUSE PATTERN SOUND","NAME THIS NOI ROW"
     };
     static const uint8_t note[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_ZOOM,Q_TOOLS,Q_NONE};
@@ -131,7 +132,7 @@ static void quick_edit(uint8_t open){
     static const uint8_t blank[]={Q_ZOOM,Q_BRUSH,Q_TOOLS,Q_NONE};
     static const uint8_t hit[]={Q_RENAME,Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_DRUMPITCH,Q_PIANO,Q_LAB,Q_ROW,Q_TOOLS,Q_NONE};
     static const uint8_t pad[]={Q_RENAME,Q_PIANO,Q_LAB,Q_ROW,Q_FILL,Q_TOOLS,Q_NONE};
-    static const uint8_t pitched[]={Q_DRUMPITCH,Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_LANES,Q_ZOOM,Q_TOOLS,Q_NONE};
+    static const uint8_t pitched[]={Q_DRUMROLL,Q_DRUMVEL,Q_PAN,Q_DRUMPITCH,Q_LANES,Q_ZOOM,Q_TOOLS,Q_NONE};
     static const uint8_t rest[]={Q_ZOOM,Q_LANES,Q_TOOLS,Q_NONE};
     uint8_t *h=EX+0x1f02,i,n=0,e=open?0:proedges,x=cursor;
     uint8_t drum=page==7||drum_piano,kind=drum_piano?drum_kind:rack_row+(track==2?0:6),has;
@@ -192,7 +193,7 @@ static void quick_edit(uint8_t open){
         }
     }
     text(1,2,page==7?"DRUM RACK":drum?"DRUM PIANO":has?"NOTE EDIT":"PIANO ROLL");
-    text(12,2,"P");number(13,2,p+1);text(16,2,"S");number(17,2,cursor+1);
+    text(12,2,"P");number(13,2,p+1+8*bank38);text(16,2,"S");number(17,2,cursor+1);
     for(i=0;i<n;i++){
         uint8_t y=n==10?4+i:n<=5?4+2*i:i+4+(i>=4),a=items[i];
         if(i==h[2]){tile(1,y,30);memset(attributes+20*y,9,20);}
@@ -219,10 +220,7 @@ static void quick_edit(uint8_t open){
     text(0,14,PAD_UD ":PICK A:OPEN B:BACK");
     text(0,15,"SEL:ALL SHORTCUTS");
     i=items[h[2]];
-    if(hints[i])text(0,16,hints[i]);
-    else if(i==Q_ZOOM&&playing)text(0,16,"APPLIES AFTER STOP");
-    else if(!drum&&!playing)text(0,16,"START:REC");
-    else text(0,16,playing?"PLAYING":has?"CURRENT HIT":"EMPTY STEP");
+    text(0,16,i==Q_ZOOM&&playing?"APPLIES AFTER STOP":hints[i]);
     if(undo_valid||redo_valid)text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO   " PAD_RIGHT ":REDO":undo_valid?PAD_LEFT ":UNDO":PAD_RIGHT ":REDO");
     else if(has)text(0,17,"HOLD A:EDIT IN GRID");
     else text(0,17,page==7?"A:PAINT IN RACK":"A:PAINT IN ROLL");

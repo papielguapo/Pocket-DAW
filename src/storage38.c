@@ -489,8 +489,63 @@ static const uint8_t xy_grid[]={
 0,1,0,2,0,4,0,8,0,16,0,32,0,64,0,128,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,128,0,0,0,32,0,0,0,8,0,0,0,2,0,0,0,
 };
+// Render help only on demand. The current menu and its cursor stay intact.
+static void control_help(uint8_t op){
+    enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT, FIN, FOUT };
+    extern uint8_t conflict;
+    static const char * const fx[]={
+        "CHANNEL LEVEL","LEFT CENTER RIGHT","ADD GRIT TO SOUND","SLIDE BETWEEN NOTES",
+        "DIP BASS ON KICK","BLEND TRANSITIONS","VARY OVER TIME","SHORTEN THE TAIL",
+        "PICK A RECORDING","SILENCE CHANNEL","HEAR ONLY THIS ONE","PULSE WIDTH",
+        "SHAPE NOTE VOLUME","TIME TO PEAK","FALL TO HOLD LEVEL","LEVEL WHILE HELD",
+        "FADE AFTER KEY UP","PLAY BACKWARDS","SKIP SAMPLE INTRO","TRIM SAMPLE END",
+        "CUT ANOTHER HIT","SOFTEN THE START","SOFTEN THE END"
+    };
+    static const char * const note[]={
+        "STEPS HELD","ONE NOTE LEVEL","GLIDE TO NEXT NOTE","REPEATS PER STEP",
+        "TUNE THIS NOTE","ERASE THIS NOTE","SET FUTURE NOTES","COPY MOVE OR PASTE",
+        "EDIT THE INSTRUMENT"
+    };
+    static const char * const drum[]={
+        "PICK A NEW SOUND","EDIT DRUM ENGINE","EDIT HIT PITCHES","TUNE THIS HIT",
+        "ONE HIT LEVEL","HITS PER STEP","ONE HIT LEFT OR RT","COPY MOVE OR PASTE","ERASE THIS HIT"
+    };
+    static const char * const seq[]={
+        "ENABLE STEP MOTION","PICK A SEQUENCE","TIME PER STEP",
+        "STEP VOLUME","STEP LEFT OR RIGHT","CHANGE STEP TIMBRE"
+    };
+    static const char * const clip[]={
+        "PLACE ONE TRACK","PLACE ALL TRACKS","SEPARATE TRACKS","COPY THIS CLIP",
+        "MOVE THIS CLIP","PLACE A COPY","CLEAR THIS CLIP","EDIT CLIP NOTES",
+        "SET SONG LENGTH","NAME THIS CLIP","SET CLIP COLOR","MAKE A PRIVATE COPY"
+    };
+    const char *hint=0;
+    if(op<107)hint=fx[op-84];
+    else if(nav==8){
+        if(choice<7||track<2){
+            if(choice<9)hint=note[choice];
+            else if(choice<12)hint=choice==9?"REUSE A SOUND":choice==10?"SET BRUSH SOUND":"CHANGE ONE NOTE";
+        }else{
+            uint8_t count=9+(project.inst[2].wave==3?2:0)+(run(25,0)?2:0);
+            if(choice>=count-2&&choice<count)hint=note[choice-count+9];
+            else if(choice<9)hint=fx[choice==7?REV:DRIVE];
+        }
+    }
+    else if(nav==11&&!conflict&&choice<11)hint=choice<9?drum[choice]:fx[choice==9?REV:DRIVE];
+    else if(nav==10&&choice<12)hint=clip[choice];
+    else if(studio&&tab==12){
+        if(mod_page==4&&focus<5)hint=fx[12+focus];
+        if(mod_page==5&&focus<6)hint=seq[focus];
+        if(!mod_page&&focus<7)hint=focus==0?(staff==2?"BASS SOUND SOURCE":fx[DUTY]):focus==1?fx[VOL]:fx[10+focus];
+    }
+    if(hint){
+        memset(screen+300,0,20);text(0,15,hint);
+        memset(attributes+300,2,20);
+    }
+}
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
+    if(op>=84&&op<=107){control_help(op);return 1;}
     if((op>=19&&op<=21)||op>=128){learning(op);return 1;}
     if(op==18){memcpy(wave_plot,xy_grid,576);memcpy(wave_plot+576,xy_grid,576);return 1;}
     if(op==15)return free_song();

@@ -61,6 +61,21 @@ If ALL does not open, stop transport, disable Link, clear queued scenes and rele
 
 ## Quick Edit and save protection
 
+Hold **SELECT** on a step. Use **Up / Down**, then **A** to open the highlighted control. Tap **SELECT** again to check shortcuts. **B** returns to the previous panel. Hold **A** on a painted note for its full properties.
+
+| Selection | Quick Edit |
+|---|---|
+| PU1, PU2 or Bass note | Length / Dup, Velocity, Slide / Speed, Roll and Pitch. Pulse notes also offer per-note sounds and the sound brush. |
+| Drum hit in either grid | Roll, Velocity, Pan and Pitch in the same order. Eligible Drum Rack rows also offer Rename first. |
+| Empty step | Grid and painting tools depend on the editor. Place a note to see its properties. |
+
+**Settings → Guide → Beginner** adds a short explanation to the shortcut sheet. Open Bass FX, highlight Gate and hold **SELECT** to see how it trims the sample. In Envelope, choose Attack to learn what controls the time to peak. Release SELECT and tap **B** to keep editing the same control.
+
+| Drum Piano | Bass FX | Envelope |
+|---|---|---|
+| ![Drum properties](previews/guide/quickDrum.png) | ![Gate help](previews/guide/helpGate.png) | ![Attack help](previews/guide/helpAttack.png) |
+
+
 Hold **SELECT** on a PU1 or PU2 note for Quick Edit. The help row distinguishes changes to one note, a brush for future notes and reuse of a pattern sound. Zoom changes made during playback apply when stopped.
 
 ![One note](previews/guide/instrumentQuick0.png) ![Brush](previews/guide/instrumentQuick1.png) ![Used sounds](previews/guide/instrumentQuick2.png)

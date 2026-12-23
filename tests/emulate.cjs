@@ -2929,6 +2929,27 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert(steps.size>=10);snap("oscClean");press("start");check("playing",0);assert.deepEqual(scopeRow(),idleRow);
    console.log("PASS uninterrupted waveform during playback across",steps.size,"steps");return;
  }
+ if(process.argv.includes("quickHints")){
+   press("down");press("A");press("A");finishSetup();
+   write(symbols._options,state("options")|128);
+   const help=(label,shot)=>{
+     const before=["nav","cursor","choice","focus","track","pattern"].map(state);
+     press("select",65);expectText(0,15,label);if(shot==="helpGate"){expectText(6,2,"GATE");expectText(10,5,"CHANGE");}if(shot)snap(shot);press("B");
+     assert.deepEqual(["nav","cursor","choice","focus","track","pattern"].map(state),before);
+   };
+   if(process.argv.includes("env")){
+     press("left");check("tab",12);press("select");check("mod_page",4);
+     for(const label of ["SHAPE NOTE VOLUME","TIME TO PEAK","FALL TO HOLD LEVEL","LEVEL WHILE HELD","FADE AFTER KEY UP"]){
+       help(label,label==="TIME TO PEAK"?"helpAttack":null);press("down");
+     }
+   }else{
+     write(projectAddress+1035,3);go("down",2);press("A");go("down",3);press("A");check("nav",6);
+     for(const label of ["ADD GRIT TO SOUND","PLAY BACKWARDS","SKIP SAMPLE INTRO","TRIM SAMPLE END","SLIDE BETWEEN NOTES","SHORTEN THE TAIL","DIP BASS ON KICK","BLEND TRANSITIONS","SHAPE NOTE VOLUME","SOFTEN THE START","SOFTEN THE END"]){
+       help(label,label==="TRIM SAMPLE END"?"helpGate":null);press("down");
+     }
+   }
+   console.log("PASS selected parameter hints and cursor restoration");return;
+ }
  if(process.argv.includes("quickEdit")){
    const open=()=>{press("select",65);expectText(0,15,"SEL:ALL SHORTCUTS");};
    press("down");press("A");press("A");finishSetup();
@@ -2942,7 +2963,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("down");expectText(0,16,"PAN THIS HIT L/C/R");snap("quickKit");press("A");
      check("nav",11);check("choice",6);press("right");press("B");check("page",7);check("nav",0);
      open();go("down",5);press("A");check("drum_piano",1);
-     open();expectText(3,4,"PITCH");snap("quickDrum");press("down");press("A");check("nav",11);check("choice",5);
+     open();expectText(3,4,"ROLL");expectText(3,5,"VELOCITY");expectText(3,6,"PAN");expectText(3,7,"PITCH");snap("quickDrum");press("A");check("nav",11);check("choice",5);
      press("B");check("drum_piano",1);press("B");check("page",7);
      press("right");open();go("down",2);press("A");check("nav",24);press("B");check("page",7);check("cursor",1);
      console.log("PASS quick rack, per-hit pan, drum piano, roll and lab");return;
@@ -3111,6 +3132,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    const pick=()=>{press("select");check("nav",1);while(state("icon"))press("left");go("up",3);check("field",2);};
    pick();
+   if(process.argv.includes("quick16")){
+     press("left");check("bank38",1);check("pattern",7);press("B");
+     press("right");press("A");check("page",1);press("select",65);
+     expectText(12,2,"P16");snap("quick16");press("B");
+     check("bank38",1);check("pattern",7);check("page",1);
+     console.log("PASS Quick Edit P16 and return");return;
+   }
+
    for(let i=0;i<16;i++){
      check("pattern",i%8);check("bank38",i>>3);
      if(i===8||i===15){expectText(17,0,String(i+1).padStart(2,"0"));snap("editor38-"+(i+1));}

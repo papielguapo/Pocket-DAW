@@ -519,6 +519,26 @@ static void slide_panel(uint8_t color){
 }
 
 void console_ui(uint8_t op){
+    if(op==14){
+        uint8_t id=23;
+        if(nav==6&&mixpage&&strip&&strip<=4&&menu&&scope_cursor[strip-1]<total){
+            id=menu[scope_cursor[strip-1]];
+            if(menu==pcm_fx&&id==ATT)id=FIN;
+            if(menu==pcm_fx&&id==REL)id=FOUT;
+        }
+        if(id<23){
+            // The generic shortcut page has no knowledge of the selected FX.
+            memset(screen+40,0,20);
+            text(1,2,mixpage==2?"FX":"MIX");tile(4,2,30);text(6,2,controls[id]);
+            memset(screen+100,0,180);
+            if(id!=AUTO){text(1,5,PAD_LR);text(10,5,"CHANGE");}
+            if(!playing||id==AUTO){text(1,7,"A");text(10,7,id==AUTO?"OPEN":"TEST");}
+            text(1,9,"START");text(10,9,"PLAY/STOP");
+            text(1,11,"B");text(10,11,"BACK");
+        }
+        if(options&128)run(34,84+id);
+        return;
+    }
     if(op==12){live_envelope();return;}
     if(op==13){
         extern Project undo_project;

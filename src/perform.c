@@ -439,7 +439,9 @@ void perform_bank(uint8_t op){
     if(op>=40&&op<44){beat_template(op-40,MIX);return;}
     if(op==13){
         uint8_t save=choice;
-        choice=EX[0x1f03]<<6;more(13);more(2);choice=save;return;
+        choice=EX[0x1f03]<<6;more(13);more(2);choice=save;
+        if((options&128)||(nav==6&&mixpage))run(14,14);
+        return;
     }
     if(nav==29&&op<=2){more(op);return;}
     if(op==11||op==12){run(22,120+op);return;}

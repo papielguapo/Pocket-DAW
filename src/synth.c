@@ -33,11 +33,11 @@ extern volatile uint8_t wave_hi;
 // One clock for pitch, level, pan and duty. Read the packed lane only
 // while enabled. The upper six bits of byte zero hold duty deltas 2-4.
 static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
-    uint8_t *m=MIX->mod[ch],*a=MIX->adsr[ch],step,v,d,k;
+    uint8_t *m=MIX->mod[ch],*a=MIX->adsr[ch],step,v,d,k,morph;
     PRO_BANK(4);
     v=(MIX->motionClock>>(ch+ch))&3;
     step=playing&&v?(play_step>>(v-1))&3:(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)))&3;
-    v=a[step+1]>>4;
+    v=a[step+1]>>4;morph=m[0]>>4;
     d=step?(a[0]>>(step*2))&3:0;
     PRO_BANK(3);
     k=ch==2&&PU_LOCK?0:ch;
@@ -48,7 +48,8 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
         if(k)NR21_REG=d;else NR11_REG=d;
     }else if(d!=env[2].base){
         // Wave RAM is only writable with the DAC off. Leave PCM alone.
-        wave_load(!d?active_wave[2]:d==1?FIRST_BASS:d==2?1:2);
+        if(d&&active_wave[2]==9&&morph&&morph<=4)wave_load(32+(morph-1)*4+d);
+        else wave_load(!d?active_wave[2]:d==1?FIRST_BASS:d==2?1:2);
         NR30_REG=128;NR34_REG=wave_hi;env[2].base=d;
     }
     return v>=12?0:level>>(v>>2);
@@ -293,6 +294,7 @@ static void edit_osc(void){
     }
 }
 void synth_bank(uint8_t op){
+    if(op==16){patch_open();return;}
     if(op==14){
         uint8_t w=project.inst[staff].wave;
         // Redraw only the existing 108 tiles, never the surrounding controls.

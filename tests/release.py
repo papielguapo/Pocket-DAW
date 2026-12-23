@@ -210,6 +210,16 @@ liveHistory
 fullLive
 creator maxForm
 labGrid
+producer13 style0
+producer13 style1
+producer13 style2
+producer13 style3
+producer13 style4
+producer13 kit
+producer13 browse
+producer13 riff
+producer13 wave
+producer13 table
 pulseQuick
 protectHistory
 autoDraw

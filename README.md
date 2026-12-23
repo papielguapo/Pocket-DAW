@@ -1,5 +1,41 @@
 # Pocket DAW Simple
 
+## RC13 · Producer tools
+
+From Channel Rack, hold SELECT and tap B to open CREATE. Press Up to reach the new tools at the end of the list. Stop playback before applying a wave, generating a riff or loading a kit. Confirm those operations with A twice.
+
+### Change a sound on PU1, PU2 or Bass
+
+Open Instrument, highlight Change Sound or Bass Sound, and press Right. In ONE SOUND, use Left/Right for the bank and Up/Down for the range. THIS PATTERN shows the selected pattern number. ALL 8 PATTERNS includes unused patterns on that channel. Check the note count. SELECT previews while stopped. A reviews, A again applies and B cancels. The edit clears sound locks in the selected range and keeps the notes and effects.
+
+| One pattern | Entire channel |
+|---|---|
+| ![Pattern scope](previews/guide/oneSound.png) | ![Full scope](previews/guide/oneReview.png) |
+
+| Instruments | Wave Synth | Riff Machine |
+|---|---|---|
+| ![Instrument grid](previews/guide/probrowse.png) | ![Wave preview](previews/guide/prowave.png) | ![Riff generator](previews/guide/proriff.png) |
+
+* **Instruments** — Move in two columns with the D-pad. Down from Kicks or Snares opens page 2. The orange scrollbar tracks all eight rows. A jumps to the first sound in the category. Choose VOICE to cycle Harmony, Melody and Bass. The first nine shortcuts use pulses, defaulting to Harmony if Bass is selected. Bass WAV, 808 PCM, Samples and Noise open their respective banks. Hold A in the browser to mark a favorite. MY SOUNDS opens your saved patches.
+* **Wave Synth** — Pick a source and an octave harmonic from 20 waves. BLEND mixes in quarters. The trace shows the 32 four-bit samples before modulation. Applying replaces the custom wave and selects native Bass. MORPH TO cycles through 0%, 25%, 50% and 100% of the target on the shared modulation clock. OFF keeps the wave static.
+* **Riff Machine** — Choose a rhythm with Up/Down and one of four variations with Left/Right. BROKEN skips beats, SPARSE leaves space, STRAIGHT plays steady eighths, OFFBEAT plays between them, PAIRS groups notes and SYNCOPATED shifts accents. BOOM BAP, DEMBOW and DNB BREAK offer three additional grooves. These nine choices generate 36 rhythm and pitch combinations. Applying replaces the selected melodic pattern in the project scale. START plays the result.
+* **Mod Table** — Select a native voice. Edit four steps of level, pan, pitch and tone. ROTATE VOL/PAN shifts level and pan together while keeping pitch and tone in place. Save the instrument in MY SOUNDS for reuse.
+* **Drum Kits** — Pick one of ten slots and switch between SAVE and LOAD with Left/Right. Kits take the song name. Loading changes the drum setup, including row order, names, mute states, levels and sample references. It preserves painted steps. Keep the same ROM sample bank to hear the same sounds.
+
+| Kits | Table | Beat Templates |
+|---|---|---|
+| ![Kit storage](previews/guide/prokit.png) | ![Table](previews/guide/protable.png) | ![Factory beats](previews/guide/genres2.png) |
+
+![Voice and favorites](previews/guide/provoice.png)
+
+### Start with a beat
+
+Open Templates → Beat Templates. Choose Plug, Drill, Hard Techno or Favela Funk for a pre-painted P01 rhythm using the noise channel. Empty starts without hits. Left/Right selects the delete action. Confirm twice with A. Removed factory entries remain available for restoration, including Empty. These switches are saved separately from the three personal template slots.
+
+| Plug | Drill | Hard Techno | Favela Funk |
+|---|---|---|---|
+| ![Plug](previews/guide/style1.png) | ![Drill](previews/guide/style2.png) | ![Hard Techno](previews/guide/style3.png) | ![Favela Funk](previews/guide/style4.png) |
+
 ## RC12 · Live playback and sound editing
 
 [RC12 test report](RC12-CHECKS.md) · [Piano Roll](#draw-a-phrase) · [Sound Designer](#save-and-compare-instruments) · [Pocket Worm](#pocket-worm) · [Studio](#pocket-daw-studio-for-windows)

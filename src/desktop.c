@@ -127,6 +127,7 @@ static void create(uint8_t n){
         {uint8_t i;PRO_BANK(4);for(i=4;i<13;i++)MIX->mute[i]=i==7?128:2;PRO_BANK(3);}
     }
     }
+    if(n>=10&&n<=13)run(20,n+30);
     clear_views();lastpage=lastcursor=zone=pattern=barbase=baridx=cursor=track=song_mode=undo_valid=redo_valid=selection_valid=solo=0;
     rack();song_mode=n!=0;mark_changed();enter(19);run(16,15);
 }

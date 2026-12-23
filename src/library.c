@@ -28,11 +28,12 @@ static void library_input(void){
         nav=4;field=0;return;
     }
     if(e&(J_UP|J_DOWN)){
-        uint8_t count=5;
+        uint8_t count=6;
         choice=(choice+count+(e&J_UP?-1:1))%count;field=0;return;
     }
+    if(choice==5){if(e&J_A){choice=6;field=0;}return;}
     if(choice==4){if(e&J_A){nav=22;choice=0;field=save_slot;}return;}
-    if(!choice){if(e&J_A)proarg=0;return;}
+    if(!choice){if(e&J_A){run(16,43);if(proarg){choice=6;field=0;proarg=255;}}return;}
     if(!exists(n))field=1;
     else if(e&(J_LEFT|J_RIGHT))field=(field+(e&J_LEFT?2:1))%3;
     if(!(e&J_A))return;
@@ -55,7 +56,7 @@ static void library_draw(uint8_t c){
         text(1,16,"A:CONFIRM");text(1,17,"B:CANCEL");return;
     }
     {
-        text(1,1,"TEMPLATES");text(2,4,"EMPTY");text(2,12,"SONGS");tile(17,12,30);
+        text(1,1,"TEMPLATES");run(16,43);text(2,4,proarg?"RESTORE EMPTY":"EMPTY");text(2,14,"BEAT TEMPLATES");tile(17,14,30);text(2,12,"SONGS");tile(17,12,30);
         for(i=0;i<3;i++){
             y=6+2*i;number(2,y,i+1);
             if(exists(i)){
@@ -69,7 +70,7 @@ static void library_draw(uint8_t c){
             }else text(6,y,"+ ADD");
         }
         tile(1,4+2*choice,30);
-        text(2,15,choice==0?"BLANK  120 BPM":choice==4?"SONG LIBRARY":!existsHere||field==1?"SAVE CURRENT":field==2?"DELETE COPY":"OPEN COPY");
+        text(2,15,choice==5?"NOISE / MANAGE":choice==0?proarg?"HIDDEN":"BLANK  120 BPM":choice==4?"SONG LIBRARY":!existsHere||field==1?"SAVE CURRENT":field==2?"DELETE COPY":"OPEN COPY");
         text(1,16,existsHere?PAD_LR ":ACTION  A:OK":PAD_UD ":PICK    A:OK");
     }
     text(1,17,"B:BACK");
@@ -593,6 +594,18 @@ static void follow_playlist(void){
     }
 }
 void library_bank(uint8_t op){
+    if(op==20){
+        uint8_t group=proarg;
+        static const uint8_t starts[]={0,1,2,4,5,8,12,14,16};
+        samples(3);
+        if(group==10){cat=3;index=project.song[8];}
+        else if(group==9){cat=2;index=bass_row(project.inst[2].wave);}
+        else if(group==11){cat=7;waiting=3;field=1;}
+        else if(group==12){cat=9;index=0;}
+        else if(group<9){cat=track;index=starts[group];}
+        else{if(cat>=3)waiting=3;proedges=J_SELECT;prokeys=0;browser_input();}
+        return;
+    }
     if(op==18||op==19){
         waiting=browser_status=0;shown_cat=255;cat=op==19?9:4;index=0;
         if(!rack_plus){
@@ -608,6 +621,7 @@ void library_bank(uint8_t op){
     if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);run(31,48);return;}
     if(op==10||op==11){playlist_grid(op==11);return;}
     if(op>=6){samples(op-6);return;}
+    if(nav==4&&choice>=6){run(16,40+op);return;}
     if(op)library_draw(op==2);
     else library_input();
 }

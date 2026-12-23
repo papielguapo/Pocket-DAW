@@ -537,7 +537,7 @@ static void one_sound(uint8_t op){
         memset(attributes+40,9,20);memset(attributes+60,ch==2?5:ch+2,20);
         if(m!=1&&m!=80){
             memset(attributes+120,9,20);
-            memset(attributes+180,3,20);
+            memset(attributes+(all?200:180),9,20);
             memset(attributes+260,review?1:3,20);
         }
         if(m==1||m==80)memset(attributes+340,8,20);
@@ -562,7 +562,9 @@ static void one_sound(uint8_t op){
     if(!review){text(1,6,"<");text(18,6,">");}
     proarg=id;run(24,70);
     text(1,8,"APPLY TO");
-    text(3,9,all?"ALL 8 PATTERNS":"THIS PATTERN");
+    tile(1,all?10:9,30);
+    text(3,9,"THIS PATTERN P");number(17,9,ONE_PAT+1);
+    text(3,10,"ALL 8 PATTERNS");
     text(1,11,id?"KEEP NOTES AND FX":"FOLLOW CHANNEL");
     text(1,12,"CLEAR SOUND LOCKS");
     if(review){

@@ -18,7 +18,7 @@ static uint8_t *scratch(void){return EX+0x1ea0;}
 #define lead C[10]
 #define base C[11]
 #define selectedRow C[12]
-static const char * const items[]={"PLUGG TRAP","CHORD STAMP","STRUM","VARIATION","STEP FX","GROOVE","SOUND LAB","SONG FORM","LIVE SET","GUIDE","THEME","CREDITS","UNDO","REDO"};
+static const char * const items[]={"PLUGG TRAP","CHORD STAMP","STRUM","VARIATION","STEP FX","GROOVE","SOUND LAB","SONG FORM","LIVE SET","GUIDE","THEME","CREDITS","UNDO","REDO","DRUM KITS","INSTRUMENTS","RIFF MACHINE","WAVE SYNTH","MOD TABLE"};
 static const char * const fxnames[]={"ECHO","REVERSE","REPEAT","HALF TIME","STUTTER","CUT","AUTO PAN","FADE IN","FADE OUT","PUMP","REORDER","PITCH FALL"};
 static const char * const styles[]={"PLUGG","TRAP","DRILL","JERSEY","REGGAETON","BOOM BAP"};
 static const char * const tones[]={"MINOR","MAJOR","MIN 7","MAJ 7","SUS 2","SUS 4"};
@@ -219,9 +219,14 @@ static void input(void){
     if(e&J_B){if(section)section=alert=0;else nav=0;b_used=1;return;}
     if(e&J_START){transport();return;}
     if(!section){
-        if(dy)choice=wrap(choice,dy,14);
+        if(dy)choice=wrap(choice,dy,19);
         if(d)target=wrap(target,d,8);
         if(!(e&J_A))return;
+        if(choice>=14){
+            section=1;alert=value=0;C[16]=0;if(choice==17){memset(C+17,0,5);C[18]=3;C[19]=1;C[20]=2;C[21]=2;}
+            run(10,20);
+            return;
+        }
         if(choice==7||choice==8){
             nav=26;run(20,choice==8?6:3);
             return;
@@ -231,6 +236,7 @@ static void input(void){
         section=1;alert=value=0;if(choice==6){if(channel==3)channel=0;lab_sync();}
         return;
     }
+    if(choice>=14){run(10,21);return;}
     if(d||dy)alert=0;
     if(choice==6){
         if(dy)value=wrap(value,dy,7);
@@ -260,6 +266,7 @@ static const char * const guide[][4]={
  {"PLAY LIVE","LIVE SET:" PAD_LR " PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
 static void draw(uint8_t color){
     uint8_t i,first=choice>9?choice-9:0;
+    if(section&&choice>=14){run(10,color?23:22);return;}
     if(color){
         if(section&&choice==6){
             // Preserve the graph's colour-coded segments on rows 3..7.
@@ -303,6 +310,17 @@ static void draw(uint8_t color){
     text(1,17,"START:PLAY / STOP");
 }
 void create_bank(uint8_t op){
+    if(op==7){
+        uint8_t i,x,n,ch=channel;
+        static const uint16_t beat[]={0x5295,0xa449,0x5555,0xaaaa,0x9999,0x4a95,0x1451,0x4949,0x9251};
+        remember_change();wipe(ch);
+        for(i=0;i<16;i++)if(beat[value]&(1u<<i)){
+            x=(i*5+variant*3+value)&7;
+            n=root+(ch==2?13:37)+(i?offsets[value%4][x&3]+(x>=4?12:0):0);
+            note(ch,i,fit(n),i==15||(beat[value]&(1u<<(i+1)))?1:2);
+        }
+        pattern=barbase=target;baridx=song_mode=0;mark_changed();return;
+    }
     if(op==4){designer_tabs();return;}
     if(op==5){design_panel();return;}
     if(op==6){design_edit();return;}

@@ -816,6 +816,55 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",6);check("strip",0);check("playing",1);
    console.log("PASS master monitor and back during playback");return;
  }
+ if(process.argv[3]==="producer13"){
+   const id=process.argv[4],p=projectAddress;
+   go("down",3);press("A");check("nav",4);
+   if(id.startsWith("style")){
+     const i=+id.slice(-1);
+     go("down",5);press("A");go("down",i);snap("genres"+i);
+     press("right");press("A");press("A");expectText(16,4+2*i,"OFF");
+     press("A");press("A");expectText(16,4+2*i,"   ");
+     press("A");finishSetup();if(!i){console.log("PASS empty restore");return;}
+     assert.equal(read(p+1057),[0,144,142,155,130][i]);
+     let mask=0;
+     for(const k of [4,6,7,8,9]){
+       const a=p+1119+2*k,v=read(a)+256*read(a+1);
+       assert(v&&!(v&mask),k+" overlap "+mask);mask|=v;
+     }
+     go("down",3);press("right");press("A");check("page",7);snap(id);
+     press("start");let heard=false;
+     for(let j=0;j<180;j++){frames(1);heard||=!!(read(0xff26)&8);}
+     assert(heard);press("start");console.log("PASS "+id);return;
+   }
+   press("A");finishSetup();
+   selectThenB();check("nav",25);
+   const item={kit:14,browse:15,riff:16,wave:17,table:18}[id];
+   go("up",19-item);check("choice",item);press("A");snap("pro"+id);
+   if(id==="kit"){
+     press("right");press("A");press("A");expectText(1,14,"DONE");
+     const x=read(p+1052);write(p+1052,5);write(p+1127,79);
+     press("left");press("A");press("A");expectText(1,14,"DONE");
+     assert.equal(read(p+1052),x);assert.equal(read(p+1127),79);
+   }
+   if(id==="browse"){
+     assert.equal(read(symbols._screen+79),246);
+     go("down",4);expectText(14,1,"02/02");assert.equal(read(symbols._screen+179),246);
+     go("down",3);press("right");expectText(13,13,"VOICE");
+     assert.equal(read(symbols._screen+259),246);snap("provoice");
+     press("left");press("down");go("down",3);press("A");check("nav",7);expectText(3,11,"KICK");}
+   if(id==="riff"){
+     go("down",8);expectText(3,11,"DNB BREAK");snap("proriff");
+     press("A");press("A");assert(read(p));press("start");check("playing",1);}
+   if(id==="wave"){
+     press("A");press("A");expectText(1,14,"APPLIED");assert.equal(read(p+1035),9);
+     press("B");press("B");check("nav",0);
+     write(p+32,25);write(p+544,16);press("start");
+     let cycles=new Set();for(let i=0;i<80;i++){frames(1);cycles.add(Array.from({length:16},(_,i)=>read(0xff30+i)).join(","));}
+     console.log("wave frames",cycles.size);if(!dmg)assert(cycles.size>=4);
+   }
+   if(id==="table"){press("A");check("mod_page",8);press("A");press("up");check("focus",7);press("right");snap("rotate");}
+   console.log("PASS producer "+id);return;
+ }
  if(process.argv[3]==="labGrid"){
    // No SRAM fixture. Check the stock template list and every control in
    // the three synth lanes, including the CGB tile bank when highlighted.
@@ -2021,7 +2070,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    history("left",before);history("right",one);
    press("A");press("down");press("right");expectText(4,6,bass?"REESE":"BASS BITE");
    go(bass?"left":"right",bass?14:2);expectText(4,6,"CHANNEL");press("down");
-   expectText(3,9,"ALL 8 PATTERNS");expectText(15,3,"24");press("A");
+   expectText(3,10,"ALL 8 PATTERNS");expectText(1,10,">");expectText(15,3,"24");press("A");
    expectText(1,13,"REPLACE SOUNDS?");expectText(1,14,"ONE UNDO STEP");
    expectText(0,16,"A:APPLY  B:CANCEL");expectText(0,17,"START:PLAY / STOP");
    check("footer_line",127);if(bass)snap("oneReview");

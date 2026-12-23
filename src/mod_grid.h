@@ -12,12 +12,13 @@ static void grid_edit(void){
     uint8_t e=proedges,r=focus&7,s=focus>>3,*m=MIX->mod[staff],v,k;
     if(e&J_SELECT){grid_test();return;}
     if(e&(J_UP|J_DOWN)){
-        focus=s*8+(r+(e&J_DOWN?1:6))%7;return;
+        focus=s*8+((r+(e&J_DOWN?1:7))&7);return;
     }
     if(r<4&&(e&(J_LEFT|J_RIGHT))){
         focus=(((s+(e&J_RIGHT?1:3))&3)<<3)|r;return;
     }
     if(!(e&(J_A|J_LEFT|J_RIGHT)))return;
+    if(r==7){run(16,44);grid_test();return;}
     if(r==3&&!s){grid_test();return;}
     if(r<6&&r!=3){
         // Reuse the step editor so masks, undo, WAV and PU1 stay identical.
@@ -81,6 +82,7 @@ static void grid_view(void){
     v=(MIX->motionClock>>(staff+staff))&3;
     text(12,13,rates[v?3+v:table_rate(m)]);
     text(12,14,arp?chords[arp]:(m[2]&3)?"MOD ARP":"OFF");
+    text(2,15,"ROTATE VOL/PAN");
     if(r>=4){tile(0,8+r,30);memset(attributes+20*(8+r),9,20);}
     text(0,16,r>=4?PAD_UD ":ROW " PAD_LR ":SET A:NEXT":r==3&&!s?PAD_UD ":ROW " PAD_LR ":STEP ROOT":PAD_UD ":ROW " PAD_LR ":STEP A:SET");
     text(0,17,"SEL:TEST B:SEQ");

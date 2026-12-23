@@ -500,7 +500,52 @@ static void slide_panel(uint8_t color){
     text(1,16,PAD_LR ":STEP " PAD_UD ":SLIDE");text(0,17,playing?"A:STOP SEL:FX B:BACK":"A:LOOP SEL:FX B:BACK");
 }
 
+// A 32-sample cycle and a four-frame morph use existing v9 patch fields.
+static void wavemaker(uint8_t op,uint8_t *p,Mix *mix){
+    static const char * const rows[]={"SOURCE","HARMONIC","BLEND","MORPH TO","CLOCK"};
+    static const char * const rates[]={"1/32S","1/16S","1/8S","1/4S"};
+    uint8_t i,r=EX[0x1ea5],e=proedges,a,b,v,t,w,x,*m,*env;
+    if(op==21){
+        if(e&15)EX[0x1ea2]=0;
+        if(e&J_UP)EX[0x1ea5]=(r+4)%5;
+        if(e&J_DOWN)EX[0x1ea5]=(r+1)%5;
+        if(e&(J_LEFT|J_RIGHT)){
+            v=r==2||r==3?5:r==4?4:20;
+            p[r]=(p[r]+v+(e&J_LEFT?-1:1))%v;
+        }
+        if(!(e&J_A))return;
+        if(playing){EX[0x1ea2]=4;return;}
+        if(EX[0x1ea2]!=1){EX[0x1ea2]=1;return;}
+        remember_change();
+    }else if(op==23){
+        memset(attributes,0,360);memset(attributes,9,20);memset(attributes+40,5,100);
+        memset(attributes+160+r*20,9,20);memset(attributes+300,8,60);return;
+    }
+    for(i=0;i<16;i++){
+        a=bass_cycles[p[0]][i];b=bass_cycles[p[1]][(i*2)&15]>>4;
+        t=p[2];x=((a>>4)*(4-t)+b*t)>>2;
+        w=((a&15)*(4-t)+b*t)>>2;
+        if(op==21)project.user_wave[i]=(x<<4)|w;
+        else wave_plot[1280+i]=(x<<4)|w;
+    }
+    if(op==21){
+        project.inst[2].wave=9;v=p[3];t=p[4];
+        PRO_BANK(4);m=mix->mod[2];env=mix->adsr[2];
+        m[0]=(m[0]&7)|(v<<4)|((t&1)<<3);m[1]=(m[1]&247)|((t&2)<<2);
+        env[0]=(env[0]&1)|(v?230:0);mix->motionClock&=207;
+        PRO_BANK(3);mark_changed();EX[0x1ea2]=2;silence();preview_time=clock_read();trigger(2,25);return;
+    }
+    run(25,213);text(1,0,"WAVE SYNTH");
+    for(i=0;i<5;i++)text(2,8+i,rows[i]);
+    tile(0,8+r,30);
+    for(i=0;i<2;i++)text(11,8+i,bass_names[p[i]]);
+    number(12,10,p[2]);text(14,10,"/04");
+    text(12,11,p[3]?bass_names[p[3]-1]:"OFF");text(12,12,rates[p[4]]);
+    v=EX[0x1ea2];text(1,14,v==1?"REPLACE WAVE?":v==2?"APPLIED":v==4?"STOP PLAYBACK":"32 X 4 BIT");
+    text(1,15,PAD_UD ":ROW " PAD_LR ":EDIT");text(1,16,"A:APPLY");text(1,17,"B:BACK START:PLAY");
+}
 void console_ui(uint8_t op){
+    if(op>=21&&op<=23){wavemaker(op,EX+0x1eb1,MIX);return;}
     if(op==12){live_envelope();return;}
     if(op==13){
         extern Project undo_project;

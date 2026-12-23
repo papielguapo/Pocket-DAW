@@ -480,7 +480,46 @@ static void sound_lab(uint8_t draw){
     PRO_BANK(3);
     if(!playing){silence();preview_time=clock_read();trigger(staff,staff<2?37:project.inst[2].wave==3?1:25);}
 }
+// Template menu. The reversible removal mask belongs to the cartridge,
+// between the personal wave slots (end 688) and the first template (768).
+static void styles_panel(uint8_t op){
+    static const char *const names[]={"EMPTY","PLUG","DRILL","HARD TECHNO","FAVELA FUNK"};
+    uint8_t i,e=proedges,m,n=choice-6;
+    PRO_BANK(15);m=EX[688]==174&&EX[689]==(uint8_t)~EX[690]?EX[689]:0;PRO_BANK(3);
+    if(op==43){proarg=m&1;return;}
+    if(!op){
+        proarg=255;if(!e)return;dirty=1;
+        if(e&J_B){if(field)field=0;else choice=5;b_used=1;return;}
+        if(e&(J_UP|J_DOWN)){choice=6+(n+(e&J_UP?4:1))%5;field=0;return;}
+        if(e&(J_LEFT|J_RIGHT)){field^=1;return;}
+        if(!(e&J_A))return;
+        if(!field&&!(m&(1<<n))){proarg=n?9+n:0;return;}
+        if(field!=2){field=2;return;}
+        m^=1<<n;
+        PRO_BANK(15);EX[689]=m;EX[690]=~m;EX[688]=174;PRO_BANK(3);field=0;return;
+    }
+    if(op==2){
+        memset(attributes+20,0,340);memset(attributes+20,9,20);
+        memset(attributes+80+40*n,9,20);memset(attributes+280,3,20);memset(attributes+300,8,60);return;
+    }
+    memset(screen+20,0,340);text(1,1,"BEAT TEMPLATES");
+    for(i=0;i<5;i++){
+        text(3,4+i*2,names[i]);
+        if(m&(1<<i))text(16,4+i*2,"OFF");
+    }
+    tile(1,4+n*2,30);
+    text(1,14,field==2?"A AGAIN TO CONFIRM":m&(1<<n)?"RESTORE":field?"DELETE":n?"OPEN / NOI DRUMS":"OPEN EMPTY");
+    text(1,15,PAD_UD ":PICK " PAD_LR ":ACTION");text(1,16,"A:OK B:BACK");text(1,17,"NO SONGS REPLACED");
+}
 void detail(uint8_t op){
+    if(op>=40&&op<=43){styles_panel(op==43?43:op-40);return;}
+    if(op==44){
+        uint8_t i,x[4],*a=MIX->adsr[staff];
+        remember_change();PRO_BANK(4);
+        for(i=0;i<4;i++)x[i]=a[i+1]&240;
+        for(i=0;i<4;i++)a[i+1]=(a[i+1]&15)|x[(i+(proedges&J_LEFT?1:3))&3];
+        a[0]|=2;PRO_BANK(3);mark_changed();return;
+    }
     if(op==27){hear_pattern();return;}
     if(op==25||op==26){
         uint8_t idx=op==25?pattern:proarg;

@@ -364,7 +364,7 @@ static uint8_t pulse_file(uint8_t op){
 }
 // Read both legacy drum labels and RC11 packed aliases. Three drum rows
 // hold a single melodic name in their remaining two bytes apiece.
-static uint8_t aliases(uint8_t op){
+uint8_t aliases(uint8_t op){
     uint8_t i,k=op-240,buf[6],*p,*q;
     if(op==254){
         PRO_BANK(4);
@@ -412,7 +412,7 @@ static uint8_t alias_target(void){
     if(w>=3&&w<=8)return 0;
     return 10+track;
 }
-static void pack_label(uint8_t *p,const uint8_t *s){
+void pack_label(uint8_t *p,const uint8_t *s){
     uint8_t i;
     for(i=0;i<8;i+=4,s+=4,p+=3){
         uint8_t a=s[0]?s[0]-31:0,b=s[1]?s[1]-31:0,c=s[2]?s[2]-31:0,d=s[3]?s[3]-31:0;
@@ -494,7 +494,70 @@ static void edit_alias(uint8_t op){
     text(0,16,"A:SAVE B:CANCEL");
     text(0,17,"START:PLAY / STOP");
 }
+uint8_t drum_kit(uint8_t *slot,Mix *mix);
+// 32 packed samples, four pixels per sample. Close the cycle at the right edge.
+static void synth_trace(void){
+    uint8_t x,y,i,k,last=0,a,b,t,bit,*p,*s=wave_plot+1280;
+    memset(wave_plot,0,1280);
+    for(i=0;i<80;i++){
+        p=wave_plot+16u*i;
+        p[8]=0x80;
+        if(i>=32&&i<48)p[8]=0xaa;
+        if(!(i&3))p[0]=0x80;
+    }
+    for(x=0;x<128;x++){
+        i=x>>2;k=(i+1)&31;
+        a=s[i>>1];b=s[k>>1];
+        a=i&1?a&15:a>>4;b=k&1?b&15:b>>4;
+        t=x&3;y=35-((a*(4-t)+b*t)>>1);
+        if(!x)last=y;
+        bit=128>>(x&7);
+        for(;;){
+            p=wave_plot+((uint16_t)(last>>3)<<8)+((x&248)<<1)+((last&7)<<1);
+            p[0]|=bit;p[1]|=bit;
+            if(last==y)break;
+            if(last<y)last++;else last--;
+        }
+    }
+    for(i=0;i<80;i+=16){
+        if(playing)run(1,0);
+        set_bkg_data(128+i,16,wave_plot+16u*i);
+        for(k=0;k<16;k++)tile(k+2,2+(i>>4),128+i+k);
+    }
+}
+static void instrument_grid(void){
+    static const char *const groups[]={"KEYS","LEADS","PLUCKS","BELLS","BASS","PADS","KICKS","SNARES","SUB BASS","BASS WAV","808 PCM","SAMPLES","NOISE","FAVORITE","MY SOUNDS","VOICE"};
+    static const char *const chs[]={"HARMONY","MELODY","BASS"};
+    static const uint8_t icons[][8]={
+      {0,127,107,107,107,85,127,0},{0,60,36,36,36,103,0,0},
+      {0,64,96,80,72,68,66,0},{8,28,34,34,34,127,8,0},
+      {0,30,18,18,114,0,0,0},{0,0,28,34,65,0,0,0},
+      {0,28,34,73,65,34,28,0},{0,127,34,85,42,34,127,0},
+      {0,0,127,0,62,0,28,0},{0,8,20,34,65,0,0,0},
+      {0,20,52,84,82,17,0,0},{0,8,42,107,42,8,0,0},
+      {0,73,18,85,34,73,20,0},{8,8,127,62,28,54,34,0},
+      {0,48,72,127,65,65,127,0},{0,4,126,4,16,63,16,0}};
+
+    uint8_t i,v=EX[0x1ea5],ch=EX[0x1ea7],f=v&8;
+    for(i=0;i<64;i++)wave_plot[i*2]=wave_plot[i*2+1]=icons[f+(i>>3)][i&7];
+    set_bkg_data(128,8,wave_plot);
+    run(11,18);
+    screen[59]=248;screen[299]=249;
+    for(i=3;i<14;i++)screen[19+20*i]=245;
+    {static const uint8_t rail[]={3,4,5,6,8,9,10,12};i=rail[v>>1];}
+    {uint8_t *pos=screen+19+20*i;pos[0]=246;pos[20]=247;}
+            text(1,1,chs[ch]);
+            text(14,1,f?"02/02":"01/02");
+            for(i=0;i<8;i++){
+                uint8_t x=1+(i&1)*10,y=3+(i>>1)*3;
+                tile(x+4,y,128+i);text(x+((9-strlen(groups[f+i]))>>1),y+1,groups[f+i]);
+            }
+
+}
 uint8_t sampler_bank(uint8_t op){
+    if(op==213){synth_trace();return 0;}
+    if(op==214){instrument_grid();return 0;}
+    if(op==255)return drum_kit(EX+0x1f70,MIX);
     if(op==240)return alias_target();
     if(op==253||(op>=221&&op<=223)){edit_alias(op);return 0;}
     if(op>=241)return aliases(op);

@@ -11,7 +11,12 @@ static void load_native(uint8_t kind) {
     static const uint8_t reese[16]={0x02,0x35,0x76,0x65,0x54,0x55,0x68,0x9b,0xcd,0xef,0xdc,0xba,0x99,0xab,0xcd,0xef};
     NR30_REG=0;
     for(i=0;i<16;++i) {
-        if(kind==31||kind==9||(kind>=FIRST_BASS&&kind<BASS_END)){
+        if(kind>=32&&kind<48){
+            uint8_t t=kind&3,p=project.user_wave[i],q=bass_cycles[(kind-32)>>2][i];
+            if(t==3)t=4;
+            a=(((p>>4)*(4-t)+(q>>4)*t)>>2);
+            b=(((p&15)*(4-t)+(q&15)*t)>>2);
+        }else if(kind==31||kind==9||(kind>=FIRST_BASS&&kind<BASS_END)){
             b=kind==31?reese[i]:kind==9?project.user_wave[i]:bass_cycles[kind-FIRST_BASS][i];
             a=b>>4;b&=15;
         }else if(kind==0) { a=i<8?2*i:31-2*i; b=i<8?a+1:a-1; }

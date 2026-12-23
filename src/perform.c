@@ -398,7 +398,35 @@ static void more(uint8_t op){
     text(1,17,EX[0x1f01]>1?"A:PAGE  SEL/B:BACK":"SEL/B:BACK");
 }
 // The kick stays in its own lane, irrespective of its output voice.
+static void beat_template(uint8_t n,Mix *mix){
+    static const char *const names[]={"PLUG","DRILL","HARD TECHNO","FAVELA FUNK"};
+    static const uint8_t bpms[]={144,142,155,130};
+    // Kick, snare, clap, closed hat and metallic percussion share NOI.
+    static const uint16_t masks[][5]={
+      {0x0481,0x0100,0x0010,0x5044,0x2000},
+      {0x4421,0x0080,0x1000,0x0a4a,0x8000},
+      {0x1111,0x0200,0x0020,0x4444,0x8888},
+      {0x4921,0x0204,0x0080,0x1052,0xa008}
+    };
+    static const uint8_t lanes[]={4,7,8,6,9};
+    static const uint8_t timbre[][4]={{1,11,2,17},{9,19,3,25},{1,27,10,9},{17,10,11,33}};
+    uint8_t i,j,k;
+    project.bpm=bpms[n];strcpy(project.name,names[n]);
+    for(i=0;i<4;i++)EX[1280+i]=timbre[n][i];
+    project.song[14]=n==2?3:0;project.song[15]=n==3?2:0;
+    PRO_BANK(4);
+    mix->mute[7]=128;mix->mute[3]|=(2+n)<<2;
+    for(i=0;i<5;i++){
+        k=lanes[i];project.hits[0][k]=masks[n][i];
+        if(i)mix->mute[3+k]=(i-1)<<5;
+        for(j=0;j<16;j++)if(masks[n][i]&(1u<<j))
+            mix->pat[0].velocity[3+k][j]=i==3?(j&2?9:12):i==4?8:15;
+    }
+    PRO_BANK(3);
+    if(n==1||!n)LANE(0,6)[n?11:14]=153;
+}
 void perform_bank(uint8_t op){
+    if(op>=40&&op<44){beat_template(op-40,MIX);return;}
     if(op==13){
         uint8_t save=choice;
         choice=EX[0x1f03]<<6;more(13);more(2);choice=save;return;

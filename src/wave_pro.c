@@ -1,0 +1,254 @@
+#pragma bank 30
+#include "studio.h"
+#include "bass.h"
+// Code follows boot_reserve and ends before the mirrored startup routine.
+// Edit buffer is CREATE scratch, not the song or the sequencer.
+#define W (EX+0x1eb1u)
+#define TAB W[25]
+#define ROW W[26]
+#define STATUS W[27]
+#define FRAME W[28]
+#define LAST W[29]
+#define MODE W[30]
+#define BASE (W+32)
+#define AVAL (wave_plot+1300)
+extern uint16_t morph_age;
+extern uint8_t morph_last;
+extern volatile uint8_t wave_hi;
+static const uint8_t lengths[]={5,3,3,5,5};
+static const uint8_t limits[]={20,20,17,32,3, 4,16,16,0,0, 5,16,4,0,0, 22,12,5,4,16, 5,16,16,16,16};
+static const char * const labels[]={
+ "SOURCE","HARMONIC","BLEND","PHASE","OCTAVE",
+ "FILTER","CUTOFF","RESONANCE","","",
+ "DRIVE","AMOUNT","BITS","","",
+ "START","END","RATE","MODE","FRAME",
+ "MOTION","STEP 1","STEP 2","STEP 3","STEP 4"};
+static const char * const filters[]={"OFF","LOW PASS","HIGH PASS","BAND PASS"};
+static const char * const distort[]={"OFF","CLIP","FOLD","SATURATE","BITCRUSH"};
+static const char * const rates[]={"FAST","QUICK","MEDIUM","SLOW","DRIFT"};
+static const char * const modes[]={"LOOP","PING PONG","ONE SHOT","REVERSE"};
+static const char * const mods[]={"LINEAR","LFO","ENV IN","ENV OUT","STEPS"};
+static const uint8_t curve[]={0,1,2,5,8,11,13,14,15,14,13,11,8,5,2,1};
+static const uint8_t delta[16][16]={
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1},
+    {0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2},
+    {0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3},
+    {0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4},
+    {0,0,1,1,1,2,2,2,3,3,3,4,4,4,5,5},
+    {0,0,1,1,2,2,2,3,3,4,4,4,5,5,6,6},
+    {0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7},
+    {0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8},
+    {0,1,1,2,2,3,4,4,5,5,6,7,7,8,8,9},
+    {0,1,1,2,3,3,4,5,5,6,7,7,8,9,9,10},
+    {0,1,1,2,3,4,4,5,6,7,7,8,9,10,10,11},
+    {0,1,2,2,3,4,5,6,6,7,8,9,10,10,11,12},
+    {0,1,2,3,3,4,5,6,7,8,9,10,10,11,12,13},
+    {0,1,2,3,4,5,6,7,7,8,9,10,11,12,13,14},
+    {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}
+};
+static uint8_t blend(uint8_t a,uint8_t b,const uint8_t *d){
+    return a>b?a-d[a-b]:a+d[b-a];
+}
+static uint8_t at_phase(uint16_t age,uint8_t rate,uint8_t mode,uint8_t shape,const uint8_t *steps){
+    uint16_t n=age>>(rate+2);
+    uint8_t t;
+    if(mode==2)t=n>15?15:n;
+    else if(mode==1){t=n&31;if(t>15)t=31-t;}
+    else t=mode==3?15-(n&15):n&15;
+    if(shape==1)return mode==1?curve[t>>1]:curve[t];
+    if(shape==2)return delta[t][t];
+    if(shape==3)return 15-delta[15-t][15-t];
+    if(shape==4)return steps[t>>2]>>4;
+    return t;
+}
+static uint8_t gain(uint8_t x){
+    int16_t v=((int16_t)x-8)*(drive+2);
+    return v<=-16?0:v>=14?15:8+(v>>1);
+}
+static void interpolate(uint8_t *dest,const uint8_t *start,uint8_t end,uint8_t t,uint8_t boost){
+    uint8_t i,x,y,a,b;
+    const uint8_t *target=bass_cycles[end],*d=delta[t];
+    for(i=0;i<16;i++){
+        x=start[i];y=target[i];a=blend(x>>4,y>>4,d);b=blend(x&15,y&15,d);
+        if(boost){a=gain(a);b=gain(b);}
+        dest[i]=(a<<4)|b;
+    }
+}
+// Keep the DAC running during interpolation. Only the 16-byte upload
+// requires disabling channel 3. Never touch the UI's plotting workspace.
+static void play_frame(Mix *mix){
+    uint8_t *m=mix->mod[2],*a=mix->adsr[2],t,end,flags,rate;
+    uint8_t frame[16];
+    PRO_BANK(4);
+    end=(m[0]>>4)-5;flags=a[0];
+    rate=((m[0]>>3)&1)|((m[1]>>2)&2)|((flags>>5)&4);
+    t=at_phase(morph_age,rate>4?4:rate,(flags>>2)&3,(flags>>4)&7,a+1);
+    PRO_BANK(3);
+    if(t==morph_last||end>=11)return;
+    interpolate(frame,project.user_wave,end,t,drive);
+    NR30_REG=0;
+    memcpy((void*)0xff30,frame,16);
+    NR30_REG=128;NR34_REG=wave_hi;morph_last=t;
+}
+static uint8_t sample(uint8_t shape,uint8_t i){
+    uint8_t z=bass_cycles[shape][(i&31)>>1];
+    return i&1?z&15:z>>4;
+}
+static uint8_t clip(int16_t x){return x<0?0:x>15?15:x;}
+static uint8_t color_sample(int16_t x){
+    uint8_t type=W[10],amount=W[11],shift=3-W[12];
+    if(!type)return clip(x+8);
+    if(type==4)return (clip(x+8)>>shift)<<shift;
+    x=(x*(4+amount))>>2;
+    if(type==2){x=(x+8)&31;return x>=16?31-x:x;}
+    if(type==3){
+        int16_t t=x<0?-x:x;
+        x=(x*10)/(8+t);
+    }
+    return clip(x+8);
+}
+static void render_source(void){
+    uint8_t i,j,x,y,f=W[5],cut=W[6],res=W[7],last=0;
+    int16_t s,low=0,band=0,hi,coeff=3+cut+cut/2,damp=42-res*2;
+    if(W[15]){memcpy(BASE,W[15]==21?project.user_wave:bass_cycles[W[15]-1],16);return;}
+    for(i=0;i<32;i++){
+        x=sample(W[0],i);y=sample(W[1],(i<<W[4])+W[3]);
+        AVAL[i]=(x*(16-W[2])+y*W[2]+8)>>4;
+    }
+    // Periodic state-variable filter. Settle the two delay elements over
+    // three cycles before quantizing the fourth. Q4 state, Q5 coefficients.
+    for(j=f?0:96;j<128;j++){
+        i=j&31;s=AVAL[i]-8;
+        if(f){
+            low+=(coeff*band)>>5;
+            hi=s*16-low-((band*damp)>>5);
+            band+=(coeff*hi)>>5;
+            if(j<96){if(playing&&!(j&31))run(1,0);continue;}
+            s=(f==1?low:f==2?hi:band)>>4;
+        }
+        y=color_sample(s);
+        if(i&1)BASE[i>>1]=(last<<4)|y;
+        last=y;
+    }
+}
+
+static void init(void){
+    memset(W,0,48);
+    W[1]=3;W[2]=4;W[4]=1;W[6]=10;W[7]=3;W[11]=6;W[12]=1;
+    W[16]=2;W[17]=1;W[18]=1;
+    W[22]=5;W[23]=10;W[24]=15;
+    LAST=clock_read();
+    render_source();
+}
+static void apply(Mix *mix){
+    uint8_t *m=mix->mod[2],*a=mix->adsr[2],i,r=W[17],shape=W[20],end=W[16],mode=W[18];
+    if(playing){STATUS=4;return;}
+    if(STATUS==2){
+        track=staff=2;page=drum_piano=0;studio=1;nav=0;selected=2;
+        tab=12;focus=gesture=0;mod_page=8;run(12,16);return;
+    }
+    if(STATUS!=1){STATUS=1;return;}
+    remember_change();
+    render_source();
+    memcpy(project.user_wave,BASE,16);
+    project.inst[2].wave=9;
+    for(i=0;i<4;i++)wave_plot[i]=W[21+i]<<4;
+    PRO_BANK(4);
+    if(((a[0]>>4)&7)==4&&(m[0]>>4)>=5)for(i=0;i<4;i++)a[i+1]&=15;
+    if(shape==4&&end)for(i=0;i<4;i++)a[i+1]=(a[i+1]&15)|wave_plot[i];
+    m[0]=(m[0]&7)|(end?(end+4)<<4:0)|((r&1)<<3);
+    m[1]=(m[1]&247)|((r&2)<<2);
+    a[0]=(a[0]&1)|(end?2|(mode<<2)|(shape<<4)|((r&4)<<5):0);
+    mix->motionClock&=207;
+    PRO_BANK(3);
+    mark_changed();silence();preview_time=clock_read();trigger(2,25);
+    STATUS=2;MODE=0;FRAME=W[19]=W[31]=0;LAST=clock_read();
+}
+static void edit_wave(void){
+    uint8_t e=proedges,index,count;
+    if(e&J_SELECT){TAB=(TAB+1)%5;ROW=0;STATUS=MODE=W[31]=0;FRAME=W[19]=0;return;}
+    if(e&(J_UP|J_DOWN)){
+        count=lengths[TAB];ROW=(ROW+(e&J_UP?count-1:1))%count;
+        STATUS=0;return;
+    }
+    index=TAB*5+ROW;
+    if(e&(J_LEFT|J_RIGHT)){
+        count=limits[index];STATUS=W[31]=0;
+        W[index]=(W[index]+(e&J_LEFT?count-1:1))%count;
+        if(index<15){W[15]=0;MODE=0;FRAME=W[19]=0;}
+        if(index==19){FRAME=W[19];MODE=1;}
+        else if(index>=15){MODE=0;FRAME=0;}
+        if(index>=21)W[20]=4;
+        if(index==16&&!W[16])FRAME=0;
+        render_source();LAST=clock_read();
+    }
+    if(e&J_A)apply(MIX);
+}
+static void display_value(uint8_t idx,uint8_t y){
+    uint8_t v=W[idx];
+    const char *s=0;
+    switch(idx){
+    case 0:case 1:s=bass_names[v];break;
+    case 4:s=v==0?"UNISON":v==1?"+1 OCT":"+2 OCT";break;
+    case 5:s=filters[v];break;
+    case 10:s=distort[v];break;
+    case 12:v++;break;
+    case 15:s=v==21?"CURRENT":v?bass_names[v-1]:"OSC";break;
+    case 16:s=v?bass_names[v-1]:"OFF";break;
+    case 17:s=rates[v];break;
+    case 18:s=modes[v];break;
+    case 19:v=FRAME+1;break;
+    case 20:s=mods[v];break;
+    default:if(idx>=21)v++;break;
+    }
+    if(s)text(10,y,s);else number(16,y,v);
+}
+static void draw_wave(uint8_t color){
+    uint8_t i,x,t=TAB,y=ROW+8,id=t*5+ROW;
+    if(color){
+        memset(attributes,0,360);memset(attributes,8,20);
+        memset(attributes+t*4,9,4);memset(attributes+20,3,20);
+        memset(attributes+40,5,100);memset(attributes+140,6,20);
+        memset(attributes+142+FRAME,1,1);
+        memset(attributes+260,1,20);memset(attributes+20*y,9,20);memset(attributes+280,STATUS?1:3,20);
+        memset(attributes+300,8,60);return;
+    }
+    text(0,0,"OSC FIL DRV MRP MOD");
+    text(1,1,"WAVE PRO");text(12,1,MODE?"HOLD":"PHASE");number(18,1,FRAME+1);
+    if(W[16])interpolate(wave_plot+1280,BASE,W[16]-1,FRAME,0);
+    else memcpy(wave_plot+1280,BASE,16);
+    run(25,213);
+    for(i=0;i<16;i++)tile(i+2,7,i==FRAME?97:96);
+    for(i=0;i<lengths[t];i++){
+        x=t*5+i;text(1,8+i,labels[x]);display_value(x,i+8);
+    }
+    tile(0,y,30);
+    if(t==1)text(1,12,W[5]?"FILTER ACTIVE":"CHOOSE FILTER");
+    if(t==2)text(1,12,W[10]==4?"SET BITS":W[10]?"SET AMOUNT":"CHOOSE DRIVE");
+    if(id==2||id==3||id==6||id==7||id==11||id==12||id==19||id>=21){
+        uint8_t n=id==19?FRAME:(uint16_t)W[id]*15/(limits[id]-1);
+        for(i=0;i<16;i++)tile(i+2,13,i==n?97:96);
+    }
+    text(1,14,STATUS==1?"REPLACE BASS WAVE?":STATUS==2?"APPLIED":STATUS==4?"STOP PLAYBACK":
+        t==0?"OSCILLATOR":t==1?"CYCLIC FILTER":t==2?"DISTORTION":t==3?"MORPH / 16 FRAMES":"MODULATION");
+    text(1,15,PAD_UD ":ROW " PAD_LR ":EDIT");
+    text(1,16,STATUS==2?"SEL:TAB A:SAVE AS":STATUS==1?"SEL:TAB A:CONFIRM":"SEL:TAB A:APPLY");
+    text(1,17,"B:BACK START:PLAY");
+}
+void wave_pro(uint8_t op){
+    if(!op){play_frame(MIX);return;}
+    if(op==20)init();
+    else if(op==21)edit_wave();
+    else if(op==24){
+        uint8_t n=clock_read(),i,t;
+        if(MODE||!W[16]||STATUS==1||(uint8_t)(n-LAST)<(20+W[17]*8))return;
+        LAST=n;
+        if(TAB<3&&STATUS!=2)return;
+        for(i=0;i<4;i++)wave_plot[1312+i]=W[21+i]<<4;
+        W[31]++;
+        t=at_phase((uint16_t)W[31]<<2,0,W[18],W[20],wave_plot+1312);
+        if(W[18]==2&&W[31]>=15)MODE=1;
+        if(FRAME!=t){FRAME=W[19]=t;dirty=1;}
+    }else draw_wave(op==23);
+}

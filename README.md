@@ -1,5 +1,33 @@
 # Pocket DAW Simple
 
+## RC14 · Wave Synth Pro
+
+From Channel Rack, hold SELECT and tap B. In CREATE press Up twice and open WAVE SYNTH. This instrument always edits the native Bass WAV voice. Save your current patch first if you need it later.
+
+**First sound.** Tap SELECT three times to reach MRP. Choose END, press Right to change the destination, then set MODE to PING PONG. Watch the purple trace move. Choose FRAME and use Left/Right to hold one of the 16 positions. Switch tabs to resume. Stop transport and press A twice to replace the current Bass wave and hear a note. Press A again for MY SOUNDS.
+
+| OSC | FIL | DRV |
+|---|---|---|
+| ![Oscillator](previews/guide/prowave.png) | ![Resonant filtering](previews/guide/wpFilter.png) | ![Wave folding](previews/guide/wpDrive.png) |
+
+| MRP | MOD | My Sounds |
+|---|---|---|
+| ![Sixteen frames](previews/guide/wpMorph.png) | ![Four motion targets](previews/guide/wpMod.png) | ![Save a named bass patch](previews/guide/wpSave.png) |
+
+Use Up/Down to select a parameter and Left/Right to edit. SELECT cycles through the five tabs. START toggles transport. B exits. Before confirmation, changes affect only the preview. The upper orange marker shows the morph frame. The lower bar shows the selected numeric control.
+
+* **OSC** mixes one of 20 source waves with a second 20-wave oscillator. Blend ranges from 0 to 16. Phase shifts the second wave by 0–31 samples. Octave selects unison, +1 or +2.
+* **FIL** offers low-pass, high-pass and band-pass with 16 cutoff and resonance positions. These are relative to the waveform cycle. The filter settles over three cycles before rendering a fourth.
+* **DRV** offers clipping, folding, saturation and bitcrushing. Amount controls the first three. Bits controls the crusher from 1 to 4 bits. Filter and drive shape the start wave during editing.
+* **MRP** interpolates 16 positions from OSC, a factory source or CURRENT (the project's custom wave) to one of 11 target waves. OFF disables morphing. Editing OSC, FIL or DRV returns START to OSC. Use LOOP, PING PONG, ONE SHOT or REVERSE with five rates. Each note restarts the motion. Long notes make slow settings easier to hear.
+* **MOD** selects linear movement, an LFO, ENV IN, ENV OUT or four editable frame targets. Changing any STEP selects STEPS. Step targets share the Bass motion table's four level/pan fields. Save a separate preset before replacing those fields. ENV IN and ENV OUT shape the morph position. The volume ADSR remains in Sound Designer.
+
+**Save and reuse.** After applying, press A to open MY SOUNDS. On SAVE AS, select one of three Bass slots with Left/Right, press A, edit the name and press A to save. LOAD recalls the rendered 32-sample wave, motion and instrument settings. Original oscillator, filter and drive knob values are baked into the start wave. Reopening Wave Synth starts a fresh edit. Pick CURRENT in MRP to reuse the saved start wave. Pattern and note locks can override the selected sound.
+
+The animated editor preview runs while stopped on MRP and MOD. Its speed is illustrative. Audio uses the note clock and updates Wave RAM between notes or during a held note when the frame changes. PCM playback retains priority. The ROM keeps the v9 save layout. Use RC14 for songs with new motion settings. Earlier ROMs do not implement these modes.
+
+For the optional two-minute transport check, set `POCKET_MORPH_SOAK=1` and run `node tests/emulate.cjs dmg producer13 cycle`. Repeat with `cgb`.
+
 ## RC13 · Producer tools
 
 From Channel Rack, hold SELECT and tap B to open CREATE. Press Up to reach the new tools at the end of the list. Stop playback before applying a wave, generating a riff or loading a kit. Confirm those operations with A twice.
@@ -17,7 +45,7 @@ Open Instrument, highlight Change Sound or Bass Sound, and press Right. In ONE S
 | ![Instrument grid](previews/guide/probrowse.png) | ![Wave preview](previews/guide/prowave.png) | ![Riff generator](previews/guide/proriff.png) |
 
 * **Instruments** — Move in two columns with the D-pad. Down from Kicks or Snares opens page 2. The orange scrollbar tracks all eight rows. A jumps to the first sound in the category. Choose VOICE to cycle Harmony, Melody and Bass. The first nine shortcuts use pulses, defaulting to Harmony if Bass is selected. Bass WAV, 808 PCM, Samples and Noise open their respective banks. Hold A in the browser to mark a favorite. MY SOUNDS opens your saved patches.
-* **Wave Synth** — Pick a source and an octave harmonic from 20 waves. BLEND mixes in quarters. The trace shows the 32 four-bit samples before modulation. Applying replaces the custom wave and selects native Bass. MORPH TO cycles through 0%, 25%, 50% and 100% of the target on the shared modulation clock. OFF keeps the wave static.
+* **Wave Synth** — See [Wave Synth Pro](#rc14--wave-synth-pro) for the current editor.
 * **Riff Machine** — Choose a rhythm with Up/Down and one of four variations with Left/Right. BROKEN skips beats, SPARSE leaves space, STRAIGHT plays steady eighths, OFFBEAT plays between them, PAIRS groups notes and SYNCOPATED shifts accents. BOOM BAP, DEMBOW and DNB BREAK offer three additional grooves. These nine choices generate 36 rhythm and pitch combinations. Applying replaces the selected melodic pattern in the project scale. START plays the result.
 * **Mod Table** — Select a native voice. Edit four steps of level, pan, pitch and tone. ROTATE VOL/PAN shifts level and pan together while keeping pitch and tone in place. Save the instrument in MY SOUNDS for reuse.
 * **Drum Kits** — Pick one of ten slots and switch between SAVE and LOAD with Left/Right. Kits take the song name. Loading changes the drum setup, including row order, names, mute states, levels and sample references. It preserves painted steps. Keep the same ROM sample bank to hear the same sounds.

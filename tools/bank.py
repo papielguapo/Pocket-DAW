@@ -35,7 +35,7 @@ for d,rate in enumerate([4096,2048]):
 assert pos<=0x3600
 boot=P("assets/boot.bin").read_bytes()
 assert len(boot)==4096+360*2+64
-assert len(set(data[30*16384:31*16384]))==1
+assert len(set(data[30*16384:30*16384+len(boot)]))==1
 data[30*16384:30*16384+len(boot)]=boot
 data[32768:49152]=bank
 from kits import add
@@ -194,6 +194,7 @@ install_voice(data)
 # Startup calls the same banked video routines as the editor.
 title_start=sym('_startup_image')
 assert 0x5400<title_start<start
+assert sym('l__CODE_30') < title_start-0x4000 and sym('_wave_pro') % 0x4000 >= len(boot)
 data[30*16384+title_start-16384:31*16384]=data[title_start:32768]
 data[334:336]=bytes(2)
 data[334:336]=(sum(data)&65535).to_bytes(2,'big')

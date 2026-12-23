@@ -838,7 +838,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    press("A");finishSetup();
    selectThenB();check("nav",25);
-   const item={kit:14,browse:15,riff:16,wave:17,table:18}[id];
+   const item={kit:14,browse:15,riff:16,wave:17,wavepro:17,bounce:17,once:17,reverse:17,cycle:17,table:18}[id];
    go("up",19-item);check("choice",item);press("A");snap("pro"+id);
    if(id==="kit"){
      press("right");press("A");press("A");expectText(1,14,"DONE");
@@ -855,6 +855,50 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    if(id==="riff"){
      go("down",8);expectText(3,11,"DNB BREAK");snap("proriff");
      press("A");press("A");assert(read(p));press("start");check("playing",1);}
+   if(id==="wavepro"){
+     const phase=()=>read(symbols._morph_last);
+     expectText(1,8,"SOURCE");go("down",3);press("right");expectText(16,11,"01");
+     press("select");expectText(1,8,"FILTER");press("right");expectText(10,8,"LOW PASS");snap("wpFilter");
+     press("right");expectText(10,8,"HIGH PASS");press("right");expectText(10,8,"BAND PASS");
+     press("select");expectText(1,8,"DRIVE");go("right",2);expectText(10,8,"FOLD");snap("wpDrive");
+     press("select");expectText(1,8,"START");go("down",3);press("right");expectText(10,11,"ONE SHOT");
+     frames(190);snap("wpMorph");press("down");press("left");expectText(12,1,"HOLD");
+     press("select");expectText(1,8,"MOTION");press("left");expectText(10,8,"STEPS");
+     press("down");press("right");snap("wpMod");
+     go("A",2);expectText(1,14,"APPLIED");press("A");check("mod_page",9);snap("wpSave");
+     press("A");press("A");expectText(0,15,"SAVED");
+     const wave=()=>Array.from({length:16},(_,i)=>read(p+1059+i)),saved=wave();
+     write(p+1059,saved[0]^255);assert.notDeepEqual(wave(),saved);
+     press("down");press("A");expectText(0,15,"APPLIED");assert.deepEqual(wave(),saved);
+   }
+   if(["cycle","bounce","once","reverse"].includes(id)){
+     press("select");press("select");press("select");go("down",3);
+     if(id==="cycle")press("left");
+     if(id==="once")press("right");
+     if(id==="reverse")go("right",2);
+     expectText(10,11,{cycle:"LOOP",bounce:"PING PONG",once:"ONE SHOT",reverse:"REVERSE"}[id]);go("A",2);press("B");press("B");check("nav",0);
+     write(p+32,25);write(p+544,16);press("start");
+     if(process.env.POCKET_MORPH_SOAK&&id==="cycle"){
+     let prev=state("play_step"),skips=0,steps=0,active=0,seen=new Set();
+     for(let i=0;i<7200;i++){
+       frames(1);const t=read(symbols._morph_last),next=state("play_step");
+       seen.add(t);if(read(0xff26)&4)active++;
+       if(next!==prev){steps++;skips+=((next-prev+16)%16)-1;prev=next;}
+     }
+     console.log("120 seconds", {steps,skips,active,frames:seen.size});assert.equal(skips,0);assert.equal(seen.size,16);assert(steps>900);
+     console.log("PASS morph soak");return;
+     }
+     const seq=[],unique=new Set();
+     for(let i=0;i<200;i++){
+       frames(1);const t=read(symbols._morph_last);unique.add(t);if(seq.at(-1)!==t)seq.push(t);
+     }
+     console.log("morph",seq.slice(0,35).join(","));
+     assert.equal(unique.size,16);
+     if(id==="once")assert(seq.length<40&&seq.includes(15));
+     if(id==="bounce")assert(seq.join(",").includes("13,14,15,14,13"));
+     if(id==="reverse")assert(seq.join(",").includes("15,14,13,12"));
+     if(id==="cycle")assert(seq.join(",").includes("13,14,15,0,1"));
+   }
    if(id==="wave"){
      press("A");press("A");expectText(1,14,"APPLIED");assert.equal(read(p+1035),9);
      press("B");press("B");check("nav",0);

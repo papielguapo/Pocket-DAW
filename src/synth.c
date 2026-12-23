@@ -5,6 +5,8 @@ void bass_gain(uint8_t vol);
 uint8_t env_active,peaks[13],osc_note;
 typedef struct {uint8_t a,d,s,r,top,hi,now,stage,base,hit,key;uint16_t time;} Envelope;
 static Envelope env[3];
+uint16_t morph_age;
+uint8_t morph_last;
 static void begin(uint8_t ch){
     Envelope *q=env+ch;
     uint8_t *p=MIX->adsr[ch];
@@ -17,7 +19,7 @@ static void begin(uint8_t ch){
         PRO_BANK(3);
         q->top=playing?levels[ch]:project.inst[ch].volume;
         q->s=(q->top*q->s+7)/15;q->hi=128|(frequencies[osc_note-1]>>8);
-        q->now=255;q->stage=seq?2:0;q->base=0;q->time=clock_read();
+        q->now=255;q->stage=seq?2:0;q->base=0;q->time=clock_read();if(ch==2)morph_last=0;
         env_active|=1<<ch;
     }
     PRO_BANK(3);
@@ -39,6 +41,7 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
     step=playing&&v?(play_step>>(v-1))&3:(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)))&3;
     v=a[step+1]>>4;morph=m[0]>>4;
     d=step?(a[0]>>(step*2))&3:0;
+    if(ch==2&&morph>=5&&active_wave[2]==9&&((a[0]>>4)&7)==4)v=0;
     PRO_BANK(3);
     k=ch==2&&PU_LOCK?0:ch;
     if(k==2&&(pcm_active[0]||pcm_active[1]||pcm_active[2]||pcm_active[3]))return level;
@@ -46,6 +49,9 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
     if(k<2){
         d=(project.inst[ch].duty+d)<<6;
         if(k)NR21_REG=d;else NR11_REG=d;
+    }else if(active_wave[2]==9&&morph>=5){
+        morph_age=dt;
+        run(30,0);
     }else if(d!=env[2].base){
         // Wave RAM is only writable with the DAC off. Leave PCM alone.
         if(d&&active_wave[2]==9&&morph&&morph<=4)wave_load(32+(morph-1)*4+d);

@@ -62,6 +62,7 @@ void polish(uint8_t op);
 uint8_t sampler_bank(uint8_t op);
 void worm_bank(uint8_t op);
 void pcm_fx_bank(uint8_t op);
+void wave_pro(uint8_t op);
 void live_edit(uint8_t op);
 void flow_bank(uint8_t op);
 void library_bank(uint8_t op);
@@ -74,7 +75,7 @@ uint8_t run(uint8_t bank,uint8_t op){
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
     if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
-    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else result=song_bank(op);
+    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else if(bank==30)wave_pro(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;
 }

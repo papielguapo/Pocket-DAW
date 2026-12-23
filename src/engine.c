@@ -407,11 +407,12 @@ static void production(uint8_t op){
     static const char *const title[]={"DRUM KITS","INSTRUMENTS","RIFF MACHINE","WAVE SYNTH","MOD TABLE"};
     static const char *const chs[]={"HARMONY","MELODY","BASS"};
     uint8_t m=choice-14,e=proedges,v=LAB(5),ch=LAB(7),i,f;
+    if(m==3){run(30,op);return;}
     if(op==20){
         if(ch==3)LAB(7)=0;
         return;
     }
-    if(m==3){run(14,op);return;}
+
     if(op==21){
         uint8_t n=!m?10:m==1?15:m==2?9:3;
         if(e&15)LAB(2)=0;

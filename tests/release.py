@@ -219,6 +219,11 @@ producer13 kit
 producer13 browse
 producer13 riff
 producer13 wave
+producer13 wavepro
+producer13 cycle
+producer13 bounce
+producer13 once
+producer13 reverse
 producer13 table
 pulseQuick
 protectHistory

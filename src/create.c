@@ -223,7 +223,7 @@ static void input(void){
         if(d)target=wrap(target,d,8);
         if(!(e&J_A))return;
         if(choice>=14){
-            section=1;alert=value=0;C[16]=0;if(choice==17){memset(C+17,0,5);C[18]=3;C[19]=1;C[20]=2;C[21]=2;}
+            section=1;alert=value=0;C[16]=0;
             run(10,20);
             return;
         }

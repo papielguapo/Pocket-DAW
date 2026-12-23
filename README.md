@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC31 · Live editing and memory
+
+- Oscillator and envelope plots yield to edits during playback. History preparation avoids pending input and unfinished graph uploads.
+- Redo reuses the startup cache after launch. This recovers 1,399 bytes of work RAM while keeping the v9 save format and all 20 song slots.
+- See [RC31 checks](RC31-CHECKS.md) for emulator measurements and remaining hardware tests.
+
 ## RC30 · Save a variation
 
 - **Songs → Save As** offers the first free slot. A saves immediately and makes the copy your active song. B cancels.

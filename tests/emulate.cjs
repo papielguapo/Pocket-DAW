@@ -3044,6 +3044,25 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(mod()>>4,8);press("left");expectText(10,10,"PITCH");press("A");assert.equal(mod(),132);
    console.log("PASS native pitch plus PWM, drum engine back");return;
  }
+ if(process.argv.includes("redoStorage")){
+   press("down");press("A");press("A");finishSetup();press("right");press("A");
+   // Check complete projects and the two regions around the bank-3 scratch.
+   const bytes=(a,size)=>Buffer.from(Array.from({length:size},(_,i)=>read(a+i)));
+   const guards=()=>{write(0x4000,3);return Buffer.concat([bytes(0xb120,224),bytes(0xb777,0x6e9)])};
+   const snapshot=()=>bytes(projectAddress,1399);
+   const before=guards(),images=[snapshot()];
+   for(let j=0;j<7;j++){
+     press("A");press("right");images.push(snapshot());
+   }
+   for(const direction of ["left","right"]){
+     for(let j=0;j<7;j++){
+       press("select",65);press(direction);
+       assert(snapshot().equals(images[direction==="left"?6-j:j+1]),direction+" snapshot "+j);
+       assert(guards().equals(before),"redo crossed scratch boundaries");
+     }
+   }
+   console.log("PASS full 1399-byte project x 14 changes and intact SRAM guards");return;
+ }
  if(process.argv.includes("deepHistory")){
    press("down");press("A");press("A");finishSetup();press("right");press("A");
    for(let j=0;j<7;j++){press("A");press("right");}

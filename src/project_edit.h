@@ -1,5 +1,6 @@
-/* The current undo and redo remain in WRAM. Older snapshots use free SRAM. */
-Project undo_project,redo_project;
+/* Keep the hot undo in WRAM. Redo reuses the boot-only tile cache in
+   SRAM bank 3, after both clipboards and before the frequency tables. */
+Project undo_project;
 uint8_t project_dirty;
 uint8_t undo_valid,redo_valid,undo_was_dirty,redo_was_dirty,edit_gesture;
 static uint8_t pattern_clipboard;

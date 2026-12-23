@@ -127,7 +127,29 @@ void modulate(void){
         else if(!pcm_active[0]&&!pcm_active[1]&&!pcm_active[2]&&!pcm_active[3]){NR33_REG=f;NR34_REG=f>>8;}
     }
 }
-static uint8_t gain(uint8_t v,uint8_t g){return g>=15?v:(v*g+7)/15;}
+// Exact rounded 4-bit product. Keep the wide path for imported levels.
+static uint8_t gain(uint8_t v,uint8_t g){
+    static const uint8_t product[]={
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,
+        0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,
+        0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,
+        0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,
+        0,0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,
+        0,0,1,1,2,2,2,3,3,4,4,4,5,5,6,6,
+        0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,
+        0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,
+        0,1,1,2,2,3,4,4,5,5,6,7,7,8,8,9,
+        0,1,1,2,3,3,4,5,5,6,7,7,8,9,9,10,
+        0,1,1,2,3,4,4,5,6,7,7,8,9,10,10,11,
+        0,1,2,2,3,4,5,6,6,7,8,9,10,10,11,12,
+        0,1,2,3,3,4,5,6,7,8,9,10,10,11,12,13,
+        0,1,2,3,4,5,6,7,7,8,9,10,11,12,13,14,
+        0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+    };
+    if(g>=15)return v;
+    return v<16?product[(v<<4)|g]:(v*g+7)/15;
+}
 // The high bit of each three-bit pattern offset in chain byte 1 is free.
 static uint8_t slowed(uint8_t p,uint8_t ch){
     if(p>=8)return 0;
@@ -140,6 +162,8 @@ static uint16_t event_bit(uint8_t p,uint8_t ch){
 }
 static void mix_step(void){
     uint8_t i,ch,p,v,a,b=0,h,src[4],speed,at=0,kit_cached=0;
+    const uint8_t *velocity=0;
+    uint8_t kit_human=0;
     for(i=0;i<4;i++)src[i]=source_pat(i);
     PRO_BANK(4);
     speed=MIX->motionClock>>6;mod_enabled=0;
@@ -156,9 +180,11 @@ static void mix_step(void){
             if(i<4||!kit_cached){
                 at=slowed(p,ch)?play_step>>1:play_step;
                 b=MIX->pat[p].automation[ch][at]&31;
+                velocity=(const uint8_t *)MIX->pat[p].velocity+at;
+                kit_human=project.chain[p][2]&128;
                 if(i>=3)kit_cached=1;
             }
-            a=MIX->pat[p].velocity[i][at];
+            a=velocity[i<<4];
             // Drum velocity bits 7:6 = follow mixer / left / right / centre.
             if(a){
                 if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;
@@ -170,7 +196,7 @@ static void mix_step(void){
             }
             if(b)v=gain(v,b-1);
             seed=seed*65+17;h=(seed>>5)&MIX->human;
-            if(i>=4&&p<8&&(project.chain[p][2]&128)&&v>2)v-=(seed>>6)%3;
+            if(i>=4&&kit_human&&v>2&&seed<192)v-=seed>>6;
             if(v>h)v-=h;
         }
         if(solo&&solo!=(i==3?3:ch+1))v=0;

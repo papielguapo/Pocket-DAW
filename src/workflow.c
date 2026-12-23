@@ -5,7 +5,8 @@
 #include "smp_save.h"
 #include "bass.h"
 #include "detail.h"
-extern Project undo_project,redo_project;
+#include "redo_store.h"
+extern Project undo_project;
 extern uint8_t undo_was_dirty,redo_was_dirty;
 // Two stacks share the unused upper halves of save banks 5..14.
 // Never use the header itself, even as a temporary marker.
@@ -23,7 +24,7 @@ static void history(uint8_t op){
     uint8_t redo=op==2||op==5,pop=op==3||op==5,b,i;
     uint8_t *list=wave_plot+1500,*s=list+(redo?11:0),*extra=redo?EXREDO:EXUNDO;
     uint8_t *mix=(uint8_t*)(MIX+(redo?2:1)),*d=redo?&redo_was_dirty:&undo_was_dirty;
-    Project *p=redo?&redo_project:&undo_project;
+    Project *p=redo?(Project *)wave_plot:&undo_project;
     uint16_t off,n;
     uint8_t ready=op==1?staged_bank:0;
     // History works on *inactive* copies. No checkpoint is allowed while
@@ -40,7 +41,7 @@ static void history(uint8_t op){
         b=s[s[0]--];
         if(b<5||b>14||!vacant(b)){s[0]=0;goto done;}
         memcpy(p,EX+0x1308,sizeof(Project));*d=EX[0x1e10];
-        if(redo)redo_valid=1;else undo_valid=1;
+        if(redo){PRO_BANK(3);memcpy(REDO_IMAGE,p,sizeof(Project));redo_valid=1;}else undo_valid=1;
     }else{
         for(b=14;b>=5;--b){
             if(!vacant(b))continue;
@@ -57,6 +58,7 @@ static void history(uint8_t op){
             --s[0];
         }
         s[++s[0]]=b;
+        if(redo){PRO_BANK(3);memcpy(p,REDO_IMAGE,sizeof(Project));PRO_BANK(b);}
         if(b!=ready||copied<STAGE_SIZE){
             if(timed&&studio){
                 PRO_BANK(3);run(1,0);PRO_BANK(b);

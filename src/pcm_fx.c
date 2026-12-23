@@ -124,9 +124,10 @@ static void pcm_controls(uint8_t k){
     if(p<8&&(playing||nav==8||nav==11))fx=MIX->pat[p].automation[ch][x];
 
     if(k&&p<8)crush=(MIX->pat[p].automation[1][x]>>5)&3;
-    PRO_BANK(3);
-    PRO_BANK(4);trim=MIX->pan[k?3+k:2]>>2;PRO_BANK(3);
-    group=trim/9;
+    trim=MIX->pan[k?3+k:2]>>2;PRO_BANK(3);
+    // Each of the 64 pan extensions encodes group, gate and start in base 3.
+    static const uint8_t decoded[]={0,1,2,4,5,6,8,9,10,16,17,18,20,21,22,24,25,26,32,33,34,36,37,38,40,41,42,48,49,50,52,53,54,56,57,58,64,65,66,68,69,70,72,73,74,80,81,82,84,85,86,88,89,90,96,97,98,100,101,102,104,105,106,112};
+    trim=decoded[trim];group=trim>>4;
     if(k){
         cut_id[noise]=group;
         if(group&&group<5&&group==cut_id[!noise]){
@@ -139,7 +140,7 @@ static void pcm_controls(uint8_t k){
         if(air_mode){air_time=clock_read();air_last=255;env_active|=8;}
         return;
     }
-    trim_start[ch]=trim%3;gate_shift[ch]=(trim/3)%3;
+    trim_start[ch]=trim&3;gate_shift[ch]=(trim>>2)&3;
     reversed[ch]=(v^fx)&128;
     i=(fx>>5)&3;
     if(!k){if(i)drive=i*2+1;if((v&112)==80)speak();else if(v&48)slice_sample((v&48)>>2);return;}

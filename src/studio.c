@@ -268,7 +268,10 @@ static void input(void){
     }
     if(osc_pending){
         if(!playing||tab!=12||(mod_page&&mod_page!=4))osc_pending=0;
-        else if(!k&&!e&&!--osc_pending&&!dirty){
+        else if(!k&&!e&&!dirty&&!--osc_pending){
+            extern uint16_t phase;
+            // Keep a full chart render away from the next sequencer attack.
+            if(!linkmode&&step_limit&&phase>step_limit/2){osc_pending=1;return;}
             dirty=1;
             if(mod_page==4){
                 PRO_BANK(4);run(31,_cpu==CGB_TYPE?33:39);PRO_BANK(3);

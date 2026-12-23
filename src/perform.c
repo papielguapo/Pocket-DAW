@@ -436,9 +436,17 @@ void perform_bank(uint8_t op){
     if(nav==28&&op<=2){run(22,133+op);return;}
     if(op==10){proarg=collision(proarg);return;}
     if(op==9){
+        extern uint16_t phase;
+        extern uint8_t osc_tail;
+        extern volatile uint8_t input_read,input_write;
         if(nav==25&&choice==17&&EX[0x1ea3]&&(!playing||EX[0x1ef2]))run(30,24);
         if(playing&&!linkmode&&!nav&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&
-           (studio?(tab==12&&mod_page>=4&&mod_page<=6):(page==1||page==7)))run(23,9);
+           (studio?(tab==12&&mod_page>=4&&mod_page<=6):(page==1||page==7))){
+            // Do not copy history over a suspended graph or before a step attack.
+            if(studio&&(osc_tail||input_read!=input_write||
+               (_cpu!=CGB_TYPE&&step_limit-phase<=((uint16_t)project.bpm<<5))))return;
+            run(23,9);
+        }
         return;
     }
     if(op>=8){footer(op==8);return;}

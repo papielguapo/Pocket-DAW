@@ -4,7 +4,8 @@
 #include "smp_save.h"
 #include "bass.h"
 
-extern Project undo_project,redo_project;
+#include "redo_store.h"
+extern Project undo_project;
 extern uint8_t drum_brush;
 #include "brushes.h"
 
@@ -163,8 +164,8 @@ static void piano_ink(void){
 // across a live edit unless the snapshot changes their routing or mutes.
 // Never advance the sequencer between restoring Mix, lanes and Project.
 static void restore_change(uint8_t redo){
-    Project *from=redo?&redo_project:&undo_project;
-    Project *to=redo?&undo_project:&redo_project;
+    Project *from=redo?REDO_IMAGE:&undo_project;
+    Project *to=redo?&undo_project:REDO_IMAGE;
     uint8_t keep=playing&&!linkmode&&!live&&!dj_next&&nav!=27&&
         project.muted==from->muted&&PU_LOCK==(from->inst[2].wave==PU_BASS);
     dirty=1;
@@ -287,18 +288,18 @@ static uint8_t env_pending(void){
 }
 static void env_graph(uint8_t resident){
     uint8_t *a=MIX->adsr[staff],r=focus&7,c=staff==2?5:staff+2;
-    uint8_t offset,bit,*dot;
+    uint8_t offset,bit,*dot,can_wait=playing&&resident;
     uint8_t px[5],py[5],i,x,y,j,k,v;
     int16_t h,inc;
     px[0]=2;px[1]=7+2*(a[1]&15);px[2]=px[1]+6+2*(a[2]&15);
     px[3]=119-2*(a[4]&15);px[4]=124;
     py[0]=py[4]=36;py[1]=3;py[2]=py[3]=34-2*(a[3]&15);
     MIX_AUDIO_YIELD();
-    if(resident==2&&input_read!=input_write)return;
+    if(can_wait&&input_read!=input_write)goto pending;
     memset(wave_plot,0,640);MIX_AUDIO_YIELD();
-    if(resident==2&&input_read!=input_write)return;
+    if(can_wait&&input_read!=input_write)goto pending;
     memset(wave_plot+640,0,640);MIX_AUDIO_YIELD();
-    if(resident==2&&input_read!=input_write)return;
+    if(can_wait&&input_read!=input_write)goto pending;
     for(j=0;j<80;j++)wave_plot[16u*j+8]=8;
     if(_cpu!=CGB_TYPE)MIX_AUDIO_YIELD();
     for(i=1;i<=4;i++){
@@ -307,7 +308,7 @@ static void env_graph(uint8_t resident){
             // mask the two edges, preserving the alternating fill dots.
             y=py[2];
             for(x=px[2]&248;x<px[3];x+=8){
-                if(resident==2&&input_read!=input_write)return;
+                if(can_wait&&input_read!=input_write)goto pending;
                 if(!(x&31))MIX_AUDIO_YIELD();
                 bit=x<px[2]?255>>(px[2]&7):255;
                 if(x+8>px[3])bit&=(uint8_t)(255u<<(8-(px[3]&7)));
@@ -324,8 +325,8 @@ static void env_graph(uint8_t resident){
         for(x=px[i-1];x<px[i];x++,h+=inc){
             if(!(x&7)){
                 MIX_AUDIO_YIELD();
-                if(resident==2&&input_read!=input_write)return;
-                if(playing&&resident==1&&env_pending())goto layout;
+                if(can_wait&&input_read!=input_write)goto pending;
+                if(playing&&resident==1&&env_pending())goto pending;
             }
             offset=(x&248)<<1;bit=pixel_mask[x&7];
             y=(h+64)>>7;
@@ -340,7 +341,7 @@ static void env_graph(uint8_t resident){
     }
     for(i=1;i<=4;i++){
         MIX_AUDIO_YIELD();
-        if(resident==2&&input_read!=input_write)return;
+        if(can_wait&&input_read!=input_write)goto pending;
         v=r==i?3:2;
         // A node spans at most two tiles. Composite each scanline once.
         for(x=(px[i]-v)&248;x<=px[i]+v;x+=8){
@@ -357,8 +358,8 @@ static void env_graph(uint8_t resident){
             }
         }
     }
-    if(resident==2&&input_read!=input_write)return;
-    if(playing&&resident==1&&env_pending())goto layout;
+    if(can_wait&&input_read!=input_write)goto pending;
+    if(playing&&resident==1&&env_pending())goto pending;
     // Four 40-pixel sliders using a shared set of ten tile shapes.
     if(!resident){
         memset(wave_plot+1280,0,160);
@@ -383,6 +384,15 @@ static void env_graph(uint8_t resident){
     for(i=0;i<(resident?80:90);i+=5){
         MIX_AUDIO_YIELD();
         set_bkg_data(128+i,5,wave_plot+16u*i);
+    }
+    goto layout;
+pending:
+    // The full panel clears the layout before entry. Never leave it blank.
+    // A knob refresh can wait until the input queue drains.
+    if(resident==2||screen[62]==128){
+        extern uint8_t osc_pending;
+        osc_pending=4;
+        return;
     }
 layout:
     MIX_AUDIO_YIELD();

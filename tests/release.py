@@ -124,6 +124,7 @@ drumPolish
 barPolish
 auditionFX
 deepHistory
+redoStorage
 fullHistory
 modRoutes
 produceFx

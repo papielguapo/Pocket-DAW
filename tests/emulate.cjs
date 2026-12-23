@@ -90,7 +90,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
  const useSong=["compose35","editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
- if(useSong||["readPlaylist","songList","breaks","emptySav","banks38","migrated38"].some(x=>process.argv.includes(x))){
+ if(useSong||["showcase","readPlaylist","songList","breaks","emptySav","banks38","migrated38"].some(x=>process.argv.includes(x))){
    const raw=(process.env.POCKET_V10==="1"||process.argv.includes("migrated38"))?fs.readFileSync(process.env.CONVERTED38||path.join(root,"build/migrate38.sav")):process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):(process.argv.includes("emptySav")||process.argv.includes("banks38"))?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
@@ -3023,6 +3023,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const vol=ch=>{write(0x4000,4);let v=read(0xa000+208+16*ch);write(0x4000,3);return v;};
    const bass=vol(2),kit=vol(3);press("down");assert.notEqual(vol(3),kit);assert.equal(vol(2),bass);
    console.log("PASS rack, presets, quick page, help and isolated drum automation");return;
+ }
+ if(process.argv.includes("showcase")){
+   const n=Number(process.argv[4]);
+   go("down",2);press("A");check("nav",22);write(symbols._field,n);press("A");frames(220);finishSetup();
+   check("save_slot",n);assert.equal(read(projectAddress+1057),[146,112,162][n]);
+   assert.equal(read(projectAddress+1056),16);bar(3);press("start");frames(160);check("playing",1);
+   assert(read(0xff26)&15);snap("demo"+n);console.log("PASS demo",n);return;
  }
  if(process.argv.includes("migrated38")){
    check("media38",1);

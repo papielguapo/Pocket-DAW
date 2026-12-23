@@ -1,5 +1,25 @@
 # Pocket DAW • Player’s manual
 
+## First Beat · 1.0
+
+Press **Right** on Home or **Down** on MORE / SHORTCUTS in SELECT. Use Left and Right to turn pages, A to advance and B to return to the exact menu.
+
+![First Beat](launch/first44.png)
+
+Start with NEW SONG. Pick EMPTY and set key and BPM. In Drum Rack, tap A on steps 01 and 09. Press START to hear the loop. Add a melody in Piano Roll and hold A to edit a note. Open Playlist and tap A to place clips. Under SONGS, select an unused slot and save. Wait for confirmation before powering down.
+
+### Demo cartridge
+
+Extract the ZIP into its own folder. Keep Pocket-DAW.gb and Pocket-DAW.sav together. In OPEN SONG pick Lime Glass, Night Bus or Ion Trail. Use START in Playlist for the 16-bar arrangement.
+
+![Lime Glass](launch/demo0.png)
+
+### Save recovery
+
+Keep a separate backup before writing. There are 20 slots sharing 240 sectors. A dense project may fill the pool before slot 20. If saving fails, keep the current session open and avoid overwriting other songs. Back up the entire save before managing slots.
+
+Close the emulator before copying its battery file. Run `python tools/rescue45.py copy.sav` to check a v10 file. Run `python tools/rescue45.py copy.sav recovered.sav` to make a new file retaining readable slots. The tool removes invalid directory entries from that copy and keeps the first slot in a sector conflict. Restore missing songs from an earlier backup. It cannot reconstruct missing bytes or validate battery health.
+
 ## Continuous Playlist
 
 **RC43** · [Arrangement](#arrangement) · [Saving](#saving) · [Test notes](RC43.md)

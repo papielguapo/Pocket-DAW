@@ -303,6 +303,9 @@ static void chrome(uint8_t color){
     uint8_t i;
     if(color){
         for(i=0;i<40;i++)attributes[i]|=8;
+        // Song Form has a timeline in the second header row. The bevel
+        // bank contains icons at these tile indices, not timeline cells.
+        if(nav==26&&choice<10)memset(attributes+22,3,16);
         memset(attributes+20*((footer_line+1)>>3),8,360-20*((footer_line+1)>>3));
         return;
     }

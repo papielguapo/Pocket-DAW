@@ -3039,6 +3039,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    assert(opened);console.log("PASS migrated v9 open via song list",opened);return;
  }
+ function checkFormTiles(){
+   for(let i=0;i<16;i++){
+     if(!dmg)assert.equal(read(symbols._attributes+22+i)&8,0,"Song Form timeline must use graphics bank zero");
+     assert([96,97,104].includes(read(symbols._screen+22+i)),"unexpected timeline cell");
+   }
+ }
  if(process.argv.includes("banks38")){
    check("media38",1);
    press("down");press("A");press("A");finishSetup();
@@ -3127,7 +3133,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
         press("down");press("A");press("A");for(let f=0;f<500&&state("message")!==2;f++)frames(1);check("message",2);frames(40);press("B");
         bar(3);combo(["select","start"]);check("nav",45);
         assert.equal(read(p),47);assert.equal(read(p+80),35);press("start");
-        console.log("PASS P16 and P03 in one bar after save and reload");
+        selectThenB();check("nav",26);snap("form43chain");checkFormTiles();
+        press("B");console.log("PASS P16 and P03 in one bar after save and reload");
       }
       console.log("PASS repeated bar, empty drum clip, START stop");
       console.log("PASS continuous 16 bars, four independent sources, loop, return to editor");
@@ -3181,7 +3188,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const p=projectAddress,clip=(ch,i)=>(read(p+1075+8*ch+(i>>1))>>(i&1?0:4))&15;
    const song=()=>Buffer.from(Array.from({length:1399},(_,i)=>read(p+i)));
    for(let c=0;c<4;c++){write(p+c*16,37);write(p+512+c*16,3);}
-   bar(3);const original=song();selectThenB();check("nav",26);snap("form37");
+   bar(3);const original=song();selectThenB();check("nav",26);snap("form37");checkFormTiles();
    press("select");check("choice",10);expectText(1,0,"BUILD SONG");snap("plan37");
    expectText(2,10,"BREAK");press("up");check("choice",18);press("A");snap("review37");expectText(2,12,"REPLACE PLAYLIST?");
    assert(original.equals(song()));press("B");press("B");check("choice",0);assert(original.equals(song()));

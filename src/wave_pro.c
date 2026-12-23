@@ -183,7 +183,21 @@ static void render_source(void){
 
 // Bank 15, bytes 696..767. Template storage starts at 768.
 // The recipe is optional. Validate both the controls and the rendered wave.
-static uint8_t recipe[25],recipe_valid;
+// Only five controls exceed 15. Pack the sixteen remaining controls
+// in pairs in WRAM. The cartridge record still uses the original bytes.
+static uint8_t recipe[13],recipe_valid;
+static const uint8_t recipe_index[]={0,1,2,3,5,6,7,8,0,0,9,10,11,0,0,4,12,13,14,15,16,17,18,19,20};
+static void set_control(uint8_t i,uint8_t v){
+    uint8_t n=recipe_index[i];
+    if(n<5)recipe[n]=v;
+    else if(n&1)recipe[(n+5)>>1]=v&15;
+    else recipe[(n+5)>>1]|=v<<4;
+}
+static uint8_t get_control(uint8_t i){
+    uint8_t n=recipe_index[i];
+    if(n<5)return recipe[n];
+    return n&1?recipe[(n+5)>>1]&15:recipe[(n+5)>>1]>>4;
+}
 static uint16_t wave_id;
 static uint16_t fingerprint(const uint8_t *wave){
     uint8_t i;
@@ -201,7 +215,7 @@ static void recipe_io(uint8_t op){
         slot[0]=0;
         if(ok&&recipe_valid&&wave_id==h){
             for(i=0;i<25;i++)if(limits[i]){
-                slot[j++]=recipe[i];h=h*33^recipe[i];
+                uint8_t v=get_control(i);slot[j++]=v;h=h*33^v;
             }
             slot[1]=h;slot[2]=h>>8;slot[0]=0x57;
         }
@@ -209,8 +223,8 @@ static void recipe_io(uint8_t op){
         recipe_valid=0;wave_id=h;
         if(slot[0]==0x57&&ok){
             for(i=0;i<25;i++)if(limits[i]){
-                recipe[i]=slot[j++];if(recipe[i]>=limits[i])ok=0;
-                h=h*33^recipe[i];
+                uint8_t v=slot[j++];if(v>=limits[i])ok=0;
+                set_control(i,v);h=h*33^v;
             }
             if(ok&&slot[1]==(uint8_t)h&&slot[2]==(h>>8))recipe_valid=1;
         }
@@ -240,7 +254,8 @@ static void init(void){
     W[16]=2;W[17]=1;W[18]=1;
     W[22]=5;W[23]=10;W[24]=15;
     if(project.inst[2].wave==9&&recipe_valid&&wave_id==fingerprint(project.user_wave)){
-        memcpy(W,recipe,25);FRAME=W[19];STATUS=5;
+        uint8_t i;for(i=0;i<25;i++)if(limits[i])W[i]=get_control(i);
+        FRAME=W[19];STATUS=5;
     }
     LAST=clock_read();
     render_source();
@@ -257,7 +272,8 @@ static void apply(Mix *mix){
     render_source();
     memcpy(project.user_wave,BASE,16);
     project.inst[2].wave=9;
-    memcpy(recipe,W,25);wave_id=fingerprint(project.user_wave);recipe_valid=1;
+    for(i=0;i<25;i++)if(limits[i])set_control(i,W[i]);
+    wave_id=fingerprint(project.user_wave);recipe_valid=1;
     for(i=0;i<4;i++)wave_plot[i]=W[21+i]<<4;
     PRO_BANK(4);
     if(((a[0]>>4)&7)==4&&(m[0]>>4)>=5)for(i=0;i<4;i++)a[i+1]&=15;

@@ -162,10 +162,10 @@ static void produce(uint8_t op){
     if(!op){
         if(!e)return;dirty=1;
         if(e&J_START){transport();return;}
-        if(field&48)run(23,7);
+        if(field&48)run(33,7);
         if(e&J_SELECT){
             uint8_t wet=!(field&32);
-            field=f;run(23,6);
+            field=f;run(33,6);
             if(wet)apply_stamp(choice,k,1);
             field|=wet?32:16;
             if(playing)transport();

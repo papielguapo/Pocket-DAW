@@ -526,38 +526,9 @@ static void synth_trace(void){
         for(k=0;k<16;k++)tile(k+2,2+(i>>4),128+i+k);
     }
 }
-static void instrument_grid(void){
-    static const char *const groups[]={"KEYS","LEADS","PLUCKS","BELLS","BASS","PADS","KICKS","SNARES","SUB BASS","BASS WAV","808 PCM","SAMPLES","NOISE","FAVORITE","MY SOUNDS","VOICE"};
-    static const char *const chs[]={"HARMONY","MELODY","BASS"};
-    static const uint8_t icons[][8]={
-      {0,127,107,107,107,85,127,0},{0,60,36,36,36,103,0,0},
-      {0,64,96,80,72,68,66,0},{8,28,34,34,34,127,8,0},
-      {0,30,18,18,114,0,0,0},{0,0,28,34,65,0,0,0},
-      {0,28,34,73,65,34,28,0},{0,127,34,85,42,34,127,0},
-      {0,0,127,0,62,0,28,0},{0,8,20,34,65,0,0,0},
-      {0,20,52,84,82,17,0,0},{0,8,42,107,42,8,0,0},
-      {0,73,18,85,34,73,20,0},{8,8,127,62,28,54,34,0},
-      {0,48,72,127,65,65,127,0},{0,4,126,4,16,63,16,0}};
-
-    uint8_t i,v=EX[0x1ea5],ch=EX[0x1ea7],f=v&8;
-    for(i=0;i<64;i++)wave_plot[i*2]=wave_plot[i*2+1]=icons[f+(i>>3)][i&7];
-    set_bkg_data(128,8,wave_plot);
-    run(11,18);
-    screen[59]=248;screen[299]=249;
-    for(i=3;i<14;i++)screen[19+20*i]=245;
-    {static const uint8_t rail[]={3,4,5,6,8,9,10,12};i=rail[v>>1];}
-    {uint8_t *pos=screen+19+20*i;pos[0]=246;pos[20]=247;}
-            text(1,1,chs[ch]);
-            text(14,1,f?"02/02":"01/02");
-            for(i=0;i<8;i++){
-                uint8_t x=1+(i&1)*10,y=3+(i>>1)*3;
-                tile(x+4,y,128+i);text(x+((9-strlen(groups[f+i]))>>1),y+1,groups[f+i]);
-            }
-
-}
 uint8_t sampler_bank(uint8_t op){
     if(op==213){synth_trace();return 0;}
-    if(op==214){instrument_grid();return 0;}
+
     if(op==255)return drum_kit(EX+0x1f70,MIX);
     if(op==240)return alias_target();
     if(op==253||(op>=221&&op<=223)){edit_alias(op);return 0;}

@@ -2764,7 +2764,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
          if(title!=="POCKET WORM"&&key){
            assert.strictEqual(text(key.length+1,row,1)," ",title+" no gap after "+key);
            assert(text(10,row,10).trim(),title+" missing action for "+key);
-           if(key==="SEL+START")expectText(11,row,"WINDOWS");
+           if(key==="SEL+START")expectText(11,row,title==="PLAYLIST"?"ALL":"WINDOWS");
          }
          assert(!/(^|[+ ])(LEFT|RIGHT|UP|DOWN|U\/D|L\/R)([+ ]|$)/.test(key),title+" "+key);
        }

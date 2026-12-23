@@ -368,8 +368,79 @@ static void first44(uint8_t op){
         memset(attributes+80,9,20);memset(attributes+320,8,40);
     }
 }
+static uint8_t extra_occupied(uint8_t n){
+    uint8_t *p=EX+0x300u+(uint16_t)(n-17)*0x990u,yes;
+    if(media38==1)return slot38(n);
+    PRO_BANK(15);yes=p[0]=='P'||(p[1]=='D'&&p[2]=='A');PRO_BANK(3);
+    return yes;
+}
+// A copy never targets an occupied or partially committed song.
+uint8_t slot_occupied(void);
+uint8_t load_project(void);
+static uint8_t free_song(void){
+    uint8_t old=save_slot,n;
+    for(n=0;n<20;n++){
+        save_slot=n;
+        if(!(n<17?slot_occupied():extra_occupied(n)))break;
+    }
+    save_slot=old;
+    return n;
+}
+static void copy_song(uint8_t e){
+    uint8_t old=save_slot,dest,mode=choice;
+    if(e&J_B){
+        b_used=1;dirty=1;message=0;
+        if(mode==1){nav=9;choice=10;}else choice=0;
+        return;
+    }
+    if(!(e&J_A))return;
+    dest=free_song();if(dest>=20)return;
+    if(playing)transport();
+    dirty=1;
+    if(mode==1){
+        save_slot=dest;run(11,1);
+        if(message!=1)save_slot=old;
+        nav=9;choice=0;
+    }else{
+        save_slot=field;page=4;nav=drum_piano=0;row=3;
+        if(load_project()){
+            save_slot=dest;project_dirty=1;event_sound();
+        }else{save_slot=old;nav=22;choice=0;}
+    }
+}
+// Precomputed 48x48 stereo grid avoids 192 point calls on every source change.
+static const uint8_t xy_grid[]={
+128,0,0,0,32,0,0,0,8,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1,1,0,2,1,4,0,8,1,16,0,32,1,64,0,128,
+0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1,0,0,0,4,0,0,0,16,0,0,0,64,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,128,1,0,2,32,4,0,8,
+8,16,0,32,2,64,0,128,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,128,0,64,4,32,0,16,
+16,8,0,4,64,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,1,0,2,0,4,0,8,0,16,0,32,0,64,170,128,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,170,0,129,0,0,0,33,0,0,0,9,0,0,0,3,0,170,0,
+1,0,0,0,4,0,0,0,16,0,0,0,64,0,170,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,170,0,0,128,0,64,0,32,0,16,0,8,0,4,0,2,170,1,
+0,128,0,64,0,32,0,16,0,8,0,4,0,2,0,1,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1,0,0,0,5,0,0,0,17,0,0,0,65,0,0,0,
+128,0,0,0,32,0,0,0,8,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,1,0,2,0,4,0,8,0,16,0,32,0,64,0,128,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,128,0,64,4,32,0,16,
+16,8,0,4,64,2,0,1,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,128,1,0,2,32,4,0,8,
+8,16,0,32,2,64,0,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,4,0,0,0,16,0,0,0,64,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1,128,0,64,1,32,0,16,1,8,0,4,1,2,0,1,
+0,1,0,2,0,4,0,8,0,16,0,32,0,64,0,128,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,128,0,0,0,32,0,0,0,8,0,0,0,2,0,0,0,
+};
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
+    if(op==18){memcpy(wave_plot,xy_grid,576);memcpy(wave_plot+576,xy_grid,576);return 1;}
+    if(op==15)return free_song();
+    if(op==16){copy_song(proedges);return 1;}
+    if(op==17)return extra_occupied(save_slot);
     if(op==13||nav==46){first44(op);return 1;}
     if(op==0){
         bank38=0;

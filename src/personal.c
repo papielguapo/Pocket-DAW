@@ -101,7 +101,141 @@ static void worm_card(uint8_t op){
     }
 }
 #include "song_builder.h"
+static void audition(uint8_t restore){
+    uint8_t *b=EX+0x1e20,p=pattern,t=track,k=drum_piano?drum_kind:page==7?rack_row+(track==2?0:6):0;
+    uint8_t was,mode;
+    if(restore){
+        if(playing)transport();
+        PRO_BANK(4);p=b[350];t=b[351];k=b[352];was=b[353];mode=b[354];
+        memcpy(&MIX->pat[p],b,sizeof(Changes));
+        if(t<3)MIX->adsr[t][0]=b[355];
+        MIX->motionClock=b[356];project.chain[p][2]=b[357];
+        if(k){memcpy(wave_plot,b+280,16);memcpy(&project.hits[p][k],b+300,2);}
+        else{memcpy(project.notes[p][t],b+280,16);memcpy(project.lengths[p][t],b+300,16);}
+        PRO_BANK(3);if(k)memcpy(LANE(p,k),wave_plot,16);
+        pattern=p;song_mode=mode;if(was)transport();
+    }else{
+        if(k)memcpy(wave_plot,LANE(p,k),16);
+        PRO_BANK(4);b[350]=p;b[351]=t;b[352]=k;b[353]=playing;b[354]=song_mode;
+        memcpy(b,&MIX->pat[p],sizeof(Changes));
+        if(t<3)b[355]=MIX->adsr[t][0];
+        b[356]=MIX->motionClock;b[357]=project.chain[p][2];
+        if(k){memcpy(b+280,wave_plot,16);memcpy(b+300,&project.hits[p][k],2);}
+        else{memcpy(b+280,project.notes[p][t],16);memcpy(b+300,project.lengths[p][t],16);}
+        PRO_BANK(3);
+    }
+}
+
+// Fixed 16-position faders. Copy the complete rail from ROM, then
+// publish only the value columns and the rail during a live edit.
+extern uint8_t fader_row,fader_fill;
+static const uint8_t rails[16][16]={
+    {252,236,236,236,238,236,236,236,238,236,236,236,238,236,236,251},
+    {250,240,236,236,238,236,236,236,238,236,236,236,238,236,236,251},
+    {250,237,240,236,238,236,236,236,238,236,236,236,238,236,236,251},
+    {250,237,237,240,238,236,236,236,238,236,236,236,238,236,236,251},
+    {250,237,237,237,240,236,236,236,238,236,236,236,238,236,236,251},
+    {250,237,237,237,239,240,236,236,238,236,236,236,238,236,236,251},
+    {250,237,237,237,239,237,240,236,238,236,236,236,238,236,236,251},
+    {250,237,237,237,239,237,237,240,238,236,236,236,238,236,236,251},
+    {250,237,237,237,239,237,237,237,240,236,236,236,238,236,236,251},
+    {250,237,237,237,239,237,237,237,239,240,236,236,238,236,236,251},
+    {250,237,237,237,239,237,237,237,239,237,240,236,238,236,236,251},
+    {250,237,237,237,239,237,237,237,239,237,237,240,238,236,236,251},
+    {250,237,237,237,239,237,237,237,239,237,237,237,240,236,236,251},
+    {250,237,237,237,239,237,237,237,239,237,237,237,239,240,236,251},
+    {250,237,237,237,239,237,237,237,239,237,237,237,239,237,240,251},
+    {250,237,237,237,239,237,237,237,239,237,237,237,239,237,237,253},
+};
+static void panel_fader(uint8_t upload){
+    uint8_t y=fader_row,fill=fader_fill>15?15:fader_fill;
+    uint16_t pos=(uint16_t)y*20;
+    memcpy(screen+pos+22,rails[fill],16);
+    if(!upload)return;
+    set_bkg_tiles(13,y,5,1,screen+pos+13);
+    set_bkg_tiles(2,y+1,16,1,screen+pos+22);
+    if(_cpu==CGB_TYPE){
+        uint8_t *a=attributes+pos+22;
+        memset(a,1,fill+1);
+        if(fill<15)memset(a+fill+1,6,15-fill);
+        VBK_REG=1;set_bkg_tiles(2,y+1,16,1,a);VBK_REG=0;
+    }
+}
+// Home is its own screen. Keep the transport visible and reserve the last
+// two rows for controls. The five symbols follow the action order in desktop.
+static const uint8_t home_art[]={
+    0,0,64,64,112,112,124,124,112,112,64,64,0,0,0,0,
+    0,0,24,24,24,24,126,126,126,126,24,24,24,24,0,0,
+    0,0,112,112,136,136,254,254,130,130,130,130,254,254,0,0,
+    0,0,238,238,238,238,238,238,0,0,238,238,238,238,0,0,
+    0,0,24,24,90,90,126,126,231,231,126,126,90,90,24,24,
+    0,0,8,8,10,10,42,42,170,170,170,170,170,170,0,0,
+    0,0,32,32,160,160,168,168,170,170,170,170,170,170,0,0,
+    0,0,0,0,0,0,255,255,0,0,0,0,0,0,0,0,
+};
+static void home_view(uint8_t color){
+    static const uint8_t tint[]={2,3,4,5,0};
+    uint8_t i,y;
+    if(!color){
+        set_bkg_data(228,8,home_art);
+        memset(screen+20,0,80);
+        tile(2,2,233);tile(3,2,234);text(5,2,"POCKET DAW");
+        tile(16,2,233);tile(17,2,234);
+        for(i=1;i<19;i++)tile(i,3,235);
+        for(i=0;i<5;i++){
+            y=5+2*i;
+            {uint8_t j;for(j=13;j>3;j--)screen[y*20+j+1]=screen[y*20+j-1];}
+            tile(2,y,228+i);tile(3,y,0);tile(4,y,0);
+            tile(1,y,choice==i?30:0);tile(17,y,0);
+        }
+        text(1,16,PAD_UD ":CHOOSE  A:OPEN ");
+        text(0,17,"B:BACK  " PAD_RIGHT ":FIRST BEAT");
+    }else{
+        memset(attributes+20,0,300);memset(attributes+40,1,20);
+        attributes[42]=2;attributes[43]=3;attributes[56]=5;attributes[57]=4;
+        memset(attributes+60,6,20);
+        for(i=0;i<5;i++){
+            y=5+2*i;
+            if(choice==i)memset(attributes+y*20,9,20);
+            attributes[y*20+2]=tint[i];
+        }
+        memset(attributes+320,8,40);
+    }
+}
+static void instrument_grid(void){
+    static const char *const groups[]={"KEYS","LEADS","PLUCKS","BELLS","BASS","PADS","KICKS","SNARES","SUB BASS","BASS WAV","808 PCM","SAMPLES","NOISE","FAVORITE","MY SOUNDS","VOICE"};
+    static const char *const chs[]={"HARMONY","MELODY","BASS"};
+    static const uint8_t icons[][8]={
+      {0,127,107,107,107,85,127,0},{0,60,36,36,36,103,0,0},
+      {0,64,96,80,72,68,66,0},{8,28,34,34,34,127,8,0},
+      {0,30,18,18,114,0,0,0},{0,0,28,34,65,0,0,0},
+      {0,28,34,73,65,34,28,0},{0,127,34,85,42,34,127,0},
+      {0,0,127,0,62,0,28,0},{0,8,20,34,65,0,0,0},
+      {0,20,52,84,82,17,0,0},{0,8,42,107,42,8,0,0},
+      {0,73,18,85,34,73,20,0},{8,8,127,62,28,54,34,0},
+      {0,48,72,127,65,65,127,0},{0,4,126,4,16,63,16,0}};
+
+    uint8_t i,v=EX[0x1ea5],ch=EX[0x1ea7],f=v&8;
+    for(i=0;i<64;i++)wave_plot[i*2]=wave_plot[i*2+1]=icons[f+(i>>3)][i&7];
+    set_bkg_data(128,8,wave_plot);
+    run(11,18);
+    screen[59]=248;screen[299]=249;
+    for(i=3;i<14;i++)screen[19+20*i]=245;
+    {static const uint8_t rail[]={3,4,5,6,8,9,10,12};i=rail[v>>1];}
+    {uint8_t *pos=screen+19+20*i;pos[0]=246;pos[20]=247;}
+            text(1,1,chs[ch]);
+            text(14,1,f?"02/02":"01/02");
+            for(i=0;i<8;i++){
+                uint8_t x=1+(i&1)*10,y=3+(i>>1)*3;
+                tile(x+4,y,128+i);text(x+((9-strlen(groups[f+i]))>>1),y+1,groups[f+i]);
+            }
+
+}
 void personal(uint8_t op){
+    if(op==30||op==31){home_view(op-30);return;}
+    if(op==32){instrument_grid();return;}
+    if(op==27||op==28){panel_fader(op==28);return;}
+    if(op==6||op==7){audition(op==7);return;}
     if(op>=20&&op<=25){song_builder(op);return;}
     if(op>=10){worm_card(op);return;}
     if(!op)patch_open();else if(op==1)patch_view();else patch_edit(op==2?1:op==3?-1:0);

@@ -19,5 +19,5 @@ static void live_knob(void){
     if(staff==2){
         set_bkg_tiles(15,line,2,1,screen+20*line+15);fader_row=15;
     }
-    run(11,27);run(11,28);dirty=0;
+    run(33,28);dirty=0;
 }

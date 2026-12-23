@@ -111,7 +111,7 @@ static void scope_tiles(uint8_t first,uint8_t count,const uint8_t *tiles){
     if(playing)run(1,0);
 }
 static void grid_init(void){
-    run(22,121);
+    run(34,18);
     if(playing)run(1,0);
     scope_tiles(164,36,XY);
 }

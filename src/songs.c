@@ -276,29 +276,7 @@ static const uint16_t scope_rows[]={
 uint8_t is_noise(uint8_t k);
 uint8_t noise_env(uint8_t k);
 uint8_t noise_code(uint8_t k,uint8_t note);
-extern uint8_t fader_row,fader_fill;
-static void panel_fader(uint8_t upload){
-    uint8_t x,v,y=fader_row,fill=fader_fill;
-    uint16_t pos=(uint16_t)y*20;
-    if(!upload){
-        uint8_t *cells=screen+pos+22;
-        for(x=0;x<16;x++){
-            uint8_t track_tile;
-            UI_FADER_TILE(track_tile,x,fill);
-            *cells++=track_tile;
-        }
-        return;
-    }
-    set_bkg_tiles(0,y,20,2,screen+pos);
-    if(_cpu==CGB_TYPE){
-        pos+=20;
-        for(x=2;x<18;x++){
-            v=screen[pos+x];
-            attributes[pos+x]=(v==240||v>=252||v==237||v==239||v==250)?1:6;
-        }
-        VBK_REG=1;set_bkg_tiles(0,y+1,20,1,attributes+pos);VBK_REG=0;
-    }
-}
+
 // The transport is in bank 1. Always switch through the fixed dispatcher.
 static void panel_tiles(void){
     if(playing&&_cpu!=CGB_TYPE){
@@ -688,7 +666,7 @@ uint8_t song_bank(uint8_t op){
     if(op==31){upload_chart();return 0;}
     if(op==29){panel_tiles();return 0;}
     if(op==25){set_bkg_data(236,5,panel_art);return 0;}
-    if(op==27||op==28){panel_fader(op==28);return 0;}
+
     if(op==14||op==30){render_scope(op==30);return 0;}
     if(op==18){set_bkg_data(245,5,panel_art+9*16);return 0;}
     if(op==15){set_bkg_data(128,12,mixer_art);return 0;}

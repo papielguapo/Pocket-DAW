@@ -81,7 +81,7 @@ static void production(uint8_t op){
         PRO_BANK(3);
     }else{
         if(m==1){
-            run(25,214);
+            run(33,32);
         }else text(1,1,m==4?"CHOOSE VOICE":chs[ch]);
         if(m!=1)for(i=0;i<(m==2?9:3);i++)text(3,i+3,m==2?styles[i]:chs[i]);
         if(m==2){text(2,13,"VARIATION");number(15,13,LAB(1)+1);}

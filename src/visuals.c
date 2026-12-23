@@ -32,47 +32,6 @@ static void palette(void){
     set_bkg_palette(0,8,palettes[theme]);
     if(nav>=3)set_bkg_palette(7,1,palettes[theme]);
 }
-// Home is its own screen. Keep the transport visible and reserve the last
-// two rows for controls. The five symbols follow the action order in desktop.
-static const uint8_t home_art[]={
-    0,0,64,64,112,112,124,124,112,112,64,64,0,0,0,0,
-    0,0,24,24,24,24,126,126,126,126,24,24,24,24,0,0,
-    0,0,112,112,136,136,254,254,130,130,130,130,254,254,0,0,
-    0,0,238,238,238,238,238,238,0,0,238,238,238,238,0,0,
-    0,0,24,24,90,90,126,126,231,231,126,126,90,90,24,24,
-    0,0,8,8,10,10,42,42,170,170,170,170,170,170,0,0,
-    0,0,32,32,160,160,168,168,170,170,170,170,170,170,0,0,
-    0,0,0,0,0,0,255,255,0,0,0,0,0,0,0,0,
-};
-static void home_view(uint8_t color){
-    static const uint8_t tint[]={2,3,4,5,0};
-    uint8_t i,y;
-    if(!color){
-        set_bkg_data(228,8,home_art);
-        memset(screen+20,0,80);
-        tile(2,2,233);tile(3,2,234);text(5,2,"POCKET DAW");
-        tile(16,2,233);tile(17,2,234);
-        for(i=1;i<19;i++)tile(i,3,235);
-        for(i=0;i<5;i++){
-            y=5+2*i;
-            {uint8_t j;for(j=13;j>3;j--)screen[y*20+j+1]=screen[y*20+j-1];}
-            tile(2,y,228+i);tile(3,y,0);tile(4,y,0);
-            tile(1,y,choice==i?30:0);tile(17,y,0);
-        }
-        text(1,16,PAD_UD ":CHOOSE  A:OPEN ");
-        text(0,17,"B:BACK  " PAD_RIGHT ":FIRST BEAT");
-    }else{
-        memset(attributes+20,0,300);memset(attributes+40,1,20);
-        attributes[42]=2;attributes[43]=3;attributes[56]=5;attributes[57]=4;
-        memset(attributes+60,6,20);
-        for(i=0;i<5;i++){
-            y=5+2*i;
-            if(choice==i)memset(attributes+y*20,9,20);
-            attributes[y*20+2]=tint[i];
-        }
-        memset(attributes+320,8,40);
-    }
-}
 // Filled slide key with a dark rising triangle, recessed base and optional roll digit.
 static const uint8_t slide_art[]={
     0,0,254,254,250,250,242,242,226,226,254,254,0,254,0,0,
@@ -327,7 +286,7 @@ void visuals(uint8_t op){
     if(studio||nav||page!=1||tools_open||sound_dialog||confirm_action)EX[0x1f82]=0;
     else if(phrase_place){paste_ghost(color);return;}
     if(studio||nav||page!=2||tools_open||sound_dialog||confirm_action)EX[0x1f71]=0;
-    if(nav==3&&!studio){home_view(color);return;}
+    if(nav==3&&!studio){run(33,30+color);return;}
     if(nav==15||nav==29||tools_open||sound_dialog||confirm_action||selecting||phrase_place)return;
     if(nav==6&&!mixpage&&color){
         for(i=0;i<5;i++){

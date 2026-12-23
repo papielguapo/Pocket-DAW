@@ -109,31 +109,6 @@ done:
     PRO_BANK(4);memcpy(EX+0x1fe0,list,22);PRO_BANK(3);
 }
 // Only the selected lane, automation and motion settings can change.
-static void audition(uint8_t restore){
-    uint8_t *b=EX+0x1e20,p=pattern,t=track,k=drum_piano?drum_kind:page==7?rack_row+(track==2?0:6):0;
-    uint8_t was,mode;
-    if(restore){
-        if(playing)transport();
-        PRO_BANK(4);p=b[350];t=b[351];k=b[352];was=b[353];mode=b[354];
-        memcpy(&MIX->pat[p],b,sizeof(Changes));
-        if(t<3)MIX->adsr[t][0]=b[355];
-        MIX->motionClock=b[356];project.chain[p][2]=b[357];
-        if(k){memcpy(wave_plot,b+280,16);memcpy(&project.hits[p][k],b+300,2);}
-        else{memcpy(project.notes[p][t],b+280,16);memcpy(project.lengths[p][t],b+300,16);}
-        PRO_BANK(3);if(k)memcpy(LANE(p,k),wave_plot,16);
-        pattern=p;song_mode=mode;if(was)transport();
-    }else{
-        if(k)memcpy(wave_plot,LANE(p,k),16);
-        PRO_BANK(4);b[350]=p;b[351]=t;b[352]=k;b[353]=playing;b[354]=song_mode;
-        memcpy(b,&MIX->pat[p],sizeof(Changes));
-        if(t<3)b[355]=MIX->adsr[t][0];
-        b[356]=MIX->motionClock;b[357]=project.chain[p][2];
-        if(k){memcpy(b+280,wave_plot,16);memcpy(b+300,&project.hits[p][k],2);}
-        else{memcpy(b+280,project.notes[p][t],16);memcpy(b+300,project.lengths[p][t],16);}
-        PRO_BANK(3);
-    }
-}
-
 #include "piano_polish.h"
 #include "playlist_polish.h"
 // The SELECT timer bytes become the cursor and sheet while help owns the LCD.
@@ -306,7 +281,7 @@ void workflow(uint8_t op){
     if(op>=40&&op<50){piano_polish(op);return;}
     if(op>=50&&op<=52){playlist_polish(op);return;}
     if(op<6){history(op);return;}
-    if(op<=7){audition(op==7);return;}
+
     if(op==8){
         // A successful save moves the clean point. Old clean snapshots
         // now represent unsaved changes in either history direction.

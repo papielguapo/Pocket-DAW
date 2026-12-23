@@ -2,12 +2,6 @@
 #include "studio.h"
 extern uint8_t media38,bank38;
 void ask_confirm(uint8_t action,uint8_t target);
-static uint8_t extra_occupied(uint8_t n){
-    uint8_t *p=EX+0x300u+(uint16_t)(n-17)*0x990u,yes;
-    if(media38==1)return run(34,32+n);
-    PRO_BANK(15);yes=p[0]=='P'||(p[1]=='D'&&p[2]=='A');PRO_BANK(3);
-    return yes;
-}
 #include "bass.h"
 #include "lanes.h"
 const char *kit_name(uint8_t kind);
@@ -17,46 +11,13 @@ static const char * const fx_labels[]={"HAT ROLL  1/32","808 SLIDE +7","HALF STE
 uint8_t nav,icon,cmd,field,choice,zone,master,solo,strip,mixpage,options,propmode,barbase,baridx;
 uint8_t launch_grid;
 static uint8_t memory_view;
+static uint8_t secret,guard;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait;
 
 static const char * const home[]={"CONTINUE","NEW SONG","OPEN SONG","TEMPLATES","SETTINGS"};
 static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK","GUIDE","THEME","GHOST NOTES","ABOUT"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW SONG","INSTRUMENT","","","","SONGS","","","SETTINGS","DISCARD SONG?"};
-// A copy never targets an occupied or partially committed song.
-uint8_t slot_occupied(void);
-uint8_t load_project(void);
-static uint8_t free_song(void){
-    uint8_t old=save_slot,n;
-    for(n=0;n<20;n++){
-        save_slot=n;
-        if(!(n<17?slot_occupied():extra_occupied(n)))break;
-    }
-    save_slot=old;
-    return n;
-}
-static void copy_song(uint8_t e){
-    uint8_t old=save_slot,dest,mode=choice;
-    if(e&J_B){
-        b_used=1;dirty=1;message=0;
-        if(mode==1){nav=9;choice=10;}else choice=0;
-        return;
-    }
-    if(!(e&J_A))return;
-    dest=free_song();if(dest>=20)return;
-    if(playing)transport();
-    dirty=1;
-    if(mode==1){
-        save_slot=dest;run(11,1);
-        if(message!=1)save_slot=old;
-        nav=9;choice=0;
-    }else{
-        save_slot=field;page=4;nav=drum_piano=0;row=3;
-        if(load_project()){
-            save_slot=dest;project_dirty=1;event_sound();
-        }else{save_slot=old;nav=22;choice=0;}
-    }
-}
 static const uint8_t counts[]={0,0,0,5,5,11,0,0,0,12,0,0,8,2};
 static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==4)field=0;if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
@@ -214,7 +175,8 @@ static void menus(void){
         nav=0;return;
     }
     if(e&J_START){if(nav==3)rack();else transport();return;}
-    if((nav==3&&dx>0)||(nav==1&&icon==8&&dy>0)){run(34,13);return;}
+    // Right is also the sixth edge of the Pocket Worm shortcut.
+    if((nav==3&&dx>0&&secret!=6)||(nav==1&&icon==8&&dy>0)){run(34,13);return;}
     if(nav==1&&(e&J_SELECT)){nav=29;choice=0;return;}
     if(nav==1||nav==2){
         if(e&J_SELECT){nav=0;return;}
@@ -277,7 +239,7 @@ static void menus(void){
             if(playing)transport();
             page=4;drum_piano=nav=0;row=choice;
             if(save_slot<17)request_save();
-            else if(extra_occupied(save_slot))ask_confirm(1,save_slot);
+            else if(run(34,17))ask_confirm(1,save_slot);
             else run(11,1);
         }else if(choice==4){enter(19);run(16,15);}
         else if(choice==3){nav=drum_piano=0;begin_name();}
@@ -287,7 +249,6 @@ static void menus(void){
         else if(choice==9){prior=9;pending=0;if(project_dirty)enter(13);else create(0);}
     }
 }
-static uint8_t secret,guard;
 static uint8_t worm_code(uint8_t e){
     static const uint8_t code[]={J_UP,J_UP,J_DOWN,J_DOWN,J_LEFT,J_RIGHT,J_LEFT,J_RIGHT};
     if(!e)return 0;
@@ -383,7 +344,7 @@ static void input(void){
 
     if(nav){
         if(nav==4||nav==22||nav==21){
-            if(nav==22&&choice){copy_song(e);return;}
+            if(nav==22&&choice){run(34,16);return;}
             if(nav==22){proarg=255;if(e&J_B){b_used=1;proarg=254;}else run(18,0);}
             else run(17,0);
             if(proarg==254){uint8_t from=nav;enter(prior);choice=from==22?2:(prior==3?1:5);}
@@ -656,7 +617,7 @@ void desktop(uint8_t op){
     if(nav>=25){run(nav==25?19:20,op);return;}
     if(nav==24){header(op==2);run(18,12+op);return;}
     if(nav==23){header(op==2);run(18,5+op);return;}
-    if(nav==9||nav==22||(!nav&&page==4)){header(op==2);if(nav==22&&choice&&op==1)proarg=free_song();run(18,op);return;}
+    if(nav==9||nav==22||(!nav&&page==4)){header(op==2);if(nav==22&&choice&&op==1)proarg=run(34,15);run(18,op);return;}
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav==5&&choice>=16){run(31,((choice&128)?41:51)+op);return;}

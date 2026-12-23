@@ -445,6 +445,17 @@ void perform_bank(uint8_t op){
         extern uint16_t phase;
         extern uint8_t osc_tail;
         extern volatile uint8_t input_read,input_write;
+        // Catch a fresh press before spending the idle slice on history.
+        // Leave held keys and repeats to the VBlank handler.
+        if(playing&&studio&&tab==12&&!linkmode&&input_read==input_write){
+            extern uint8_t input_previous;
+            extern void sample_input(void);
+            // Keep the DMG palette split interrupt clear of the P1 read.
+            if(!input_previous&&(_cpu==CGB_TYPE||(uint8_t)(LYC_REG-LY_REG)>3)){
+                CRITICAL {if(!input_previous)sample_input();}
+                if(input_read!=input_write)return;
+            }
+        }
         if(nav==25&&choice==17&&EX[0x1ea3]&&(!playing||EX[0x1ef2]))run(30,24);
         extern uint8_t media38;
         if(media38!=1&&playing&&!linkmode&&!nav&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&

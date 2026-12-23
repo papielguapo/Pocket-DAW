@@ -74,10 +74,28 @@ static void live_envelope(void){
     // slider now. Defer the full graph until the gesture settles.
     if(env&&screen[24]==30&&screen[20u*y]==30&&screen[20u*y+2]==initials[r-1]-32){
         extern uint8_t osc_pending;
-        uint8_t pos=2+(value*7)/3,i,*t=screen+20u*y+10;
+        static const uint8_t rail[16][5]={
+            {210,216,216,216,216},
+            {212,216,216,216,216},
+            {214,216,216,216,216},
+            {217,209,216,216,216},
+            {217,211,216,216,216},
+            {217,213,216,216,216},
+            {217,217,208,216,216},
+            {217,217,210,216,216},
+            {217,217,212,216,216},
+            {217,217,215,216,216},
+            {217,217,217,209,216},
+            {217,217,217,211,216},
+            {217,217,217,214,216},
+            {217,217,217,217,208},
+            {217,217,217,217,210},
+            {217,217,217,217,213}
+        };
+        uint8_t *t=screen+20u*y+10;
         if(screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
         if(!(flags&1)){text(15,9,"ON ");set_bkg_tiles(15,9,3,1,screen+195);}
-        for(i=0;i<5;i++)t[i]=i<(pos>>3)?217:i==(pos>>3)?208+(pos&7):216;
+        memcpy(t,rail[value],5);
         set_bkg_tiles(10,y,5,1,t);
         // Count idle input passes, not frames. The CGB can finish its
         // plot sooner, before the next adjustment in a short gesture.
@@ -173,11 +191,13 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     return v;
 }
 uint8_t fader_row,fader_fill;
-static void draw_fader(uint8_t id,uint8_t v,uint8_t y){
+static void draw_fader(uint8_t id,uint8_t v,uint8_t y,uint8_t upload){
     uint8_t fill;
-    fill=id==PAN?(v==1?0:v==2?15:8):id==DUTY?(v==0?2:v==1?4:v==2?8:12):(15*v+(limits[id]>>1))/limits[id];
+    if(id==DRIVE)fill=2*v+(v>=4);
+    else if(limits[id]==15)fill=v;
+    else fill=id==PAN?(v==1?0:v==2?15:8):id==DUTY?(v==0?2:v==1?4:v==2?8:12):(15*v+(limits[id]>>1))/limits[id];
     if(id==GATE)fill=v==0?15:v==1?7:3;
-    fader_row=y;fader_fill=fill;run(11,27);
+    fader_row=y;fader_fill=fill;run(33,upload?28:27);
 }
 // On live scalar edits the label, wave tiles and other rows stay in VRAM.
 static void live_fader(uint8_t id,uint8_t y,uint8_t v){
@@ -185,8 +205,8 @@ static void live_fader(uint8_t id,uint8_t y,uint8_t v){
     else if(id==GATE)text(14,y,v==0?"100%":v==1?" 50%":" 25%");
     else number(id==OFFSET?16:15,y,v);
     if(id==DRIVE)set_bkg_tiles(15,y,2,1,screen+20u*y+15);
-    draw_fader(id,v,y);
-    run(11,28);
+    draw_fader(id,v,y,1);
+
 }
 static void panel_draw(uint8_t color){
     static const char * const waves[]={"TRIANGLE","SAW","SQUARE","DRAWN WAVE"};
@@ -235,7 +255,7 @@ static void panel_draw(uint8_t color){
                 tile(12,y,v?243:241);tile(13,y,v?244:242);
                 continue;
             }
-            draw_fader(id,v,y);
+            draw_fader(id,v,y,0);
         }
         text(0,17,menu==pcm_fx&&menu[sel]==REL?"ON RELEASE    B:BACK":menu[sel]==GATE?PAD_LEFT ":- " PAD_RIGHT ":+ A:TRY B:BACK":mixpage==2?"A:TEST SEL:FX B:BACK":menu[sel]==AUTO?"A:EDIT      B:BACK":PAD_LR ":SET A:TRY B:BACK");
     }else{

@@ -515,7 +515,7 @@ static void header(uint8_t color){
             memset(attributes+80+60*track,8,20);
             memset(attributes+81+60*track,10+(track<2?track:5-track),9);
             attributes[80+60*track]=9;
-            if(zone)attributes[103+60*track+cursor]=1;
+            if(zone){attributes[103+60*track+cursor]=1;attributes[63+(cursor&12)]=9;}
             else memset(attributes+90+60*track,10+(track<2?track:5-track),10);}
     }
 }

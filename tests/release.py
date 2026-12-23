@@ -117,6 +117,7 @@ notePolish 1
 notePolish 2
 rackPolish
 arrowRack
+compose35
 auditGuides
 shortcutPages
 wormShortcut

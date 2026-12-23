@@ -251,7 +251,7 @@ static void melodic_roll(uint8_t edit){
         tile(4+x,15+floor_note-n,(x==cursor&&n==floor_note+11-row?17:129)+r);
     }
     if(h<16){
-        text(0,17,"HOLD SEL:QUICK EDIT ");
+        text(0,17,"HOLD A:EDIT B:BACK  ");
         text(18,16,"X");tile(19,16,17+(vel[h]>>6));
     }else{
         // The brush belongs to the editor in bank 3, not the song in bank 4.

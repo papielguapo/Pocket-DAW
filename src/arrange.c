@@ -453,6 +453,8 @@ static void drum_grid(uint8_t color){
         set_bkg_data(128,5,rack_lock);
         memset(screen+80,0,240);
         text(3,3,"1   2   3   4");
+        // Columns 3 through 18 belong to the moving playhead.
+        if(!rack_plus)number(0,3,cursor+1);
         for(i=0;i<10;i++)if(!rack_hidden(i)){if(is_noise(i))noi|=project.hits[pattern][i];else wav|=project.hits[pattern][i];}
         for(x=0;x<16;x++){
             if(project.notes[pattern][3][x])noi|=1u<<x;
@@ -536,7 +538,13 @@ void arrangement(uint8_t op){
     if(op==3){extend();return;}
     if(nav){panel(op==2);return;}
     if(op==2){
-        if(page==7){drum_grid(1);if(!(options&16))memset(attributes+280,8,80);}
+        if(page==7){
+            drum_grid(1);
+            if(!rack_plus){
+                attributes[63+(cursor&12)]=9;
+                attributes[60]=attributes[61]=4;
+            }
+            if(!(options&16))memset(attributes+280,8,80);}
         if(page==2)run(17,11);
         return;
     }
@@ -567,8 +575,8 @@ void arrangement(uint8_t op){
     }else if(page==7){
         if(!rack_plus){text(7,2,"SEL+B:LAB X");tile(18,2,17+drum_brush);}
         if(options&16){
-            text(0,16,rack_plus?"A:WAV / NOISE":"A:HIT HOLD:FX B:BACK");
-            text(0,17,rack_plus?PAD_DOWN ":MANAGE B:BACK":"HOLD SEL:QUICK EDIT");
+            text(0,16,rack_plus?"A:WAV / NOISE":"A:HIT  HOLD A:FX");
+            text(0,17,rack_plus?PAD_DOWN ":MANAGE B:BACK":"HOLD SEL:EDIT B:BACK");
             return;
         }
         memset(screen+280,0,80);
@@ -578,9 +586,9 @@ void arrangement(uint8_t op){
             text(0,16,PAD_DOWN ":MANAGE ROWS");
             text(0,17,PAD_UP ":LAST ROW B:BACK");
         }else{
-            text(0,14,"A:HIT HOLD:FX B:BACK");
+            text(0,14,"A:HIT  HOLD A:FX");
             text(0,15,"SEL+A:INST B+A:PIANO");
-            text(0,16,"HOLD SEL:QUICK EDIT");
+            text(0,16,"HOLD SEL:EDIT B:BACK");
             text(0,17,track==2&&rack_row==4?(rack_space()?"B+" PAD_DOWN ":ADD " PAD_UP ":MANAGE":"B+" PAD_LR ":PAT " PAD_UP ":MANAGE"):"B+" PAD_UD ":MOV SEL+" PAD_UP ":DEL");
         }
     }else if(page==1&&!drum_piano){
@@ -588,12 +596,12 @@ void arrangement(uint8_t op){
         if(track<3&&note_head()<16){
             uint16_t bits;GET_SLIDES(bits,pattern,track);
             text(0,16,bits&(1u<<note_head())?"SEL+A:SLIDE ON":"SEL+A:SLIDE OFF");
-        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD SEL:EDIT");
+        }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:ADD HOLD SEL:QUICK");
         if(block==255)block=0;
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){if(playing&&_cpu!=CGB_TYPE)run(1,0);run(18,17);}
         if(track==2)run(25,1);
-    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT P   HOLD:CLIP");number(7,16,pattern+1);text(0,17,"SEL+A:DUP SEL+B:FORM");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT    HOLD A:CLIP");number(6,16,pattern+1);text(0,17,"SEL+A:DUP SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

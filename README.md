@@ -1,5 +1,20 @@
 # Pocket DAW Simple
 
+## RC35 · Composing on the grid
+
+| Channel Rack | Drum Rack |
+|---|---|
+| ![Step 05 in the second beat](docs/rc35/rack-cgb.png) | ![Selected drum step in the left margin](docs/rc35/drums-cgb.png) |
+| **Piano Roll** | **Playlist** |
+| ![Slide and note editing](docs/rc35/piano-cgb.png) | ![Pattern brush and clip editing](docs/rc35/playlist-cgb.png) |
+
+- **Channel Rack** — Press Right to enter the grid. The orange beat number on GBC follows your editing cursor. The moving playback marker follows the music.
+- **Drum Rack** — The two digits at the left of the ruler show the selected step from 01 to 16. Hold A for step effects. Hold SELECT for Quick Edit.
+- **Piano Roll** — Hold A on a melodic note or its sustained part to edit it. SELECT + A toggles slide. SELECT + B changes the roll. Hold SELECT for Quick Edit.
+- **Playlist** — The number after PUT is the pattern you will paint. Tap A to place it or hold A to open clip options.
+
+[RC35 checks and DMG screenshots](RC35-CHECKS.md)
+
 ## RC34 · Envelope refresh
 
 On Game Boy Color the ADSR plot now starts refreshing after four idle input passes. DMG keeps its RC33 schedule. The release suite checks that the Attack curve changes and returns to the original shape after the value is restored. Controls and v9 songs remain compatible.

@@ -1,0 +1,196 @@
+#pragma bank 34
+#include "studio.h"
+#include "smp_save.h"
+#include "production.h"
+#include "pool38.h"
+extern uint8_t guide_off;
+uint8_t bank38,media38;
+#define WORK38 ((P38Work*)wave_plot)
+#define META (EX+5120)
+#define ID38 (EX+0xb00)
+static void page_io(uint8_t bank,uint8_t put){
+    uint8_t p,*a;
+    for(p=0;p<8;p++){
+        a=EX+(uint16_t)p*640;
+        if(put){
+            PRO_BANK(3);memcpy(wave_plot,LANE(p,0),160);
+            PRO_BANK(4);memcpy(wave_plot+160,&MIX->pat[p],272);
+            memcpy(wave_plot+432,MIX->pulseSlides[p],4);
+            memcpy(wave_plot+464,MIX->names[p],7);wave_plot[471]=MIX->colors[p];
+            PRO_BANK(1);memcpy(wave_plot+436,PU_DATA+20*p,20);
+            PRO_BANK(2);memcpy(wave_plot+456,SML_ACTIVE+8*p,8);
+            PRO_BANK(bank);
+            memcpy(a,project.notes[p],64);memcpy(a+64,project.lengths[p],64);
+            memcpy(a+128,project.hits[p],20);memcpy(a+148,project.fx[p],6);
+            memcpy(a+154,project.chain[p],8);a[162]=project.mode[p];
+            memcpy(a+163,wave_plot,472);memset(a+635,0,5);
+        }else{
+            PRO_BANK(bank);
+            memcpy(project.notes[p],a,64);memcpy(project.lengths[p],a+64,64);
+            memcpy(project.hits[p],a+128,20);memcpy(project.fx[p],a+148,6);
+            memcpy(project.chain[p],a+154,8);project.mode[p]=a[162];
+            memcpy(wave_plot,a+163,472);
+            PRO_BANK(3);memcpy(LANE(p,0),wave_plot,160);
+            PRO_BANK(4);memcpy(&MIX->pat[p],wave_plot+160,272);
+            memcpy(MIX->pulseSlides[p],wave_plot+432,4);
+            memcpy(MIX->names[p],wave_plot+464,7);MIX->colors[p]=wave_plot[471];
+            PRO_BANK(1);memcpy(PU_DATA+20*p,wave_plot+436,20);
+            PRO_BANK(2);memcpy(SML_ACTIVE+8*p,wave_plot+456,8);
+        }
+    }
+    PRO_BANK(bank);
+    if(put){
+        memcpy(META,project.arrangement,32);META[32]=project.length;
+        memcpy(META+33,project.song,16);
+    }else{
+        memcpy(project.arrangement,META,32);project.length=META[32];
+        memcpy(project.song,META+33,16);
+    }
+    PRO_BANK(3);
+}
+static void globals38(uint8_t put){
+    if(put){
+        PRO_BANK(4);MIX->masterVol=master;
+        memcpy(wave_plot,EX+2176,223);wave_plot[223]=MIX->motionClock;
+        PRO_BANK(1);memcpy(wave_plot+224,PROD,28);
+        PRO_BANK(3);memcpy(wave_plot+252,EX+1280,4);
+        PRO_BANK(5);
+        memcpy(META+50,wave_plot,256);
+        memcpy(META+306,project.inst,16);memcpy(META+322,project.user_wave,16);
+        memcpy(META+338,project.name,12);
+        META[350]=project.bpm;META[351]=project.muted;META[352]=bank38;
+    }else{
+        PRO_BANK(5);
+        memcpy(wave_plot,META+50,256);
+        memcpy(project.inst,META+306,16);memcpy(project.user_wave,META+322,16);
+        memcpy(project.name,META+338,12);project.name[11]=0;
+        project.bpm=META[350];project.muted=META[351];bank38=META[352]&1;
+        PRO_BANK(4);memcpy(EX+2176,wave_plot,223);MIX->motionClock=wave_plot[223];
+        master=MIX->masterVol&15;guide_off=MIX->scale&128;scale=MIX->scale&7;root=MIX->root;
+        memset(EX+0x1da0,0,120);
+        PRO_BANK(1);memcpy(PROD,wave_plot+224,28);
+        {uint8_t i;ACTIVE_TABLES=LONG_SEQ&7;for(i=0;i<13;i++)if(GROOVE(i))ACTIVE_TABLES|=128;}
+        PRO_BANK(3);memcpy(EX+1280,wave_plot+252,4);
+    }
+    PRO_BANK(3);
+}
+static void reset38(void){
+    pattern=barbase=baridx=bar=song_pos=selection_valid=undo_valid=redo_valid=0;
+    EX[0x1e60]=EX[0x1f8f]=0;
+    PRO_BANK(4);memset(EX+0x1fe0,0,22);PRO_BANK(3);
+    run(23,8);dirty=1;
+}
+static uint8_t detect38(void){
+    uint16_t i;
+    uint8_t n,*p;
+    PRO_BANK(0);
+    if(!memcmp(ID38,"PD38V101",8))return 1;
+    // Refuse to initialize any save containing a legacy directory or slot.
+    for(i=0;i<8192;i++)if(EX[i]&&EX[i]!=255)return 0;
+    for(n=5;n<=15;n++){
+        PRO_BANK(n);
+        if(n<15){
+            p=EX+0x1300;
+            if(*p=='P'||(p[1]=='D'&&p[2]=='A'))return 0;
+        }else for(i=0;i<3;i++){
+            p=EX+0x300+i*0x990;
+            if(*p=='P'||(p[1]=='D'&&p[2]=='A'))return 0;
+        }
+    }
+    PRO_BANK(0);memset(EX,0,2560);memcpy(ID38,"PD38V101",8);return 1;
+}
+static uint8_t slot38(uint8_t idx){
+    uint8_t id;
+    PRO_BANK(0);id=p38_lookup(idx);
+    if(id<40)memcpy(wave_plot,EX+3072u+12u*idx,12);
+    PRO_BANK(3);return id<40;
+}
+static uint8_t slot_label(uint8_t n,uint8_t y){
+    extern uint8_t media38;
+    uint8_t i,c,ok;
+    volatile uint8_t *p=(volatile uint8_t *)(n<7?0xa000+1152u*n:n<17?0xb300:0xa300+(uint16_t)(n-17)*0x990u);
+    if(media38==1){
+        ok=slot38(n);
+        if(ok&&y)for(i=0;i<11&&wave_plot[i];i++){
+            c=wave_plot[i];screen[20*y+6+i]=c>=32&&c<=95?c-32:31;
+        }
+        return ok;
+    }
+    PRO_BANK(n<7?0:n<17?n-2:15);
+    ok=p[0]=='P'&&p[1]=='D'&&p[2]=='A';
+    if(ok&&y){
+        for(i=0;i<11;i++){
+            c=p[1115+i];if(!c)break;
+            screen[20*y+6+i]=c>=32&&c<=95?c-32:31;
+        }
+    }
+    PRO_BANK(3);
+    return ok;
+}
+uint8_t slot_occupied(void);
+uint8_t pattern_used(uint8_t target);
+static void show_memory(uint8_t color){
+    uint8_t i,n=0,slot=save_slot;
+    if(color){
+        memset(attributes+60,0,300);memset(attributes+60,9,20);
+        memset(attributes+140,2,20);memset(attributes+200,3,20);return;
+    }
+    memset(screen+60,0,300);
+    text(2,3,"MEMORY / SRAM");
+    for(i=0;i<20;i++){
+        save_slot=i;
+        if(i<17?slot_occupied():slot_label(i,0)){n++;tile(i,7,97);}else tile(i,7,96);
+    }
+    save_slot=slot;
+    text(1,6,"SONGS");number(12,6,n);text(14,6,"/20");
+    n=0;
+    for(i=0;i<8;i++){
+        if(pattern_used(i)){n++;tile(1+i,10,97);}else tile(1+i,10,96);
+    }
+    text(1,9,media38==1?(bank38?"PAT 09-16":"PAT 01-08"):"PATTERNS");number(12,9,n);text(14,9,"/08");
+    text(1,12,"78 PCM + START");
+    text(1,14,"128K SAVE 1M ROM");
+    text(1,17,"B:SETTINGS");
+}
+uint8_t storage38(uint8_t op){
+    uint8_t result=0,n;
+    if(op==0){
+        bank38=0;
+        if(!media38)media38=detect38()?1:2;
+        if(media38==1){
+            for(n=5;n<=6;n++){
+                PRO_BANK(n);memset(EX,0,P38_PAGE+8);
+                page_io(n,1);
+            }
+        }
+        PRO_BANK(3);return 1;
+    }
+    if(op>=64&&op<84)return slot_label(op-64,proarg);
+    if(op==4||op==5){show_memory(op-4);return 1;}
+    if(media38!=1)return 0;
+    if(op>=32&&op<52)return slot38(op-32);
+    if(playing||save_slot>=20)return 0;
+    if(op==3){
+        page_io(5+bank38,1);bank38^=1;page_io(5+bank38,0);reset38();
+        return 1;
+    }
+    if(op==1){
+        page_io(5+bank38,1);globals38(1);
+        result=p38_save(WORK38,save_slot);
+        if(result==P38_OK){
+            PRO_BANK(0);n=p38_lookup(save_slot);
+            if(n<40)memcpy(EX+3072u+12u*save_slot,project.name,12);
+        }
+    }else if(op==2){
+        result=p38_load(WORK38,save_slot);
+        if(result==P38_OK){
+            globals38(0);page_io(5+bank38,0);reset38();solo=0;
+        }
+    }
+    PRO_BANK(3);
+    message_time=clock_read();
+    if(result!=P38_OK){message=result==P38_FULL?4:3;return 0;}
+    PRO_BANK(15);EX[1]=save_slot;PRO_BANK(3);
+    project_dirty=0;undo_was_dirty=redo_was_dirty=1;
+    message=op;if(op==1)event_sound();return 1;
+}

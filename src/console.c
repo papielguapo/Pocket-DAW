@@ -81,7 +81,7 @@ static void live_envelope(void){
         set_bkg_tiles(10,y,5,1,t);
         // Count idle input passes, not frames. The CGB can finish its
         // plot sooner, before the next adjustment in a short gesture.
-        osc_pending=(_cpu==CGB_TYPE)?4:15;dirty=0;
+        osc_pending=(_cpu==CGB_TYPE)?3:12;dirty=0;
     }
 }
 static uint16_t pressed_at;

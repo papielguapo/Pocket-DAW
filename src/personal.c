@@ -1,5 +1,6 @@
 #pragma bank 33
 #include "studio.h"
+extern uint8_t bank38;
 #include "bass.h"
 #include "custom_patch.h"
 static const uint8_t about_worm[]={

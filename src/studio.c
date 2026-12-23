@@ -1,5 +1,6 @@
 #pragma bank 9
 #include "studio.h"
+extern uint8_t bank38;
 #include "ui_parts.h"
 extern uint8_t guide_off;
 #include "detail.h"
@@ -176,7 +177,7 @@ static void panel(void){
             if(i==selected){tile(1,y,30);memset(attributes+y*20+1,9,18);}
             else tint(y,i<4?2:0);
         }
-        number(15,3,pattern+1);text(15,4,channel_names[track]);
+        number(15,3,pattern+1+8*bank38);text(15,4,channel_names[track]);
         text(1,16,"A:OPEN  " PAD_LR ":CHANGE");
     }else if(tab==1){
         text(1,3,"PATTERN CONTENTS");tint(3,3);
@@ -274,7 +275,7 @@ static void input(void){
             if(!linkmode&&step_limit){
                 // DMG needs a longer quiet window to plot a full envelope.
                 uint16_t limit=step_limit/2;
-                if(mod_page==4&&_cpu!=CGB_TYPE)limit>>=1;
+                if(mod_page==4&&_cpu!=CGB_TYPE)limit>>=2;
                 if(phase>limit){osc_pending=1;return;}
             }
             dirty=1;

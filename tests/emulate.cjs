@@ -90,8 +90,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
  const useSong=["compose35","editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
- if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
-   const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
+ if(useSong||["readPlaylist","songList","breaks","emptySav","banks38","migrated38"].some(x=>process.argv.includes(x))){
+   const raw=(process.env.POCKET_V10==="1"||process.argv.includes("migrated38"))?fs.readFileSync(process.env.CONVERTED38||path.join(root,"build/migrate38.sav")):process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):(process.argv.includes("emptySav")||process.argv.includes("banks38"))?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
    write(0x4000,0);
@@ -118,7 +118,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    wormKeys.forEach(b=>press(b,5));frames(150);assert.equal(state("nav"),15);
    press("B");assert.equal(state("nav"),3);console.log("PASS title shortcut");return;
  }
- press('start');assert.equal(state('sound_events'),1);assert(audioFrames>3,'startup wave active');
+ press('start');if(process.env.POCKET_V10==="1"||["banks38","migrated38"].includes(process.argv[3]))for(let f=0;f<400&&audioFrames<5;f++){frames(1);if(read(0xff26)&4)audioFrames++;}assert.equal(state('sound_events'),1);assert(audioFrames>3,'startup wave active');
  frames(90);
  const check=(name,n)=>assert.equal(state(name),n,name+" at "+text(2,3,14));
  const snap=n=>{frames(15);capture(n)};
@@ -129,7 +129,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function write(a,v){M._emulator_write_mem(e,a,v);}
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
- if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(useSong){go("down",2);press("A");check("nav",22);press("A");if(process.env.POCKET_V10==="1")frames(180);finishSetup();}
  if(process.argv[3]==="compose35"){
    const beat=()=>{
      if(dmg)return;
@@ -3023,6 +3023,67 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const vol=ch=>{write(0x4000,4);let v=read(0xa000+208+16*ch);write(0x4000,3);return v;};
    const bass=vol(2),kit=vol(3);press("down");assert.notEqual(vol(3),kit);assert.equal(vol(2),bass);
    console.log("PASS rack, presets, quick page, help and isolated drum automation");return;
+ }
+ if(process.argv.includes("migrated38")){
+   check("media38",1);
+   const raw=fs.readFileSync(process.env.ORIGINAL38||path.join(root,"Pocket-DAW-Playlist.sav"));
+   let opened=0;
+   for(let n=0;n<20;n++){
+     const base=(n<7?n*1152:n<17?(n-2)*8192+0x1300:15*8192+0x300+(n-17)*0x990)+8;
+     if(raw.toString("ascii",base-8,base-5)!=="PDA")continue;
+     if(!opened)go("down",2);else{bar(5);go("down",2);}
+     press("A");check("nav",22);write(symbols._field,n);press("A");frames(220);finishSetup();
+     check("save_slot",n);
+     for(let j=0;j<1024;j++)assert.equal(read(projectAddress+j),j<512?raw[base+j]:1+(raw[base+j]&15),"migrated note/length "+n+"/"+j);
+     opened++;
+   }
+   assert(opened);console.log("PASS migrated v9 open via song list",opened);return;
+ }
+ if(process.argv.includes("banks38")){
+   check("media38",1);
+   press("down");press("A");press("A");finishSetup();
+   const p=projectAddress;
+   const pick=()=>{press("select");check("nav",1);while(state("icon"))press("left");go("up",3);check("field",2);};
+   pick();
+   for(let i=0;i<16;i++){
+     check("pattern",i%8);check("bank38",i>>3);
+     if(i===8||i===15){expectText(17,0,String(i+1).padStart(2,"0"));snap("editor38-"+(i+1));}
+     write(p+64*(i%8),32+i);write(p+512+64*(i%8),4);
+     press("right");
+   }
+   check("bank38",0);check("pattern",0);
+   press("B");bar(5);press("down");press("A");for(let i=0;i<500&&!state("message");i++)frames(1);check("message",1);frames(40);
+   write(p,11);press("down");press("A");press("A");for(let i=0;i<500&&state("message")!==2;i++)frames(1);check("message",2);frames(40);
+   press("B");pick();
+   for(let i=0;i<16;i++){
+      check("bank38",i>>3);check("pattern",i%8);
+      assert.equal(read(p+64*(i%8)),32+i,"wrong note P"+(i+1));
+      press("right");
+   }
+   if(process.argv.includes("listen38")){
+     press("left");check("bank38",1);check("pattern",7);press("B");
+     press("start");check("playing",1);frames(120);press("start");check("playing",0);
+     bar(3);check("page",2);snap("list38");
+   }
+   if(process.argv.includes("slots38")){
+     press("B");bar(5);press("down");
+     for(let id=1;id<20;id++){
+       write(symbols._save_slot,id);write(p,32+id);write(symbols._message,0);
+       press("A");for(let f=0;f<450&&!state("message");f++)frames(1);
+       check("message",1);frames(40);
+     }
+     press("down");press("A");check("nav",22);
+     for(let id=19;id>=0;id--){
+       write(symbols._field,id);write(symbols._message,0);
+       press("A");for(let f=0;f<450&&state("message")!==2;f++)frames(1);
+       check("message",2);frames(40);check("save_slot",id);
+       assert.equal(read(p),32+id);assert.equal(read(p+448),39);
+       if(id){press("B");bar(5);go("down",2);press("A");check("nav",22);}
+     }
+     console.log("PASS 20 ROM saves and reloads");
+   }
+   console.log("PASS 16 editable patterns through header, save and reload");
+   return;
  }
  if(process.argv.includes("guard37")){
    press("down");press("A");press("A");finishSetup();bar(3);

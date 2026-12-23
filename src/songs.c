@@ -686,7 +686,9 @@ uint8_t song_bank(uint8_t op){
     if(op==17){set_bkg_data(236,9,mixer_art+12*16);return 0;}
     if(op==10){link_input();return 0;}
     if(op==11){status=have=0;return 0;}
-    if(op==0)init_song();
+    extern uint8_t media38;
+    if(op==0){init_song();run(34,0);}
+    else if(media38==1&&(op==1||op==2))return run(34,op);
     else if(op==1)store_song();
     else if(op==2)return read_song();
     else{

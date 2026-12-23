@@ -1,3 +1,4 @@
+extern uint8_t bank38;
 #include "detail.h"
 uint8_t is_noise(uint8_t k);
 void scope_bytes(uint8_t kind);
@@ -184,7 +185,7 @@ static void produce(uint8_t op){
         for(x=0;x<6;x++)memset(attributes+60+40*x,x+start==choice?9:supported(x+start,k)?0:6,20);
         memset(attributes+280,3,20);memset(attributes+300,8,60);return;
     }
-    memset(screen+20,0,340);text(1,1,"PRODUCE FX");text(13,1,"PAT");number(16,1,pattern+1);
+    memset(screen+20,0,340);text(1,1,"PRODUCE FX");text(13,1,"PAT");number(16,1,pattern+1+8*bank38);
     for(x=0;x<6;x++){
         y=3+2*x;
         if(x+start==choice)tile(1,y,30);

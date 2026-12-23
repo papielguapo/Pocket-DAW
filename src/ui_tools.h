@@ -3,6 +3,8 @@ uint8_t tool_choice,confirm_yes,confirm_target,name_choice;
 char name_buffer[12];
 static const char name_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -<+";
 uint8_t slot_occupied(void){
+    extern uint8_t media38;
+    if(media38==1)return run(34,32+save_slot);
     uint8_t yes;volatile uint8_t *ram=(volatile uint8_t *)SLOTPTR;
     // A partially committed record deserves the same overwrite warning as in Studio.
     ENABLE_RAM_MBC5;SWITCH_RAM_MBC5(SLOTBANK);yes=ram[0]=='P'||(ram[1]=='D'&&ram[2]=='A');SWITCH_RAM_MBC5(3);return yes;

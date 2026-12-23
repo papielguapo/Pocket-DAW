@@ -1,5 +1,6 @@
 #pragma bank 24
 #include "studio.h"
+extern uint8_t bank38;
 #include "bass.h"
 #define PULSE_ACCESS
 #define PULSE_WRITE
@@ -201,7 +202,7 @@ static void menu_draw(uint8_t color){
         return;
     }
     memset(screen+20,0,340);
-    text(1,1,"AUTOMATION");text(14,1,"PAT");number(17,1,pattern+1);
+    text(1,1,"AUTOMATION");text(14,1,"PAT");number(17,1,pattern+1+8*bank38);
     text(1,2,channels[t]);text(12,2,"VOLUME");
     memset(wave_plot,0,512);
     for(x=0;x<16;x++){
@@ -287,7 +288,7 @@ static void draw(uint8_t color){
         return;
     }
     memset(screen+20,0,340);
-    text(1,1,POINTS?"VOLUME CURVE":"LFO");text(14,1,"PAT");number(17,1,pattern+1);
+    text(1,1,POINTS?"VOLUME CURVE":"LFO");text(14,1,"PAT");number(17,1,pattern+1+8*bank38);
     graph();
     for(x=0;x<96;x+=16){
         if(playing)run(1,0);
@@ -413,7 +414,7 @@ static void patch_draw(uint8_t color){
         memset(attributes+100+40*(v-first),9,19);memset(attributes+300,8,60);
         return;
     }
-    memset(screen+40,0,320);text(1,2,"PAT SOUND");text(15,2,"P");number(16,2,pattern+1);
+    memset(screen+40,0,320);text(1,2,"PAT SOUND");text(15,2,"P");number(16,2,pattern+1+8*bank38);
     text(1,3,ch==2?"BASS":ch?"PU2":"PU1");text(7,3,"ONLY THIS PAT");
     for(i=0;i<5;i++){
         x=first+i;

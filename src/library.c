@@ -1,5 +1,6 @@
 #pragma bank 17
 #include "studio.h"
+extern uint8_t bank38;
 #include "bass.h"
 #include "lanes.h"
 static const char * const voices[]={"SOFT KEYS","LEAD","PLUCK","SQUARE","BELL","BASS","SHORT","ORGAN","SAW","TRIANGLE","SQUARE","DRAW WAVE"};
@@ -372,7 +373,7 @@ static void playlist_grid(uint8_t color){
         for(y=0;y<4;y++){
             yy=5+y*2;p=clip_get(y,pos);sel=!follow&&pos==cursor&&y==track;off=20*yy+xx;
             if(sel&&!color){
-                if(p<8){text(0,15,"B+START:OPEN P");number(14,15,p+1);}
+                if(p<8){text(0,15,"B+START:OPEN P");number(14,15,p+1+8*bank38);}
                 else text(0,15,"EMPTY   B+" PAD_UD ":LENGTH");
             }
             if(color){
@@ -402,7 +403,7 @@ static void playlist_grid(uint8_t color){
             }
             if(sel){PRO_BANK(4);if(MIX->colors[p])tile(3,13,97);PRO_BANK(3);}
             tile(xx,yy,sel?140:139);tile(xx+1,yy,128);
-            tile(xx+2,yy,129);tile(xx+3,yy,130+p);
+            tile(xx+2,yy,bank38&&p?130:129);tile(xx+3,yy,!bank38?130+p:p?128+p:25);
             if(!follow)continue;
             beats=0;
             if(y==3)for(j=0;j<10;j++)beats|=project.hits[p][j];
@@ -436,7 +437,7 @@ static void chain_view(uint8_t color){
         }
         return;
     }
-    memset(screen+20,0,340);text(1,1,"PATTERN BARS");text(15,1,"P");number(16,1,pattern+1);
+    memset(screen+20,0,340);text(1,1,"PATTERN BARS");text(15,1,"P");number(16,1,pattern+1+8*bank38);
     for(i=0;i<6;i++){
         x=2+3*i;if(n==sizes[i])tile(x,3,30);
         if(i==5)number(x+1,3,16);else tile(x+1,3,16+sizes[i]);
@@ -447,7 +448,7 @@ static void chain_view(uint8_t color){
         tile(2+x,6,x<n?17+part(x):13);
     }
     text(1,8,"BAR");number(5,8,bar_cursor+1);tile(8,8,30);
-    text(10,8,"PAT");number(14,8,p+1);
+    text(10,8,"PAT");number(14,8,p+1+8*bank38);
     for(i=0;i<10;i++)drums|=project.hits[p][i];
     for(y=0;y<4;y++){
         proarg=y;propmode=y+10;run(24,43);
@@ -500,7 +501,7 @@ static void follow_playlist(void){
         for(x=0;x<4;x++){
             p=clip_get(y,base+x);col=4*x;
             if(p>=8){memset(line+col,0,4);memset(line+col+20,0,4);continue;}
-            line[col]=139;line[col+1]=128;line[col+2]=129;line[col+3]=130+p;
+            line[col]=139;line[col+1]=128;line[col+2]=bank38&&p?130:129;line[col+3]=!bank38?130+p:p?128+p:25;
             if(y==3){
                 uint16_t hits=0;
                 for(b=0;b<10;b++)hits|=project.hits[p][b];

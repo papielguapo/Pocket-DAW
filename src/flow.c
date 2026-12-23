@@ -1,5 +1,6 @@
 #pragma bank 18
 #include "studio.h"
+extern uint8_t bank38;
 #include "lanes.h"
 const char *kit_name(uint8_t kind);
 void ask_confirm(uint8_t action,uint8_t target);
@@ -7,18 +8,7 @@ uint8_t load_project(void);
 
 // Inspect only the header and title. Full checksums are verified on load.
 static uint8_t slot_label(uint8_t n,uint8_t y){
-    uint8_t i,c,ok;
-    volatile uint8_t *p=(volatile uint8_t *)(n<7?0xa000+1152u*n:n<17?0xb300:0xa300+(uint16_t)(n-17)*0x990u);
-    PRO_BANK(n<7?0:n<17?n-2:15);
-    ok=p[0]=='P'&&p[1]=='D'&&p[2]=='A';
-    if(ok&&y){
-        for(i=0;i<11;i++){
-            c=p[1115+i];if(!c)break;
-            screen[20*y+6+i]=c>=32&&c<=95?c-32:31;
-        }
-    }
-    PRO_BANK(3);
-    return ok;
+    uint8_t old=proarg,ok;proarg=y;ok=run(34,64+n);proarg=old;return ok;
 }
 static uint8_t song_rows(uint8_t *ids,uint8_t *pos){
     uint8_t n=0,i;
@@ -215,7 +205,7 @@ static void drum_lab(uint8_t op){
         memset(attributes+40,2,20);if(noise)memset(attributes+160,5,20);
         memset(attributes+300,8,60);return;
     }
-    memset(screen+20,0,340);text(1,1,"DRUM LAB");text(15,1,"P");number(16,1,pattern+1);
+    memset(screen+20,0,340);text(1,1,"DRUM LAB");text(15,1,"P");number(16,1,pattern+1+8*bank38);
     text(1,2,"BRUSH / PATTERN FX");
     if(noise){text(1,8,"NOISE ROW");number(12,8,lane+1);}
     for(i=0;i<n;i++){
@@ -570,7 +560,7 @@ void flow_bank(uint8_t op){
     }else{
         text(1,1,"SONGS");text(11,1,song_mode?"SONG":"LOOP");
         text(1,2,project.name);
-        if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
+        if(message==4)text(1,2,"SONG MEMORY FULL");else if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
         for(i=0;i<12;i++)text(2,4+i,items[i]);
         number(16,4,save_slot+1);tile(0,4+sel,30);
         text(1,16,sel==0?PAD_LR ":SLOT A:LIST":sel==4?PAD_LR ":BPM  A:SETUP":"A:OPEN    B:BACK");

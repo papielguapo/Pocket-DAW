@@ -1,5 +1,6 @@
 #pragma bank 15
 #include "studio.h"
+extern uint8_t bank38;
 #include "bass.h"
 #include "detail.h"
 #include "lanes.h"
@@ -186,7 +187,7 @@ static void panel(uint8_t color){
         memset(screen+60,0,300);text(2,3,"CLIP");number(15,3,cursor+1);
         for(i=0;i<n;i++){tile(1,i+5,i==choice?30:0);text(2,i+5,clips[i]);}
         text(8,10,clipmode==3?"NEW COPY":clipmode==2?"MOVE":clipmode?"LINKED":"-");
-        number(16,5,pattern+1);number(16,13,project.length);
+        number(16,5,pattern+1+8*bank38);number(16,13,project.length);
         PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
         if(choice==9)number(16,14,letter+1);
         text(0,17,block==4?"NO EMPTY BAR":block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?PAD_LR ":LINK/NEW A:PASTE":PAD_LR ":EDIT A:OK B:BACK");return;
@@ -611,7 +612,7 @@ void arrangement(uint8_t op){
         text(0,17,"B:BACK B+SEL:TOOLS");
         if(track<3){if(playing&&_cpu!=CGB_TYPE)run(1,0);run(18,17);}
         if(track==2)run(25,1);
-    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT    HOLD A:CLIP");number(6,16,pattern+1);text(0,17,"SEL+A:DUP SEL+B:FORM");}
+    }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT    HOLD A:CLIP");number(6,16,pattern+1+8*bank38);text(0,17,"SEL+A:DUP SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}
 }
 

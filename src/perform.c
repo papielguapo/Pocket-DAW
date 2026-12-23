@@ -1,5 +1,6 @@
 #pragma bank 20
 #include "studio.h"
+extern uint8_t bank38;
 #include "bass.h"
 #include "lanes.h"
 uint8_t is_noise(uint8_t k);
@@ -94,7 +95,7 @@ static void live_view(uint8_t c){
         memset(attributes+240,choice==4?9:3,20);memset(attributes+260,choice==5?9:2,20);memset(attributes+300,8,60);return;
     }
     text(1,0,"LIVE SET");text(12,0,playing?"PLAY":"STOP");
-    text(1,1,"PAT");number(5,1,pattern+1);text(9,1,"CUE");if(dj_next)number(13,1,dj_next);else text(13,1,"--");
+    text(1,1,"PAT");number(5,1,pattern+1+8*bank38);text(9,1,"CUE");if(dj_next)number(13,1,dj_next+8*bank38);else text(13,1,"--");
     for(i=0;i<16;i++)tile(i+2,2,i==play_step?104:i&3?96:97);
     for(i=0;i<4;i++){
         uint8_t y=4+i*2;

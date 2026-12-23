@@ -126,7 +126,7 @@ static void plan_view(uint8_t color){
             number(14,1,secs/60u);tile(16,1,26);number(17,1,secs%60u);
         }
     }
-    text(2,2,"SOURCE");text(11,2,SOURCE==8?"BAR":"PAT");number(15,2,SOURCE==8?PLAN[1]+1:SOURCE+1);
+    text(2,2,"SOURCE");text(11,2,SOURCE==8?"BAR":"PAT");number(15,2,SOURCE==8?PLAN[1]+1:SOURCE+1+8*bank38);
     text(2,3,"LENGTH");number(11,3,8+4*SIZE_ID);text(14,3,"BARS");
     text(2,4,"MODE");text(11,4,APPEND?"APPEND":"REPLACE");
     text(2,6,"PART");text(8,6,"AT");text(11,6,"1 2 B D");

@@ -1,8 +1,10 @@
 #pragma bank 13
 #include "studio.h"
+extern uint8_t media38,bank38;
 void ask_confirm(uint8_t action,uint8_t target);
 static uint8_t extra_occupied(uint8_t n){
     uint8_t *p=EX+0x300u+(uint16_t)(n-17)*0x990u,yes;
+    if(media38==1)return run(34,32+n);
     PRO_BANK(15);yes=p[0]=='P'||(p[1]=='D'&&p[2]=='A');PRO_BANK(3);
     return yes;
 }
@@ -235,7 +237,13 @@ static void menus(void){
             if(dy<0)field=(field+1)%3;
             if(field==0)bpm(dx);
             if(field==1&&dx)song_mode^=1;
-            if(field==2){pattern=(pattern+8+dx)&7;barbase=pattern;baridx=0;}
+            if(field==2){
+                if(media38==1&&((dx>0&&pattern==7)||(dx<0&&!pattern))){
+                    if(!run(34,3))return;
+                    pattern=dx>0?0:7;
+                }else pattern=(pattern+8+dx)&7;
+                barbase=pattern;baridx=0;
+            }
             if(e&J_A)field=(field+1)%3;
         }
         return;
@@ -460,7 +468,7 @@ static void input(void){
 static void transport_bar(uint8_t color){
     if(!color){
         memset(screen,0,20);tile(0,0,playing?(_cpu==CGB_TYPE?97:95):27);number(3,0,project.bpm%100);tile(2,0,16+project.bpm/100);
-        text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1);
+        text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1+8*bank38);
         if(project_dirty)tile(19,0,10);
     }else{
         memset(attributes,10,20);attributes[0]=playing?10:12;
@@ -499,7 +507,7 @@ static void header(uint8_t color){
                 text(13,2,"STEP");number(18,2,cursor+1);
             }
         }
-        if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?PAD_UP ":TEMPO MODE PAT":PAD_UP ":NEXT " PAD_DOWN ":ICONS");text(0,17,"A:OK B:BACK");}
+        if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?PAD_UP ":TEMPO MODE PAT":field==2&&media38==1?(playing?"STOP TO CHANGE BANK":PAD_LR ":PAT 01-16"):PAD_UP ":NEXT " PAD_DOWN ":ICONS");text(0,17,"A:OK B:BACK");}
     }else{
         memset(attributes+20,8,20);
         run(18,9);
@@ -522,34 +530,11 @@ static void header(uint8_t color){
 }
 uint8_t slot_occupied(void);
 uint8_t pattern_used(uint8_t target);
-static void show_memory(uint8_t color){
-    uint8_t i,n=0,slot=save_slot;
-    if(color){
-        memset(attributes+60,0,300);memset(attributes+60,9,20);
-        memset(attributes+140,2,20);memset(attributes+200,3,20);return;
-    }
-    memset(screen+60,0,300);
-    text(2,3,"MEMORY / SRAM");
-    for(i=0;i<20;i++){
-        save_slot=i;
-        if(i<17?slot_occupied():extra_occupied(i)){n++;tile(i,7,97);}else tile(i,7,96);
-    }
-    save_slot=slot;
-    text(1,6,"SONGS");number(12,6,n);text(14,6,"/20");
-    n=0;
-    for(i=0;i<8;i++){
-        if(pattern_used(i)){n++;tile(1+i,10,97);}else tile(1+i,10,96);
-    }
-    text(1,9,"PATTERNS");number(12,9,n);text(14,9,"/08");
-    text(1,12,"78 PCM + START");
-    text(1,14,"128K SAVE 512K ROM");
-    text(1,17,"B:SETTINGS");
-}
 static void popup(uint8_t c){
     uint8_t i,y,n=counts[nav],start=nav==5||nav==4?4:5;
     const char *s;
     if(nav==5){proarg=has_slide()?1:removable()?2:0;run(22,140+c);return;}
-    if(nav==12&&memory_view){if(memory_view==2)run(26,31+c);else show_memory(c);return;}
+    if(nav==12&&memory_view){if(memory_view==2)run(26,31+c);else run(34,4+c);return;}
     if(!c){
         memset(screen+60,0,300);if(nav!=12){text(2,3,heads[nav]);tile(18,3,5);}
 
@@ -618,7 +603,7 @@ extern uint8_t confirm_yes,confirm_target;
 static void draw_confirm(void){
     run(24,34);text(3,5,confirm_action==1?"OVERWRITE SONG?":confirm_action==2?"DISCARD CHANGES?":confirm_action==3?"REPLACE SONG?":confirm_action==5?"REPLACE DRUMS?":"REPLACE PATTERN?");
     if(confirm_action==1||confirm_action==2){text(3,7,"SLOT");number(9,7,confirm_target+1);}
-    if(confirm_action>=4){text(3,7,"PATTERN");number(12,7,confirm_target+1);}
+    if(confirm_action>=4){text(3,7,"PATTERN");number(12,7,confirm_target+1+8*bank38);}
     text(4,10,"CANCEL");text(4,12,"YES  CONTINUE");text(2,confirm_yes?12:10,">");
     text(0,16,"A:CONFIRM B:CANCEL");text(0,17,PAD_UD ":CHOOSE");
 }

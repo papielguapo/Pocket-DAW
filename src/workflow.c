@@ -11,6 +11,8 @@ extern uint8_t undo_was_dirty,redo_was_dirty;
 // Two stacks share the unused upper halves of save banks 5..14.
 // Never use the header itself, even as a temporary marker.
 static uint8_t vacant(uint8_t bank){
+    extern uint8_t media38;
+    if(media38==1)return 0;
 #ifdef STREAM38_TEST
     // v10 owns both working pages (5/6) and all pool sectors (7..14).
     // Only the dedicated undo and redo snapshots remain available here.

@@ -87,6 +87,9 @@ static void play_frame(Mix *mix){
     rate=((m[0]>>3)&1)|((m[1]>>2)&2)|((flags>>5)&4);
     t=at_phase(morph_age,rate>4?4:rate,(flags>>2)&3,(flags>>4)&7,a+1);
     PRO_BANK(3);
+    // A late tick must not skip an intermediate linear one-shot frame.
+    // Other shapes have intentional jumps. Loops stay synced to the clock.
+    if((flags&0x7c)==8 && t>morph_last+1)t=morph_last+1;
     if(t==morph_last||end>=11)return;
     interpolate(morph_buffer,project.user_wave,end,t,drive);
     // Keep all interpolation, bank switches and pointer setup outside

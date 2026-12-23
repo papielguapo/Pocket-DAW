@@ -135,6 +135,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      if(ch<2){write(p+16*ch+j,37);write(p+512+16*ch+j,4);}
    }
    const probe=process.argv.includes("--pcm-probe");
+   let peakDelta=0,deltaEnergy=0;
    if(probe)for(const voice of [0,1,3])M._set_audio_channel_mute(e,voice,1);
    const pattern=()=>Buffer.from(Array.from({length:1143},(_,i)=>read(p+i))),before=pattern();
    go("down",ch);press("left");check("tab",12);check("staff",ch);
@@ -160,6 +161,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
            const a=M._get_audio_buffer_ptr(e),buf=M.HEAPU8;blocks++;
            for(let j=a;j<a+4096;j+=2){
              const pair=buf[j]+(buf[j+1]<<8);
+             if(probe&&phase==="probe"){
+               const delta=Math.max(Math.abs(buf[j]-(sample&255)),Math.abs(buf[j+1]-(sample>>8)));
+               peakDelta=Math.max(peakDelta,delta);deltaEnergy+=delta*delta;
+             }
              flat=sample===pair?flat+1:0;maxFlat=Math.max(maxFlat,flat);sample=pair;
            }
          }
@@ -191,10 +196,14 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      for(let i=0;i<32;i++){
        for(const key of ["right","left"]){
          if(idle)listen(32);else tap(key);
+         // This fixture plays PCM on channel 2 only. The scope reads all
+         // four blocks, including the silent ones, after every retrigger.
+         for(const v of [0,1,3])for(let j=0;j<16;j++)
+           assert.equal(read(symbols._pcm_blocks+16*v+j),0x88,"stale PCM "+v+"/"+j);
          expectText(16,10,!idle&&key==="right"?"01":"00");
        }
      }
-     console.log(JSON.stringify({model:process.argv[2],idle,blocks,steps,skips,late,longest,maxOff,flatMs:+(maxFlat/44.1).toFixed(2)}));
+     console.log(JSON.stringify({model:process.argv[2],idle,blocks,steps,skips,late,longest,maxOff,peakDelta,rmsDelta:Math.sqrt(deltaEnergy/(blocks*2048)),flatMs:+(maxFlat/44.1).toFixed(2)}));
      assert(blocks>700&&steps>330&&skips===0&&maxOff<=2&&maxFlat<44.1*(dmg?45:28));
      console.log("PASS isolated PCM");return;
    }
@@ -957,11 +966,18 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      }
      const seq=[],unique=new Set();
      for(let i=0;i<200;i++){
-       frames(1);const t=read(symbols._morph_last);unique.add(t);if(seq.at(-1)!==t)seq.push(t);
+       if(id!=="once"){frames(1);const t=read(symbols._morph_last);unique.add(t);if(seq.at(-1)!==t)seq.push(t);continue;}
+       // Monitor each upload even when two transitions fit in one video frame.
+       const end=M._emulator_get_ticks_f64(e)+70224;
+       while(M._emulator_get_ticks_f64(e)<end){
+         const ev=M._emulator_run_until_f64(e,Math.min(end,M._emulator_get_ticks_f64(e)+1024));
+         assert(!(ev&24));
+         const t=read(symbols._morph_last);unique.add(t);if(seq.at(-1)!==t)seq.push(t);
+       }
      }
      console.log("morph",seq.slice(0,35).join(","));
      assert.equal(unique.size,16);
-     if(id==="once")assert(seq.length<40&&seq.includes(15));
+     if(id==="once")assert(seq.length<40&&seq.includes(15)&&seq.every((v,i)=>!i||v===0||v===seq[i-1]+1));
      if(id==="bounce")assert(seq.join(",").includes("13,14,15,14,13"));
      if(id==="reverse")assert(seq.join(",").includes("15,14,13,12"));
      if(id==="cycle")assert(seq.join(",").includes("13,14,15,0,1"));

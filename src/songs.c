@@ -338,8 +338,8 @@ static void upload_chart(void){
     if(!env&&!x){run(1,0);set_bkg_data(218,6,wave_plot+1440);}
     while(x<end){
         run(1,0);
-        // Yield after the first ENV strip on DMG. Resume from osc_tail.
-        if(x>=(env&&_cpu!=CGB_TYPE?5:30)&&input_read!=input_write){
+        // Yield after the first OSC or ENV strip. Resume from osc_tail.
+        if(x>=n&&input_read!=input_write){
             uint8_t keys=input_keys[input_read];
             if(keys==J_RIGHT||keys==J_LEFT){osc_tail=x;return;}
         }
@@ -436,7 +436,7 @@ plot:
     }
     // A single 108-tile VRAM transfer can span multiple step boundaries.
     // Transfer a third of a row at a time during playback, never from the timer ISR.
-    if(refresh&&_cpu!=CGB_TYPE){upload_chart();return;}
+    if(refresh){upload_chart();return;}
     if(playing&&!rack_preview){
         column=wave_plot;
         for(x=128;x<236;x+=6){

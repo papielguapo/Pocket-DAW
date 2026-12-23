@@ -392,6 +392,33 @@ static void pcm_mix(void) __naked {
         ret
     __endasm;
 }
+// SDCC sm83 passes dst in DE. Keep inactive voices neutral for the
+// mixer, scope and retrigger history without three libc fills per solo tick.
+static void pcm_neutral(uint8_t *dst) __naked {
+    dst;
+    __asm
+        ld h,d
+        ld l,e
+        ld a,#0x88
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl+),a
+        ld (hl),a
+        ret
+    __endasm;
+}
 void pcm_tick(void) {
     uint8_t i,ch,a,b,any=0,fraction;
     uint16_t position,stride,size,position_start;
@@ -422,7 +449,7 @@ void pcm_tick(void) {
         goto play_block;
     }
     for(ch=0;ch<4;++ch) {
-        if(!pcm_active[ch]) { memset(pcm_blocks[ch],0x88,16); continue; }
+        if(!pcm_active[ch]) { pcm_neutral(pcm_blocks[ch]); continue; }
         uint8_t last=pcm_blocks[ch][15]&15;
         position_start=position=pcm_position[ch];fraction=pcm_fraction[ch];stride=pcm_stride[ch];
         // SDCC may call its multiply helper in the mirrored ROM tail.

@@ -1,6 +1,7 @@
 """Run headless CGB and DMG checks without writing over the guide captures."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import hashlib
 import os
 import subprocess
 import tempfile
@@ -324,12 +325,21 @@ def run(case):
     return passed
 
 
+def fingerprint():
+    return tuple(hashlib.sha256((ROOT / "build" / name).read_bytes()).digest()
+                 for name in ("pocket-daw.gb", "pocket-daw.noi", "main.lst"))
+
+
 if __name__ == "__main__":
+    initial = fingerprint()
+    print("ROM SHA256", initial[0].hex(), flush=True)
     with ThreadPoolExecutor(max_workers=5) as pool:
         jobs = [(model, case) for case in CASES for model in ("cgb","dmg")]
         bands = [("dmg", "dmgBands")] + [
             ("dmg", f"dmgBands --long --bpm={bpm}") for bpm in (123, 199, 240)
         ]
         results = list(pool.map(run, bands + jobs))
+    if fingerprint() != initial:
+        raise SystemExit("Build changed during tests. Discard these results and rerun.")
     print(f"{sum(results)}/{len(results)} passed")
     raise SystemExit(0 if all(results) else 1)

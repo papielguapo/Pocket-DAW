@@ -58,7 +58,8 @@ int8_t key_preview;
 static int8_t delta;
 static uint8_t shifting,limit;
 static uint8_t target_mode;
-int8_t degree_shift[12];
+// HRAM after PCM controls (FFB0-FFCF). All 12 entries are set before preview.
+__at (0xFFD0) int8_t degree_shift[12];
 uint8_t degree_preview;
 static void degrees(void){
     static const uint16_t masks[]={4095,0x5ad,0xab5,0x4a9,0x9ad,0x5ab,0x5b3};

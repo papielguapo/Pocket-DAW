@@ -159,6 +159,44 @@ static void table_view(void){
     text(1,14,"01-04 IN MOD TABLE");
     text(1,15,"SEL:VOICE A:SET");text(1,16,PAD_UD ":ROW " PAD_LR ":EDIT");
 }
+
+uint8_t is_noise(uint8_t kind);
+static void slice_input(uint8_t e,int8_t dx,int8_t dy){
+    uint8_t k=rowId,div=group,id=noteId,old;
+    if(dy){
+        do{k=move(k,dy,6);}while(k==4&&is_noise(4));
+        rowId=k;noteId=0;
+    }
+    if(dx){group=move(div,dx,3);noteId=0;}
+    if(e&J_SELECT)noteId=move(id,1,4<<div);
+    if(e&J_A){
+        if(k&&is_noise(k))return;
+        PRO_BANK(1);SLICE_ROW=k;SLICE_DIV=div;PRO_BANK(3);
+        mark_changed();
+    }
+    if((e&(J_A|J_SELECT))&&rowId&&!playing&&!is_noise(rowId)){
+        silence();old=playing_mod;playing_mod=25+noteId;preview_time=clock_read();
+        rack_fire(rowId);playing_mod=old;
+    }
+}
+static void slice_view(void){
+    uint8_t k=rowId,n=4<<group,i,x,stored,div;
+    PRO_BANK(1);stored=SLICE_ROW;div=SLICE_DIV;PRO_BANK(3);
+    text(1,2,"WAV");text(6,2,k?lanes[k+3]:"OFF");
+    if(k==stored&&(!k||div==group))text(16,2,"SET");
+    if(k){
+        text(1,4,"SLICES");number(9,4,n);text(12,4,"CUT");number(16,4,noteId+1);
+        for(i=0;i<16;i++){
+            x=i>> (2-group);
+            tile(i+2,6,x==noteId?97:x&1?105:96);
+            if(x==noteId)tile(i+2,7,97);
+        }
+        text(1,9,"PIANO KEY");number(14,9,25+noteId);
+        text(1,11,"25 = FIRST SLICE");
+    }else text(1,7,"A:DISABLE SLICING");
+    text(1,14,"A:SET / AUDITION");text(1,15,"SEL:NEXT SLICE");
+    text(1,16,PAD_UD ":WAV " PAD_LR ":DIVIDE");
+}
 static void tools(uint8_t op){
     uint8_t e=proedges,i;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
@@ -170,11 +208,13 @@ static void tools(uint8_t op){
         if(!pageId){
             if(e&J_SELECT){section=0;choice=0;return;}
             item=move(item,dy,4);
-            if(e&J_A){pageId=item+1;group=col=noteId=0;rowId=track<3?track:0;sel=pattern;isScene=0;}
+            if(e&J_A){pageId=item+1;group=col=noteId=0;rowId=track<3?track:0;sel=pattern;isScene=0;
+                if(pageId==4){uint8_t k,d;PRO_BANK(1);k=SLICE_ROW;d=SLICE_DIV;PRO_BANK(3);rowId=k;group=d;}
+            }
         }else if(pageId==1)pads(e,dx,dy);
         else if(pageId==2)groove(e,dx,dy);
         else if(pageId==3)table_input(e,dx,dy);
-        // edit hooks
+        else if(pageId==4)slice_input(e,dx,dy);
         return;
     }
     if(op==2){
@@ -183,7 +223,7 @@ static void tools(uint8_t op){
         else if(pageId==1)for(i=0;i<8;i++)memset(attributes+81+(i&1)*10+40*(i>>1),(sel&7)==i?9:2+(i>>1),8);
         else if(pageId==2)memset(attributes+100+60*col,9,20);
         else if(pageId==3)memset(attributes+140+20*col,9,20);
-        // color hooks
+        else if(pageId==4)memset(attributes+120,1,40);
         return;
     }
     text(1,0,pageId?titles[pageId-1]:"PRODUCTION");
@@ -194,7 +234,7 @@ static void tools(uint8_t op){
     }else if(pageId==1)draw_pads();
     else if(pageId==2)groove_view();
     else if(pageId==3)table_view();
-    // draw hooks
+    else if(pageId==4)slice_view();
     text(1,17,"B:BACK START:PLAY");
 }
 uint8_t production(uint8_t op){

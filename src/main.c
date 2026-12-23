@@ -471,6 +471,17 @@ void pcm_tick(void) {
             if(reversed[ch])source+=size-1-skip;else source+=skip;
             if(gate_shift[ch])size>>=gate_shift[ch];
             size-=skip;
+            if(ch==3&&SLICE_KEY){
+                uint16_t span=size>>(SLICE_KEY>>4),offset=0;
+                uint8_t key=SLICE_KEY&15;
+                if(span){
+                    // Slot samples are packed in bytes. Partition before
+                    // decoding to keep reverse and retriggers in the slice.
+                    i=key;while(i--)offset+=span;
+                    if(reversed[ch])source-=offset;else source+=offset;
+                    size=key==((1<<(SLICE_KEY>>4))-1)?size-offset:span;
+                }
+            }
         }
         if(ch==2&&cross_mix==4){
             *(volatile uint8_t *)0x2000=bus;
@@ -791,7 +802,7 @@ const char *kit_name(uint8_t kind){
 void set_sample(uint8_t voice,uint8_t kind){
     uint8_t variant=kind==6?0:project.song[8+kind];
     trim_start[voice]=gate_shift[voice]=reversed[voice]=0;
-    if(voice==3){drum_fades=drum_sat=0;kind=rack_voice(kind);}
+    if(voice==3){SLICE_KEY=0;drum_fades=drum_sat=0;kind=rack_voice(kind);}
     pcm_kind[voice]=kind;
     if(!variant){
         pcm_bank[voice]=2;pcm_index[voice]=0x4008+6*(kind+(_cpu==CGB_TYPE?0:7));
@@ -1037,7 +1048,13 @@ void rack_fire(uint8_t kind){
     CRITICAL {reps[voice]=0;pcm_active[voice]=0;}
     borrowed[voice]=1;set_sample(voice,kind);
     pcm_position[voice]=0;pcm_fraction[voice]=0;
-    pcm_stride[voice]=pcm_drum_tuning[mod_note(playing_mod)-1];
+    if(voice==3){
+        uint8_t div;
+        PRO_BANK(1);div=SLICE_DIV;
+        if(SLICE_ROW==kind&&div<3)SLICE_KEY=((div+2)<<4)|((mod_note(playing_mod)-25)&((4<<div)-1));
+        PRO_BANK(3);
+    }
+    pcm_stride[voice]=pcm_drum_tuning[voice==3&&SLICE_KEY?24:mod_note(playing_mod)-1];
     pcm_gain[voice]=vol<<4;
     if(kind)run(22,kind);
     CRITICAL {

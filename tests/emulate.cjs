@@ -867,6 +867,26 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    press("A");finishSetup();
    selectThenB();check("nav",25);
+   if(id==="studio26"){
+     go("select",2);expectText(1,0,"PRODUCTION");snap("production26");
+     press("A");expectText(1,0,"PERFORMANCE PADS");press("right");press("A");
+     check("playing",1);check("pattern",1);press("right");press("A");snap("pads26");
+     frames(200);check("pattern",2);press("start");check("playing",0);
+     press("B");press("down");press("A");expectText(1,0,"GROOVE DESIGNER");
+     go("right",5);press("select");go("right",3);snap("groove26");
+     press("B");press("down");press("A");expectText(1,0,"ADV TABLES");
+     press("A");go("down",2);press("right");press("down");press("right");snap("tables26");
+     press("B");press("down");press("A");expectText(1,0,"SAMPLE SLICER");
+     press("down");press("right");press("A");press("select");press("select");snap("slicer26");
+     const settings=()=>{write(0x4000,1);const t=Array.from({length:28},(_,i)=>read(0xa7c0+i));write(0x4000,3);return t;};
+     let t=settings();assert.equal(t[0],53);assert.equal(t[13],1);assert.equal(t[14],5);assert.equal(t[26],1);assert.equal(t[27],1);
+     go("B",3);check("nav",0);
+     write(0x4000,0);write(0xa000,0);write(0x4000,3);
+     bar(5);press("down");press("A");check("message",1);
+     write(0x4000,1);write(0xa7c0,0);write(0x4000,3);
+     press("down");press("A");check("nav",22);press("A");check("message",2);
+     assert.deepEqual(settings(),t);console.log("PASS production controls and SRAM recall");return;
+   }
    if(id==="edit15"){
      go("up",2);press("A");go("A",2);
      write(p+32,25);write(p+544,16);

@@ -575,9 +575,8 @@ static void draw_name(void){
     text(1,15,"<:DELETE +:DONE");text(0,16,"A:TYPE B:CANCEL");text(0,17,"START:DONE");
 }
 extern uint8_t confirm_yes,confirm_target;
-void panel(void);
 static void draw_confirm(void){
-    panel();text(3,5,confirm_action==1?"OVERWRITE SONG?":confirm_action==2?"DISCARD CHANGES?":confirm_action==3?"REPLACE SONG?":confirm_action==5?"REPLACE DRUMS?":"REPLACE PATTERN?");
+    run(24,34);text(3,5,confirm_action==1?"OVERWRITE SONG?":confirm_action==2?"DISCARD CHANGES?":confirm_action==3?"REPLACE SONG?":confirm_action==5?"REPLACE DRUMS?":"REPLACE PATTERN?");
     if(confirm_action==1||confirm_action==2){text(3,7,"SLOT");number(9,7,confirm_target+1);}
     if(confirm_action>=4){text(3,7,"PATTERN");number(12,7,confirm_target+1);}
     text(4,10,"CANCEL");text(4,12,"YES  CONTINUE");text(2,confirm_yes?12:10,">");

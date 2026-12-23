@@ -98,11 +98,11 @@ static void groove(uint8_t e,int8_t dx,int8_t dy){
     if(dy){rowId=move(rowId,dy,13);if(rowId==3)rowId=move(rowId,dy,13);}
     if(e&J_SELECT)col^=1;
     if(dx||(e&J_A)){
-        k=rowId;
+        uint8_t field=col; k=rowId;
         PRO_BANK(1);
         v=GROOVE(k);
         if(e&J_A)v=0;
-        else if(col)v=(v&15)|(move(v>>4,dx,16)<<4);
+        else if(field)v=(v&15)|(move(v>>4,dx,16)<<4);
         else v=(v&240)|move(v&15,dx,16);
         GROOVE(k)=v;PRO_BANK(3);mark_changed();
     }
@@ -121,17 +121,17 @@ static void groove_view(void){
 }
 
 static void table_input(uint8_t e,int8_t dx,int8_t dy){
-    uint8_t c=rowId,mask=1<<c,shift,v;
+    uint8_t c=rowId,mask=1<<c,shift,v,field,index=noteId;
     if(e&J_SELECT){rowId=move(rowId,1,3);return;}
-    col=move(col,dy,6);
+    field=col=move(col,dy,6);
     if(col==1){noteId=move(noteId,dx,4);return;}
     if(!dx&&!(e&J_A))return;
     if(c==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8)return;
     PRO_BANK(1);
-    if(!col)LONG_SEQ^=mask;
+    if(!field)LONG_SEQ^=mask;
     else{
-        shift=(col-2)*2;v=TSTEP(c,noteId);
-        TSTEP(c,noteId)=(v&~(3u<<shift))|(move((v>>shift)&3,dx?dx:1,4)<<shift);
+        shift=(field-2)*2;v=TSTEP(c,index);
+        TSTEP(c,index)=(v&~(3u<<shift))|(move((v>>shift)&3,dx?dx:1,4)<<shift);
         LONG_SEQ|=mask;
     }
     ACTIVE_TABLES=LONG_SEQ&7;PRO_BANK(3);mark_changed();
@@ -141,8 +141,8 @@ static void table_view(void){
     static const char *const panText[]={"BASE","LEFT","RIGHT","CENTER"};
     static const char *const volumes[]={"FULL","HALF","1/4","CUT"};
     static const char *const pitches[]={"+00","+03","+07","+12"};
-    uint8_t i,x,v,mask=1<<rowId,seq[4];
-    PRO_BANK(1);memcpy(seq,PROD+14+4*rowId,4);PRO_BANK(3);
+    uint8_t i,x,v,c=rowId,mask=1<<rowId,seq[4];
+    PRO_BANK(1);memcpy(seq,PROD+14+4*c,4);PRO_BANK(3);
     text(1,2,lanes[rowId]);text(8,2,"STEPS 05-08");
     if(rowId==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8){
         text(1,6,"USE NATIVE BASS");text(1,15,"SEL:VOICE");return;
@@ -176,7 +176,14 @@ static void slice_input(uint8_t e,int8_t dx,int8_t dy){
     }
     if((e&(J_A|J_SELECT))&&rowId&&!playing&&!is_noise(rowId)){
         silence();old=playing_mod;playing_mod=25+noteId;preview_time=clock_read();
-        rack_fire(rowId);playing_mod=old;
+        {
+            uint8_t priorRow,priorDiv;
+            PRO_BANK(1);priorRow=SLICE_ROW;priorDiv=SLICE_DIV;
+            SLICE_ROW=k;SLICE_DIV=div;PRO_BANK(3);
+            rack_fire(k);
+            PRO_BANK(1);SLICE_ROW=priorRow;SLICE_DIV=priorDiv;PRO_BANK(3);
+        }
+        playing_mod=old;
     }
 }
 static void slice_view(void){
@@ -192,7 +199,7 @@ static void slice_view(void){
             if(x==noteId)tile(i+2,7,97);
         }
         text(1,9,"PIANO KEY");number(14,9,25+noteId);
-        text(1,11,"25 = FIRST SLICE");
+        text(1,11,"25 FIRST SLICE");
     }else text(1,7,"A:DISABLE SLICING");
     text(1,14,"A:SET / AUDITION");text(1,15,"SEL:NEXT SLICE");
     text(1,16,PAD_UD ":WAV " PAD_LR ":DIVIDE");

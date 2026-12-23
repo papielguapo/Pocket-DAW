@@ -241,6 +241,7 @@ producer13 wave
 producer13 wavepro
 producer13 patch15
 producer13 edit15
+producer13 studio26
 producer13 cycle
 producer13 bounce
 producer13 once

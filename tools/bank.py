@@ -168,6 +168,8 @@ def sym(name):
 start=sym('__divsuchar')
 assert sym('_main') < start
 assert sym('_kit_labels')+48<=0x4000, 'Drum names must be readable from all banks'
+for name in ('_slot_occupied','_ask_confirm','_request_save','_rack_fire','_transport','_silence','_clock_read','_is_noise','_mark_changed'):
+    assert sym(name)<0x4000, name+' is outside fixed ROM'
 assert sym('_rack_hidden')<0x4000, 'rack_hidden must be callable from all banks'
 assert sym('_band_lcd') < 0x4000 and data[0x48:0x4b] == struct.pack('<BH',0xc3,sym('_band_lcd')), 'DMG STAT must vector directly to fixed ROM during PCM'
 assert sym('_sample_input') < 0x4000, 'VBlank input must stay in fixed ROM'

@@ -1,8 +1,21 @@
 # Pocket DAW Simple
 
+## RC26 · Production tools
+
+From Channel Rack hold SELECT, tap B and release both buttons to open CREATE. Tap SELECT twice to reach PRODUCTION. Choose with Up/Down and press A. B returns one level. START toggles playback.
+
+* **Performance Pads** — Move across the eight patterns with the D-pad. SELECT switches between patterns and song scenes. A starts the selection when stopped. During playback A queues a change at the next boundary. Tap A on the queued pad again to cancel.
+* **Groove Designer** — Up/Down selects a voice or drum lane. SELECT switches between delay and swing. Left/Right changes the offset in 1/32 of a step. Delay applies to every hit. Swing adds delay to alternating hits. A clears both values on this lane. Only positive offsets are supported.
+* **Advanced Tables** — Use MOD TABLE for steps 01–04. In ADV TABLES select PU1, PU2 or native WAV with SELECT. Use Up/Down to pick a field and Left/Right to edit steps 05–08. Each step combines shape, pan, level and a pitch offset of 0, 3, 7 or 12 semitones. The extension follows the voice across the song. Disable it for the original four-step sequence.
+* **Sample Slicer** — Choose one WAV drum lane with Up/Down and divide its sample into 4, 8 or 16 equal slices with Left/Right. Stop playback to audition. SELECT cycles through cuts. A applies the configuration. In that lane's Piano Roll key 25 triggers the first slice, 26 the second and so on. The mapping repeats. Select OFF and press A to clear it. This shares the hardware WAV channel with bass.
+
+### Save compatibility
+
+Use the RC26 Studio build with the 1 MiB ROM. Keep a backup of your .sav before trying another version. The v9 song layout and 17 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
+
 ## RC15 · Editing during playback
 
-**Get to the creative tools.** From Channel Rack, hold SELECT and tap B. Tap SELECT in CREATE to jump to Drum Kits, Instruments, Riff Machine, Wave Synth and Mod Table. Tap SELECT again to return to the top. Inside Wave Synth, SELECT still changes tabs.
+**Get to the creative tools.** From Channel Rack, hold SELECT and tap B. Tap SELECT in CREATE to jump to Drum Kits, Instruments, Riff Machine, Wave Synth and Mod Table. Tap SELECT again for PRODUCTION, then once more to return to the top. Inside Wave Synth, SELECT still changes tabs.
 
 | Creative tools | Restored Bass settings | Editing during playback |
 |---|---|---|
@@ -1199,7 +1212,7 @@ Use **Ctrl+O** and **Ctrl+S** to open and export. They act on the save in Songs 
 
 ### Export WAV stems on Windows
 
-Open the matching 512 KiB ROM in Samples. In **F3 Convert**, choose the slot, click **Export 5 WAV Files**, select a .sav or .pdaw and name a new folder. Wait for the completion message before closing Studio. This function requires Node.js under Program Files. The emulator and its license are embedded in the EXE.
+Open the matching 1 MiB ROM in Samples. In **F3 Convert**, choose the slot, click **Export 5 WAV Files**, select a .sav or .pdaw and name a new folder. Wait for the completion message before closing Studio. This function requires Node.js under Program Files. The emulator and its license are embedded in the EXE.
 
 Studio plays one song cycle through the bundled CGB emulator and writes Mix, PU1, PU2, WAV and NOI as synchronized 44.1 kHz 16-bit stereo WAVs. Use the mix or the four stems, not all five simultaneously. These are hardware voices. A sample kick and a WAV bass may share a stem. All five passes run locally against a temporary copy. Use the ROM from this release or a sample-patched copy with the same memory layout.
 
@@ -1219,7 +1232,7 @@ Tested with an FL Studio 26.2.1 resave and the local fixture suite. The bridge r
 
 On Android or iPhone, download the ROM above, open the mobile player and use **Proyectos → Abrir ROM .gb** to select the downloaded or patched build. Export a save before changing ROMs or clearing browser data. The bundled player ROM may differ from this branch.
 
-This build uses a **512 KiB MBC5 ROM with 128 KiB battery-backed SRAM**. Use an emulator or cartridge with matching save support. Color and monochrome screenshots come from emulation. Real DMG, CGB and link hardware still need verification.
+This build uses a **1 MiB MBC5 ROM with 128 KiB battery-backed SRAM**. Use an emulator or cartridge with matching save support. Color and monochrome screenshots come from emulation. Real DMG, CGB and link hardware still need verification.
 
 ### Build from source
 

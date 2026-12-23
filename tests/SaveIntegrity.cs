@@ -127,6 +127,17 @@ partial class Kit {
     }
     public static void CheckSaveIntegrity(){
         var p=SaveFixture();
+        var extended=new byte[p.Length+ProdSize];
+        Array.Copy(p,extended,p.Length);int o=p.Length;
+        extended[o]=0xb6;extended[o+2]=p[4];extended[o+3]=p[5];
+        extended[o+4]=53;extended[o+30]=1;extended[o+31]=1;
+        int h=83;
+        for(int i=4;i<32;i++)h=(((h<<1)|(h>>7))^extended[o+i])&255;
+        extended[o+1]=(byte)h;
+        var store=new byte[ArchiveSize];
+        for(int i=0;i<20;i++)TransferSong(store,i,extended);
+        for(int i=0;i<20;i++)RequireSave(TransferSong(store,i,null).SequenceEqual(extended),"production slot "+i);
+        extended[o+5]^=1;RejectSave(()=>TransferSong(store,0,extended),"production checksum");
         TestSaveBounds(p);TestTrailers(p);TestFlTitles(p);TestCopyFiles(p);
         Console.WriteLine("PASS Studio copy safety, v9 bounds, partial slots, DR/DS fallback, FL titles and SML1");
     }

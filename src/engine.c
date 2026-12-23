@@ -160,11 +160,10 @@ static uint16_t event_bit(uint8_t p,uint8_t ch){
     if(slowed(p,ch))return (play_step&1)?0:1u<<(play_step>>1);
     return 1u<<play_step;
 }
-static void mix_step(void){
-    uint8_t i,ch,p,v,a,b=0,h,src[4],speed,at=0,kit_cached=0;
+static void mix_step(const uint8_t *src){
+    uint8_t i,ch,p,v,a,b=0,h,speed,at=0,kit_cached=0;
     const uint8_t *velocity=0;
     uint8_t kit_human=0;
-    for(i=0;i<4;i++)src[i]=source_pat(i);
     PRO_BANK(4);
     speed=MIX->motionClock>>6;mod_enabled=0;
     for(i=0;i<3;i++){
@@ -174,8 +173,15 @@ static void mix_step(void){
     drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
-        ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i]&3;
-        v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]&15);
+        pan[i]=MIX->pan[i]&3;
+        if(MIX->mute[i]&3){levels[i]=0;continue;}
+        if(i>=4){
+            ch=3;p=src[3];v=project.inst[3].volume;
+        }else{
+            ch=i;p=src[i];v=i==3?project.inst[2].volume:project.inst[i].volume;
+        }
+        a=MIX->level[i]&15;
+        if(a!=15)v=gain(v,a);
         if(p<8&&v){
             if(i<4||!kit_cached){
                 at=slowed(p,ch)?play_step>>1:play_step;
@@ -192,15 +198,19 @@ static void mix_step(void){
                 if(a>16){
                     if(a<32&&(seed&64))v=0;
                     else v=gain(v,a&15);
-                }else if(a)v=gain(v,a-1);
+                }else if(a&&a!=16)v=gain(v,a-1);
             }
-            if(b)v=gain(v,b-1);
-            seed=seed*65+17;h=(seed>>5)&MIX->human;
+            if(b&&b<16)v=gain(v,b-1);
+            // Keep the generator aligned even on steps without humanization.
+            seed=seed*65+17;
+            if(!MIX->human&&!kit_human)goto output;
+            h=(seed>>5)&MIX->human;
             if(i>=4&&kit_human&&v>2&&seed<192)v-=seed>>6;
             if(v>h)v-=h;
         }
+output:
         if(solo&&solo!=(i==3?3:ch+1))v=0;
-        levels[i]=gain(v,master);
+        levels[i]=master>=15?v:gain(v,master);
     }
     PRO_BANK(3);EX[0x1f44]=speed;
 }
@@ -239,8 +249,16 @@ static void finish_handoff(void){
         }
     }
 }
+// Keep the meter pointer out of the sequencer's large stack frame.
+static void decay_peaks(void){
+    uint8_t *p=peaks,n=13;
+    do{
+        uint8_t v=*p;
+        *p++=v>3?v-3:0;
+    }while(--n);
+}
 void play_bank(void) {
-    uint8_t i,slow,pos,half=1920/project.bpm;
+    uint8_t src[4],i,slow,pos,half=1920/project.bpm;
     if(live==3)return;
     if(live==5){silence();step_limit=15360;return;}
     if(dj_next&&launch_grid&&(launch_grid==3||!(play_step&(launch_grid==1?7:3)))){
@@ -251,8 +269,12 @@ void play_bank(void) {
     if(nav==27)run(20,5);
     if(!remaining[2])native_hold=0;
     if(!pcm_active[2]||remaining[2]<=1)cross_target=cross_mix=0;
-    mix_step();if(linkmode==2)link_note(3,0);if(live==4)step_limit<<=1;
-    for(i=0;i<13;i++)peaks[i]=peaks[i]>3?peaks[i]-3:0;
+    // Resolve the arrangement once, after any queued scene change.
+    src[0]=source_pat(0);
+    if(song_mode){for(i=1;i<4;i++)src[i]=source_pat(i);}
+    else src[1]=src[2]=src[3]=src[0];
+    mix_step(src);if(linkmode==2)link_note(3,0);if(live==4)step_limit<<=1;
+    decay_peaks();
     if(_cpu!=CGB_TYPE)half=(half+2)>>2;
     duration=half*2;
     for(i=0;i<5;i++)reps[i]=0;
@@ -260,7 +282,7 @@ void play_bank(void) {
     for(i=0;i<4;++i) {
         if(!i&&PU_LOCK){remaining[0]=0;env_active&=254;continue;}
         if(remaining[i]) { --remaining[i]; if(!remaining[i]){link_note(i,0);if(env_active&(1<<i))run(12,i+5);else channel_off(i);} }
-        play_pattern=source_pat(i);
+        play_pattern=src[i];
         if(play_pattern==15){link_note(i,0);env_active&=~(1<<i);channel_off(i);remaining[i]=0;continue;}
         slow=slowed(play_pattern,i);
         if(slow&&(play_step&1))continue;
@@ -305,7 +327,7 @@ void play_bank(void) {
         }
     }
     {
-        uint8_t p=source_pat(3);
+        uint8_t p=src[3];
         uint16_t bit=event_bit(p,3);
         pos=slowed(p,3)?play_step>>1:play_step;
         hit_count=noise_choice_live=0;
@@ -316,7 +338,7 @@ void play_bank(void) {
             }
             if(live==2)playing_mod|=192;groove_hit(i,p,pos);}playing_mod=0;
         finish_handoff();
-        p=source_pat(2);bit=event_bit(p,2);
+        p=src[2];bit=event_bit(p,2);
         if(p<8){
             if(project.fx[p][1]&bit)for(i=0;i<4;i++)if(pcm_active[i]&&pcm_kind[i]==0&&pcm_stride[i]<32000){
                 slide_voice=i;slide_delta=pcm_stride[i]>>(_cpu==CGB_TYPE?5:3);
@@ -339,13 +361,13 @@ void play_bank(void) {
             }
             if(project.fx[p][2]&bit)cut_wait=half;
         }
-        p=source_pat(3);bit=event_bit(p,3);
+        p=src[3];bit=event_bit(p,3);
         if(p<8&&(project.fx[p][0]&bit)&&!(project.muted&8)&&project.inst[3].volume){rack_fire(6);roll_wait=half;}
         if(p<8&&!(noise_choice_live==4))for(i=10;i>6;i--)if(levels[i+2]&&(project.hits[p][i-1]&bit)){playing_mod=LANE(p,i-1)[pos];if(live==2)playing_mod|=192;groove_hit(i-1,p,pos);playing_mod=0;break;}
     }
     if(linkmode==2){
         static const uint8_t drums[]={36,38,42,39,35,49,42,38,39,49};
-        uint8_t p=source_pat(3);
+        uint8_t p=src[3];
         if(p<8)for(i=0;i<10;i++)if((project.hits[p][i]&event_bit(p,3))&&levels[3+i]&&!(project.muted&(i?8:4))){link_note(3,drums[i]);break;}
     }
     gate_closed=0;

@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC33 · Playback while editing
+
+Each sequencer step resolves its pattern assignments after queued scene changes. The mixer skips redundant gain and humanization calculations while preserving the random sequence. Meter decay uses a single pass over all 13 channels.
+
+[RC33 measurements and limitations](RC33-CHECKS.md)
+
 ## RC32 · Envelope response
 
 During playback, the ADSR slider updates immediately and the plot follows after a short idle period tuned separately for DMG and GBC. On DMG with internal timing, the full envelope redraw starts in the first quarter of a step to leave time before the next note. Controls and save format are unchanged.

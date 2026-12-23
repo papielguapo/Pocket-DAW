@@ -6,7 +6,7 @@ from itertools import product
 
 from edit_clock import INTERVALS
 
-limits = {"dmg": 90, "cgb": 80}
+limits = {"dmg": 75, "cgb": 60}
 controls = ("oscLevel", "adsr", "bassDrive")
 expected = set(product(limits, controls, INTERVALS))
 rows = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines() if line.strip()]

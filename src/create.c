@@ -219,7 +219,7 @@ static void input(void){
     if(e&J_B){if(section)section=alert=0;else nav=0;b_used=1;return;}
     if(e&J_START){transport();return;}
     if(!section){
-        if(e&J_SELECT){choice=choice<14?14:0;return;}
+        if(e&J_SELECT){if(choice<14)choice=14;else run(32,3);return;}
         if(dy)choice=wrap(choice,dy,19);
         if(d)target=wrap(target,d,8);
         if(!(e&J_A))return;
@@ -289,7 +289,7 @@ static void draw(uint8_t color){
     text(1,1,names[channel]);
     if(!section){
         for(i=0;i<10;i++){text(3,i+3,items[first+i]);tile(18,i+3,30);}
-        text(1,13,choice<14?"SEL:KITS RIFF WAV":"SEL:BACK TO TOP");tile(1,3+choice-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
+        text(1,13,choice<14?"SEL:KITS RIFF WAV":"SEL:PRODUCTION");tile(1,3+choice-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
     }else{
         if(!choice){
             text(2,4,"VARIATION");number(15,4,variant+1);text(2,6,"PART");text(12,6,modes[lead]);
@@ -327,5 +327,6 @@ void create_bank(uint8_t op){
     if(op==6){design_edit();return;}
 
     if(op==3){choice=section=alert=value=0;variant&=3;lead&=3;tone%=6;fxPick%=12;C[15]%=6;target=pattern;channel=track;base=37;seed=(uint8_t)clock_read();return;}
+    if(section==2){run(32,op);return;}
     if(!op)input();else draw(op==2);
 }

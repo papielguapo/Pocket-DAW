@@ -1058,7 +1058,8 @@ void transport(void) {
         link_send(playing?125:126);clockphase=0;
     }
     silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=transport_time(); play_step=0; song_pos=bar=0;EX[0x1e60]=0;
-    play_pattern=song_mode?project.song[0]:pattern;
+    if(nav==25&&EX[0x1ea3]==2&&EX[0x1eb0]==1&&EX[0x1eb5]&&song_mode&&EX[0x1eb3]<project.length)song_pos=EX[0x1eb3];
+    play_pattern=song_mode?project.song[song_pos]:pattern;
     if(playing) step_play();
     dirty=1;
 }

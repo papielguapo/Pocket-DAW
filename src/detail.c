@@ -345,7 +345,7 @@ static uint8_t estimate(void){
 static void setup(uint8_t op){
     static const char * const keys[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     static const char * const modes[]={"FREE","MINOR","MAJOR","PENTA","H.MIN","PHRYG","PH.DOM"};
-    static const char * const rows[]={"BPM","KEY","SCALE","GUIDE","SWING","TRANSPOSE","ADAPT SCALE"};
+    static const char * const rows[]={"BPM","KEY","SCALE","IN SCALE","SWING","TRANSPOSE","ADAPT SCALE"};
     static const uint8_t ys[]={3,5,7,9,11,13,14};
     uint8_t e=proedges,y=ys[choice],i,v;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;

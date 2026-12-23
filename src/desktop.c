@@ -219,7 +219,7 @@ static void menus(void){
     if(nav==12&&choice==7&&(e&J_A)){memory_view=2;run(26,30);return;}
     if(nav==12&&choice==6&&(dx||(e&J_A))){options^=8;PRO_BANK(15);EX[2]=options;PRO_BANK(3);return;}
     if(nav==12&&choice==5&&(dx||(e&J_A))){run(21,dx<0?4:3);return;}
-    if(nav==12&&choice==4&&dx)e|=J_A;
+    if(nav==12&&choice==4&&(dx||(e&J_A))){run(34,dx<0?19:20);return;}
     if(nav==12&&choice==3&&(dx||(e&J_A))){
         if(playing)transport();silence();
         link_reset((linkmode+6+(dx?dx:1))%6);run(11,11);return;
@@ -513,14 +513,14 @@ static void popup(uint8_t c){
             if(n<=6)y=5+2*i;else if(nav==12){if(choice==7&&!i)continue;if(choice!=7&&i==7)break;y=3+2*(i-(choice==7));}
             s=nav==3?home[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
-            if(nav==12){if(i==7)tile(17,y,30);else if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"BASIC":"FULL");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
+            if(nav==12){if(i==7)tile(17,y,30);else if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"EXPERT":options&128?"BEGINNER":"STANDARD");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
 
         if(nav==12){
             memset(screen+40,0,20);text(1,2,"SETTINGS");text(11,2,"SEL:RAM");
             text(19,choice==7?3:15,choice==7?PAD_UP:PAD_DOWN);
             text(1,16,choice==7?PAD_UD ":ROW   A:ABOUT":choice<3?PAD_UD ":ROW   A:TOGGLE":PAD_UD ":ROW    " PAD_LR ":SET");
-            text(1,17,"START:PLAY  B:BACK");
+            if(choice==4)run(34,21);else text(1,17,"START:PLAY  B:BACK");
         }else{
             text(1,16,nav==9?PAD_LR ":ADJUST":PAD_UD ":CHOOSE");text(1,17,"A:OPEN      B:BACK");
         }
@@ -590,7 +590,7 @@ void desktop(uint8_t op){
     if(op==4){transport_bar(0);transport_bar(1);return;}
     if(op==2)sync_transport_palette();
     if(!op){input();return;}
-    if(op==3){clear_views();memset(EX+0x1f5c,0,13);EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%20;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}
+    if(op==3){clear_views();memset(EX+0x1f5c,0,13);EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%20;options=EX[2];if((options&96)==96)options&=31;PRO_BANK(3);return;}
     if(nav==15){run(26,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){

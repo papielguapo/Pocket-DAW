@@ -2792,11 +2792,29 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    expectText(1,8,",");expectText(1,16,"=:CHANGE TOPIC");
    console.log("PASS D-pad icons on Settings");return;
  }
+ if(process.argv.includes("learnGuide")){
+   press("A");bar(7);go("down",4);press("left");expectText(10,11,"BEGINNER");
+   press("B");press("B");press("select");press("left");check("icon",8);
+   press("down");check("nav",46);expectText(2,14,"YOUR PATTERN");snap("beatLive");
+   press("B");check("nav",1);check("icon",8);press("A");check("nav",29);
+   expectText(0,15,"PICK A SOUND FIRST");snap("learnTip");
+   press("B");check("nav",1);check("icon",8);press("B");check("nav",0);
+   const kick=projectAddress+1119+2*4;
+   write(kick,1);write(kick+1,1);
+   press("select");press("left");check("icon",8);press("down");check("nav",46);
+   expectText(1,4,"ADD A SNARE");press("left");expectText(1,4,"ADD A KICK");
+   assert.equal(read(symbols._screen+302),97);assert.equal(read(symbols._screen+310),97);
+   assert.equal(read(symbols._screen+303),96);snap("beatLive");
+   press("B");check("nav",1);assert.equal(read(kick),1);assert.equal(read(kick+1),1);
+   console.log("PASS beginner pattern guide, return and contextual hint");return;
+ }
  if(process.argv.includes("guideMode")){
-   bar(7);go("down",4);expectText(10,11,"FULL");press("A");expectText(10,11,"BASIC");snap("guideBasic");
+   bar(7);go("down",4);expectText(10,11,"STANDARD");press("left");expectText(10,11,"BEGINNER");snap("guideBeginner");
+   press("down");press("right");press("left");press("up");expectText(10,11,"BEGINNER");
+   press("right");expectText(10,11,"STANDARD");press("A");expectText(10,11,"EXPERT");snap("guideBasic");
    press("B");press("B");go("down",3);press("right");press("A");check("page",7);expectText(3,14,"HI-HATS");snap("basicRows");
    press("select");press("left");check("icon",8);press("A");check("nav",29);expectText(1,2,"KICK");press("B");check("page",7);
-   console.log("PASS full/basic help and More");return;
+   console.log("PASS three guide modes, theme and More");return;
  }
  if(process.argv.includes("channels")){
    press("A");go("down",3);press("right");press("A");check("page",7);restoreLanes();press("right");press("left");
@@ -3077,7 +3095,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("first44")){
    check("nav",3);press("right");check("nav",46);expectText(1,0,"FIRST BEAT");snap("first44");
-   go("right",5);expectText(1,4,"SAVE YOUR SONG");press("A");check("nav",3);
+   press("right");expectText(1,4,"ADD A KICK");expectText(2,14,"EXAMPLE");snap("beatKick");go("right",6);expectText(1,4,"SAVE YOUR SONG");press("A");check("nav",3);
    press("A");press("select");check("nav",1);press("left");check("icon",8);press("down");check("nav",46);press("B");check("nav",1);check("icon",8);press("B");check("nav",0);
    console.log("PASS first44");return;
  }

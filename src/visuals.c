@@ -279,7 +279,7 @@ void visuals(uint8_t op){
     if(op>=30){help_panel(op);return;}
     if(op>=6){monitor_view(op);return;}
     if(op>=3){
-        options=(options&31)|((((options>>5)+(op==3?1:2))%3)<<5);
+        options=(options&159)|(((((options>>5)&3)+(op==3?1:2))%3)<<5);
         PRO_BANK(15);EX[2]=options;PRO_BANK(3);dirty=1;palette();return;
     }
     if(color)palette();

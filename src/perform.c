@@ -368,7 +368,10 @@ static void more(uint8_t op){
         if(id==255){
             memset(attributes+81,c,15);
             for(i=8;i<=14;i++)memset(attributes+20*i+1,c,9);
-        }else for(i=0;i<6;i++)memset(attributes+81+40*i,c,9);
+        }else{
+            for(i=0;i<6;i++)memset(attributes+81+40*i-(options&128?20:0),c,9);
+            if(options&128)memset(attributes+300,2,20);
+        }
         memset(attributes+320,8,40);return;
     }
     memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/33");
@@ -390,13 +393,14 @@ static void more(uint8_t op){
                     if(end>=r+6&&end[-4]=='H'&&end[-3]=='O'&&end[-2]=='L'&&end[-1]=='D')end-=5;
                 }
                 if(n>=start&&n<start+6){
-                    y=4+2*(n-start);
+                    y=(options&128?3:4)+2*(n-start);
                     for(x=1;q<r&&x<10;x++)tile(x,y,*q++-32);
                     for(x=(x==10?11:10),q=r+1;q<end&&x<20;x++)tile(x,y,*q++-32);
                 }
                 n++;q=end;if(*q)q++;
             }
         }
+        if(options&128)run(34,128+id);
         EX[0x1f01]=(n+5)/6;
         if(n>6){tile(16,2,17+(choice>>6));tile(17,2,15);tile(18,2,16+EX[0x1f01]);}
         text(1,16,n>6?PAD_UD ":PAGE " PAD_LR ":TOPIC":PAD_LR ":CHANGE TOPIC");

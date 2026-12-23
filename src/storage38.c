@@ -341,31 +341,85 @@ static uint8_t chain39(uint8_t op){
     return 1;
 }
 static uint8_t origin44,lesson44;
+// Guide flags live in the existing settings byte. Old Full and Basic
+// saves retain their respective layouts. No song or history bytes are used.
+static void learning(uint8_t op){
+    if(op<21){
+        uint8_t mode=options&16?2:options&128?0:1;
+        mode=(mode+(op==19?2:1))%3;
+        options=(options&111)|(mode==2?16:mode?0:128);
+        PRO_BANK(15);EX[2]=options;PRO_BANK(3);dirty=1;
+    }else if(op==21){
+        text(1,17,options&16?"COMPACT  B:BACK":options&128?"TIPS ON  B:BACK":"SHORTCUTS  B:BACK");
+    }else{
+        const char *hint;
+        switch(op-128){
+        case 1:case 16:hint="PICK A SOUND FIRST";break;
+        case 2:case 3:case 69:hint="SLIDE GLIDES PITCH";break;
+        case 4:case 5:case 6:case 17:hint="ROLL REPEATS A HIT";break;
+        case 7:hint="CLIPS PLAY IN TIME";break;
+        case 10:case 86:hint="PAN = LEFT / RIGHT";break;
+        case 12:hint="VELOCITY = LEVEL";break;
+        case 8:hint="ATTACK = FADE IN";break;
+        case 44:case 58:hint="NOISE SHARES 1 VOICE";break;
+        case 15:hint="GATE SETS LENGTH";break;
+        case 82:hint="LFO REPEATS MOTION";break;
+        case 83:case 84:hint="DRAW LEVEL CHANGES";break;
+        case 66:hint="SAVE IN A FREE SLOT";break;
+        case 35:hint="GUIDE CHANGES HELP";break;
+        case 50:hint="SWING DELAYS HITS";break;
+        case 21:hint="OSC SHAPES SOUND";break;
+        default:hint="SEL MEANS SELECT";break;
+        }
+        text(0,15,hint);
+    }
+}
+// Read the active bank only. Never change the composition to run a lesson.
+static uint16_t beat_mask(uint8_t step){
+    static const uint8_t lane[]={0,4,1,2};
+    uint16_t bits=0;uint8_t i;
+    if(step<4)return project.hits[pattern][lane[step]];
+    for(i=0;i<16;i++)if(project.notes[pattern][step==4?2:1][i])bits|=1u<<i;
+    return bits;
+}
 static void first44(uint8_t op){
-    static const char * const cards[][6]={
-        {"START A BEAT","HOME > NEW SONG","PICK EMPTY","SET KEY AND BPM","A CONFIRMS","B GOES BACK"},
-        {"ADD A KICK","CHANNEL RACK","CHOOSE DRUMS","OPEN DRUM RACK","A ON STEPS 01 09","START TO LISTEN"},
-        {"ADD NOTES","PICK A CHANNEL","OPEN PIANO ROLL",PAD_LR " STEP  " PAD_UD " PITCH","A PLACES A NOTE","HOLD A TO EDIT"},
-        {"MAKE A SONG","SELECT > PLAYLIST","B+" PAD_LR " PICKS PATTERN","A PLACES A CLIP","B+A CLEARS IT","START PLAYS BANK"},
-        {"MIX 16 PATTERNS","STOP IN PLAYLIST","SELECT+START ALL","A OPENS ALL CLIPS","A+" PAD_LR " PICKS P01-16","SELECT RESETS"},
-        {"SAVE YOUR SONG","SELECT > SONGS","PICK A FREE SLOT","CHOOSE SAVE SONG","WAIT FOR SAVED","BACK UP YOUR SAV"}
+    static const char * const cards[][5]={
+        {"START A BEAT","HOME > NEW SONG","CHOOSE EMPTY","SET KEY AND BPM","A CONFIRMS"},
+        {"ADD A KICK","DRUMS > DRUM RACK","PICK KICK","A ON STEPS 01 09","START TO LISTEN"},
+        {"ADD A SNARE","DRUMS > + ADD","CHOOSE SNARE","A ON STEPS 05 13","B RETURNS TO RACK"},
+        {"ADD HI-HATS","DRUMS > + ADD","CHOOSE HI-HATS","A ON ODD STEPS","HOLD A FOR ROLLS"},
+        {"WRITE A BASS","BASS > PIANO ROLL",PAD_LR " STEP  " PAD_UD " PITCH","A ON STEPS 01 09","HOLD A TO EDIT"},
+        {"ADD A MELODY","MELODY > PIANO ROLL","A PLACES A NOTE","TRY STEPS 03 07 11","HOLD A TO EDIT"},
+        {"BUILD A SONG","SELECT > PLAYLIST","B+" PAD_LR " PICKS PATTERN","A PLACES A CLIP","HOLD A TO EDIT"},
+        {"SAVE YOUR SONG","SELECT > SONGS","PICK A FREE SLOT","CHOOSE SAVE SONG","WAIT FOR SAVED"}
     };
     uint8_t i,e=proedges;
-    if(op==13){origin44=nav;lesson44=0;nav=46;dirty=1;return;}
+    if(op==13){
+        origin44=nav;lesson44=0;
+        if(nav==1){lesson44=1;while(lesson44<6&&beat_mask(lesson44))lesson44++;}
+        nav=46;dirty=1;return;
+    }
     if(op==8){
-        if(e&J_B||((e&J_A)&&lesson44==5)){nav=origin44;b_used=1;}
-        else if(e&(J_RIGHT|J_DOWN|J_A)){if(lesson44<5)lesson44++;}
+        if(e&J_B||((e&J_A)&&lesson44==7)){nav=origin44;b_used=1;}
+        else if(e&(J_RIGHT|J_DOWN|J_A)){if(lesson44<7)lesson44++;}
         else if(e&(J_LEFT|J_UP)){if(lesson44)lesson44--;}
         dirty=1;
     }else if(op==11){
-        text(1,0,"FIRST BEAT    0/6");tile(15,0,17+lesson44);
-        for(i=0;i<6;i++)tile(7+i,2,i==lesson44?104:i<lesson44?97:96);
-        for(i=0;i<6;i++)text(1,4+i*2,cards[lesson44][i]);
+        text(1,0,"FIRST BEAT    0/8");tile(15,0,17+lesson44);
+        for(i=0;i<8;i++)tile(6+i,2,i==lesson44?104:i<lesson44?97:96);
+        for(i=0;i<5;i++)text(1,4+i*2,cards[lesson44][i]);
+        if(lesson44&&lesson44<6){
+            static const uint16_t example[]={0,0x0101,0x1010,0x5555,0x0101,0x0444};
+            uint16_t bits=origin44==1?beat_mask(lesson44):example[lesson44];
+            text(2,14,origin44==1?"YOUR PATTERN":"EXAMPLE");
+            for(i=0;i<16;i++)tile(2+i,15,bits&(1u<<i)?97:96);
+        }
         text(1,16,PAD_LR ":PAGE     B:BACK");
-        text(1,17,lesson44==5?"A:DONE":"A:NEXT");
+        text(1,17,lesson44==7?"A:DONE":"A:NEXT");
     }else{
-        memset(attributes,0,360);memset(attributes,8,20);memset(attributes+47,2,6);
-        memset(attributes+80,9,20);memset(attributes+320,8,40);
+        memset(attributes,0,360);memset(attributes,8,20);memset(attributes+46,2,8);
+        memset(attributes+80,9,20);memset(attributes+302,lesson44<4?4:lesson44==4?5:3,16);
+        memset(attributes+320,8,40);
     }
 }
 static uint8_t extra_occupied(uint8_t n){
@@ -437,6 +491,7 @@ static const uint8_t xy_grid[]={
 };
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
+    if((op>=19&&op<=21)||op>=128){learning(op);return 1;}
     if(op==18){memcpy(wave_plot,xy_grid,576);memcpy(wave_plot+576,xy_grid,576);return 1;}
     if(op==15)return free_song();
     if(op==16){copy_song(proedges);return 1;}

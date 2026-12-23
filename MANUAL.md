@@ -1,12 +1,29 @@
 # Pocket DAW • Player’s manual
 
-## First Beat · 1.0
+## First Beat
 
-Press **Right** on Home or **Down** on MORE / SHORTCUTS in SELECT. Use Left and Right to turn pages, A to advance and B to return to the exact menu.
+Press **Right** on Home to see eight lessons with example rhythms. From a project, press **SELECT**, move to **MORE / SHORTCUTS** and press **Down**. The guide checks the current pattern and opens at the first empty lane in the exercise. This check uses the default kick, snare and hi-hat slots, bass and melody. Custom drum assignments may differ. The guide leaves your notes untouched. Use **Left / Right** to browse, **A** to advance or **B** to return.
 
-![First Beat](launch/first44.png)
+| First Beat | Example kick | Current pattern |
+|---|---|---|
+| ![First Beat](launch/first44.png) | ![Kick steps](previews/guide/beatKick.png) | ![Your pattern](previews/guide/beatLive.png) |
 
-Start with NEW SONG. Pick EMPTY and set key and BPM. In Drum Rack, tap A on steps 01 and 09. Press START to hear the loop. Add a melody in Piano Roll and hold A to edit a note. Open Playlist and tap A to place clips. Under SONGS, select an unused slot and save. Wait for confirmation before powering down.
+1. Choose **New Song**, select **Empty** and set the key and tempo.
+2. Open **Drums → Drum Rack** and tap **A** on kick steps 01 and 09. Press **START** to hear the beat.
+3. Add a snare and place hits on 05 and 13.
+4. Add hi-hats on odd steps. Hold **A** on a hit to edit it.
+5. Open **Bass → Piano Roll** and place notes on 01 and 09.
+6. Try melody notes on 03, 07 and 11. Hold **SELECT** for Quick Edit, then tap **SELECT** for shortcuts.
+7. Open **Playlist** from SELECT and press **A** to place a clip.
+8. Open **Songs**, pick a free slot, save and wait for confirmation.
+
+### Choose a guide
+
+| Settings | Contextual tip |
+|---|---|
+| ![Beginner](previews/guide/guideBeginner.png) | ![More](previews/guide/learnTip.png) |
+
+In **Settings → Guide**, use Left / Right or A. **Beginner** adds short explanations to More. **Standard** keeps the extended shortcuts. **Expert** keeps compact controls and fits six drum rows. Existing Full and Basic settings map to Standard and Expert. **In Scale** in Song Setup controls which pitches you can place and works independently.
 
 ### Demo cartridge
 

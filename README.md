@@ -601,7 +601,7 @@ The gray controls stay on screen until you move or change editors. From the rack
 |---|---|---|
 | ![More](previews/guide/windowsMore.png) | ![Shortcuts](previews/guide/moreDrums.png) | ![Guide](previews/guide/guideBasic.png) |
 
-**Settings → Guide** defaults to **Full**. Drums shows five scrolling instruments with four fixed help lines. Other editors show extra tips where space allows. **Basic** keeps the essential controls and restores six drum rows. Both modes include More.
+**Settings → Guide** offers **Beginner** (extra explanations in More), **Standard** (the previous Full layout) and **Expert** (the previous Basic layout with six drum rows). All three keep the same shortcuts. [Learn your first beat](MANUAL.md#first-beat).
 
 | Bass controls | Drum controls | Independent pattern |
 |---|---|---|

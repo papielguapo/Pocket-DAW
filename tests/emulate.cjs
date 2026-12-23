@@ -3820,6 +3820,23 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(0xbf60+c),0);assert.equal(read(0xbf64+c),0);
    console.log("PASS motion brush",c);return;
  }
+ if(process.argv.includes("compose36")){
+   press("down");press("A");press("A");finishSetup();bar(2);
+   const p=projectAddress;
+   write(p,25);write(p+512,3);write(p+3,28);write(p+515,1);
+   press("right");combo(["select","A"]);snap("slide36");
+   expectText(15,16,"04");go("right",2);combo(["select","A"]);snap("missing36");
+   expectText(14,16,">--");combo(["select","A"]);
+   tool(2);go("left",3);snap("range36");expectText(0,2,"SELECT 01-04 LEN 04 ");
+   press("up");check("phrase_place",1);check("cursor",4);
+   const jump=(k,x)=>{combo(["select",k]);check("phrase_place",1);check("cursor",x)};
+   jump("right",8);press("up");snap("ghost36");expectText(0,2,"GHOST S09-12");expectText(18,2,"04");expectText(9,17,"+01  B:BACK");
+   jump("right",12);jump("right",12);jump("left",8);
+   press("B");assert.equal(read(p+8),0);assert.equal(read(p),25);
+   tool(4);jump("left",4);jump("left",0);jump("left",0);jump("right",4);
+   press("A");assert.equal(read(p+4),25);assert.equal(read(p+516),3);assert.equal(read(p+7),28);
+   console.log("PASS slide target, reverse selection, phrase jumps, bounds, cancel and paste");return;
+ }
  if(process.argv.includes("pasteGhost")){
    press("down");press("A");press("A");finishSetup();bar(2);
    const p=projectAddress,cell=(x,n)=>{blanking();return read(0x9800+32*(15+state("floor_note")-n)+4+x);};

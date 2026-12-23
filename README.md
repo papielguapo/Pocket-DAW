@@ -1,5 +1,19 @@
 # Pocket DAW Simple
 
+## RC36 · Slides and phrase editing
+
+| Slide to step 04 | No destination in this pattern |
+|---|---|
+| ![Slide and target](docs/rc36/slide-cgb.png) | ![No later pitched note](docs/rc36/missing-cgb.png) |
+| **Four-step selection** | **Preview at steps 09–12** |
+| ![Range and length](docs/rc36/range-cgb.png) | ![Transposed preview](docs/rc36/ghost-cgb.png) |
+
+**Slide.** On PU1, PU2 or Bass, press SELECT + A over the source note. The footer shows the next pitched step, for example `ON>04`. The triangle marks the destination note. `ON>--` means there is no later pitched note in the active range. Playback rules are unchanged.
+
+**Phrase.** Press B + SELECT and choose Select. Extend the range in either direction. LEN includes both ends. Press ↑ to preview a duplicate or ↓ to move. During preview, ←/→ moves one step and SELECT + ←/→ jumps by the selection length, stopping at the pattern edges. ↑/↓ transposes. A commits and B cancels. For example, a four-step phrase at 05–08 jumps to 09–12 with SELECT + →.
+
+[RC36 checks and DMG screenshots](RC36-CHECKS.md)
+
 ## RC35 · Composing on the grid
 
 | Channel Rack | Drum Rack |
@@ -223,7 +237,7 @@ In the **Piano Roll**, hold **B** first, tap **SELECT**, then release both. In *
 
 **Try a rising hat fill.** Open a hi-hat in its drum piano. Choose **Repeat X3**, **Roll Level RISE**, **Pitch Walk FALL** and **Humanize 02**. Press **A** to return, then hold **A** and move right across four empty steps.
 
-**Preview a copy.** In Edit Tools choose **Select + Copy**, extend the range with **← →** and press **↑** to duplicate or **↓** to move. The dashed outlines show visible pitches and lengths at the proposed position. Move them with **← →**, transpose with **↑ ↓**, then press **A** to paste or **B** to cancel. **SELECT + A** repeats a copy. The GHOST header shows the destination steps.
+**Preview a copy.** In Edit Tools choose **Select + Copy**, extend the range with **← →** and press **↑** to duplicate or **↓** to move. The dashed outlines show visible pitches and lengths at the proposed position. Move them with **← →** or jump one phrase with **SELECT + ←/→**, transpose with **↑ ↓**, then press **A** to paste or **B** to cancel. **SELECT + A** repeats a copy. The GHOST header shows the destination steps.
 
 ### Save and compare instruments
 
@@ -904,7 +918,7 @@ Move the cursor with the D-pad. **A** paints a note. Hold **A** anywhere on a no
 
 **Repeat brush**. On a free melodic step, hold Select and tap B to cycle ×1–×4 for new notes on that track. Set ×3 to paint triplets. Over an existing note the same command only changes that note. On drums use Select + Left/Right.
 
-**Quick phrases**. Open Edit Tools with B + Select and choose Select. Extend the range with Left/Right. Up prepares a duplicate next to the original when space allows. Down prepares a move. Position it with Left/Right, transpose with Up/Down, then press A to apply or B to cancel.
+**Quick phrases**. Open Edit Tools with B + Select and choose Select. Extend the range with Left/Right. Up prepares a duplicate next to the original when space allows. Down prepares a move. Position it with Left/Right or jump by its length with Select + Left/Right, transpose with Up/Down, then press A to apply or B to cancel.
 
 | Triplet brush | Select a phrase | Automation ramp |
 | --- | --- | --- |

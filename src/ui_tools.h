@@ -94,7 +94,14 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
     }
     if(page==1&&phrase_place){
         if(pressed&J_B){phrase_place=0;b_used=1;dirty=1;return 1;}
-        if(pressed&J_LEFT)cursor=(cursor+15)%16;if(pressed&J_RIGHT)cursor=(cursor+1)%16;
+        // Jump by one complete phrase, clamping the preview to the grid.
+        if(keys&J_SELECT){
+            if(pressed&J_LEFT)cursor=cursor>=phrase_count?cursor-phrase_count:0;
+            if(pressed&J_RIGHT)cursor+=phrase_count;
+        }else{
+            if(pressed&J_LEFT)cursor=(cursor+15)%16;
+            if(pressed&J_RIGHT)cursor=(cursor+1)%16;
+        }
         if((pressed&J_UP)&&phrase_transpose<95)++phrase_transpose;
         if((pressed&J_DOWN)&&phrase_transpose>-95)--phrase_transpose;
         if(cursor>16-phrase_count)cursor=16-phrase_count;if(pressed)paste_error=0;if(pressed&J_A)run(25,3);if(pressed)dirty=1;return 1;

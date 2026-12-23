@@ -75,13 +75,13 @@ static void home_view(uint8_t color){
 }
 // Filled slide key with a dark rising triangle, recessed base and optional roll digit.
 static const uint8_t slide_art[]={
-    0,0,254,254,250,2,242,242,226,226,254,254,0,254,0,0,
+    0,0,254,254,250,250,242,242,226,226,254,254,0,254,0,0,
     // Fit a 3x5 digit and an upper-right triangle on a one-step slide.
     // The dim pixel on row four separates the two shapes on both displays.
     255,255,143,143,237,237,137,137,177,185,143,143,0,255,0,0,
     255,255,143,143,237,237,137,137,225,233,143,143,0,255,0,0,
     255,255,175,175,173,173,137,137,225,233,239,239,0,255,0,0,
-    0,0,126,126,122,66,114,114,98,98,126,126,0,126,0,0
+    0,0,126,126,122,122,114,114,98,98,126,126,0,126,0,0
 };
 // Keep locked pitch slots muted, with a thin guide to the active key and step.
 static const uint8_t roll_guides[]={
@@ -111,6 +111,12 @@ static void slide_keys(void){
         for(x=i+1;x<c;x++){
             n=project.notes[pattern][track][x];
             if(n&&n<=96)break;
+        }
+        // The footer refers to the source under the cursor, including its tail.
+        if(cursor>=i&&cursor<i+project.lengths[pattern][track][i]&&
+           screen[320]=='S'-32&&screen[333]=='N'-32){
+            if(x<c){tile(14,16,30);number(15,16,x+1);}
+            else text(14,16,">--");
         }
         if(x==c){tile(4+i,3,62);continue;}
         if(n<floor_note||n>=floor_note+12){tile(4+x,3,n<floor_note?54:62);continue;}
@@ -267,8 +273,8 @@ static void paste_ghost(uint8_t color){
             set_bkg_data(177,4,paste_art);
             EX[0x1f82]|=4;
         }
-        text(0,2,"GHOST S00-00 " PAD_LR ":MOVE ");
-        number(7,2,cursor+1);number(10,2,cursor+phrase_count);
+        text(0,2,"GHOST S00-00 SEL+" PAD_LR "  ");
+        number(7,2,cursor+1);number(10,2,cursor+phrase_count);number(18,2,phrase_count);
     }
     // Keep arrange.c's arrows on the ruler for off-screen pitches.
     for(i=0;i<phrase_count;i++)if(phrase_notes[i]){

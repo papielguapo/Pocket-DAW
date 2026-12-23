@@ -537,6 +537,16 @@ void arrangement(uint8_t op){
     if(!op){handle();return;}
     if(op==3){extend();return;}
     if(nav){panel(op==2);return;}
+    if(page==1&&selecting){
+        extern uint8_t sel_start,sel_end;
+        uint8_t lo=sel_start<sel_end?sel_start:sel_end,hi=sel_start+sel_end-lo;
+        if(op==2){
+            memset(attributes+64+lo,9,hi-lo+1);
+        }else{
+            text(0,2,"SELECT 00-00 LEN 00 ");
+            number(7,2,lo+1);number(10,2,hi+1);number(17,2,hi-lo+1);
+        }
+    }
     if(op==2){
         if(page==7){
             drum_grid(1);
@@ -566,7 +576,7 @@ void arrangement(uint8_t op){
         if(phrase_place)paste_preview();
         extern uint8_t phrase_move;
         text(0,16,selecting?PAD_LR ":RANGE A:COPY":phrase_move?PAD_LR ":MOVE A:PASTE":"A:PASTE SEL+A:REPEAT");
-        text(0,17,selecting?PAD_UP ":DUP " PAD_DOWN ":MOVE B:BACK":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":PAD_UD ":PITCH     B:BACK");
+        text(0,17,selecting?PAD_UP ":DUP " PAD_DOWN ":MOVE B:BACK":paste_error==1?"PITCH OUT OF RANGE":paste_error==2?"OUT OF SCALE":paste_error==3?"STEP IN USE":PAD_UD ":PITCH       B:BACK");
         if(phrase_place&&!paste_error){
             text(9,17,phrase_transpose<0?"-":"+");number(10,17,phrase_transpose<0?-phrase_transpose:phrase_transpose);
         }

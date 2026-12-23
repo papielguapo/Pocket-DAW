@@ -118,6 +118,8 @@ notePolish 2
 rackPolish
 arrowRack
 compose35
+compose36
+slideLane shortDest
 auditGuides
 shortcutPages
 wormShortcut

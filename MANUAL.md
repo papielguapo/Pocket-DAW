@@ -2,7 +2,7 @@
 
 ## Continuous Playlist
 
-**RC39** · [Arrangement](#arrangement) · [Saving](#saving) · [Test notes](RC39.md)
+**RC43** · [Arrangement](#arrangement) · [Saving](#saving) · [Test notes](RC43.md)
 
 1. Stop playback. Press **SELECT**, move to **Channel Rack** and press **↑** three times to reach **PAT**. Use **← / →** to choose P01–P16. P08 → P09 and P01 ← P16 cross banks. Finish any undo operation first. Changing banks clears the current selection and undo history.
 2. In P01–P08, open **SELECT → Playlist**. Use **B + ← / →** to select a pattern in this bank and **A** to paint. **B + A** clears a clip. **B + ↑ / ↓** adjusts the length. Hold **SELECT** and tap **B** for Song Form and repeats.
@@ -10,9 +10,17 @@
 4. In Playlist, press **SELECT + START** together while stopped. **ALL 16** starts at the first bar of P01–P08, plays both arrangements in order and loops. It plays the assigned clips, not every pattern in numerical order. Unused positions inside the chosen length count as time.
 5. Check **BAR** for position across both banks and **PASS** for repeats. The four columns show the patterns feeding PU1, PU2, WAV and NOI. A dash means an empty clip. **B** or **START** stops playback and restores the editor. Use **START** alone for local playback and live edits.
 
-![Launch ALL](docs/rc39/launch39.png) ![Bank two](docs/rc39/cross39.png)
+![Launch ALL](docs/rc43/launch39.png) ![Bank two](docs/rc43/cross39.png)
 
-If ALL does not open, stop transport, disable Link, clear queued scenes and release live effects. Use a fresh or compressed save. Legacy saves only expose eight patterns. Cross-bank clip mixing in a single bar is unavailable.
+### Mix patterns from both banks
+
+During ALL playback tap **A**. The song pauses and **ALL CLIPS** opens at the playing position. Use **← / →** to move between bars and **↑ / ↓** to select PU1, PU2, WAV or NOI. Hold **A** and tap **← / →** to cycle between P01–P16 and a rest. A plus marks an override. The status row shows whether the selected cell is LOCAL or PINNED. Tap **SELECT** to restore the local assignment. **START** restarts at this bar and **B** returns to the local editor. Changes are kept in the current project. Save in Songs before switching projects.
+
+![Pinned clip editor](docs/rc43/grid40.png) ![Original Game Boy](docs/rc43/grid40-dmg.png)
+
+For example, set PU1 to P03, PU2 to P16, WAV to P12 and NOI to P01. Edit the source notes in their original banks. ALL CLIPS changes routing only. The local Playlist continues to display the underlying clips. Adjust each bank's length and repeats in the local editor.
+
+If ALL does not open, stop transport, disable Link, clear queued scenes and release live effects. Use a fresh or compressed save. Legacy saves only expose eight patterns.
 
 ## Quick Edit and save protection
 
@@ -195,15 +203,19 @@ In **Mixer**, use **← →** to choose a strip and tap **A** to cycle to **Subm
 
 ## Saving
 
-**RC38 and RC39 use the same compressed format.** Saving a song writes both banks together. Twenty directory slots share 240 sectors of 256 bytes. Large songs can exhaust the pool before slot 20. A replacement needs room for a new copy. If **SONG MEMORY FULL** appears, keep the project open. Back up the battery save before freeing space. Changing slot alone cannot create space. Extended undo history is disabled in this format.
+**RC38–RC43 share the compressed song pool.** Use RC40 or newer for pinned clips. Saving a song writes both banks together. Twenty directory slots share 240 sectors of 256 bytes. Large songs can exhaust the pool before slot 20. A replacement needs room for a new copy. If **SONG MEMORY FULL** appears, keep the project open. Back up the battery save before freeing space. Changing slot alone cannot create space. Extended undo history is disabled in this format.
 
 A populated v9 save opens in legacy mode. To import a supported 128 KiB v9 save, back it up and run the following command from the repository root with Python 3. Use a fresh destination filename.
 
 ```sh
-python tools/convert38.py original.sav Pocket-DAW-RC39.sav
+python tools/convert38.py original.sav Pocket-DAW-RC43.sav
 ```
 
-Pair the new file with Pocket-DAW-RC39.gb. Do not run this converter on an RC38 compressed save. Copy that save directly under the new ROM name. Keep the original with its matching ROM. Older Studio builds and older ROMs cannot edit compressed saves safely.
+Pair the new file with Pocket-DAW-RC43.gb. Do not run this converter on an RC38 compressed save. Copy that save directly under the new ROM name. Keep the original with its matching ROM. Studio builds before RC41 cannot edit compressed saves safely.
+
+### Studio on Windows
+
+In Song Memory, open a compressed save. Select a slot and use **SAVE .PD16** to export both banks. **IMPORT SONG** accepts a .pd16 file in compressed mode. **MOVE UP / MOVE DOWN** reorder complete projects. Save the edited archive as a new file. The sample library stays in the ROM. MIDI, FLP and LSDj converters still require legacy projects.
 
 1. Open **Select → Songs**. Choose a free slot and **Save Song**. Confirm an overwrite only if you intend to replace that slot. Save again after renaming.
 2. Keep the **.gb** and **.sav** together under the same base name. The ROM contains the samples. The battery save holds patterns, arrangement and settings. A save state is a different file.

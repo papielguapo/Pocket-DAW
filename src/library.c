@@ -303,6 +303,12 @@ static void samples(uint8_t op){
 }
 // Playlist tile set. Three compact numerals, a selected corner, empty
 // sockets, and four step thumbnails per clip. Source is a 2bpp pixel map.
+// Keep P09 and two-digit clips filled all the way to the right edge.
+static const uint8_t end_digits[]={
+    0,0,254,254,230,230,218,218,194,194,250,250,198,198,254,254,
+    0,0,254,254,230,230,218,218,218,218,218,218,230,230,254,254,
+    0,0,255,255,247,247,231,231,247,247,247,247,227,227,255,255
+};
 static const uint8_t playlist_art[]={
     0,0,255,255,199,199,219,219,199,199,223,223,223,223,255,255,
     0,0,255,255,231,231,219,219,219,219,219,219,231,231,255,255,
@@ -353,6 +359,7 @@ static void playlist_grid(uint8_t color){
     }else{
         // The editor uses pitch thumbnails. Only transport needs the
         // sixteen fixed rhythm masks at the end of the tile set.
+        if(bank38)set_bkg_data(163,3,end_digits);
         set_bkg_data(128,follow?sizeof(playlist_art)/16:19,playlist_art);
         text(0,3,"MAP");text(0,4,"BAR");
         for(x=0;x<16;x++)tile(4+x,3,x==cursor?104:x<project.length?97:96);
@@ -403,7 +410,7 @@ static void playlist_grid(uint8_t color){
             }
             if(sel){PRO_BANK(4);if(MIX->colors[p])tile(3,13,97);PRO_BANK(3);}
             tile(xx,yy,sel?140:139);tile(xx+1,yy,128);
-            tile(xx+2,yy,bank38&&p?130:129);tile(xx+3,yy,!bank38?130+p:p?128+p:25);
+            tile(xx+2,yy,bank38&&p?165:129);tile(xx+3,yy,!bank38?130+p:!p?163:p==1?164:128+p);
             if(!follow)continue;
             beats=0;
             if(y==3)for(j=0;j<10;j++)beats|=project.hits[p][j];
@@ -501,7 +508,7 @@ static void follow_playlist(void){
         for(x=0;x<4;x++){
             p=clip_get(y,base+x);col=4*x;
             if(p>=8){memset(line+col,0,4);memset(line+col+20,0,4);continue;}
-            line[col]=139;line[col+1]=128;line[col+2]=bank38&&p?130:129;line[col+3]=!bank38?130+p:p?128+p:25;
+            line[col]=139;line[col+1]=128;line[col+2]=bank38&&p?165:129;line[col+3]=!bank38?130+p:!p?163:p==1?164:128+p;
             if(y==3){
                 uint16_t hits=0;
                 for(b=0;b<10;b++)hits|=project.hits[p][b];

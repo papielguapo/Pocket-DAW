@@ -1,18 +1,19 @@
 # Pocket DAW Simple
 
-## RC39 · Continuous Playlist
+## RC43 · Mix all 16 patterns
 
-**In Playlist, stop playback and press SELECT + START together** to hear both banks as one looping arrangement. The header calls this **SEL+ST:ALL**. Press **B** or **START** to stop and return to the same editor. Use **START** alone for normal playback while editing.
+Open **Playlist** while stopped. Press **SELECT + START** together to play the full arrangement. Tap **A** to pause in **ALL CLIPS**. Select a track and bar with the D-pad and hold **A + ← / →** to choose any of the 16 patterns or a rest. **START** plays from that bar. **B** returns to the local playlist.
 
-| Playlist | Crossing into P09–P16 | Original Game Boy |
+| Playlist | ALL CLIPS | Continuous play |
 | --- | --- | --- |
-| ![Playlist shortcut](docs/rc39/launch39.png) | ![Four separate clips at bar nine](docs/rc39/cross39.png) | ![Continuous playback on DMG](docs/rc39/cross39-dmg.png) |
+| ![Open ALL](docs/rc43/launch39.png) | ![Edit any source](docs/rc43/grid40.png) | ![Playback across banks](docs/rc43/cross39.png) |
 
-[Arrange your first song](MANUAL.md#continuous-playlist) · [Save compatibility](MANUAL.md#saving) · [RC39 test results](RC39.md)
+[Complete controls](MANUAL.md#continuous-playlist) · [Saving](MANUAL.md#saving) · [RC40–43 results](RC43.md)
 
-- Edit 16 patterns in two banks of eight. Each bank holds up to 16 positions and its own repeats. All plays bank one, then bank two, then loops. It follows the clips you paint, including empty bars.
-- All is a playback view. Switch back to the editor to change notes. Use the internal clock and turn off Link and live effects first.
-- RC38 compressed saves work directly. The shared pool has 20 song slots. **Keep compressed saves out of older Studio builds and older ROMs.** A populated v9 save stays in legacy mode until you convert a copy.
+- The local editor still groups notes in two banks of eight. Each part holds up to 16 positions with its own repeats. ALL follows both parts in order. Pinned clips can use either bank in any position.
+- **START** alone in the local editor keeps normal playback and live editing. ALL requires internal clock, Link off and no queued launch or live effect.
+- **Studio RC41 and later** can move, extract and import complete compressed projects as **.pd16**. Keep the matching ROM with your battery save. Legacy .pdaw and conversion tools are for eight-pattern projects.
+- The 20 slots share a compressed pool. Keep backups. Earlier ROMs cannot play the new pinned assignments.
 
 ## Beat to song
 
@@ -699,7 +700,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 
 ## Song files
 
-For RC39, read [Saving](MANUAL.md#saving) before using any external tools. Older Studio instructions below apply to legacy v9 files only.
+For RC43, read [Saving](MANUAL.md#saving) before using any external tools. Older Studio instructions below apply to legacy v9 files only.
 
 | SONGS MENU | SONG NAME | CONFIRM SAVE |
 |---|---|---|

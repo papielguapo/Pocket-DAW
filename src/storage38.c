@@ -186,13 +186,15 @@ static void edit40(uint8_t e){
 static void grid40(uint8_t color){
     static const char * const names[]={"PU1","PU2","WAV","NOI"};
     uint8_t t,x,b,k,j,id,y,col;
-    if(color){memset(attributes,0,360);memset(attributes,8,20);memset(attributes+280,8,80);}
+    if(color){memset(attributes,0,360);memset(attributes,8,20);memset(attributes+280,8,80);memset(attributes+40,8,20);memset(attributes+44+4*(at39&3),9,4);memset(attributes+240,8,20);}
     else{
-        text(0,0,"ALL CLIPS    BAR");number(17,0,at39+1);
-        text(0,14,"ARROWS:MOVE A+LR:PAT");
-        text(0,15,"SEL:LOCAL   B:BACK");
+        text(0,0,"ALL CLIPS   00/00");number(12,0,at39+1);number(15,0,count39[0]+count39[1]);
+        if(project_dirty)text(19,0,"*");
+        text(0,2,"BAR");
+        text(0,14,PAD_LR ":BAR " PAD_UD ":ROW A+" PAD_LR ":PAT");
+        text(0,15,"SEL:RESET    B:BACK");
         text(0,16,"START:PLAY FROM BAR");
-        text(0,17,"+ PINNED   -- REST");
+        text(0,17,"+ PINNED    -- REST");
     }
     for(t=0;t<4;t++){
         y=4+t*2;col=2+(t<2?t:5-t);
@@ -201,15 +203,21 @@ static void grid40(uint8_t color){
             b=(at39&252)+x;if(b>=count39[0]+count39[1])break;
             k=b>=count39[0];j=b-(k?count39[0]:0);
             if(color){memset(attributes+20*y+4+x*4,(b==at39&&lane40==t)?9:col,4);continue;}
-            if(!t)number(5+x*4,2,b+1);
+            if(!t){number(5+x*4,2,b+1);if(b==at39)text(4+x*4,2,">");}
             PRO_BANK(5+k);id=source40(k,t,j);k=SLOT40(t,j);PRO_BANK(3);
-            if(b==at39&&lane40==t)text(4+x*4,y,">");else if(k)text(4+x*4,y,"+");
+            if(b==at39&&lane40==t){
+                text(4+x*4,y,">");
+                text(0,12,k?"PINNED":"LOCAL");
+                text(8,12,names[t]);
+                if(id==255)text(13,12,"REST");
+                else{text(13,12,"P");number(14,12,id+1);}
+            }else if(k)text(4+x*4,y,"+");
             if(id==255)text(5+x*4,y,"--");else number(5+x*4,y,id+1);
         }
     }
 }
 static void plan39(uint8_t set,uint8_t pos){
-    uint8_t bank=pos>=count39[0],ch,v,p;
+    uint8_t bank=pos>=count39[0],ch,p;
     if(bank)pos-=count39[0];
     PRO_BANK(5+bank);
     // The top two bits of the first drum velocity store extra passes.
@@ -255,12 +263,15 @@ static void display39(uint8_t full){
         number(8,2,count39[0]+count39[1]);
         text(1,4,"BANK");
         text(1,7,"PU1  PU2  WAV  NOI");
-        text(1,12,"STEP");text(1,5,"------------------");
+        text(2,12,"1   2   3   4");
+
         text(1,16,"A:EDIT ALL CLIPS");
         text(1,17,"START / B   STOP");
     }
     number(5,2,at39+1);number(17,2,pass39+1);
     text(7,4,bank?"P09 - P16":"P01 - P08");
+    for(i=0;i<16;i++)tile(2+i,5,i<(bank?count39[1]:count39[0])?97:96);
+    tile(2+at39-(bank?count39[0]:0),5,104);
     for(i=0;i<4;i++){
         x=1+i*5;n=clip39[4*song_pos+i];
         if(n==255)text(x,9,"---");
@@ -269,6 +280,7 @@ static void display39(uint8_t full){
     if(!full){
         set_bkg_tiles(5,2,14,1,screen+45);
         set_bkg_tiles(7,4,9,1,screen+87);
+        set_bkg_tiles(2,5,16,1,screen+102);
         set_bkg_tiles(1,9,18,1,screen+181);
     }
 }
@@ -323,7 +335,7 @@ static uint8_t chain39(uint8_t op){
     }else if(op==12){
         memset(attributes,0,360);memset(attributes,8,20);
         for(i=0;i<4;i++){uint8_t c=2+(i<2?i:5-i);memset(attributes+141+i*5,c,3);memset(attributes+181+i*5,c,3);}
-        memset(attributes+87,1,9);memset(attributes+262,2,16);
+        memset(attributes+87,1,9);memset(attributes+102,4,16);memset(attributes+262,2,16);
         memset(attributes+320,8,40);
     }
     return 1;

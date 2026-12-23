@@ -1,5 +1,6 @@
 #pragma bank 12
 #include "studio.h"
+#include "ui_parts.h"
 #include "production.h"
 #include "bass.h"
 void bass_gain(uint8_t vol);
@@ -189,8 +190,8 @@ static void osc_panel(void){
     }
     MIX_AUDIO_YIELD();
     if(mod_page||(!sample&&staff!=2)){
-        for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
-        tile(19,thumb,246);tile(19,thumb+1,247);
+        for(y=9;y<17;y++){tile(19,y,UI_RAIL_CELL(y,9,16));attributes[20*y+19]=1;}
+        UI_GRIP(thumb);
     }
     if(!mod_page&&first>3)first=3;
     if(!mod_page&&staff==2)first=0;

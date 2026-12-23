@@ -5,12 +5,8 @@
 static const char * const names[]={"MST","PU1","PU2","BAS","DRM"};
 static const char * const fields[]={"VOLUME","PAN","MUTE","SOLO","SUBMIX","FX"};
 static const char * const noise[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
-static void scroll_rail(uint8_t rows,uint8_t sel,uint8_t count){
-    uint8_t i,at=9+((rows-2)*sel+(count>>1))/(count-1);
-    tile(19,9,248);tile(19,rows+8,249);
-    for(i=10;i<rows+8;i++)tile(19,i,245);
-    tile(19,at,246);tile(19,at+1,247);
-}
+#define UI_SCROLL_LIST
+#include "ui_parts.h"
 static uint8_t val(uint8_t i){return i?project.inst[i-1].volume:master;}
 extern volatile uint8_t input_read,input_write;
 static void vumeters(uint8_t update){

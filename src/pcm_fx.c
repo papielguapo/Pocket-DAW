@@ -1,5 +1,6 @@
 #pragma bank 22
 #include "studio.h"
+#include "ui_parts.h"
 #include "bass.h"
 static uint8_t drive_sample(uint8_t v){
     int16_t n=((int16_t)v-8)*(drive+2);

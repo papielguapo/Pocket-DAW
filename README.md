@@ -1,5 +1,13 @@
 # Pocket DAW Simple
 
+## RC28 · Shared controls
+
+The mixer, sound browser, instrument rack and sound editors share control artwork. The vertical grip identifies the visible part of a list. A dark notch shows the center of the fader. Toggle position remains visible in monochrome. No shortcut, sample or project format has changed.
+
+Developers can reuse the primitives in `src/ui_parts.h`. The artwork in `src/ui_art.h` occupies the original 18 tile IDs, 236–253. It is included once by bank 11. Use the existing panel loader before drawing a full fader or rail. Views that own only the first five tiles must not use end caps or the scrollbar. Keep the 16-step control scale and the CGB attribute pass separate. The 2bpp art is shared by DMG and CGB. No additional frame task or allocation is required.
+
+For art-only releases, run `python tests/check_ui_only.py path/to/RC27.gb` after building. The test rejects changes outside the shared atlas and global checksum. See RC28-CHECKS.md for capacity and validation.
+
 ## RC27 · Playback and visual polish
 
 No new instruments or commands. Production uses a common status bar and a fixed guide. In Performance Pads the cursor marks your selection, ON marks what is playing and Q marks the queued pad. In Groove Designer the lower strip identifies the offbeats affected by swing. Advanced Tables shows the level and pan of each step. A dash means the channel pan is inherited. Sample Slicer matches the source waveform to the sample label. Orange marks the active slice. KEY is its piano key and KEYS is the mapped range.

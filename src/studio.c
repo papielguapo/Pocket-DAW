@@ -1,5 +1,6 @@
 #pragma bank 9
 #include "studio.h"
+#include "ui_parts.h"
 extern uint8_t guide_off;
 #include "detail.h"
 #include "lanes.h"
@@ -141,8 +142,7 @@ static void shift_input(uint8_t e,int8_t dx){
 static void slider(uint8_t y,uint8_t v){
     uint8_t x,t;
     for(x=0;x<16;x++){
-        t=!x?250:x==15?251:(x%4==0?238:236)+(x<v);
-        if(x==v)t=!x?252:x==15?253:240;
+        UI_FADER_TILE(t,x,v);
         tile(2+x,y+1,t);
     }
 }
@@ -503,8 +503,8 @@ static void step_panel(uint8_t color){
         if(nav==8&&track<2)text(10,2,PAD_UP ":SOUND");else text(11,2,"SEL:LANES");
         if(n==13)run(25,211);
         for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
-        for(y=9;y<17;y++)tile(19,y,y==9?248:y==16?249:245);
-        tile(19,at,246);tile(19,at+1,247);
+        for(y=9;y<17;y++)tile(19,y,UI_RAIL_CELL(y,9,16));
+        UI_GRIP(at);
         for(i=0;i<4;i++){
             id=i+start;y=9+2*i;
             if(id==choice)tile(1,y,30);

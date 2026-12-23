@@ -324,12 +324,8 @@ static void browser_scope(void){
     // Pass the candidate to the renderer without changing the playing patch.
     rack_preview=1+(cat<3?w:index);run(11,14);rack_preview=0;
 }
-static void scroll_rail(uint8_t rows,uint8_t sel,uint8_t count){
-    uint8_t i,at=9+((rows-2)*sel+(count>>1))/(count-1);
-    tile(19,9,248);tile(19,rows+8,249);
-    for(i=10;i<rows+8;i++)tile(19,i,245);
-    tile(19,at,246);tile(19,at+1,247);
-}
+#define UI_SCROLL_LIST
+#include "ui_parts.h"
 static void browser_draw(uint8_t c){
     uint8_t i,x,v,y,n=count(),first=index>1?index-1:0,t=128;
     uint8_t g=folder(),grouped=cat>=3&&cat<9,base=grouped?firstId[g]:0;

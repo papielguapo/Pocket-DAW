@@ -27,8 +27,8 @@ static void instrument_list(uint8_t color){
     if(drum){text(14,2,"S");number(15,2,cursor+1);}
     text(1,3,"INSTRUMENT");number(13,3,choice+1);
     tile(15,3,15);number(16,3,total);tile(19,3,5);
-    for(y=4;y<=14;y++)tile(19,y,y==4?248:y==14?249:245);
-    tile(19,thumb,246);tile(19,thumb+1,247);
+    for(y=4;y<=14;y++)tile(19,y,UI_RAIL_CELL(y,4,14));
+    UI_GRIP(thumb);
     for(i=0;i<6;i++){
         const char *s;
         j=first+i;y=4+2*i;s=melodic&&j==total-1?"ONE SOUND":j==(melodic?total-2:total-1)?"PRODUCE FX":alias&&j==10?"RENAME":melodic&&j==6?"SLIDE":actions[j-(melodic&&j>6)-(alias&&j>10)];

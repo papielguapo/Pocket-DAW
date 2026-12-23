@@ -369,35 +369,37 @@ partial class Kit {
         }
     }
     void SongsPage(){
-        int id=songs.SelectedIndex,t=templates.SelectedIndex;
-        bool full=HasRecord(archive,id),preset=HasRecord(archive,t+17);
-        Rack(12,84,619,608,"SONG MEMORY    /    "+archiveName,"17 SAV");
-        Records(songs,23,129,596,28,17);
+        int id=songs.SelectedIndex;
+        bool full=HasRecord(archive,id);
+        Rack(12,84,619,608,"SONG MEMORY    /    "+archiveName,"20 SAV");
+        Records(songs,23,129,596,24,20);
         Key(23,630,142,50,"MOVE UP",id>0?(Action)delegate{MoveTrack(-1);}:null,Steel,false,14);
-        Key(169,630,145,50,"MOVE DOWN",id<16?(Action)delegate{MoveTrack(1);}:null,Steel,false,15);
-        Key(318,630,148,50,"IMPORT SONG",delegate{ImportSong(false);},Green);
-        Key(470,630,149,50,"SAVE .PDAW",full?(Action)delegate{ExportSong(false);}:null);
-        Rack(639,84,549,316,"TEMPLATE MEMORY","03 TPL",Violet);
-        Records(templates,651,129,525,36,3);
-        Key(651,260,254,45,"SONG  >  TEMPLATE",full?(Action)delegate{CopySelection(false);}:null);
-        Key(910,260,266,45,"TEMPLATE  >  SONG",preset?(Action)delegate{CopySelection(true);}:null);
-        Key(651,313,165,44,"IMPORT .PDAW",delegate{ImportSong(true);});
-        Key(821,313,173,44,"SAVE .PDAW",preset?(Action)delegate{ExportSong(true);}:null);
-        Key(999,313,177,44,"DELETE TPL",preset?(Action)DeleteTemplate:null,Pink);
-        Txt("Select a song and a template before copying.",648,362,529,27,16,Blue);
+        Key(169,630,145,50,"MOVE DOWN",id<19?(Action)delegate{MoveTrack(1);}:null,Steel,false,15);
+        Key(318,630,148,50,"IMPORT SONG",delegate{ImportSong();},Green);
+        Key(470,630,149,50,"SAVE .PDAW",full?(Action)delegate{ExportSong();}:null);
+        Rack(639,84,549,316,"FACTORY TEMPLATES","05 ROM",Violet);
+        string[] titles={"EMPTY","PLUG","DRILL","HARD TECHNO","FAVELA FUNK"};
+        int mask=FactoryMask(archive);
+        for(int i=0;i<5;i++){
+            int index=i,y=130+43*i;
+            bool off=(mask&(1<<i))!=0;
+            Txt(titles[i],655,y,278,36,16,Ink,-1);
+            Key(946,y,219,36,off?"RESTORE":"DELETE",archive==null?null:(Action)delegate{ToggleFactory(index);},off?Green:Steel);
+        }
+        Txt("Factory changes never erase songs.",648,355,529,27,15,Blue);
         Rack(639,409,549,283,"CARTRIDGE MEMORY","128 KB",Green);
         Panel3(651,454,525,128,Well,true);
         Txt("SONG SLOTS",671,462,290,29,15,Aqua,-1);
         int used=0;
-        for(int i=0;i<17;i++){
+        for(int i=0;i<20;i++){
             int j=i;if(HasRecord(archive,i))used++;
-            int x=671+i*29;
-            Fill(x,498,23,37,Ink);if(HasRecord(archive,i))Fill(x+3,501,17,31,Green);
-            if(i==id)Frame(x-2,496,27,41,Amber);
-            Txt((i+1).ToString("00"),x-1,539,26,26,14,i==id?Amber:Ice);
-            Zone(x-2,496,27,66,delegate{songs.SelectedIndex=j;},"Select song "+(i+1));
+            int x=671+i*24;
+            Fill(x,498,20,37,Ink);if(HasRecord(archive,i))Fill(x+3,501,14,31,Green);
+            if(i==id)Frame(x-2,496,24,41,Amber);
+            Txt((i+1).ToString("00"),x-1,539,22,26,13,i==id?Amber:Ice);
+            Zone(x-2,496,24,66,delegate{songs.SelectedIndex=j;},"Select song "+(i+1));
         }
-        Txt(used+" USED / "+(17-used)+" FREE",917,462,239,29,16,Green,1);
+        Txt(used+" USED / "+(20-used)+" FREE",917,462,239,29,16,Green,1);
         Txt("Export the working copy to keep your changes.",651,591,526,26,16,Ink);
         Key(651,630,253,50,"NEW SAVE",delegate{OpenArchive(null);});
         Key(910,630,266,50,"EXPORT SAV COPY",delegate{ExportArchive();},Amber,false,11);
@@ -407,7 +409,7 @@ partial class Kit {
         Txt("SAV SLOT",30,128,98,42,18,Ink,-1);
         Key(132,128,45,43,"-",delegate{slot.Value=Math.Max(1,slot.Value-1);});
         Panel3(182,128,90,43,Well,true);Txt(slot.Value.ToString("00"),182,128,90,43,24,Green);
-        Key(277,128,45,43,"+",delegate{slot.Value=Math.Min(17,slot.Value+1);});
+        Key(277,128,45,43,"+",delegate{slot.Value=Math.Min(20,slot.Value+1);});
         Txt("Choose files for each conversion. The slot applies to .sav files only.",350,130,810,40,17,Blue,-1);
         string[] titles={"MIDI SEQUENCES","FL STUDIO 26","LSDj TRANSFER","AUDIO RENDER"};
         string[] info={"Type 0 / 1   •   Quantized steps","Use Pattern 1 and keep the channel names.","Experimental   /   Note and rhythm transfer","Stereo mix + PU1, PU2, WAV and NOISE stems"};

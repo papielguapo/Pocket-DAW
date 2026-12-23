@@ -39,6 +39,23 @@ partial class Kit {
         RequireSave(sav[15*8192+1]==1,"active slot");
         SwapTracks(sav,0,1);
         var before=(byte[])sav.Clone();
+        var copyMask=(byte[])before.Clone();
+        int initial=FactoryMask(copyMask);
+        for(int i=0;i<5;i++){
+            FlipFactory(copyMask,i);
+            RequireSave(FactoryMask(copyMask)==(initial^((2<<i)-1)),"template mask");
+        }
+        for(int i=0;i<5;i++)FlipFactory(copyMask,i);
+        RequireSave(FactoryMask(copyMask)==initial,"restore templates");
+        Array.Copy(before,15*8192+688,copyMask,15*8192+688,3);
+        RequireSave(copyMask.SequenceEqual(before),"template changed other bytes");
+        foreach(int slot in new[]{17,18,19}){
+            SwapTracks(sav,0,slot);
+            RequireSave(sav[15*8192+1]==slot&&HasRecord(sav,slot)&&!HasRecord(sav,0),"shared slot move");
+            RequireSave(TransferSong(sav,slot,null).SequenceEqual(TransferSong(before,0,null)),"shared song data");
+            SwapTracks(sav,slot,0);
+            RequireSave(sav.SequenceEqual(before),"shared move round trip");
+        }
         foreach(var pair in new[]{
             new[]{8,97},new[]{519,97},new[]{1032,16},new[]{1033,4},new[]{1034,8},new[]{1035,10},
             new[]{1043,31},new[]{1055,8},new[]{1056,13},new[]{1061,13},new[]{1062,8},

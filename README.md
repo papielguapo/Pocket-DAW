@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC29 · Twenty editable songs
+
+Use **Open Song** to start from any saved arrangement. Finish Song Setup, then go to **Songs → Save Slot**, use ← → to pick a different slot and choose **Save Song**. Cancel if the overwrite prompt names a song you want to keep. Opening a song alone keeps its original save destination. The five factory templates are independent and removable, including Empty.
+
+**Undo with a full cartridge.** One undo and one redo have dedicated space even with 20 songs saved. Additional history uses spare space only while the corresponding song slots are unused. Open or create a song to start a fresh history. Back up your SAV before upgrading. The old personal templates now occupy slots 18–20.
+
 ## RC28 · Shared controls
 
 The mixer, sound browser, instrument rack and sound editors share control artwork. The vertical grip identifies the visible part of a list. A dark notch shows the center of the fader. Toggle position remains visible in monochrome. No shortcut, sample or project format has changed.
@@ -25,7 +31,7 @@ From Channel Rack hold SELECT, tap B and release both buttons to open CREATE. Ta
 
 ### Save compatibility
 
-Use the RC26 Studio build with the 1 MiB ROM. Keep a backup of your .sav before trying another version. The v9 song layout and 17 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
+Use the RC29 Studio build with the 1 MiB ROM. Keep a backup of your .sav before trying another version. The v9 song layout and 20 song slots are retained. The new settings use a separate 32-byte record per slot. Missing or invalid records fall back to neutral settings. Older editors may drop these settings. The ROM has 64 banks and still uses 128 KiB battery-backed cartridge RAM.
 
 ## RC15 · Editing during playback
 
@@ -99,7 +105,7 @@ Open Instrument, highlight Change Sound or Bass Sound, and press Right. In ONE S
 
 ### Start with a beat
 
-Open Templates → Beat Templates. Choose Plug, Drill, Hard Techno or Favela Funk for a pre-painted P01 rhythm using the noise channel. Empty starts without hits. Left/Right selects the delete action. Confirm twice with A. Removed factory entries remain available for restoration, including Empty. These switches are saved separately from the three personal template slots.
+Open Templates. Choose Plug, Drill, Hard Techno or Favela Funk for a pre-painted P01 rhythm using the noise channel. Empty starts without hits. Left/Right selects the delete action. Confirm twice with A. Removed factory entries remain available for restoration, including Empty. These switches are saved separately from all song slots.
 
 | Plug | Drill | Hard Techno | Favela Funk |
 |---|---|---|---|
@@ -609,13 +615,13 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 
 | Songs menu | How to use it |
 |---|---|
-| Slot | Stop playback. Use ← → to choose one of 17 song slots. |
+| Slot | Stop playback. Use ← → to choose one of 20 song slots. |
 | Save Song | Save into the selected slot. To keep the original, pick another slot first. An occupied slot asks before overwriting. |
-| Open Song | Browse 17 numbered saves with ↑ ↓, jump pages with ← → and open with A. Empty slots cannot replace a song. B cancels. |
+| Open Song | Browse 20 numbered saves with ↑ ↓, jump pages with ← → and open with A. Empty slots cannot replace a song. B cancels. |
 | Rename | Move around the keyboard. A types, the left-pointing key deletes, + or Start accepts and B cancels. Maximum 11 characters. Save again to store the name. |
 | Song Setup | A opens key, scale, guide, swing and pitch tools. ← → sets 40–240 BPM. |
 | New Song | Start empty in Song Setup. |
-| Templates | Start blank, manage three personal templates or open Songs. Confirm only if you can discard the current edits. |
+| Templates | Start blank or choose a noise drum pattern. Confirm only if you can discard the current edits. |
 | Edit Tools | Undo, redo, copy or move music and name the song. |
 | Settings | Preview, profile, startup menu, link mode and memory. |
 | Live FX | Momentary effects while the song plays. |
@@ -638,17 +644,11 @@ An asterisk in the transport means the project has changes. After saving you may
 
 ### Templates
 
-**Back up your .sav before updating.** Older versions do not show personal templates or the Guide switch. Use the current ROM and Studio together.
+Back up your .sav before updating. RC29 uses the v9 layout. Slots 01–17 stay in place. Former personal templates 1–3 open as editable songs 18–20. Older versions will see those three songs as personal templates.
 
-**Empty** is the only factory template. It starts with Kick and **+ Add**. Three custom slots live in the 128 KiB save alongside 17 song slots. A template is a snapshot, so editing the original or deleting the template leaves the other copy intact. Samples still come from the matching ROM.
+Open **Templates** and choose **Empty**, **Plug**, **Drill**, **Hard Techno** or **Favela Funk**. The four styles include a programmed noise drum pattern. Use ↑ ↓ to select, then A to open. Save your arrangement in a song slot.
 
-| Personal templates | Save a copy | Remove a copy |
-|---|---|---|
-| ![Template slots](previews/guide/personalTemplates.png) | ![Confirm save](previews/guide/saveTemplate.png) | ![Confirm deletion](previews/guide/deleteTemplate.png) |
-
-1. From your song, open **Songs → Templates**. Pick a **+ Add** row, press A and confirm with A. B cancels.
-2. On an occupied row, use Left/Right for **Open Copy**, **Save Current** or **Delete Copy**. Read the action at the bottom before pressing A.
-3. Opening a copy brings up Song Setup. Pick a destination song slot before saving your arrangement.
+To remove any starter, including Empty, select Delete with ← → and press A twice. B cancels. Select an OFF entry and press A twice to restore it. Studio offers the same switches in Factory Templates. Export a copy of the SAV to keep your changes. The five switches are independent of all 20 songs.
 
 ### Songs
 
@@ -668,7 +668,7 @@ Choose **Open Song** from Home or **Songs → Open Song** while editing. Only oc
 
 **Amen Cuts** uses PU1 for bass and the current drum kit for the break.
 
-These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot or make a personal template.
+These are editable 16-bar arrangements. Song Setup opens with the original tempo and key settings. Save your changes to a song slot.
 
 | Song | Style | BPM |
 |---|---|---:|

@@ -8,8 +8,8 @@ uint8_t load_project(void);
 // Inspect only the header and title. Full checksums are verified on load.
 static uint8_t slot_label(uint8_t n,uint8_t y){
     uint8_t i,c,ok;
-    volatile uint8_t *p=(volatile uint8_t *)(n<7?0xa000+1152u*n:0xb300);
-    PRO_BANK(n<7?0:n-2);
+    volatile uint8_t *p=(volatile uint8_t *)(n<7?0xa000+1152u*n:n<17?0xb300:0xa300+(uint16_t)(n-17)*0x990u);
+    PRO_BANK(n<7?0:n<17?n-2:15);
     ok=p[0]=='P'&&p[1]=='D'&&p[2]=='A';
     if(ok&&y){
         for(i=0;i<11;i++){
@@ -23,14 +23,14 @@ static uint8_t slot_label(uint8_t n,uint8_t y){
 static uint8_t song_rows(uint8_t *ids,uint8_t *pos){
     uint8_t n=0,i;
     *pos=0;
-    for(i=0;i<17;i++)if(slot_label(i,0)){
+    for(i=0;i<20;i++)if(slot_label(i,0)){
         if(i==field)*pos=n;
         ids[n++]=i;
     }
     return n;
 }
 static void browse(void){
-    uint8_t e=proedges,prev=save_slot,ids[17],pos,count;
+    uint8_t e=proedges,prev=save_slot,ids[20],pos,count;
     if(!e)return;
     dirty=1;message=0;
     count=song_rows(ids,&pos);
@@ -528,7 +528,7 @@ void flow_bank(uint8_t op){
     }
     memset(screen+20,0,340);
     if(nav==22){
-        uint8_t ids[17],pos,count=song_rows(ids,&pos),start=pos>4?pos-4:0;
+        uint8_t ids[20],pos,count=song_rows(ids,&pos),start=pos>4?pos-4:0;
         if(!count){
             text(1,1,"OPEN SONG");text(2,7,"NO SAVED SONGS");
             text(1,9,"CREATE OR ADD SAV");

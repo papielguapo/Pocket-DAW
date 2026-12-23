@@ -1,5 +1,11 @@
 #pragma bank 13
 #include "studio.h"
+void ask_confirm(uint8_t action,uint8_t target);
+static uint8_t extra_occupied(uint8_t n){
+    uint8_t *p=EX+0x300u+(uint16_t)(n-17)*0x990u,yes;
+    PRO_BANK(15);yes=p[0]=='P'||(p[1]=='D'&&p[2]=='A');PRO_BANK(3);
+    return yes;
+}
 #include "bass.h"
 #include "lanes.h"
 const char *kit_name(uint8_t kind);
@@ -114,11 +120,7 @@ static void action(void){
 }
 static void create(uint8_t n){
     if(playing)transport();
-    if(n>=17){
-        uint8_t prev=save_slot,loaded;
-        save_slot=n;loaded=run(11,2);save_slot=prev;
-        if(!loaded){enter(4);field=0;return;}
-    }else{
+    {
     fresh_project();
     {
         memset(project.notes,0,sizeof(project.notes));memset(project.lengths,1,sizeof(project.lengths));
@@ -206,7 +208,7 @@ static void menus(void){
     }
     choice=(choice+n+dy)%n;
     if(nav==9){
-        if(!choice&&dx&&!playing)save_slot=(save_slot+17+dx)%17;
+        if(!choice&&dx&&!playing)save_slot=(save_slot+20+dx)%20;
         if(choice==4)bpm(dx);
     }
     if(nav==12&&choice==7&&(e&J_A)){memory_view=2;run(26,30);return;}
@@ -231,7 +233,9 @@ static void menus(void){
         if(choice==1){
             if(playing)transport();
             page=4;drum_piano=nav=0;row=choice;
-            request_save();
+            if(save_slot<17)request_save();
+            else if(extra_occupied(save_slot))ask_confirm(1,save_slot);
+            else run(11,1);
         }else if(choice==4){enter(19);run(16,15);}
         else if(choice==3){nav=drum_piano=0;begin_name();}
         else if(choice==5||choice==7){prior=9;enter(choice==5?4:12);}
@@ -490,12 +494,12 @@ static void show_memory(uint8_t color){
     }
     memset(screen+60,0,300);
     text(2,3,"MEMORY / SRAM");
-    for(i=0;i<17;i++){
+    for(i=0;i<20;i++){
         save_slot=i;
-        if(slot_occupied()){n++;tile(1+i,7,97);}else tile(1+i,7,96);
+        if(i<17?slot_occupied():extra_occupied(i)){n++;tile(i,7,97);}else tile(i,7,96);
     }
     save_slot=slot;
-    text(1,6,"SONGS");number(12,6,n);text(14,6,"/17");
+    text(1,6,"SONGS");number(12,6,n);text(14,6,"/20");
     n=0;
     for(i=0;i<8;i++){
         if(pattern_used(i)){n++;tile(1+i,10,97);}else tile(1+i,10,96);
@@ -595,7 +599,7 @@ void desktop(uint8_t op){
     if(op==4){transport_bar(0);transport_bar(1);return;}
     if(op==2)sync_transport_palette();
     if(!op){input();return;}
-    if(op==3){clear_views();memset(EX+0x1f5c,0,13);EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}
+    if(op==3){clear_views();memset(EX+0x1f5c,0,13);EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%20;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}
     if(nav==15){run(26,op);return;}
     if(studio||sound_dialog)return;
     if(tools_open||confirm_action||page==6){

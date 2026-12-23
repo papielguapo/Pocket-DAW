@@ -485,14 +485,14 @@ static void sound_lab(uint8_t draw){
 // between the personal wave slots (end 688) and the first template (768).
 static void styles_panel(uint8_t op){
     static const char *const names[]={"EMPTY","PLUG","DRILL","HARD TECHNO","FAVELA FUNK"};
-    uint8_t i,e=proedges,m,n=choice-6;
+    uint8_t i,e=proedges,m,n=choice;
     PRO_BANK(15);m=EX[688]==174&&EX[689]==(uint8_t)~EX[690]?EX[689]:0;PRO_BANK(3);
     if(op==43){proarg=m&1;return;}
     if(!op){
         proarg=255;if(!e)return;dirty=1;
-        if(e&J_B){if(field)field=0;else choice=5;b_used=1;return;}
-        if(e&(J_UP|J_DOWN)){choice=6+(n+(e&J_UP?4:1))%5;field=0;return;}
-        if(e&(J_LEFT|J_RIGHT)){field^=1;return;}
+        if(e&J_B){if(field)field=0;else proarg=254;b_used=1;return;}
+        if(e&(J_UP|J_DOWN)){choice=(n+(e&J_UP?4:1))%5;field=0;return;}
+        if(e&(J_LEFT|J_RIGHT)){field=field?0:1;return;}
         if(!(e&J_A))return;
         if(!field&&!(m&(1<<n))){proarg=n?9+n:0;return;}
         if(field!=2){field=2;return;}
@@ -505,7 +505,7 @@ static void styles_panel(uint8_t op){
     }
     memset(screen+20,0,340);text(1,1,"BEAT TEMPLATES");
     for(i=0;i<5;i++){
-        text(3,4+i*2,names[i]);
+        text(2,4+i*2,names[i]);
         if(m&(1<<i))text(16,4+i*2,"OFF");
     }
     tile(1,4+n*2,30);

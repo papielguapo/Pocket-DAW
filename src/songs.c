@@ -14,7 +14,7 @@ static void defaults(void){
 }
 /* The first seven slots keep the v8 layout. Each new save shares
    one 8 KiB bank with a legacy mix, without overlapping it. */
-// Three independent template records after the settings and high score.
+// Three legacy template records now used as songs after the settings and high score.
 // Their mixer blocks occupy the unused lower halves of banks 12..14.
 // Resolve the three blocks once, before selecting any destination bank.
 static uint8_t slot_bank,mix_bank,side_bank;
@@ -201,9 +201,9 @@ void store_song(void) {
     PRO_BANK(slot_bank);
     *(volatile uint8_t*)ram='P';
     if(read_marker(ram)!='P')goto failed;
-    PRO_BANK(15);if(save_slot<SLOTCOUNT)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);
-    // A template is a copy. Only a song save moves the undo clean point.
-    if(save_slot<SLOTCOUNT){project_dirty=0;undo_was_dirty=redo_was_dirty=1;run(23,8);}
+    PRO_BANK(15);if(save_slot<SLOTCOUNT+3)EX[1]=save_slot;EX[60+save_slot]=master+1;PRO_BANK(3);
+    // All twenty records are songs. Factory templates only use a visibility mask.
+    if(save_slot<SLOTCOUNT+3){project_dirty=0;undo_was_dirty=redo_was_dirty=1;run(23,8);}
     event_sound();message=1;message_time=clock_read();return;
 failed:
     PRO_BANK(3);project_dirty=1;message=3;message_time=clock_read();
@@ -245,7 +245,7 @@ uint8_t read_song(void) {
     if(version<4){init_arrangement();strcpy(project.name,"IMPORTED");}
     if(version<6)memset(project.song+8,0,8);
     project_dirty=undo_valid=redo_valid=selection_valid=0;
-    PRO_BANK(15);if(save_slot<SLOTCOUNT)EX[1]=save_slot;
+    PRO_BANK(15);if(save_slot<SLOTCOUNT+3)EX[1]=save_slot;
     solo=barbase=baridx=pattern=0;PRO_BANK(3);memcpy(EX,wave_plot,EXTRA);
     if(version>=8){
         transfer(0);PRO_BANK(4);memset(EX+0x1da0,0,120);

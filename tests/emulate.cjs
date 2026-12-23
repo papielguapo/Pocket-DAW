@@ -850,7 +850,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    go("down",3);press("A");check("nav",4);
    if(id.startsWith("style")){
      const i=+id.slice(-1);
-     go("down",5);press("A");go("down",i);snap("genres"+i);
+     go("down",i);snap("genres"+i);
      press("right");press("A");press("A");expectText(16,4+2*i,"OFF");
      press("A");press("A");expectText(16,4+2*i,"   ");
      press("A");finishSetup();if(!i){console.log("PASS empty restore");return;}
@@ -1016,8 +1016,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    // No SRAM fixture. Check the stock template list and every control in
    // the three synth lanes, including the CGB tile bank when highlighted.
    go("down",3);press("A");check("nav",4);expectText(2,4,"EMPTY");
-   for(let y=6;y<=10;y+=2)expectText(6,y,"+ ADD");
-   expectText(2,12,"SONGS");snap("cleanTemplates");press("A");finishSetup();
+   expectText(2,6,"PLUG");expectText(2,8,"DRILL");expectText(2,10,"HARD TECHNO");expectText(2,12,"FAVELA FUNK");snap("cleanTemplates");press("A");finishSetup();
    for(let ch=0;ch<3;ch++){
      if(ch)press("down");
      check("track",ch);
@@ -1175,22 +1174,18 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("myTemplates")){
    press("A");bar(5);go("down",5);press("A");check("nav",4);
-   for(let i=0;i<3;i++){
-     write(projectAddress+1057,101+i);
-     press("down");press("A");check("nav",21);snap("saveTemplate");press("A");check("nav",4);
+   const legacy=()=>{write(0x4000,15);const copy=Buffer.from(Array.from({length:3*0x990},(_,i)=>read(0xa300+i)));write(0x4000,3);return copy;};
+   const before=legacy();
+   for(let i=0;i<5;i++){
+     press("right");press("A");press("B");expectText(16,4+2*i,"   ");
+     press("right");press("A");press("A");expectText(16,4+2*i,"OFF");press("down");
    }
-   snap("personalTemplates");
-   for(let i=2;i>=0;i--){
-     press("A");if(state("nav")==13){press("down");press("A");}
-     finishSetup();assert.equal(read(projectAddress+1057),101+i);
-     bar(5);go("down",5);press("A");go("down",i+1);press("left");press("A");check("nav",21);
-     snap("deleteTemplate");press("A");check("nav",4);expectText(6,6+i*2,"+ ADD");
-     write(0x4000,15);
-     const erased=0xa300+i*0x990;
-     assert.deepEqual([read(erased),read(erased+1),read(erased+2),read(0xa000+77+i)],[0,0,0,0]);
-     write(0x4000,3);press("up");
+   snap("disabledTemplates");press("B");check("nav",9);press("A");check("nav",4);
+   for(let i=0;i<5;i++){
+     expectText(16,4+2*i,"OFF");press("A");press("A");expectText(16,4+2*i,"   ");press("down");
    }
-   console.log("PASS independent templates save, load and delete");return;
+   assert.deepEqual(legacy(),before);snap("factoryTemplates");
+   console.log("PASS five independent templates, cancel, remove, reopen, restore, slots 18-20 unchanged");return;
  }
  if(process.argv.includes("keyGuess")){
    press("down");press("A");press("A");finishSetup();
@@ -1703,7 +1698,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS empty + add, duplicate hats, reorder, noise, hold to roll, piano, reload and replace");return;
  }
  if(process.argv.includes("protectHistory")){
-   press("down");press("A");press("A");finishSetup();bar(5);press("left");check("save_slot",16);press("down");press("A");check("message",1);
+   press("down");press("A");press("A");finishSetup();bar(5);go("left",4);check("save_slot",16);press("down");press("A");check("message",1);
    press("up");press("left");check("save_slot",15);press("down");press("A");check("message",1);press("B");
    const records=()=>{let data=[];for(const bank of [13,14]){write(0x4000,bank);for(let j=0xa980;j<0xc000;j++)data.push(read(j));}write(0x4000,3);return data;};
    const before=records();press("right");press("A");check("page",1);
@@ -4232,8 +4227,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    // binjgb starts with random SRAM. Seed only the song headers, leaving
    // the running project's scratch banks intact. Exercise both partial
    // signatures that the ROM protects with an overwrite confirmation.
-   const offset=i=>i<7?1152*i:(i-2)*8192+0x1300;
-   for(let i=0;i<17;i++){
+   const count=process.argv.includes("shared20")?20:17;
+   const offset=i=>i<7?1152*i:i<17?(i-2)*8192+0x1300:15*8192+0x300+(i-17)*0x990;
+   for(let i=0;i<count;i++){
      const pos=offset(i),addr=0xa000+(pos%8192);
      write(0x4000,pos>>13);
      write(addr,i===14?80:0);write(addr+1,i===15?68:0);write(addr+2,i===15?65:0);
@@ -4242,7 +4238,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");bar(5);
    // Give Studio's export/import fixtures a real note, even on an empty cartridge.
    if(process.argv.includes("fixture")){write(projectAddress,37);write(projectAddress+512,3);}
-   for(let i=0;i<17;i++){
+   for(let i=0;i<count;i++){
      if(i){press("up");press("right");}
      check("save_slot",i);
      write(projectAddress+1057,140+i);
@@ -4252,15 +4248,44 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        press("down");press("A");
      }
      check("confirm_action",0);check("message",1);
+     if(i>=17){
+       check("project_dirty",0);
+       press("A");check("confirm_action",1);check("confirm_target",i);
+       snap("sharedConfirm"+i);press("B");check("confirm_action",0);
+     }
    }
    // Opening a song now goes through Song Setup and back to the rack.
    press("down");press("A");
-   for(let i=16;i>=0;i--){
-     if(i<16){bar(5);press("A");press("up");}
-     check("nav",22);check("field",i);
+   for(let i=count-1;i>=0;i--){
+     if(i<count-1){bar(5);press("A");press("up");}
+     check("nav",22);check("field",i);if(i===19)snap("sharedSongs");
      write(projectAddress+1057,90);
      press("A");check("message",2);check("save_slot",i);assert.equal(read(projectAddress+1057),140+i);
      finishSetup();
+   }
+   if(process.argv.includes("reuseSong")){
+     bar(5);check("choice",0);press("right");check("save_slot",1);
+     write(projectAddress+1057,171);press("down");press("A");check("confirm_target",1);check("confirm_action",1);
+     press("down");press("A");check("message",1);
+     press("down");press("A");press("A");finishSetup();assert.equal(read(projectAddress+1057),171);
+     bar(5);press("A");press("up");press("A");finishSetup();assert.equal(read(projectAddress+1057),140);
+     const saved=()=>{
+       const bytes=[];
+       for(const bank of [0,5,6,7,8,9,10,11,12,13,14,15]){
+         write(0x4000,bank);
+         for(let a=bank===15?0xa300:0xa000;a<0xc000;a++)bytes.push(read(a));
+       }
+       write(0x4000,3);return Buffer.from(bytes);
+     };
+     const intact=saved();
+     press("right");press("A");check("page",1);
+     press("A");press("right");press("A");assert(read(projectAddress+1));
+     press("select",65);press("left");assert.equal(read(projectAddress+1),0);assert(read(projectAddress));
+     assert(saved().equals(intact),"undo changed a song");
+     press("select",65);press("right");assert(read(projectAddress+1));
+     assert(saved().equals(intact),"redo changed a song");
+     console.log("PASS independent undo and redo with all 20 slots full");
+     console.log("PASS use song 01 as template for song 02, source intact");
    }
    if(process.argv.includes("fixture")){
      const data=Buffer.alloc(131072);
@@ -4269,13 +4294,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
        for(let j=0;j<8192;j++)data[8192*bank+j]=read(0xa000+j);
      }
      write(0x4000,3);
-     for(let i=0;i<17;i++){
+     for(let i=0;i<count;i++){
        assert.equal(data.toString("ascii",offset(i),offset(i)+3),"PDA");
        assert.equal(data[offset(i)+1065],140+i,"fixture BPM in slot "+(i+1));
      }
      fs.writeFileSync(path.join(root,"build/fixture.sav"),data);
    }
-   console.log("17 distinct songs saved and reloaded");return;
+   console.log(count+" distinct songs saved and reloaded");return;
  }
  if(process.argv.includes("link")){
     press("up");press("A");check("nav",12);go("down",3);press("right");check("linkmode",1);snap("midi");
@@ -4796,7 +4821,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  press("B");check("page",0);
  bar(3);check("page",2);hold();check("nav",10);snap("clips");go("up",3);press("right");press("down");press("right");go("down",3);press("A");snap("playlist");assert.equal(read(projectAddress+1099),1);
  bar(5);check("nav",9);press("down");press("A");check("message",1);check("sound_events",2);press("down");press("A");check("nav",22);press("A");check("message",2);check("sound_events",3);press("B");
- bar(5);go("down",5);press("A");press("up");press("A");press("A");finishSetup();check("page",0);press("start");check("playing",1);
+ bar(5);go("down",5);press("A");press("up");press("A");finishSetup();check("page",0);press("start");check("playing",1);
  bar(4);check("nav",6);snap("mixer");let v=new Set;for(let i=0;i<90;i++){frames(2);v.add(state("play_step"))}assert(v.size>8);press("start");press("B");check("nav",1);press("B");
  press("up");press("right");press("A");check("page",7);snap("drums");hold();check("nav",11);snap("hits");press("B");press("B");
  press("select");snap("navbar");press("up");press("right");snap("tempo");press("B");

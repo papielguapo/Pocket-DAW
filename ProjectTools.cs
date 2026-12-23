@@ -232,7 +232,8 @@ partial class Kit {
         // A cartridge can have random bytes in unused slots. Accept settings,
         // any song/template signature (including older versions), or blank RAM.
         if(sav.Length!=ArchiveSize)return false;
-        if(sav[15*8192]==81&&sav[15*8192+1]<17)return true;
+        if(sav[15*8192+688]==174&&(sav[15*8192+689]^sav[15*8192+690])==255&&sav[15*8192+689]<32)return true;
+        if(sav[15*8192]==81&&sav[15*8192+1]<20)return true;
         for(int i=0;i<20;i++){
             int a=Offsets(i)[0];
             if((sav[a]=='P'||sav[a]==0)&&sav[a+1]=='D'&&sav[a+2]=='A')return true;
@@ -292,10 +293,10 @@ partial class Kit {
     byte[] archive;
     string archiveName;
     bool archiveDirty;
-    ListBox songs=new ListBox(),templates=new ListBox();
+    ListBox songs=new ListBox();
 
     bool ExportArchive(){
-        Pick(false);
+        Pick();
         if(!SaveNew(archive,"Pocket DAW save|*.sav",Path.GetFileNameWithoutExtension(archiveName)+"-edit.sav"))return false;
         archiveDirty=false;RefreshArchive();return true;
     }
@@ -313,12 +314,11 @@ partial class Kit {
         return sav[a]=='P'||(sav[a+1]=='D'&&sav[a+2]=='A');
     }
     void RefreshArchive(){
-        foreach(var list in new[]{songs,templates}){
+        foreach(var list in new[]{songs}){
             int selectedIndex=Math.Max(0,list.SelectedIndex);list.Items.Clear();
             if(archive==null)continue;
-            int first=list==songs?0:17;
-            for(int j=0;j<(first==0?17:3);j++){
-                int n=j+first;string desc="  Empty";
+            for(int j=0;j<20;j++){
+                int n=j;string desc="  Empty";
                 if(HasRecord(archive,n)){
                     try{
                         byte[] p=TransferSong(archive,n,null);
@@ -339,26 +339,26 @@ partial class Kit {
         if(!CloseArchive())return;
         archive=data;archiveName=path==null?"New.sav":Path.GetFileName(path);archiveDirty=false;RefreshArchive();
     }
-    int Pick(bool template){
-        int n=(template?templates:songs).SelectedIndex;
+    int Pick(){
+        int n=songs.SelectedIndex;
         if(archive==null||n<0)throw new Exception("Open a save file or create a new one, then select a slot.");
-        return n+(template?17:0);
+        return n;
     }
     void PutSong(int n,byte[] song){
-        if(HasRecord(archive,n)&&MessageBox.Show("Replace "+(n<17?"song "+(n+1):"template "+(n-16))+" in the working copy?","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        if(HasRecord(archive,n)&&MessageBox.Show("Replace song "+(n+1)+" in the working copy?","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
         TransferSong(archive,n,song);archiveDirty=true;RefreshArchive();
     }
-    void ExportSong(bool template){
-        int n=Pick(template);var p=TransferSong(archive,n,null);
-        SaveNew(p,"Pocket DAW project|*.pdaw",(template?"Template-":"Song-")+(n<17?n+1:n-16)+".pdaw");
+    void ExportSong(){
+        int n=Pick();var p=TransferSong(archive,n,null);
+        SaveNew(p,"Pocket DAW project|*.pdaw","Song-"+(n+1)+".pdaw");
     }
-    void ImportSong(bool template){
-        int n=Pick(template);
+    void ImportSong(){
+        int n=Pick();
         using(var f=new OpenFileDialog{Filter="Pocket DAW project|*.pdaw"})if(f.ShowDialog()==DialogResult.OK)PutSong(n,ReadPocketFile(f.FileName,false));
     }
     static void SwapTracks(byte[] sav,int a,int b){
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
-        if(a<0||b<0||a>=17||b>=17||a==b)throw new ArgumentOutOfRangeException();
+        if(a<0||b<0||a>=20||b>=20||a==b)throw new ArgumentOutOfRangeException();
         int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize,PulseSize,ProdSize};
         // Check both tracks first. Leave unrecognized or older records untouched.
         foreach(int slot in new[]{a,b}){
@@ -385,27 +385,29 @@ partial class Kit {
         sav[15*8192+60+n]=0;
     }
     void MoveTrack(int delta){
-        int from=Pick(false),to=from+delta;
-        if(to<0||to>=17)return;
+        int from=Pick(),to=from+delta;
+        if(to<0||to>=20)return;
         SwapTracks(archive,from,to);archiveDirty=true;RefreshArchive();songs.SelectedIndex=to;
     }
     void ChooseArchive(){
         using(var f=new OpenFileDialog{Filter="Pocket DAW save|*.sav"})
             if(f.ShowDialog()==DialogResult.OK)OpenArchive(f.FileName);
     }
-    void CopySelection(bool fromTemplate){
-        int from=Pick(fromTemplate),to=Pick(!fromTemplate);
-        PutSong(to,TransferSong(archive,from,null));
+    static int FactoryMask(byte[] sav){
+        int a=15*8192+688;
+        return sav!=null&&sav.Length==ArchiveSize&&sav[a]==174&&(sav[a+1]^sav[a+2])==255?sav[a+1]&31:0;
     }
-    void DeleteTemplate(){
-        int n=Pick(true);
-        if(MessageBox.Show("Delete template "+(n-16)+" from the working copy?","Pocket DAW",
-            MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-        ClearSlot(archive,n);
-        archiveDirty=true;RefreshArchive();
+    static void FlipFactory(byte[] sav,int n){
+        if(n<0||n>4)throw new ArgumentOutOfRangeException("n");
+        int a=15*8192+688,m=FactoryMask(sav)^(1<<n);
+        sav[a]=174;sav[a+1]=(byte)m;sav[a+2]=(byte)(255^m);
+    }
+    void ToggleFactory(int n){
+        if((FactoryMask(archive)&(1<<n))==0&&MessageBox.Show("Remove this factory starter? You can restore it later. Songs are unaffected.","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        FlipFactory(archive,n);archiveDirty=true;RefreshArchive();Invalidate();
     }
     void MidiOut(int slot){
-        if(slot<1||slot>17)throw new ArgumentOutOfRangeException("slot","Choose a song slot from 1 to 17.");
+        if(slot<1||slot>20)throw new ArgumentOutOfRangeException("slot","Choose a song slot from 1 to 20.");
         using(var f=new OpenFileDialog{Filter="Pocket DAW save|*.sav"}){
             if(f.ShowDialog()!=DialogResult.OK)return;
             var song=TransferSong(ReadPocketFile(f.FileName,true),slot-1,null);

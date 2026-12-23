@@ -13,7 +13,7 @@ partial class Kit {
     int startCut,endCut=1000,amp=100,attack,release;
     int rootHz=3270;
     bool flipped,bypass,renderBusy,looping;
-    readonly NumericUpDown slot=new NumericUpDown{Minimum=1,Maximum=17,Value=1};
+    readonly NumericUpDown slot=new NumericUpDown{Minimum=1,Maximum=20,Value=1};
     readonly Dictionary<string,Action> commands=new Dictionary<string,Action>();
     readonly Timer ticker=new Timer{Interval=32};
     readonly System.Diagnostics.Stopwatch clock=new System.Diagnostics.Stopwatch();
@@ -195,7 +195,7 @@ partial class Kit {
         var p=paths[0];var ext=Path.GetExtension(p).ToLowerInvariant();
         if(ext==".gb"||ext==".gbc")LoadFile(p);
         else if(ext==".sav"){OpenArchive(p);SwitchPage(1);}
-        else if(ext==".pdaw"){SwitchPage(1);PutSong(Pick(false),ReadPocketFile(p,false));}
+        else if(ext==".pdaw"){SwitchPage(1);PutSong(Pick(),ReadPocketFile(p,false));}
         else if(ext==".wav"){SwitchPage(0);AddFiles(paths);Note("Copied WAV files to "+folders[group]+". Select a file and press Use File.");}
         else Note("Drop a .gb, .gbc, .sav, .pdaw or .wav file.");
     }
@@ -281,7 +281,7 @@ partial class Kit {
             if(k==(Keys.Control|Keys.Z)||k==(Keys.Control|Keys.Y)){Safe(delegate{History(k==(Keys.Control|Keys.Y));});return true;}
         }else if(k==Keys.Down||k==Keys.Up){
             if(currentView==1)songs.SelectedIndex=Clamp(songs.SelectedIndex+d,0,16);
-            else slot.Value=Clamp((int)slot.Value+d,1,17);
+            else slot.Value=Clamp((int)slot.Value+d,1,20);
             Invalidate();return true;
         }
         return base.ProcessCmdKey(ref m,k);
@@ -295,7 +295,7 @@ partial class Kit {
         if(disposing){
             ticker.Dispose();player.Dispose();if(badge!=null)badge.Dispose();
             foreach(var font in type.Values)font.Dispose();
-            slot.Dispose();variants.Dispose();sounds.Dispose();songs.Dispose();templates.Dispose();
+            slot.Dispose();variants.Dispose();sounds.Dispose();songs.Dispose();
         }
         base.Dispose(disposing);
     }

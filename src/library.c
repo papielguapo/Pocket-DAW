@@ -2,79 +2,6 @@
 #include "studio.h"
 #include "bass.h"
 #include "lanes.h"
-#define RECORD(i) (EX+0x300+(uint16_t)(i)*0x990)
-static uint8_t exists(uint8_t n){
-    uint8_t ok;PRO_BANK(15);ok=RECORD(n)[0]=='P';PRO_BANK(3);return ok;
-}
-static void library_input(void){
-    uint8_t e=proedges,n=choice-1,old=save_slot,was=project_dirty;
-    proarg=255;
-    if(!e)return;dirty=1;
-    if(e&J_B){
-        b_used=1;
-        if(nav==21){nav=4;field=0;}
-        else proarg=254;
-        return;
-    }
-    if(nav==21){
-        if(!(e&J_A))return;
-        if(field==1){
-            if(playing)transport();
-            save_slot=17+n;run(11,1);save_slot=old;project_dirty=was;
-        }else{
-            // Explicit deletion must not look like a power loss during save.
-            PRO_BANK(15);memset(RECORD(n),0,3);EX[60+SLOTCOUNT+n]=0;PRO_BANK(3);
-        }
-        nav=4;field=0;return;
-    }
-    if(e&(J_UP|J_DOWN)){
-        uint8_t count=6;
-        choice=(choice+count+(e&J_UP?-1:1))%count;field=0;return;
-    }
-    if(choice==5){if(e&J_A){choice=6;field=0;}return;}
-    if(choice==4){if(e&J_A){nav=22;choice=0;field=save_slot;}return;}
-    if(!choice){if(e&J_A){run(16,43);if(proarg){choice=6;field=0;proarg=255;}}return;}
-    if(!exists(n))field=1;
-    else if(e&(J_LEFT|J_RIGHT))field=(field+(e&J_LEFT?2:1))%3;
-    if(!(e&J_A))return;
-    if(!field)proarg=17+n;
-    else nav=21;
-}
-static void library_draw(uint8_t c){
-    uint8_t i,j,y,existsHere=0;
-    if(c){
-        memset(attributes+20,0,340);memset(attributes+20,9,20);
-        memset(attributes+300,2,20);memset(attributes+320,8,40);
-        if(nav!=21)memset(attributes+1+20*(4+2*choice),9,18);
-        return;
-    }
-    memset(screen+20,0,340);
-    if(nav==21){
-        text(1,1,"MY TEMPLATES");text(2,5,field==1?"SAVE A COPY?":"DELETE COPY?");
-        text(2,7,"TEMPLATE");number(13,7,choice);
-        if(field==1){text(2,9,project.name);if(exists(choice-1))text(2,11,"OVERWRITE SLOT");}
-        text(1,16,"A:CONFIRM");text(1,17,"B:CANCEL");return;
-    }
-    {
-        text(1,1,"TEMPLATES");run(16,43);text(2,4,proarg?"RESTORE EMPTY":"EMPTY");text(2,14,"BEAT TEMPLATES");tile(17,14,30);text(2,12,"SONGS");tile(17,12,30);
-        for(i=0;i<3;i++){
-            y=6+2*i;number(2,y,i+1);
-            if(exists(i)){
-                if(choice==i+1)existsHere=1;
-                PRO_BANK(15);
-                for(j=0;j<11;j++){
-                    uint8_t a=RECORD(i)[8+1107+j];if(!a)break;
-                    tile(6+j,y,a>=32&&a<=95?a-32:31);
-                }
-                PRO_BANK(3);
-            }else text(6,y,"+ ADD");
-        }
-        tile(1,4+2*choice,30);
-        text(2,15,choice==5?"NOISE / MANAGE":choice==0?proarg?"HIDDEN":"BLANK  120 BPM":choice==4?"SONG LIBRARY":!existsHere||field==1?"SAVE CURRENT":field==2?"DELETE COPY":"OPEN COPY");
-        text(1,16,existsHere?PAD_LR ":ACTION  A:OK":PAD_UD ":PICK    A:OK");
-    }
-    text(1,17,"B:BACK");
-}
 static const char * const voices[]={"SOFT KEYS","LEAD","PLUCK","SQUARE","BELL","BASS","SHORT","ORGAN","SAW","TRIANGLE","SQUARE","DRAW WAVE"};
 static const char * const cats[]={"PULSE 1","PULSE 2","BASS WAV","808 BASS","SNARE","HI-HAT","CLAP","PERC","CRASH","NOISE"};
 static const char * const noise[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
@@ -617,7 +544,5 @@ void library_bank(uint8_t op){
     if(op==12){PRO_BANK(4);memcpy(wave_plot+38,MIX->mod,12);PRO_BANK(3);run(31,48);return;}
     if(op==10||op==11){playlist_grid(op==11);return;}
     if(op>=6){samples(op-6);return;}
-    if(nav==4&&choice>=6){run(16,40+op);return;}
-    if(op)library_draw(op==2);
-    else library_input();
+    run(16,40+op);
 }

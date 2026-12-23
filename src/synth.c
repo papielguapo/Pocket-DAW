@@ -199,8 +199,10 @@ static void osc_panel(void){
         if(!(i&1))MIX_AUDIO_YIELD();
         id=first+i;if(mod_page&&staff<2)id=(id+8)%11;y=9+(!mod_page&&staff==2?i:2*i);
         text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&bass?"SAMPLE":!id&&(staff<2||PU_LOCK)?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
-        if(first+i==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
-        else memset(attributes+20*y+13,3,5);
+        // Value columns differ for wave names, tone presets and action arrows.
+        x=!mod_page&&!id?10:mod_page&&id==8?11:mod_page&&id>=4&&id<8?17:13;
+        if(first+i==focus){tile(1,y,30);memset(attributes+20*y+1,9,18);}
+        else memset(attributes+20*y+x,3,19-x);
         if(mod_page){
             if(id==8){
                 fill=m[2]>>4;text(11,y,tones[fill]);

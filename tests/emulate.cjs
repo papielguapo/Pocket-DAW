@@ -2812,6 +2812,22 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");check("nav",22);press("A");check("message",2);write(0x4000,4);assert.equal(read(mute+5),2);write(0x4000,3);
    console.log("PASS protected kick, remove eight channels and restore snare");return;
  }
+ if(process.argv.includes("toneColors")){
+   const ch=Number(process.argv[4]||0);
+   press("down");press("A");press("A");finishSetup();go("down",ch);
+   press("A");go("down",2);press("A");go("select",2);check("staff",ch);expectText(3,9,"TONE");
+   const seen=new Set();
+   for(let i=0;i<16;i++){
+     press("right");
+     const name=text(11,9,7).trim();seen.add(name);
+     for(const [key,palette] of [["down",3],["up",9]]){
+       press(key);expectText(11,9,name);
+       if(!dmg)for(let x=0;x<name.length;x++)assert.equal(read(symbols._attributes+191+x),palette,name+" column "+x);
+       if(name==="SOFT"&&key==="down")snap("softTone"+ch);
+     }
+   }
+   assert.equal(seen.size,16);console.log("PASS 16 tone colors",ch);return;
+ }
  if(process.argv.includes("tones")){
    press("A");press("A");go("down",2);press("A");go("select",2);expectText(3,9,"TONE");
    const inst=()=>Array.from({length:12},(_,i)=>read(projectAddress+1028+i));

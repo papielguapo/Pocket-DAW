@@ -3115,6 +3115,20 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
       }
       assert.equal(wraps,2);press("start");check("playing",0);check("nav",0);
       assert(save().equals(repeated),"START must restore the edited page");
+      if(process.argv.includes("grid40")){
+        combo(["select","start"]);press("A");check("playing",0);check("nav",45);
+        snap("grid40");
+        combo(["A","left"]);combo(["A","left"]); // P01 -> rest -> P16
+        press("down");combo(["A","right"]); // P02 -> P03
+        press("start");check("playing",1);
+        assert.equal(read(p),47);assert.equal(read(p+64+16),35);
+        press("B");check("nav",0);
+        bar(5);press("down");write(symbols._save_slot,1);write(symbols._message,0);press("A");for(let f=0;f<500&&!state("message");f++)frames(1);check("message",1);frames(40);
+        press("down");press("A");press("A");for(let f=0;f<500&&state("message")!==2;f++)frames(1);check("message",2);frames(40);press("B");
+        bar(3);combo(["select","start"]);check("nav",45);
+        assert.equal(read(p),47);assert.equal(read(p+80),35);press("start");
+        console.log("PASS P16 and P03 in one bar after save and reload");
+      }
       console.log("PASS repeated bar, empty drum clip, START stop");
       console.log("PASS continuous 16 bars, four independent sources, loop, return to editor");
    }

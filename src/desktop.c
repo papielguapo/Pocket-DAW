@@ -356,7 +356,7 @@ extern uint8_t conflict;
 uint8_t rack_hidden(uint8_t kind);
 static void input(void){
     uint8_t e=proedges,k=prokeys;
-    if(nav==45){cmd=255;if(e&(J_START|J_B))run(34,7);return;}
+    if(nav==45){cmd=255;if(e)run(34,8);return;}
     if(nav==15){cmd=255;run(26,0);return;}
     // Select held through the code isolates it from parameter editors.
     if(k&J_SELECT && (guard || (k&J_B && e&J_UP))){

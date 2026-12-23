@@ -159,6 +159,55 @@ static uint8_t next39(void){
     uint8_t n=at39+1;
     return n==count39[0]+count39[1]?0:n;
 }
+// Empty extension bytes inherit a local clip. 1..16 are explicit sources.
+static uint8_t lane40;
+#define SLOT40(t,b) META[353+16*(t)+(b)]
+static uint8_t source40(uint8_t bank,uint8_t t,uint8_t b){
+    uint8_t v=SLOT40(t,b),p;
+    if(v&&v<=17)return v==17?255:v-1;
+    v=META[t*8+(b>>1)];p=b&1?v&15:v>>4;
+    return p<8?p+8*bank:255;
+}
+static void edit40(uint8_t e){
+    uint8_t bank=at39>=count39[0],b=at39-(bank?count39[0]:0),id;
+    if(e&J_UP)lane40=(lane40+3)&3;
+    if(e&J_DOWN)lane40=(lane40+1)&3;
+    if((e&(J_LEFT|J_RIGHT))&&!(prokeys&J_A)){
+        if(e&J_LEFT)at39=at39?at39-1:count39[0]+count39[1]-1;
+        else at39=next39();
+    }else if(e&(J_LEFT|J_RIGHT|J_SELECT)){
+        PRO_BANK(5+bank);id=source40(bank,lane40,b);
+        SLOT40(lane40,b)=e&J_SELECT?0:id==255?(e&J_LEFT?16:1):
+            e&J_LEFT?(id?id:17):id+2;
+        PRO_BANK(3);project_dirty=1;
+    }
+    dirty=1;
+}
+static void grid40(uint8_t color){
+    static const char * const names[]={"PU1","PU2","WAV","NOI"};
+    uint8_t t,x,b,k,j,id,y,col;
+    if(color){memset(attributes,0,360);memset(attributes,8,20);memset(attributes+280,8,80);}
+    else{
+        text(0,0,"ALL CLIPS    BAR");number(17,0,at39+1);
+        text(0,14,"ARROWS:MOVE A+LR:PAT");
+        text(0,15,"SEL:LOCAL   B:BACK");
+        text(0,16,"START:PLAY FROM BAR");
+        text(0,17,"+ PINNED   -- REST");
+    }
+    for(t=0;t<4;t++){
+        y=4+t*2;col=2+(t<2?t:5-t);
+        if(!color)text(0,y,names[t]);else memset(attributes+20*y,col,3);
+        for(x=0;x<4;x++){
+            b=(at39&252)+x;if(b>=count39[0]+count39[1])break;
+            k=b>=count39[0];j=b-(k?count39[0]:0);
+            if(color){memset(attributes+20*y+4+x*4,(b==at39&&lane40==t)?9:col,4);continue;}
+            if(!t)number(5+x*4,2,b+1);
+            PRO_BANK(5+k);id=source40(k,t,j);k=SLOT40(t,j);PRO_BANK(3);
+            if(b==at39&&lane40==t)text(4+x*4,y,">");else if(k)text(4+x*4,y,"+");
+            if(id==255)text(5+x*4,y,"--");else number(5+x*4,y,id+1);
+        }
+    }
+}
 static void plan39(uint8_t set,uint8_t pos){
     uint8_t bank=pos>=count39[0],ch,v,p;
     if(bank)pos-=count39[0];
@@ -166,10 +215,8 @@ static void plan39(uint8_t set,uint8_t pos){
     // The top two bits of the first drum velocity store extra passes.
     repeat39[set]=EX[323+48+pos]>>6;
     for(ch=0;ch<4;ch++){
-        v=META[ch*8+(pos>>1)];
-        p=pos&1?v&15:v>>4;
-        clip39[set*4+ch]=p<8?p+8*bank:255;
-        clip_set(ch,set,p<8?set*4+ch:15);
+        p=clip39[set*4+ch]=source40(bank,ch,pos);
+        clip_set(ch,set,p<16?set*4+ch:15);
     }
     PRO_BANK(3);
 }
@@ -209,8 +256,8 @@ static void display39(uint8_t full){
         text(1,4,"BANK");
         text(1,7,"PU1  PU2  WAV  NOI");
         text(1,12,"STEP");text(1,5,"------------------");
-        text(1,16,"START / B   STOP");
-        text(1,17,"BACK TO PLAYLIST");
+        text(1,16,"A:EDIT ALL CLIPS");
+        text(1,17,"START / B   STOP");
     }
     number(5,2,at39+1);number(17,2,pass39+1);
     text(7,4,bank?"P09 - P16":"P01 - P08");
@@ -227,7 +274,16 @@ static void display39(uint8_t full){
 }
 static uint8_t chain39(uint8_t op){
     uint8_t i;
-    if(op==6){
+    if(op==8){
+        if(proedges&J_B)op=7;
+        else if(playing){
+            if(proedges&J_START)op=7;
+            else{if(proedges&J_A){transport();lane40=track&3;}return 1;}
+        }else if(proedges&J_START)op=6;
+        else{edit40(proedges);return 1;}
+    }
+    if(!playing&&op>=11){grid40(op==12);return 1;}
+    if(op==6&&nav!=45){
         if(playing||linkmode||live||dj_next)return 0;
         page_io(5+bank38,1);
         for(i=0;i<2;i++){
@@ -235,9 +291,11 @@ static uint8_t chain39(uint8_t op){
             if(!count39[i]||count39[i]>16)return 0;
         }
         savedMode39=song_mode;at39=pass39=0;
-        project.length=2;plan39(0,0);
+    }
+    if(op==6){
+        pass39=0;project.length=2;plan39(0,at39);
         for(i=0;i<16;i++)slice39(i>>2,i&3);
-        PRO_BANK(5);memcpy(project.song+8,META+41,8);PRO_BANK(3);
+        PRO_BANK(5+(clip39[3]==255?(at39>=count39[0]):(clip39[3]>>3)));memcpy(project.song+8,META+41,8);PRO_BANK(3);
         nav=45;song_mode=1;transport();
     }else if(op==7){
         if(playing)transport();
@@ -258,7 +316,7 @@ static uint8_t chain39(uint8_t op){
         if(++pass39>repeat39[song_pos]){
             pass39=0;at39=next39();song_pos^=1;
         }
-        PRO_BANK(5+(at39>=count39[0]));
+        PRO_BANK(5+(clip39[song_pos*4+3]==255?(at39>=count39[0]):(clip39[song_pos*4+3]>>3)));
         memcpy(project.song+8,META+41,8);PRO_BANK(3);
     }else if(op==11){
         display39(1);memset(screen+262,96,16);screen[262+play_step]=97;

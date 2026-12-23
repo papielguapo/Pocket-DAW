@@ -59,17 +59,24 @@ static void draw_pads(void){
     text(14,2,playing?"PLAY":"STOP");
     for(i=base;i<base+8&&i<n;i++){
         x=1+(i&1)*10;y=4+((i&7)>>1)*2;
-        text(x+1,y,isScene?"S":"P");number(x+2,y,i+1);
+        tile(x+1,y,i==sel?99:playing&&song_mode==isScene&&i==(isScene?song_pos:pattern)?97:96);
+        text(x+2,y,isScene?"S":"P");number(x+3,y,i+1);
         if(i==sel)tile(x,y,30);
-        if(dj_next==i+(isScene?9:1))text(x+5,y,"CUE");
-        else if(playing&&song_mode==isScene&&i==(isScene?song_pos:pattern))text(x+5,y,"ON");
+        if(dj_next==i+(isScene?9:1))text(x+6,y,"Q");
+        else if(playing&&song_mode==isScene&&i==(isScene?song_pos:pattern))text(x+6,y,"ON");
     }
-    text(1,13,"A:CUE / CANCEL");
+    text(1,13,playing?"A:CUE / CANCEL":"A:PLAY SELECTION");
     text(1,15,"SEL:PAT / SCENE");
     text(1,16,PAD_UD PAD_LR ":PAD  A:LAUNCH");
 }
 
 
+// Bit 7 is runtime-only. Skip the bank switch when groove is neutral.
+static void refresh_flags(void){
+    uint8_t i,f=LONG_SEQ&7;
+    for(i=0;i<13;i++)if(GROOVE(i)){f|=128;break;}
+    ACTIVE_TABLES=f;
+}
 static uint8_t records(uint8_t op){
     uint8_t *p=PROD_SLOT(save_slot),i,hash=83,any=0;
     PRO_BANK(1);
@@ -88,7 +95,7 @@ static uint8_t records(uint8_t op){
         }
     }else if(hash==p[1]&&p[30]<6&&p[31]<3)memcpy(PROD,p+4,PROD_BYTES);
 end:
-    ACTIVE_TABLES=LONG_SEQ&7;HIT_LAG=0;
+    refresh_flags();HIT_LAG=0;
     PRO_BANK(3);return 1;
 }
 
@@ -104,18 +111,21 @@ static void groove(uint8_t e,int8_t dx,int8_t dy){
         if(e&J_A)v=0;
         else if(field)v=(v&15)|(move(v>>4,dx,16)<<4);
         else v=(v&240)|move(v&15,dx,16);
-        GROOVE(k)=v;PRO_BANK(3);mark_changed();
+        GROOVE(k)=v;refresh_flags();PRO_BANK(3);mark_changed();
     }
 }
 static void groove_view(void){
     uint8_t k=rowId,i,v;
     PRO_BANK(1);v=GROOVE(k);PRO_BANK(3);
-    text(1,2,lanes[k]);text(13,2,"1/32");
+    text(1,2,lanes[k]);text(10,2,"1/32 STEP");
     text(2,5,"DELAY");number(16,5,v&15);
     text(2,8,"SWING");number(16,8,v>>4);
-    for(i=0;i<15;i++){tile(2+i,6,i<(v&15)?97:96);tile(2+i,9,i<(v>>4)?97:96);}
+    for(i=0;i<15;i++){tile(2+i,6,i<(v&15)?97:i==(v&15)?98:96);tile(2+i,9,i<(v>>4)?97:i==(v>>4)?98:96);}
     tile(0,5+3*col,30);
-    text(1,12,"SWING:ODD STEPS");
+    tile(17,6,(v&15)==15?98:96);tile(17,9,(v>>4)==15?98:96);
+    text(2,11,"1   2   3   4");
+    for(i=0;i<16;i++)tile(i+2,12,(i&1)&&(v>>4)?97:(i&3)?96:98);
+    text(2,13,"OFFBEAT SWING");
     text(1,15,PAD_UD ":LANE " PAD_LR ":TIME");
     text(1,16,"SEL:FIELD A:RESET");
 }
@@ -134,7 +144,7 @@ static void table_input(uint8_t e,int8_t dx,int8_t dy){
         TSTEP(c,index)=(v&~(3u<<shift))|(move((v>>shift)&3,dx?dx:1,4)<<shift);
         LONG_SEQ|=mask;
     }
-    ACTIVE_TABLES=LONG_SEQ&7;PRO_BANK(3);mark_changed();
+    refresh_flags();PRO_BANK(3);mark_changed();
 }
 static void table_view(void){
     static const char *const labels[]={"ENABLE","STEP","SHAPE","PAN","LEVEL","PITCH"};
@@ -148,9 +158,10 @@ static void table_view(void){
         text(1,6,"USE NATIVE BASS");text(1,15,"SEL:VOICE");return;
     }
     for(i=0;i<4;i++){
-        x=2+4*i;number(x,4,5+i);if(i==noteId)tile(x-1,4,30);
+        x=2+4*i;number(x,3,5+i);if(i==noteId)tile(x-1,3,30);
         v=(seq[i]>>4)&3;
-        tile(x,5,v<3?97:96);tile(x+1,5,v<2?97:96);tile(x+2,5,!v?97:96);
+        tile(x,4,v<3?97:96);tile(x+1,4,v<2?97:96);tile(x+2,4,!v?97:96);
+        text(x,5,!(seq[i]&12)?"-":(seq[i]&12)==4?"L":(seq[i]&12)==8?"R":"C");
     }
     for(i=0;i<6;i++)text(2,7+i,labels[i]);
     tile(0,7+col,30);v=seq[noteId];
@@ -186,21 +197,56 @@ static void slice_input(uint8_t e,int8_t dx,int8_t dy){
         playing_mod=old;
     }
 }
+void scope_bytes(uint8_t kind);
+uint8_t rack_voice(uint8_t kind);
+// Cache only the source tiles. Selection and division use map attributes.
+static void slice_trace(uint8_t k){
+    uint8_t x,y,t,mask,lo,hi,h,v,old=mixpage;
+    if(PANEL[24]!=k){
+        mixpage=2;scope_bytes(k);mixpage=old;
+        for(t=0;t<16;t++){
+            uint8_t *base=wave_plot+16u*t;
+            if(playing)run(1,0);
+            for(y=0;y<4;y++)memset(base+256u*y,0,16);
+            for(x=0;x<8;x++){
+                v=SCOPE_RAW[t*9+x];lo=v&15;hi=v>>4;
+                lo=lo<8?8-lo:lo-8;hi=hi<8?8-hi:hi-8;
+                h=(lo>hi?lo:hi)*2;
+                if(!h)h=1;
+                mask=128>>x;
+                for(y=16-h;y<16+h;y++){
+                    uint8_t *q=base+256u*(y>>3)+2*(y&7);
+                    q[0]|=mask;
+                    if(y==16-h||y==15+h||y==15)q[1]|=mask;
+                }
+            }
+        }
+        for(y=0;y<64;y+=4){
+            if(playing)run(1,0);
+            set_bkg_data(128+y,4,wave_plot+16u*y);
+        }
+        PANEL[24]=k;
+    }
+    for(y=0;y<4;y++)for(x=0;x<16;x++)tile(2+x,5+y,128+16*y+x);
+}
 static void slice_view(void){
     uint8_t k=rowId,n=4<<group,i,x,stored,div;
     PRO_BANK(1);stored=SLICE_ROW;div=SLICE_DIV;PRO_BANK(3);
-    text(1,2,"WAV");text(6,2,k?lanes[k+3]:"OFF");
-    if(k==stored&&(!k||div==group))text(16,2,"SET");
+    text(1,2,k?lanes[rack_voice(k)+3]:"SLICER OFF");
+    text(15,2,k==stored&&(!k||div==group)?"SET":"EDIT");
     if(k){
-        text(1,4,"SLICES");number(9,4,n);text(12,4,"CUT");number(16,4,noteId+1);
+        text(2,4,"CUT");number(6,4,noteId+1);text(8,4,"/");number(9,4,n);
+        text(12,4,"KEY");number(16,4,25+noteId);
+        slice_trace(k);
         for(i=0;i<16;i++){
-            x=i>> (2-group);
-            tile(i+2,6,x==noteId?97:x&1?105:96);
-            if(x==noteId)tile(i+2,7,97);
+            x=i>>(2-group);
+            tile(i+2,9,x==noteId?99:x&1?105:96);
         }
-        text(1,9,"PIANO KEY");number(14,9,25+noteId);
-        text(1,11,"25 FIRST SLICE");
-    }else text(1,7,"A:DISABLE SLICING");
+        text(2,11,"KEYS");number(7,11,25);text(9,11,"-");number(10,11,24+n);
+        text(14,11,"X");number(15,11,n);
+    }else{
+        text(2,6,"CHOOSE WAV LANE");text(2,8,"A:TURN OFF");
+    }
     text(1,14,"A:SET / AUDITION");text(1,15,"SEL:NEXT SLICE");
     text(1,16,PAD_UD ":WAV " PAD_LR ":DIVIDE");
 }
@@ -216,7 +262,7 @@ static void tools(uint8_t op){
             if(e&J_SELECT){section=0;choice=0;return;}
             item=move(item,dy,4);
             if(e&J_A){pageId=item+1;group=col=noteId=0;rowId=track<3?track:0;sel=pattern;isScene=0;
-                if(pageId==4){uint8_t k,d;PRO_BANK(1);k=SLICE_ROW;d=SLICE_DIV;PRO_BANK(3);rowId=k;group=d;}
+                if(pageId==4){uint8_t k,d;PANEL[24]=0;PRO_BANK(1);k=SLICE_ROW;d=SLICE_DIV;PRO_BANK(3);rowId=k;group=d;}
             }
         }else if(pageId==1)pads(e,dx,dy);
         else if(pageId==2)groove(e,dx,dy);
@@ -226,17 +272,45 @@ static void tools(uint8_t op){
     }
     if(op==2){
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+40,3,20);
-        if(!pageId)memset(attributes+80+40*item,9,20);
-        else if(pageId==1)for(i=0;i<8;i++)memset(attributes+81+(i&1)*10+40*(i>>1),(sel&7)==i?9:2+(i>>1),8);
-        else if(pageId==2)memset(attributes+100+60*col,9,20);
-        else if(pageId==3)memset(attributes+140+20*col,9,20);
-        else if(pageId==4)memset(attributes+120,1,40);
+        memset(attributes+300,8,60);
+        if(!pageId){
+            for(i=0;i<4;i++){memset(attributes+81+40*i,i+2,18);attributes[98+40*i]=3;}
+            memset(attributes+80+40*item,9,20);
+        }else if(pageId==1){
+            for(i=0;i<8;i++){
+                uint8_t x=81+(i&1)*10+40*(i>>1);
+                memset(attributes+x,(sel&7)==i?9:8,8);
+                attributes[x+1]=2+(i>>1);
+            }
+        }else if(pageId==2){
+            memset(attributes+100+60*col,9,20);
+            memset(attributes+122,2,16);memset(attributes+182,3,16);memset(attributes+242,5,16);
+        }else if(pageId==3){
+            for(i=0;i<4;i++){
+                memset(attributes+61+i*4,i==noteId?9:8,4);
+                memset(attributes+82+i*4,i==noteId?1:3,3);
+                attributes[102+i*4]=2;
+            }
+            memset(attributes+140+20*col,9,20);
+        }else if(pageId==4&&rowId){
+            // The lane identity and its waveform always share one ink.
+            // Orange is reserved for the selected range on both strips.
+            static const uint8_t sample_ink[]={3,2,5,0};
+            uint8_t ink=sample_ink[(rack_voice(rowId)-1+project.song[8+rowId])&3];
+            memset(attributes+41,ink,10);
+            for(i=0;i<16;i++){
+                uint8_t x=i>>(2-group);
+                uint8_t y;
+                for(y=5;y<=9;y++)attributes[20*y+2+i]=x==noteId?1:ink;
+            }
+            memset(attributes+96,2,2);memset(attributes+86,1,2);memset(attributes+227,3,5);
+        }
         return;
     }
     text(1,0,pageId?titles[pageId-1]:"PRODUCTION");
     if(!pageId){
         text(1,2,"CREATE / MORE");
-        for(i=0;i<4;i++){text(2,4+2*i,titles[i]);tile(0,4+2*i,i==item?30:0);}
+        for(i=0;i<4;i++){tile(1,4+2*i,i==item?99:96);text(3,4+2*i,titles[i]);tile(19,4+2*i,30);tile(0,4+2*i,i==item?30:0);}
         text(1,15,"SEL:TOP   B:CREATE");text(1,16,PAD_UD ":PICK A:OPEN");
     }else if(pageId==1)draw_pads();
     else if(pageId==2)groove_view();

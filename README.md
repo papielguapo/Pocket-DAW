@@ -1,5 +1,11 @@
 # Pocket DAW Simple
 
+## RC27 · Playback and visual polish
+
+No new instruments or commands. Production uses a common status bar and a fixed guide. In Performance Pads the cursor marks your selection, ON marks what is playing and Q marks the queued pad. In Groove Designer the lower strip identifies the offbeats affected by swing. Advanced Tables shows the level and pan of each step. A dash means the channel pan is inherited. Sample Slicer matches the source waveform to the sample label. Orange marks the active slice. KEY is its piano key and KEYS is the mapped range.
+
+Run `python tests/edit_clock.py --jobs 2 > clock.log` and `python tests/check_latency.py clock.log` for the controller-to-VRAM timing check. These timings exclude display scanout and host audio buffering.
+
 ## RC26 · Production tools
 
 From Channel Rack hold SELECT, tap B and release both buttons to open CREATE. Tap SELECT twice to reach PRODUCTION. Choose with Up/Down and press A. B returns one level. START toggles playback.

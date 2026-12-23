@@ -342,16 +342,18 @@ static void env_graph(uint8_t resident){
         MIX_AUDIO_YIELD();
         if(resident==2&&input_read!=input_write)return;
         v=r==i?3:2;
-        for(x=px[i]-v;x<=px[i]+v;x++){
-            offset=(x&248)<<1;bit=pixel_mask[x&7];
+        // A node spans at most two tiles. Composite each scanline once.
+        for(x=(px[i]-v)&248;x<=px[i]+v;x+=8){
+            uint8_t left=px[i]-v,right=px[i]+v,edge=0;
+            bit=255;
+            if(x<=left){bit>>=left&7;edge=pixel_mask[left&7];}
+            if(x+8>right){bit&=(uint8_t)(255u<<(7-(right&7)));edge|=pixel_mask[right&7];}
+            offset=x<<1;
             for(y=py[i]-v;y<=py[i]+v;y++){
+                uint8_t rim=(y==py[i]-v||y==py[i]+v)?bit:edge;
                 dot=scanline[y]+offset;
-                if(x==px[i]-v||x==px[i]+v||y==py[i]-v||y==py[i]+v){
-                    dot[0]|=bit;dot[1]|=bit;
-                }else{
-                    dot[0]&=~bit;
-                    if(r==i)dot[1]|=bit;else dot[1]&=~bit;
-                }
+                dot[0]=(dot[0]&~bit)|rim;
+                dot[1]=(dot[1]&~bit)|(r==i?bit:rim);
             }
         }
     }
@@ -371,7 +373,13 @@ static void env_graph(uint8_t resident){
         }
         wave_plot[1432]=wave_plot[1433]=255;
     }
-    if(resident==2){PRO_BANK(3);run(11,31);PRO_BANK(4);return;}
+    if(resident){
+        // Share the interruptible five-tile uploader with DMG. CGB also
+        // needs the highlighted segment map after a change of focus.
+        PRO_BANK(3);run(11,31);PRO_BANK(4);
+        if(resident==2)return;
+        goto layout;
+    }
     for(i=0;i<(resident?80:90);i+=5){
         MIX_AUDIO_YIELD();
         set_bkg_data(128+i,5,wave_plot+16u*i);

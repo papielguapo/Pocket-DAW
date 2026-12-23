@@ -17,6 +17,7 @@ uint8_t rack_voice(uint8_t kind);
 // Delay and alternate-step swing are fractions of one sequencer step.
 static uint8_t lag_for(uint8_t i,uint8_t pos){
     uint8_t a,v;
+    if(!(ACTIVE_TABLES&128))return 0;
     PRO_BANK(1);a=GROOVE(i);PRO_BANK(3);
     if(!a)return 0;
     v=(a&15)+((pos&1)?a>>4:0);
@@ -34,7 +35,7 @@ static void groove_hit(uint8_t kind,uint8_t p,uint8_t pos){
 }
 #include "arp_table.h"
 uint8_t notice;
-static uint8_t seed,mods[3][4],cycle;
+static uint8_t mod_enabled,seed,mods[3][4],cycle;
 // PAT SOUND restores the project patch after each trigger. Rolls, slides
 // and the shared WAV channel still need the waveform that actually started.
 volatile uint8_t active_wave[3];
@@ -70,6 +71,7 @@ void modulate(void){
         PRO_BANK(4);cache_mod(staff);PRO_BANK(3);
     }
     cycle++;
+    if(playing&&!mod_enabled&&!(ACTIVE_TABLES&7)&&!BEND_TARGET(0)&&!BEND_TARGET(1)&&!BEND_TARGET(2))return;
     for(i=0;i<3;i++){
         if(playing?!remaining[i]:i!=staff)continue;
         // Upper nibbles store pulse extensions. Existing songs have zeros.
@@ -137,17 +139,26 @@ static uint16_t event_bit(uint8_t p,uint8_t ch){
     return 1u<<play_step;
 }
 static void mix_step(void){
-    uint8_t i,ch,p,v,a,b,h,src[4],speed;
+    uint8_t i,ch,p,v,a,b=0,h,src[4],speed,at=0,kit_cached=0;
     for(i=0;i<4;i++)src[i]=source_pat(i);
     PRO_BANK(4);
-    speed=MIX->motionClock>>6;for(i=0;i<3;i++)cache_mod(i);drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
+    speed=MIX->motionClock>>6;mod_enabled=0;
+    for(i=0;i<3;i++){
+        cache_mod(i);
+        mod_enabled|=(mods[i][0]&247)|(mods[i][1]&240)|(mods[i][2]&3);
+    }
+    drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
         ch=i<3?i:3;p=src[ch];pan[i]=MIX->pan[i]&3;
         v=(MIX->mute[i]&3)?0:gain(project.inst[i==3?2:ch].volume,MIX->level[i]&15);
         if(p<8&&v){
-            uint8_t at=slowed(p,ch)?play_step>>1:play_step;
-            a=MIX->pat[p].velocity[i][at];b=MIX->pat[p].automation[ch][at]&31;
+            if(i<4||!kit_cached){
+                at=slowed(p,ch)?play_step>>1:play_step;
+                b=MIX->pat[p].automation[ch][at]&31;
+                if(i>=3)kit_cached=1;
+            }
+            a=MIX->pat[p].velocity[i][at];
             // Drum velocity bits 7:6 = follow mixer / left / right / centre.
             if(a){
                 if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;

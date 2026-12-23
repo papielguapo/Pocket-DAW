@@ -83,7 +83,7 @@ static void live_envelope(void){
         if(!(flags&1)){text(15,9,"ON ");set_bkg_tiles(15,9,3,1,screen+195);}
         for(i=0;i<5;i++)t[i]=i<(pos>>3)?217:i==(pos>>3)?208+(pos&7):216;
         set_bkg_tiles(10,y,5,1,t);
-        osc_pending=14;dirty=0;
+        osc_pending=16;dirty=0;
     }
 }
 static uint16_t pressed_at;
@@ -182,11 +182,11 @@ static void draw_fader(uint8_t id,uint8_t v,uint8_t y){
     fader_row=y;fader_fill=fill;run(11,27);
 }
 // On live scalar edits the label, wave tiles and other rows stay in VRAM.
-static void live_fader(uint8_t id,uint8_t y){
-    uint8_t v=panel_value(id,0);
+static void live_fader(uint8_t id,uint8_t y,uint8_t v){
     if(id==PAN)text(15,y,v==1?"L":v==2?"R":"C");
     else if(id==GATE)text(14,y,v==0?"100%":v==1?" 50%":" 25%");
     else number(id==OFFSET?16:15,y,v);
+    if(id==DRIVE)set_bkg_tiles(15,y,2,1,screen+20u*y+15);
     draw_fader(id,v,y);
     run(11,28);
 }
@@ -295,11 +295,11 @@ static void panel_input(void){
         }
         // Drive changes one byte. As in live_envelope, publish the edit
         // before taking history, then restore that byte in the undo image.
-        uint8_t old_drive=0;
+        uint8_t old_drive=0,current;
         if(playing&&id==DRIVE){
             PRO_BANK(4);old_drive=strip==4?MIX->level[3+scope_kind]:MIX->drive;PRO_BANK(3);
         }
-        panel_value(id,d);
+        current=panel_value(id,d);
         // A queued edit may precede the very first paint of the panel.
         if(replot!=1&&(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV))replot=2;
         if(playing&&!refresh&&(e==J_LEFT||e==J_RIGHT)&&
@@ -307,7 +307,7 @@ static void panel_input(void){
             // The first edit only adds the dirty star. Do not spend a
             // full panel redraw on top of the undo snapshot at high BPM.
             if(project_dirty&&screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
-            live_fader(id,9+2*(*s-*top));dirty=0;
+            live_fader(id,9+2*(*s-*top),current);dirty=0;
         }
         if(playing&&id==DRIVE){
             uint8_t redraw=dirty;

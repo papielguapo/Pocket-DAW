@@ -21,7 +21,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'production','synth','engine','main','songs') {$deps+=Get-Item src/production.h}
     if ($unit -eq 'wave_pro') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
-    if ($unit -eq 'personal') {$deps+=Get-Item src/custom_patch.h,src/bass.h}
+    if ($unit -eq 'personal') {$deps+=Get-Item src/custom_patch.h,src/bass.h,src/song_builder.h}
     if ($unit -in 'live_edit','workflow') {$deps+=Get-Item src/redo_store.h}
     if ($unit -eq 'live_edit') {$deps+=Get-Item src/brushes.h,src/detail.h}
     if ($unit -eq 'production') {$deps+=Get-Item src/designer.h,src/detail.h,src/bass.h}
@@ -37,7 +37,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'songs','console','studio','library','synth','pcm_fx') {$deps+=Get-Item src/ui_parts.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h,src/ui_art.h}
     if ($unit -eq 'fruit') {$deps+=Get-Item src/pulse_roles.h,src/smp_save.h,src/bass.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude ui_parts.h,ui_art.h,live_scope.h,piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,mod_grid.h,theme.h,splash.h,midi_rx.h,monitor.h,lanes.h,lane_art.h,breaks.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude song_builder.h,ui_parts.h,ui_art.h,live_scope.h,piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,mod_grid.h,theme.h,splash.h,midi_rx.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         $extraFlags=@()
         if($unit -in 'width','create','perform','workflow'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}

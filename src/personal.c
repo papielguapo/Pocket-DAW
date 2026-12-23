@@ -99,7 +99,9 @@ static void worm_card(uint8_t op){
         text(1,17,"A:OK  B:PAUSE");
     }
 }
+#include "song_builder.h"
 void personal(uint8_t op){
+    if(op>=20&&op<=25){song_builder(op);return;}
     if(op>=10){worm_card(op);return;}
     if(!op)patch_open();else if(op==1)patch_view();else patch_edit(op==2?1:op==3?-1:0);
 }

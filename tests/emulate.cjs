@@ -3004,6 +3004,45 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const bass=vol(2),kit=vol(3);press("down");assert.notEqual(vol(3),kit);assert.equal(vol(2),bass);
    console.log("PASS rack, presets, quick page, help and isolated drum automation");return;
  }
+ if(process.argv.includes("guard37")){
+   press("down");press("A");press("A");finishSetup();bar(3);
+   const p=projectAddress,arr=p+1075;
+   selectThenB();press("select");press("up");press("A");expectText(0,13,"NO NOTES IN SOURCE");
+   press("B");press("B");press("B");
+   write(p,37);write(p+512,1);write(arr+1,0x2f);
+   selectThenB();press("select");press("up");press("A");expectText(0,13,"HIDDEN BARS - EXTEND");snap("blocked37");
+   assert.equal(read(arr+1),0x2f);assert.equal(read(p+1056),1);press("B");press("B");press("B");
+   write(arr+1,255);
+   selectThenB();press("select");press("down");press("right");expectText(11,3,"12");
+   press("up");press("up");press("A");press("A");assert.equal(read(p+1056),12);
+   bar(5);press("down");press("A");check("message",1);
+   write(arr,255);write(p+1056,1);
+   press("down");press("A");press("A");check("message",2);assert.equal(read(p+1056),12);assert.equal(read(arr),0);
+   press("B");bar(3);combo(["select","down"]);check("cursor",2);expectText(10,2,"VERSE");
+   press("start");check("playing",1);frames(120);check("playing",1);press("start");
+   console.log("PASS empty source, hidden clips protected, 12 bars, save reload, labels and play");return;
+ }
+ if(process.argv.includes("build37")){
+   press("down");press("A");press("A");finishSetup();
+   const p=projectAddress,clip=(ch,i)=>(read(p+1075+8*ch+(i>>1))>>(i&1?0:4))&15;
+   const song=()=>Buffer.from(Array.from({length:1399},(_,i)=>read(p+i)));
+   for(let c=0;c<4;c++){write(p+c*16,37);write(p+512+c*16,3);}
+   bar(3);const original=song();selectThenB();check("nav",26);snap("form37");
+   press("select");check("choice",10);expectText(1,0,"BUILD SONG");snap("plan37");
+   press("up");check("choice",17);press("A");snap("review37");expectText(2,12,"REPLACE PLAYLIST?");
+   assert(original.equals(song()));press("B");press("B");check("choice",0);assert(original.equals(song()));
+   press("select");go("down",3);press("right");press("A");go("down",4);press("A");press("A");check("nav",0);
+   check("page",2);check("song_mode",1);assert.equal(read(p+1056),8);assert.equal(clip(1,0),0);
+   assert.equal(clip(1,1),15);assert.equal(clip(1,4),0);assert.equal(clip(3,7),15);snap("intro37");
+   combo(["select","down"]);check("cursor",1);press("right");expectText(10,2,"VERSE");
+   combo(["select","down"]);check("cursor",4);expectText(10,2,"HOOK");snap("hook37");
+   combo(["select","up"]);check("cursor",1);
+   selectThenB();go("up",2);check("choice",8);press("A");assert(original.equals(song()),"undo builder");
+   press("down");press("A");assert.equal(read(p+1056),8);press("B");
+   selectThenB();press("select");press("up");press("A");press("A");assert.equal(read(p+1056),16);
+   selectThenB();press("select");press("up");press("A");expectText(0,13,"NOT ENOUGH BARS");assert.equal(read(p+1056),16);
+   console.log("PASS preview, cancel, toggle, sections, undo, redo, append, capacity");return;
+ }
  if(process.argv.includes("barPolish")){
    press("down");press("A");press("A");finishSetup();bar(3);press("A");
    for(let c=1;c<4;c++){press("down");combo(["B","right"]);press("A");}

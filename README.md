@@ -1,5 +1,25 @@
 # Pocket DAW Simple
 
+## RC37 · Beat to song
+
+| Song Form | Build Song | Review |
+|---|---|---|
+| ![Open Build Song](docs/rc37/form-cgb.png) | ![Arrange four parts](docs/rc37/plan-cgb.png) | ![Confirm the arrangement](docs/rc37/review-cgb.png) |
+
+1. Stop playback. In **Playlist**, hold **SELECT** and tap **B** for **Song Form**. Release SELECT and tap it again for **Build Song**.
+2. Choose **BAR** to keep the current bar's mix of clips or **PAT 01–08** for a single pattern. An empty bar defaults to the current pattern. Select 8, 12 or 16 bars. The top line estimates the duration of the new section.
+3. Choose **APPEND** to keep earlier bars or **REPLACE** to rebuild the active playlist. Check the mode before applying. A one-bar project defaults to Replace.
+4. Move down to **Intro, Verse, Hook or Outro**. Left/right picks a track and **A** toggles it. Columns 1 and 2 are the pulses, B is bass and D is drums. A dash means no notes are available. For a quick build, press up from Source to jump to **Apply to Song**.
+5. Press **A** to review and **A** again to confirm, or **B** to cancel. Press **START** in Playlist to listen. **Song Form → Undo** reverses the arrangement as one edit.
+
+Clips stay linked. Editing a pattern changes every clip that uses it. The limit is 16 playlist positions. If hidden bars block the operation, extend the song and inspect those bars first. Hold **SELECT** and press **↑/↓** in Playlist to jump between section starts.
+
+| Intro | Hook | Capacity warning |
+|---|---|---|
+| ![Intro](docs/rc37/intro-cgb.png) | ![Hook](docs/rc37/hook-cgb.png) | ![No room to append](docs/rc37/blocked-cgb.png) |
+
+[Performance and DMG screenshots](RC37-CHECKS.md)
+
 ## RC36 · Slides and phrase editing
 
 | Slide to step 04 | No destination in this pattern |
@@ -306,7 +326,7 @@ Hold **SELECT** on a PU1 or PU2 note for Quick Edit. The help row distinguishes 
 
 Hold **SELECT** on a PU1 or PU2 note in Piano Roll. **Note Sound** sets that note, **Paint Sound** sets the brush for new notes and **Used Sounds** picks a sound from the pattern. In Playlist, hold **SELECT** and press **B** for **Song Form**. Time estimates one pass at the internal tempo, including repeats.
 
-![Quick Edit](previews/guide/quickNote0.png) ![Song Form](previews/guide/songForm.png)
+![Quick Edit](previews/guide/quickNote0.png) ![Song Form](docs/rc37/form-cgb.png)
 
 ## Alpha 13.7.1 · Settings → About
 
@@ -592,7 +612,7 @@ Hold **Select**, then tap **B** in Playlist for **Song Form**. Pick a position, 
 
 | Sections | Maximum length | Live Set |
 |---|---|---|
-| ![Sections](previews/guide/songForm.png) | ![64 bars](previews/guide/song64.png) | ![Live](previews/guide/liveSet.png) |
+| ![Sections](docs/rc37/form-cgb.png) | ![64 bars](previews/guide/song64.png) | ![Live](previews/guide/liveSet.png) |
 
 In **Live Set**, press Select to arm capture and Start to play. Choose a pattern with Left/Right, then press A on Queue Pat to switch at the next bar. A on a track toggles mute. Press Select to end capture. Confirm Use Take twice to replace the playlist with up to 16 bars of clip choices. Save the project to keep it.
 

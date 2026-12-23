@@ -111,6 +111,7 @@ static void form_input(void){
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(!e)return;dirty=1;S[7]=0;
     if(e&J_B){nav=0;b_used=1;if(page==2)cursor=at;return;}
+    if(e&J_SELECT){if(playing)S[7]=2;else run(33,20);return;}
     if(e&J_START){song_mode=1;transport();return;}
     if(e&J_UP)choice=choice?choice-1:9;
     if(e&J_DOWN)choice=(choice+1)%10;
@@ -130,6 +131,7 @@ static void form_input(void){
     if(choice==4){
         n=S[5];k=project.length;
         if(k+n>16){S[7]=1;return;}
+        run(33,24);if(S[7])return;
         remember_change();
         for(i=0;i<n;i++){
             for(j=0;j<4;j++)clip_set(j,k+i,clip_get(j,at+i));
@@ -161,7 +163,7 @@ static void form_view(uint8_t c){
     for(i=0;i<16;i++)tile(2+i,1,i==at?104:i<project.length?97:96);
     for(i=0;i<10;i++)text(2,3+i,rows[i]);
     number(15,6,S[5]);tile(0,3+choice,30);
-    text(0,13,S[7]?"PLAYLIST FULL":choice==5||choice==6?"ALL SHARED PATTERNS":"");
+    text(0,13,S[7]==3?"HIDDEN BARS - EXTEND":S[7]==2?"STOP TO BUILD":S[7]?"PLAYLIST FULL":choice==5||choice==6?"ALL SHARED PATTERNS":"SELECT:BUILD SONG");
     text(1,14,PAD_UD ":ROW   " PAD_LR ":SET");text(1,15,"A:APPLY B:RETURN");text(1,16,"START:PLAY SONG");text(1,17,"PLAY");number(6,17,song_pos+1);text(10,17,"PASS");number(15,17,pass+1);
 }
 // The native footer is always page zero. Only refresh the help rows while idle.
@@ -174,7 +176,7 @@ static const char * const tips[][10]={
     {"A:HIT SEL+" PAD_LR ":ROLL","B+A:ERASE B:RACK",PAD_LR ":STEP " PAD_UD ":PITCH","B+SEL:TOOLS","TOOLS " PAD_LR ":ZOOM SEL:PEN","SEL:MENU START:PLAY","SEL+START:WINDOWS"},
     {"SEL+A:DECAY B:RACK","B+START:WIDTH","B+A:ERASE SEL:MENU","SEL+START:WINDOWS","TOOLS " PAD_LR ":ZOOM SEL:PEN",PAD_LR ":STEP " PAD_UD ":PITCH","B+SEL:TOOLS","SEL+" PAD_LR ":ROLL","START:PLAY"},
     {"SEL+A:INST B+A:PIANO","SEL+B:LAB SEL+" PAD_LR ":FILL",PAD_UP ":MANAGE B+" PAD_LR ":PAT","B+" PAD_DOWN ":ADD ROW","B+SEL:TOOLS","B+START:SND/WIDTH","A+" PAD_LR ":PAINT B:BACK"},
-    {"SEL+A:DUPLICATE","B+START:OPEN CLIP","B+A:CLEAR B+" PAD_LR ":PAT","B+" PAD_UD ":LENGTH","SEL+B:FORM SEL:MENU","SEL+" PAD_RIGHT ":APPEND BAR","SEL+" PAD_LEFT ":DUP PART","SEL+START:WINDOWS","START:PLAY B:BACK"},
+    {"SEL+A:DUPLICATE","B+START:OPEN CLIP","B+A:CLEAR B+" PAD_LR ":PAT","B+" PAD_UD ":LENGTH","SEL+B:FORM SEL:MENU","SEL+" PAD_RIGHT ":APPEND BAR","SEL+" PAD_LEFT ":DUP PART","SEL+" PAD_UD ":SECTION","SEL+START:WINDOWS","START:PLAY B:BACK"},
     {PAD_UD ":ROW " PAD_LR ":SET B:BACK","SEL+" PAD_LR ":CHANNEL","SEL+A:WAVE SEL:TAB","START:PLAY A:TEST","SEL+" PAD_UP ":SOUND LAB","SEL+" PAD_DOWN ":PRESETS"},
     {"SEL:TAB SEL+" PAD_LR ":CH",PAD_UD ":ROW " PAD_LR ":SET B:BACK","SEL+A:WAVE START:PLAY"},
     {PAD_LR ":STRIP " PAD_UD ":ADJUST","A:NEXT HOLD A:EDIT","B:BACK START:PLAY","MASTER+A:MONITOR"},
@@ -456,5 +458,6 @@ void perform_bank(uint8_t op){
     if(op==5){capture();return;}
     if(op==3){barAt=page==2&&cursor<project.length?cursor:0;S[5]=1;S[7]=choice=0;return;}
     if(nav==27){if(!op)live_input();else live_view(op==2);return;}
+    if(choice>=10){run(33,21+op);return;}
     if(!op)form_input();else form_view(op==2);
 }

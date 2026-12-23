@@ -119,6 +119,8 @@ rackPolish
 arrowRack
 compose35
 compose36
+build37
+guard37
 slideLane shortDest
 auditGuides
 shortcutPages

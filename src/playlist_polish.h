@@ -157,6 +157,10 @@ static void playlist_polish(uint8_t op){
     PRO_BANK(4);
     rep=section_bits(0,at);
     label=section_bits(1,at)|((section_bits(2,at)&1)<<2);
+    // Keep the current section visible between markers while editing.
+    if(op!=52&&!playing)while(at&&!label){
+        --at;label=section_bits(1,at)|((section_bits(2,at)&1)<<2);
+    }
     PRO_BANK(3);
     if(op==52){
         text(10,13,label?marks[label]:"FOLLOW");

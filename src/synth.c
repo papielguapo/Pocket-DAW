@@ -1,5 +1,6 @@
 #pragma bank 12
 #include "studio.h"
+#include "production.h"
 #include "bass.h"
 void bass_gain(uint8_t vol);
 uint8_t env_active,peaks[13],osc_note;
@@ -11,7 +12,7 @@ static void begin(uint8_t ch){
     Envelope *q=env+ch;
     uint8_t *p=MIX->adsr[ch];
     PRO_BANK(4);
-    uint8_t seq=(p[0]&2)&&(ch<2||project.inst[2].wave<3||project.inst[2].wave>8);
+    uint8_t seq=((p[0]&2)||(ACTIVE_TABLES&(1<<ch)))&&(ch<2||project.inst[2].wave<3||project.inst[2].wave>8);
     if((p[0]&1)||seq){
         q->hit=ch<2?MIX->level[ch]>>4:project.inst[2].wave==3?128:0;q->key=osc_note;
         q->a=(p[1]&15)*6;q->d=(p[2]&15)*8;q->s=p[3]&15;q->r=(p[4]&15)*8;
@@ -38,9 +39,15 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
     uint8_t *m=MIX->mod[ch],*a=MIX->adsr[ch],step,v,d,k,morph;
     PRO_BANK(4);
     v=(MIX->motionClock>>(ch+ch))&3;
-    step=playing&&v?(play_step>>(v-1))&3:(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)))&3;
-    v=a[step+1]>>4;morph=m[0]>>4;
-    d=step?(a[0]>>(step*2))&3:0;
+    step=playing&&v?(play_step>>(v-1)):(dt>>(3+((m[0]&8)>>3)+((m[1]&8)>>2)));
+    morph=m[0]>>4;
+    if((step&4)&&(ACTIVE_TABLES&(1<<ch))){
+        PRO_BANK(1);v=TSTEP(ch,step&3);PRO_BANK(4);
+        d=v&3;v=(v>>2)&15;
+    }else{
+        step&=3;v=a[step+1]>>4;
+        d=step?(a[0]>>(step*2))&3:0;
+    }
     if(ch==2&&morph>=5&&active_wave[2]==9&&((a[0]>>4)&7)==4)v=0;
     PRO_BANK(3);
     k=ch==2&&PU_LOCK?0:ch;
@@ -328,5 +335,7 @@ void synth_bank(uint8_t op){
     else if(op==2){if(mod_page==9)patch_view();else if(mod_page==8)run(10,14);else if(mod_page==7)run(16,24);else if(mod_page>=4)run(19,5);else if(mod_page==3)run(10,12);else if(mod_page==2)run(11,19);else osc_panel();}
     else if(op==3)edit_osc();
 }
-#include "custom_patch.h"
+static void patch_open(void){run(33,0);}
+static void patch_view(void){run(33,1);}
+static void patch_edit(int8_t dx){run(33,dx>0?2:dx<0?3:4);}
 

@@ -119,6 +119,46 @@ static void groove_view(void){
     text(1,15,PAD_UD ":LANE " PAD_LR ":TIME");
     text(1,16,"SEL:FIELD A:RESET");
 }
+
+static void table_input(uint8_t e,int8_t dx,int8_t dy){
+    uint8_t c=rowId,mask=1<<c,shift,v;
+    if(e&J_SELECT){rowId=move(rowId,1,3);return;}
+    col=move(col,dy,6);
+    if(col==1){noteId=move(noteId,dx,4);return;}
+    if(!dx&&!(e&J_A))return;
+    if(c==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8)return;
+    PRO_BANK(1);
+    if(!col)LONG_SEQ^=mask;
+    else{
+        shift=(col-2)*2;v=TSTEP(c,noteId);
+        TSTEP(c,noteId)=(v&~(3u<<shift))|(move((v>>shift)&3,dx?dx:1,4)<<shift);
+        LONG_SEQ|=mask;
+    }
+    ACTIVE_TABLES=LONG_SEQ&7;PRO_BANK(3);mark_changed();
+}
+static void table_view(void){
+    static const char *const labels[]={"ENABLE","STEP","SHAPE","PAN","LEVEL","PITCH"};
+    static const char *const panText[]={"BASE","LEFT","RIGHT","CENTER"};
+    static const char *const volumes[]={"FULL","HALF","1/4","CUT"};
+    static const char *const pitches[]={"+00","+03","+07","+12"};
+    uint8_t i,x,v,mask=1<<rowId,seq[4];
+    PRO_BANK(1);memcpy(seq,PROD+14+4*rowId,4);PRO_BANK(3);
+    text(1,2,lanes[rowId]);text(8,2,"STEPS 05-08");
+    if(rowId==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8){
+        text(1,6,"USE NATIVE BASS");text(1,15,"SEL:VOICE");return;
+    }
+    for(i=0;i<4;i++){
+        x=2+4*i;number(x,4,5+i);if(i==noteId)tile(x-1,4,30);
+        v=(seq[i]>>4)&3;
+        tile(x,5,v<3?97:96);tile(x+1,5,v<2?97:96);tile(x+2,5,!v?97:96);
+    }
+    for(i=0;i<6;i++)text(2,7+i,labels[i]);
+    tile(0,7+col,30);v=seq[noteId];
+    text(12,7,ACTIVE_TABLES&mask?"ON":"OFF");number(12,8,noteId+5);number(12,9,v&3);
+    text(12,10,panText[(v>>2)&3]);text(12,11,volumes[(v>>4)&3]);text(12,12,pitches[v>>6]);
+    text(1,14,"01-04 IN MOD TABLE");
+    text(1,15,"SEL:VOICE A:SET");text(1,16,PAD_UD ":ROW " PAD_LR ":EDIT");
+}
 static void tools(uint8_t op){
     uint8_t e=proedges,i;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
@@ -133,6 +173,7 @@ static void tools(uint8_t op){
             if(e&J_A){pageId=item+1;group=col=noteId=0;rowId=track<3?track:0;sel=pattern;isScene=0;}
         }else if(pageId==1)pads(e,dx,dy);
         else if(pageId==2)groove(e,dx,dy);
+        else if(pageId==3)table_input(e,dx,dy);
         // edit hooks
         return;
     }
@@ -141,6 +182,7 @@ static void tools(uint8_t op){
         if(!pageId)memset(attributes+80+40*item,9,20);
         else if(pageId==1)for(i=0;i<8;i++)memset(attributes+81+(i&1)*10+40*(i>>1),(sel&7)==i?9:2+(i>>1),8);
         else if(pageId==2)memset(attributes+100+60*col,9,20);
+        else if(pageId==3)memset(attributes+140+20*col,9,20);
         // color hooks
         return;
     }
@@ -151,6 +193,7 @@ static void tools(uint8_t op){
         text(1,15,"SEL:TOP   B:CREATE");text(1,16,PAD_UD ":PICK A:OPEN");
     }else if(pageId==1)draw_pads();
     else if(pageId==2)groove_view();
+    else if(pageId==3)table_view();
     // draw hooks
     text(1,17,"B:BACK START:PLAY");
 }

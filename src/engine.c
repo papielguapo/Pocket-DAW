@@ -75,7 +75,7 @@ void modulate(void){
         // Upper nibbles store pulse extensions. Existing songs have zeros.
         pwm=mods[i][0]>>4;tune=mods[i][1]>>4;arp=mods[i][2]&3;
         uint8_t dest=playing?BEND_TARGET(i):0;
-        if(!dest&&!(mods[i][0]&247)&&!arp&&!tune)continue;
+        if(!dest&&!(mods[i][0]&247)&&!arp&&!tune&&!(ACTIVE_TABLES&(1<<i)))continue;
         uint8_t wave=playing?active_wave[i]:project.inst[i].wave;
         if(i<2&&(wave||(!i&&PU_LOCK)))continue;
         if(i==2&&wave>=3&&wave<=8)continue;
@@ -90,6 +90,16 @@ void modulate(void){
         }else if(arp&&n<90){
             t=(cycle>>2)%3;
             if(t)n+=t==2?7:arp==1?3:4;
+        }
+        if(!dest&&(ACTIVE_TABLES&(1<<i))){
+            static const uint8_t semis[]={0,3,7,12};
+            uint8_t sync,ix;
+            PRO_BANK(4);sync=(MIX->motionClock>>(i+i))&3;PRO_BANK(3);
+            ix=playing&&sync?play_step>>(sync-1):(clock_read()-(playing?BEND_TIME(i):preview_time))>>(3+table_rate(mods[i]));
+            if(ix&4){
+                PRO_BANK(1);t=semis[TSTEP(i,ix&3)>>6];PRO_BANK(3);
+                if(n+t<=96)n+=t;
+            }
         }
         f=i==2&&!PU_LOCK?wave_frequencies[n-1]:frequencies[n-1];
         if(dest&&dest<=96){

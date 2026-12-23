@@ -25,7 +25,8 @@ uint16_t preview_time;
 uint8_t screen[360];
 uint8_t attributes[360];
 uint8_t remaining[4];
-uint8_t piano_pitch[16];
+// Display scratch, filled before each piano draw. FFD0..DB holds the scale map.
+__at (0xFFDC) uint8_t piano_pitch[16];
 uint8_t save_slot,rack_row,paint_on;
 volatile uint8_t borrowed[4];
 uint8_t hit_count,noise_choice_live;

@@ -214,6 +214,7 @@ static void menus(void){
         nav=0;return;
     }
     if(e&J_START){if(nav==3)rack();else transport();return;}
+    if((nav==3&&dx>0)||(nav==1&&icon==8&&dy>0)){run(34,13);return;}
     if(nav==1&&(e&J_SELECT)){nav=29;choice=0;return;}
     if(nav==1||nav==2){
         if(e&J_SELECT){nav=0;return;}
@@ -356,7 +357,7 @@ extern uint8_t conflict;
 uint8_t rack_hidden(uint8_t kind);
 static void input(void){
     uint8_t e=proedges,k=prokeys;
-    if(nav==45){cmd=255;if(e)run(34,8);return;}
+    if(nav==45||nav==46){cmd=255;if(e)run(34,8);return;}
     if(nav==15){cmd=255;run(26,0);return;}
     // Select held through the code isolates it from parameter editors.
     if(k&J_SELECT && (guard || (k&J_B && e&J_UP))){
@@ -642,7 +643,7 @@ void desktop(uint8_t op){
         }
         return;
     }
-    if(nav==45){run(34,10+op);return;}
+    if(nav==45||nav==46){run(34,10+op);return;}
     if(nav==31){header(op==2);run(24,22+op);return;}
     if(nav==30){header(op==2);run(22,128+op);return;}
     if(nav>=25){run(nav==25?19:20,op);return;}

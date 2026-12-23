@@ -340,8 +340,37 @@ static uint8_t chain39(uint8_t op){
     }
     return 1;
 }
+static uint8_t origin44,lesson44;
+static void first44(uint8_t op){
+    static const char * const cards[][6]={
+        {"START A BEAT","HOME > NEW SONG","PICK EMPTY","SET KEY AND BPM","A CONFIRMS","B GOES BACK"},
+        {"ADD A KICK","CHANNEL RACK","CHOOSE DRUMS","OPEN DRUM RACK","A ON STEPS 01 09","START TO LISTEN"},
+        {"ADD NOTES","PICK A CHANNEL","OPEN PIANO ROLL",PAD_LR " STEP  " PAD_UD " PITCH","A PLACES A NOTE","HOLD A TO EDIT"},
+        {"MAKE A SONG","SELECT > PLAYLIST","B+" PAD_LR " PICKS PATTERN","A PLACES A CLIP","B+A CLEARS IT","START PLAYS BANK"},
+        {"MIX 16 PATTERNS","STOP IN PLAYLIST","SELECT+START ALL","A OPENS ALL CLIPS","A+" PAD_LR " PICKS P01-16","SELECT RESETS"},
+        {"SAVE YOUR SONG","SELECT > SONGS","PICK A FREE SLOT","CHOOSE SAVE SONG","WAIT FOR SAVED","BACK UP YOUR SAV"}
+    };
+    uint8_t i,e=proedges;
+    if(op==13){origin44=nav;lesson44=0;nav=46;dirty=1;return;}
+    if(op==8){
+        if(e&J_B||((e&J_A)&&lesson44==5)){nav=origin44;b_used=1;}
+        else if(e&(J_RIGHT|J_DOWN|J_A)){if(lesson44<5)lesson44++;}
+        else if(e&(J_LEFT|J_UP)){if(lesson44)lesson44--;}
+        dirty=1;
+    }else if(op==11){
+        text(1,0,"FIRST BEAT    0/6");tile(15,0,17+lesson44);
+        for(i=0;i<6;i++)tile(7+i,2,i==lesson44?104:i<lesson44?97:96);
+        for(i=0;i<6;i++)text(1,4+i*2,cards[lesson44][i]);
+        text(1,16,PAD_LR ":PAGE     B:BACK");
+        text(1,17,lesson44==5?"A:DONE":"A:NEXT");
+    }else{
+        memset(attributes,0,360);memset(attributes,8,20);memset(attributes+47,2,6);
+        memset(attributes+80,9,20);memset(attributes+320,8,40);
+    }
+}
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
+    if(op==13||nav==46){first44(op);return 1;}
     if(op==0){
         bank38=0;
         if(!media38)media38=detect38()?1:2;

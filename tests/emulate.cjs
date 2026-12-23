@@ -1573,7 +1573,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("select");check("nav",1);check("icon",0);
      expectText(2,4,"1 CHANNEL RACK");expectText(4,12,"MORE / SHORTCUTS");
      assert(!text(0,3,20).includes("RENAME"));
-     press("left");check("icon",8);expectText(1,13,"VIEW ALL CONTROLS");
+     press("left");check("icon",8);expectText(2,13," FIRST BEAT GUIDE");
      press("right");check("icon",0);press("up");check("nav",2);
      press("down");check("nav",1);check("icon",0);
      if(!ch)snap("rackWindows");
@@ -3045,6 +3045,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      assert([96,97,104].includes(read(symbols._screen+22+i)),"unexpected timeline cell");
    }
  }
+ if(process.argv.includes("first44")){
+   check("nav",3);press("right");check("nav",46);expectText(1,0,"FIRST BEAT");snap("first44");
+   go("right",5);expectText(1,4,"SAVE YOUR SONG");press("A");check("nav",3);
+   press("A");press("select");check("nav",1);press("left");check("icon",8);press("down");check("nav",46);press("B");check("nav",1);check("icon",8);press("B");check("nav",0);
+   console.log("PASS first44");return;
+ }
  if(process.argv.includes("banks38")){
    check("media38",1);
    press("down");press("A");press("A");finishSetup();
@@ -3093,15 +3099,16 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
           last=ts();
         }
       };
-      for(let f=0;f<2500&&seen<17;f++){
+      const target45=process.argv.includes("long45")?1801:17;
+      for(let f=0;f<150*target45&&seen<target45;f++){
         tick39();const set=state("song_pos");
         if(set===curr||state("play_step")!==8)continue;
         curr=set;const index=seen%16;
-        if(index===8)capture("cross39");
+        if(seen===8)capture("cross39");
         for(let t=0;t<4;t++)assert.equal(read(p+64*(4*set+t)+16*t),32+(index&8)+(index+t)%8+t,"bar "+index+" track "+t);
         seen++;
       }
-      assert.equal(seen,17);
+      assert.equal(seen,target45);
       const mean=periods.reduce((a,b)=>a+b)/periods.length;
       console.log({bpm,steps:periods.length,mean,max:Math.max(...periods),min:Math.min(...periods)});
       assert(Math.abs(mean-15000/bpm)<1);

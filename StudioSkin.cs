@@ -149,9 +149,9 @@ partial class Kit {
         Fill(15,714,10,10,pending?Amber:Green);
         Txt((a?archiveName:Path.GetFileName(file))+(pending?" *":""),34,702,266,34,16,Ice,-1);
         var t=focus>=0&&focus<targets.Count?targets[focus]:Under(pointer);
-        string hint=notice!=""?notice:t!=null?t.Hint:currentView==0?"SPACE  Play    A/B  Compare    CTRL+Z  Undo    ENTER  Apply":a?"Select a slot to import, extract or reorder songs.":"Choose a file when prompted. Exports always use a new file.";
+        string hint=notice!=""?notice:t!=null?t.Hint:currentView==0?"SPACE  Play    A/B  Compare    CTRL+Z  Undo    ENTER  Apply":a?"Ctrl+F  First empty slot     Ctrl+S  Export SAV copy":"Choose a file when prompted. Exports always use a new file.";
         Txt(hint,307,702,764,34,15,notice!=""?Green:Aqua,-1);
-        Txt("RC12 / WIN",1066,702,118,34,15,Dim,1);
+        Txt("1.1 / F4 HELP",1066,702,118,34,15,Dim,1);
     }
     protected override void OnPaintBackground(PaintEventArgs e){}
     protected override void OnPaint(PaintEventArgs e){DrawDesk(e.Graphics,ClientSize);}
@@ -400,7 +400,7 @@ partial class Kit {
             Zone(x-2,496,24,66,delegate{songs.SelectedIndex=j;},"Select song "+(i+1));
         }
         Txt(used+" USED / "+(20-used)+" FREE",917,462,239,29,16,Green,1);
-        Txt("Export the working copy to keep your changes.",651,591,526,26,16,Ink);
+        Key(651,581,525,39,"FIND FIRST EMPTY SLOT    CTRL+F",archive!=null&&used<20?(Action)FirstFreeSlot:null,Steel);
         Key(651,630,253,50,"NEW SAVE",delegate{OpenArchive(null);});
         Key(910,630,266,50,"EXPORT SAV COPY",delegate{ExportArchive();},Amber,false,11);
     }
@@ -413,7 +413,7 @@ partial class Kit {
         Txt("Choose files for each conversion. The slot applies to .sav files only.",350,130,810,40,17,Blue,-1);
         string[] titles={"MIDI SEQUENCES","FL STUDIO 26","LSDj TRANSFER","AUDIO RENDER"};
         string[] info={"Type 0 / 1   •   Quantized steps","Use Pattern 1 and keep the channel names.","Experimental   /   Note and rhythm transfer","Stereo mix + PU1, PU2, WAV and NOISE stems"};
-        string[] extraInfo={"Open a MIDI file or export a song from a SAV.","Build a project with your ROM's instruments.","Check the result in both trackers before use.","Requires Node.js and matching RC12 ROM symbols."};
+        string[] extraInfo={"Open a MIDI file or export a song from a SAV.","Build a project with your ROM's instruments.","Check the result in both trackers before use.","Requires Node.js and matching 1.1 RC2 ROM symbols."};
         string[][] names={new[]{"IMPORT MIDI","EXPORT MIDI"},new[]{"EXPORT FLP","TEMPLATE","IMPORT FLP"},new[]{"LSDj > POCKET","POCKET > LSDj"},new[]{renderBusy?"RENDERING...":"EXPORT 5 WAV FILES"}};
         string[][] keys={new[]{"midiIn","midiOut"},new[]{"flOut","flTemplate","flIn"},new[]{"lsIn","lsOut"},new[]{"render"}};
         for(int i=0;i<4;i++){

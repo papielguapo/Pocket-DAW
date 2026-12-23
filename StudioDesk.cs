@@ -240,7 +240,25 @@ partial class Kit {
         if(t!=null&&t.Wheel!=null)Safe(delegate{t.Wheel(direction);});
         else base.OnMouseWheel(e);
     }
+    void FirstFreeSlot(){
+        if(archive==null){notice="Open a save or create a new one first.";Invalidate();return;}
+        for(int i=0;i<20;i++)if(!HasRecord(archive,i)){
+            songs.SelectedIndex=i;
+            notice="Slot "+(i+1).ToString("00")+" is empty. Import a song, then export a SAV copy.";
+            Invalidate();return;
+        }
+        notice="All 20 slots are used. Export a copy before making changes.";Invalidate();
+    }
     protected override bool ProcessCmdKey(ref Message m,Keys k){
+        if(k==Keys.F4){
+            MessageBox.Show(this,currentView==0?
+              "Choose a bank and a sound. Use Space to listen and A or B to compare.\nPress Enter to apply the preview. Ctrl+Z and Ctrl+Y undo and redo edits.\nCtrl+S exports a new ROM. Keep your original ROM and save together.":
+              currentView==1?"Ctrl+O opens a save. Ctrl+F selects the first empty slot.\nImport a compatible song or move tracks to arrange your set.\nCtrl+S exports a SAV copy. Keep the original as a backup.\nThe 20 slots share storage. An empty slot does not guarantee enough space.":
+              "Select the source slot and conversion direction. Choose the files when prompted.\nCheck the result in an emulator before transferring it to a cartridge.",
+              "Pocket DAW Studio 1.1  /  Quick guide",MessageBoxButtons.OK,MessageBoxIcon.Information);
+            return true;
+        }
+        if(currentView==1&&menu==0&&k==(Keys.Control|Keys.F)){Safe(FirstFreeSlot);return true;}
         if(menu!=0){
             if(k==Keys.Escape){menu=0;Invalidate();return true;}
             if(k==Keys.Up||k==Keys.Down||k==Keys.Enter){
@@ -300,7 +318,7 @@ partial class Kit {
         base.Dispose(disposing);
     }
     Kit(string sandbox){
-        Text="Pocket DAW Studio   •   RC12";AutoScaleMode=AutoScaleMode.None;
+        Text="Pocket DAW Studio   •   1.1 RC2";AutoScaleMode=AutoScaleMode.None;
         DoubleBuffered=true;ResizeRedraw=true;BackColor=C(Ink);KeyPreview=true;
         StartPosition=FormStartPosition.CenterScreen;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);badge=StudioBadge();
@@ -330,7 +348,7 @@ partial class Kit {
         OpenArchive(null);
         using(var stream=typeof(Kit).Assembly.GetManifestResourceStream("factory.gb")){
             if(stream==null)throw new FileNotFoundException("Missing factory bank.");
-            using(var br=new BinaryReader(stream))SetRom(br.ReadBytes((int)stream.Length),"Pocket-DAW-RC12.gb");
+            using(var br=new BinaryReader(stream))SetRom(br.ReadBytes((int)stream.Length),"Pocket-DAW-1.1 RC2.gb");
         }
     }
     [STAThread] static void Main(string[] args){

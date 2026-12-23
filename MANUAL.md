@@ -2,7 +2,7 @@
 
 ## First Beat
 
-Press **Right** on Home to see eight lessons with example rhythms. From a project, press **SELECT**, move to **MORE / SHORTCUTS** and press **Down**. The guide checks the current pattern and opens at the first empty lane in the exercise. This check uses the default kick, snare and hi-hat slots, bass and melody. Custom drum assignments may differ. The guide leaves your notes untouched. Use **Left / Right** to browse, **A** to advance or **B** to return.
+Press **Right** on Home to see eight lessons with example rhythms. From a project, press **SELECT**, move to **MORE / SHORTCUTS** and press **Down**. The guide checks the current pattern and opens at the first empty lane in the exercise. This check uses the default kick, snare and hi-hat slots, bass and melody. Custom drum assignments may differ. Press SELECT on a rhythm or note lesson to alternate between YOUR PATTERN and EXAMPLE. The guide leaves your notes untouched. Use **Left / Right** to browse, **A** to advance or **B** to return.
 
 | First Beat | Example kick | Current pattern |
 |---|---|---|
@@ -24,6 +24,10 @@ Press **Right** on Home to see eight lessons with example rhythms. From a projec
 | ![Beginner](previews/guide/guideBeginner.png) | ![More](previews/guide/learnTip.png) |
 
 In **Settings → Guide**, use Left / Right or A. **Beginner** adds short explanations to More. **Standard** keeps the extended shortcuts. **Expert** keeps compact controls and fits six drum rows. Existing Full and Basic settings map to Standard and Expert. **In Scale** in Song Setup controls which pitches you can place and works independently.
+
+### Windows Studio
+
+F1 opens Samples, F2 opens Songs and F3 opens Convert. Press F4 for help with the current page. In Songs, use Ctrl+F or Find First Empty Slot before importing. Ctrl+S exports a fresh SAV copy. Back up the original first.
 
 ### Demo cartridge
 

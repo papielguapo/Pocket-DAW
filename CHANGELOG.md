@@ -1,3 +1,13 @@
+## 1.1 RC 2 · First Beat
+
+- Compare your own rhythm with the lesson using SELECT. Your notes stay intact.
+- Try the 1 MiB ROM and three original demo tracks in the [browser player](https://papielguapo.github.io/Pocket-DAW/v1/). Download a backup after saving in Songs.
+- Studio for Windows adds F4 help and Ctrl+F for the first empty song slot. F1, F2 and F3 keep their original functions.
+
+The ROM and demo SAV in the ZIP have matching names. Extract them into a new folder. Never overwrite your working save. Studio is a separate download.
+
+131 emulator checks and five Studio suites passed. Peak button-to-video-memory response was 66.49 ms on DMG and 33.04 ms on GBC. Physical hardware and mobile device testing remain pending.
+
 # Pocket DAW Simple
 
 ## Alpha 45.0 · Quick Edit and save protection

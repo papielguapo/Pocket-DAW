@@ -231,7 +231,30 @@ static void instrument_grid(void){
             }
 
 }
+static void beginner_tip(uint8_t op){
+        const char *hint;
+        switch(op-128){
+        case 1:case 16:hint="PICK A SOUND FIRST";break;
+        case 2:case 3:case 69:hint="SLIDE GLIDES PITCH";break;
+        case 4:case 5:case 6:case 17:hint="ROLL REPEATS A HIT";break;
+        case 7:hint="CLIPS PLAY IN TIME";break;
+        case 10:case 86:hint="PAN = LEFT / RIGHT";break;
+        case 12:hint="VELOCITY = LEVEL";break;
+        case 8:hint="ATTACK = FADE IN";break;
+        case 44:case 58:hint="ONE NOISE VOICE";break;
+        case 15:hint="GATE SETS LENGTH";break;
+        case 82:hint="LFO REPEATS MOTION";break;
+        case 83:case 84:hint="DRAW LEVEL CHANGES";break;
+        case 66:hint="USE A FREE SLOT";break;
+        case 35:hint="GUIDE CHANGES HELP";break;
+        case 50:hint="SWING DELAYS HITS";break;
+        case 21:hint="OSC SHAPES SOUND";break;
+        default:hint="SEL MEANS SELECT";break;
+        }
+        text(0,15,hint);
+}
 void personal(uint8_t op){
+    if(op>=128){beginner_tip(op);return;}
     if(op==30||op==31){home_view(op-30);return;}
     if(op==32){instrument_grid();return;}
     if(op==27||op==28){panel_fader(op==28);return;}

@@ -351,27 +351,7 @@ static void learning(uint8_t op){
         PRO_BANK(15);EX[2]=options;PRO_BANK(3);dirty=1;
     }else if(op==21){
         text(1,17,options&16?"COMPACT  B:BACK":options&128?"TIPS ON  B:BACK":"SHORTCUTS  B:BACK");
-    }else{
-        const char *hint;
-        switch(op-128){
-        case 1:case 16:hint="PICK A SOUND FIRST";break;
-        case 2:case 3:case 69:hint="SLIDE GLIDES PITCH";break;
-        case 4:case 5:case 6:case 17:hint="ROLL REPEATS A HIT";break;
-        case 7:hint="CLIPS PLAY IN TIME";break;
-        case 10:case 86:hint="PAN = LEFT / RIGHT";break;
-        case 12:hint="VELOCITY = LEVEL";break;
-        case 8:hint="ATTACK = FADE IN";break;
-        case 44:case 58:hint="NOISE SHARES 1 VOICE";break;
-        case 15:hint="GATE SETS LENGTH";break;
-        case 82:hint="LFO REPEATS MOTION";break;
-        case 83:case 84:hint="DRAW LEVEL CHANGES";break;
-        case 66:hint="SAVE IN A FREE SLOT";break;
-        case 35:hint="GUIDE CHANGES HELP";break;
-        case 50:hint="SWING DELAYS HITS";break;
-        case 21:hint="OSC SHAPES SOUND";break;
-        default:hint="SEL MEANS SELECT";break;
-        }
-        text(0,15,hint);
+
     }
 }
 // Read the active bank only. Never change the composition to run a lesson.
@@ -400,7 +380,8 @@ static void first44(uint8_t op){
         nav=46;dirty=1;return;
     }
     if(op==8){
-        if(e&J_B||((e&J_A)&&lesson44==7)){nav=origin44;b_used=1;}
+        if(e&J_B||((e&J_A)&&lesson44==7)){nav=origin44&127;b_used=1;}
+        else if((e&J_SELECT)&&(origin44&1)&&lesson44&&lesson44<6)origin44^=128;
         else if(e&(J_RIGHT|J_DOWN|J_A)){if(lesson44<7)lesson44++;}
         else if(e&(J_LEFT|J_UP)){if(lesson44)lesson44--;}
         dirty=1;
@@ -415,7 +396,7 @@ static void first44(uint8_t op){
             for(i=0;i<16;i++)tile(2+i,15,bits&(1u<<i)?97:96);
         }
         text(1,16,PAD_LR ":PAGE     B:BACK");
-        text(1,17,lesson44==7?"A:DONE":"A:NEXT");
+        text(1,17,lesson44==7?"A:DONE":(origin44&1)&&lesson44&&lesson44<6?"A:NEXT SEL:COMPARE":"A:NEXT");
     }else{
         memset(attributes,0,360);memset(attributes,8,20);memset(attributes+46,2,8);
         memset(attributes+80,9,20);memset(attributes+302,lesson44<4?4:lesson44==4?5:3,16);
@@ -507,7 +488,7 @@ static void control_help(uint8_t op){
         "EDIT THE INSTRUMENT"
     };
     static const char * const drum[]={
-        "PICK A NEW SOUND","EDIT DRUM ENGINE","EDIT HIT PITCHES","TUNE THIS HIT",
+        "PICK A SOUND","EDIT DRUM ENGINE","EDIT HIT PITCHES","TUNE THIS HIT",
         "ONE HIT LEVEL","HITS PER STEP","ONE HIT LEFT OR RT","COPY MOVE OR PASTE","ERASE THIS HIT"
     };
     static const char * const seq[]={
@@ -546,7 +527,7 @@ static void control_help(uint8_t op){
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
     if(op>=84&&op<=107){control_help(op);return 1;}
-    if((op>=19&&op<=21)||op>=128){learning(op);return 1;}
+    if(op>=19&&op<=21){learning(op);return 1;}
     if(op==18){memcpy(wave_plot,xy_grid,576);memcpy(wave_plot+576,xy_grid,576);return 1;}
     if(op==15)return free_song();
     if(op==16){copy_song(proedges);return 1;}

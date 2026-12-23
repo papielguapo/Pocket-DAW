@@ -2805,6 +2805,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    expectText(1,4,"ADD A SNARE");press("left");expectText(1,4,"ADD A KICK");
    assert.equal(read(symbols._screen+302),97);assert.equal(read(symbols._screen+310),97);
    assert.equal(read(symbols._screen+303),96);snap("beatLive");
+   press("select");expectText(2,14,"EXAMPLE");press("select");expectText(2,14,"YOUR PATTERN");
+   press("right");press("select");expectText(2,14,"EXAMPLE");assert.equal(read(symbols._screen+306),97);
    press("B");check("nav",1);assert.equal(read(kick),1);assert.equal(read(kick+1),1);
    console.log("PASS beginner pattern guide, return and contextual hint");return;
  }
@@ -3091,7 +3093,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    go("down",2);press("A");check("nav",22);write(symbols._field,n);press("A");frames(220);finishSetup();
    check("save_slot",n);assert.equal(read(projectAddress+1057),[146,112,162][n]);
    assert.equal(read(projectAddress+1056),16);bar(3);press("start");frames(160);check("playing",1);
-   assert(read(0xff26)&15);snap("demo"+n);console.log("PASS demo",n);return;
+   assert(read(0xff26)&15);snap("demo"+n);
+   if(process.argv.includes("demoAudio")){
+     const chunks=[];
+     while(chunks.length<264){
+       const flag=M._emulator_run_until_f64(e,M._emulator_get_ticks_f64(e)+70224);
+       assert(!(flag&24));
+       if(flag&2){const ptr=M._get_audio_buffer_ptr(e);chunks.push(Buffer.from(M.HEAPU8.subarray(ptr,ptr+4096)));}
+     }
+     fs.writeFileSync(path.join(root,"build/demo"+n+".raw"),Buffer.concat(chunks));
+   }
+console.log("PASS demo",n);return;
  }
  if(process.argv.includes("migrated38")){
    check("media38",1);

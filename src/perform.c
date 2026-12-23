@@ -400,7 +400,7 @@ static void more(uint8_t op){
                 n++;q=end;if(*q)q++;
             }
         }
-        if(options&128)run(34,128+id);
+        if(options&128)run(33,128+id);
         EX[0x1f01]=(n+5)/6;
         if(n>6){tile(16,2,17+(choice>>6));tile(17,2,15);tile(18,2,16+EX[0x1f01]);}
         text(1,16,n>6?PAD_UD ":PAGE " PAD_LR ":TOPIC":PAD_LR ":CHANGE TOPIC");

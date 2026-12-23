@@ -78,7 +78,10 @@ partial class Kit {
             Check(k.past.Count==0&&k.future.Count==24);
             k.PressAt(500,36);Check(k.currentView==1);
             k.OpenArchive("Pocket-DAW-Playlist.sav");k.ScreenCheck("Songs");
-            var save=(byte[])k.archive.Clone();k.PressAt(230,645);k.PressAt(103,651);
+            var save=(byte[])k.archive.Clone();
+            int first=Enumerable.Range(0,20).FirstOrDefault(i=>!HasRecord(k.archive,i));
+            k.FirstFreeSlot();Check(k.songs.SelectedIndex==first&&k.archive.SequenceEqual(save));
+            k.songs.SelectedIndex=0;k.PressAt(230,645);k.PressAt(103,651);
             Check(k.archive.SequenceEqual(save));k.PressAt(665,36);
             Check(k.currentView==2&&k.commands.Count==8);k.ScreenCheck("Convert");
             k.PressAt(300,145);Check(k.slot.Value==2);

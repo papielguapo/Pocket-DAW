@@ -7,7 +7,7 @@ partial class Kit {
     static int PcmAddress(byte[] input,int n,int model){
         if(input==null)throw new ArgumentNullException("input");
         if(model<0||model>1)throw new ArgumentOutOfRangeException("model");
-        Check(input.Length==65536||input.Length==131072||input.Length==262144||input.Length==524288);
+        Check(input.Length==65536||input.Length==131072||input.Length==262144||input.Length==524288||input.Length==1048576);
         Check(input.Length<262144||Extended(input));
         int slots=input.Length>=262144?79:input.Length>=131072?67:7;
         if(n<0||n>=slots)throw new ArgumentOutOfRangeException("n");

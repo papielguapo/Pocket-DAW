@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 partial class Kit {
     static void Render(byte[] bank,byte[] p,string folder) {
-        if(!Extended(bank)||bank.Length!=524288)throw new Exception("Open the 512 KiB ROM for this version of Pocket DAW.");
+        if(!Extended(bank)||(bank.Length!=524288&&bank.Length!=1048576))throw new Exception("Open the 512 KiB or 1 MiB ROM for this version of Pocket DAW.");
         if(Directory.Exists(folder)||File.Exists(folder))throw new Exception("Choose a new folder name for the WAV files.");
         string node=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe");
         if(!File.Exists(node))throw new Exception("WAV export requires Node.js. Install it in the default Program Files folder.");

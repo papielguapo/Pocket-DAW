@@ -12,12 +12,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','kit_store','fruit','live_edit','wave_pad','wave_pro'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','kit_store','fruit','live_edit','wave_pad','wave_pro','production'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
     if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
     if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform','live_edit') {$deps+=Get-Item src/bass.h}
+    if ($unit -in 'production','synth','engine','main','songs') {$deps+=Get-Item src/production.h}
     if ($unit -eq 'wave_pro') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
     if ($unit -eq 'synth') {$deps+=Get-Item src/custom_patch.h}
@@ -42,7 +43,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     }
     $objs+=$obj
 }
-& $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo32 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs
+& $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo64 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs
 if ($LASTEXITCODE -ne 0) { throw 'ROM compilation failed' }
 # Shared SDCC helpers are copied into every switchable code bank.
 # Move them past the largest bank when the fixed code ends earlier.
@@ -56,7 +57,7 @@ if($gap -gt 0){
     "const unsigned char bank_padding[$gap]={0};" | Set-Content build/bank_padding.c -Encoding ASCII
     & $cc -c -o build/bank_padding.o build/bank_padding.c
     if($LASTEXITCODE){throw 'Bank alignment failed'}
-    & $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo32 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs build/bank_padding.o
+    & $cc -Wm-yc -Wm-yt0x1B -Wm-ya16 -Wm-yo64 -Wm-ynPOCKETDAW -Wl-m -Wl-j -o build/pocket-daw.gb @objs build/bank_padding.o
     if($LASTEXITCODE){throw 'ROM relink failed'}
 }
 python tools/bank.py @args

@@ -6,7 +6,7 @@ symbols=P("build/pocket-daw.noi").read_text()
 assert int(re.search(r"DEF _timer_tick (0x[0-9A-Fa-f]+)",symbols)[1],16)<0x4000
 rom=P("build/pocket-daw.gb")
 data=bytearray(rom.read_bytes())
-assert len(data)==524288 and data[32768:49152].count(255)+data[32768:49152].count(0)==16384
+assert len(data)==1048576 and data[32768:49152].count(255)+data[32768:49152].count(0)==16384
 bank=bytearray([136])*16384
 bank[:8]=b"PDAW0301"
 bank[128:384]=bytes(8+round((i-8)*v/15) for v in range(16) for i in range(16))
@@ -174,7 +174,7 @@ assert sym('_sample_input') < 0x4000, 'VBlank input must stay in fixed ROM'
 assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
 assert sym('s__HEAP')<=0xdeb8, 'Reserve at least 328 bytes for editor calls and audio interrupts'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
-for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31):
+for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31,32):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]

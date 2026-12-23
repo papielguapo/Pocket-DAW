@@ -70,11 +70,12 @@ void library_bank(uint8_t op);
 void create_bank(uint8_t op);
 void perform_bank(uint8_t op);
 void visuals(uint8_t op);
+uint8_t production(uint8_t op);
 static void service_display(void);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
-    if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
+    if(bank==32)result=production(op);else if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
     else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else if(bank==30)wave_pro(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
@@ -1250,22 +1251,10 @@ void draw(void) {
         tile(0,5+row*2,30);
 
     }
-    if(page==9){
-        text(1,5,"BARS");number(7,5,bars());text(11,5,"BAR");number(15,5,bar_cursor+1);
-        for(x=0;x<16;x++)tile(2+x,7,x<bars()?(x==bar_cursor?97:(x&4)?105:96):0);
-        for(x=0;x<bars();x++){tile(2+x,9,17+part(x));if(playing&&bar==x)tile(2+x,10,97);}
-        tile(2+bar_cursor,8,30);
-        text(1,14,"A:1/2/4/8/16");text(1,15,PAD_UD ":PATTERN");
-    }
+    if(page==9)run(32,9);
     // drum_grid builds both occupancy masks. Editing checks collisions separately.
     if(page==8)draw_fx();if(page==7){service_display();run(15,4);}
-    if(page==5){
-        run(9,10);
-        for(y=0;y<8;++y)for(x=0;x<16;++x)tile(x+2,y+4,128+y*16+x);
-        text(2,3,"YOUR WAVE - 32PT");
-        text(2,13,"PT");number(5,13,wave_cursor+1);text(9,13,"LEVEL");number(15,13,wave_level(wave_cursor));
-        text(1,14,PAD_LR ":POINT");text(1,15,PAD_UD ":DRAW");
-    }
+    if(page==5)run(32,5);
     // Rack, Piano Roll, Playlist and Drums supply their own context guides.
     if(page<=2||page==7){}
     else if(page==3){text(0,16,PAD_LR ":EDIT B:CHANNELS");text(0,17,PAD_UD ":CONTROL");}

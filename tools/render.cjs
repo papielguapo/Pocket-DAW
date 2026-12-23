@@ -5,7 +5,7 @@ const root=__dirname, core=fs.existsSync(path.join(root,'binjgb.js'))?root:path.
 const Binjgb=require(path.join(core,'binjgb.js'));
 global.emulator={serialCallback(){}};
 const rom=fs.readFileSync(process.argv[2]),sav=fs.readFileSync(process.argv[3]),dir=process.argv[4];
-assert(sav.length===131072 && rom.length===524288);
+assert(sav.length===131072 && [524288,1048576].includes(rom.length));
 // Read the symbols from the matching build. WRAM is only observed: all
 // transport and menu changes go through the emulated controller.
 const embedded=path.join(root,'pocket-daw.noi');

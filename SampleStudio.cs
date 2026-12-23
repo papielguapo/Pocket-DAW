@@ -20,7 +20,7 @@ partial class Kit : Form {
     // Bank 12 also holds executable code. ROM size alone cannot identify
     // the thumbnail table because the two layouts have the same size.
     static int ThumbnailBase(byte[] b){
-        if(b==null||(b.Length!=262144&&b.Length!=524288))return 0;
+        if(b==null||(b.Length!=262144&&b.Length!=524288&&b.Length!=1048576))return 0;
         switch(Encoding.ASCII.GetString(b,0x21ff0,8)){
             case "PDWAVE11":return 12*16384+0x2400;
             case "PDWAVE12":return 12*16384+0x36e0;
@@ -76,7 +76,7 @@ partial class Kit : Form {
     static int Sum(byte[] b){int sum=-b[334]-b[335];for(int i=0;i<b.Length;i++)sum+=b[i];return sum&65535;}
     static void Check(bool ok){if(!ok)throw new Exception("Unsupported format or damaged file.");}
     static byte[] ReadRom(string path){
-        Check(new FileInfo(path).Length==65536||new FileInfo(path).Length==131072||new FileInfo(path).Length==262144||new FileInfo(path).Length==524288);
+        Check(new FileInfo(path).Length==65536||new FileInfo(path).Length==131072||new FileInfo(path).Length==262144||new FileInfo(path).Length==524288||new FileInfo(path).Length==1048576);
         byte[] b=File.ReadAllBytes(path);
         Check(Encoding.ASCII.GetString(b,Bank,8)=="PDAW0301" && Encoding.ASCII.GetString(b,308,9)=="POCKETDAW" && Sum(b)==256*b[334]+b[335]);
         int pos=512;

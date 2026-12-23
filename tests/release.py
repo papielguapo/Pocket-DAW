@@ -180,6 +180,24 @@ designerLive env 2
 designerLive osc 0
 designerLive osc 1
 designerLive osc 2
+designerLive env 0 --pcm-probe --idle
+designerLive env 0 --pcm-probe --edit
+navAudio idle --loop
+navAudio env --loop
+navAudio curve --loop
+navAudio lfo --loop
+navAudio rack --loop
+navAudio windows --loop
+navAudio switch --loop
+navAudio playlist --loop
+navAudio browser --loop
+navAudio bassBrowse --loop
+navAudio bassFxOpen --loop
+navAudio kitBrowse --loop
+navAudio mixer --loop
+navAudio piano --loop
+navAudio drums --loop
+navAudio loop --loop
 navAudio idle
 navAudio env
 navAudio curve

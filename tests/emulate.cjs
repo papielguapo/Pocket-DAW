@@ -134,6 +134,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      write(p+32+j,13);write(p+544+j,4);
      if(ch<2){write(p+16*ch+j,37);write(p+512+16*ch+j,4);}
    }
+   const probe=process.argv.includes("--pcm-probe");
+   if(probe)for(const voice of [0,1,3])M._set_audio_channel_mute(e,voice,1);
    const pattern=()=>Buffer.from(Array.from({length:1143},(_,i)=>read(p+i))),before=pattern();
    go("down",ch);press("left");check("tab",12);check("staff",ch);
    if(env)press("select");check("mod_page",env?4:0);go("down",env?1:3);
@@ -180,6 +182,21 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    }
    function inspect(){
      const a=Array.from({length:4},(_,i)=>text(16,10+i,2));values.push(a.join("-"));
+   }
+   if(probe){
+     assert(env&&ch===0);
+     phase="warmup";listen(90);
+     phase="probe";maxOff=maxFlat=longest=late=skips=steps=blocks=0;flat=0;
+     const idle=process.argv.includes("--idle");
+     for(let i=0;i<32;i++){
+       for(const key of ["right","left"]){
+         if(idle)listen(32);else tap(key);
+         expectText(16,10,!idle&&key==="right"?"01":"00");
+       }
+     }
+     console.log(JSON.stringify({model:process.argv[2],idle,blocks,steps,skips,late,longest,maxOff,flatMs:+(maxFlat/44.1).toFixed(2)}));
+     assert(blocks>700&&steps>330&&skips===0&&maxOff<=2&&maxFlat<44.1*(dmg?45:28));
+     console.log("PASS isolated PCM");return;
    }
    const soak=process.argv.includes("--soak");
    if(soak){
@@ -323,6 +340,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    if(mode==="piano"){bar(2);check("page",1);}
    if(mode==="drums"){go("down",3);press("right");press("A");check("page",7);}
    if(mode==="loop")write(symbols._song_mode,0);
+   // Playlist always starts in SONG. Repeat only bar one in all views.
+   if(process.argv.includes("--loop"))write(projectAddress+1056,1);
    const song=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
    const before=song(),gaps=[],views=new Set(),guard=symbols.s__HEAP;
    const captureAudio=process.env.POCKET_NAV_AUDIO?[]:null;
@@ -376,6 +395,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      check("nav",5);check("choice",3);
    }
    for(let i=0;i<32;i++)assert.equal(read(guard+i),0xa5,"navigation stack guard "+i);
+   if(process.argv.includes("--loop"))assert(stats.flatMs<20,"flat audio on reference loop");
    console.log("PASS navAudio",JSON.stringify(stats));return;
  }
  if(process.argv[3]==="compatWrite"||process.argv[3]==="compatRead"){

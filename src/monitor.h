@@ -101,16 +101,18 @@ static void point(uint8_t *buf,uint8_t x,uint8_t y,uint8_t shade){
 // A view switch should not hold the transport for a full XY upload.
 // The monitor owns wave_plot. Playback uses bank 3 and separate PCM blocks.
 static void scope_tiles(uint8_t first,uint8_t count,const uint8_t *tiles){
-    while(playing&&count>18){
-        set_bkg_data(first,18,tiles);
+    uint8_t batch=_cpu==CGB_TYPE?18:9;
+    while(playing&&count>batch){
+        set_bkg_data(first,batch,tiles);
         run(1,0);
-        first+=18;count-=18;tiles+=288;
+        first+=batch;count-=batch;tiles+=16u*batch;
     }
     set_bkg_data(first,count,tiles);
     if(playing)run(1,0);
 }
 static void grid_init(void){
     run(22,121);
+    if(playing)run(1,0);
     scope_tiles(164,36,XY);
 }
 static int8_t bound(int16_t v){return v>11?11:v< -11?-11:v;}
@@ -314,7 +316,7 @@ static void monitor_view(uint8_t op){
         if(!dirty&&playing&&!freeze&&!prokeys){
             // Leave time for the next sequencer step after a long audio tick.
             if(largeXY&&modeXY&&_cpu!=CGB_TYPE){if(phase<step_limit-(step_limit>>2))mono_scope();return;}
-            if((!largeXY||!modeXY)&&((uint16_t)(clock_read()-consumed)>7||phase>step_limit-(step_limit>>2)))return;
+            if((!largeXY||!modeXY)&&((int16_t)(clock_read()-consumed)>7||phase>step_limit-(step_limit>>2)))return;
             if(!largeXY&&(beam&1)&&!wave_plot[1362]){wave_plot[1362]=1;stereo(1);return;}
             wave_plot[1362]=0;
             if(largeXY&&!(beam%3))stereo(1);

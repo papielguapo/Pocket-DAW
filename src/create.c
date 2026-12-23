@@ -136,6 +136,22 @@ static void step_fx(void){
     PRO_BANK(3);
 }
 static const char * const envs[]={"ATTACK","DECAY","SUSTAIN","RELEASE","PITCH LFO","VOL LFO","MACRO"};
+// A macro and a volume LFO are recipes, not extra fields in the save.
+// Recognise their results on this channel and pattern. Never rewrite a
+// hand-drawn lane just because the user opened the editor.
+static void lab_sync(void){
+    uint8_t pat=target,ch=channel,v,d,i,x,*p,*lane;
+    PRO_BANK(4);p=MIX->adsr[ch];lane=MIX->pat[pat].automation[ch];
+    v=p[2]&15;
+    if((p[4]&15)!=(v>>1)||(ch==2?MIX->drive!=(v>>1):project.inst[ch].duty!=(v>>2)))v=0;
+    x=lane[4]&31;d=x<=16?(16-x)>>1:0;
+    if(d>7)d=0;
+    for(i=0;i<16&&d;i++){
+        x=i&7;if(x>4)x=8-x;
+        if((lane[i]&31)!=16-x*d/2)d=0;
+    }
+    PRO_BANK(3);C[13]=d;C[14]=v;
+}
 static void sound_edit(int8_t d){
     uint8_t pat=target;uint8_t ch=channel,id=value,depth=C[13],macro=C[14];
     uint8_t i,x,*p;
@@ -154,21 +170,27 @@ static void sound_edit(int8_t d){
     }
     PRO_BANK(3);C[13]=depth;C[14]=macro;mark_changed();
 }
+// Use the same envelope and slider tiles as the Sound Designer. Capture
+// the Lab state before selecting the mixer bank, then restore both cursors.
 static void env_draw(void){
-    uint8_t ch=channel,id=value,depth=C[13],macro=C[14];
-    uint8_t i,y,x,a,d,s,r,*p;
+    uint8_t ch=channel,id=value,depth=C[13]&7,macro=C[14]&15;
+    uint8_t was_staff=staff,was_focus=focus,i,x,v,pos,*p;
+    memset(attributes+60,0,100);
+    staff=ch;focus=id<4?id+1:0;
     PRO_BANK(4);p=MIX->adsr[ch];
-    a=1+((p[1]&15)>>2);d=1+((p[2]&15)>>2);s=(p[3]&15)>>2;r=1+((p[4]&15)>>2);
-    for(i=0;i<16;i++){
-        if(i<=a)y=(i*4)/a;
-        else if(i<a+d)y=4-(i-a)*(4-s)/d;
-        else if(i<16-r)y=s;
-        else y=(15-i)*s/r;
-        for(x=0;x<=y;x++)tile(2+i,7-x,x==y?97:96);
+    run(31,38);
+    staff=was_staff;focus=was_focus;
+    text(11,1,p[0]&1?"ADSR ON":"ADSR OFF");
+    if(id==5)text(1,2,"WRITES AUTOMATION");
+    if(id==6)text(1,2,"DECAY RELEASE TONE");
+    for(i=0;i<7;i++){
+        v=i<4?p[i+1]&15:i==4?MIX->mod[ch][0]&7:i==5?depth:macro;
+        pos=2+((i==4||i==5)?v*5:(v*7)/3);
+        text(2,8+i,envs[i]);number(17,8+i,v);
+        for(x=0;x<5;x++)tile(11+x,8+i,x<(pos>>3)?217:x==(pos>>3)?208+(pos&7):216);
+        if(i==3)MIX_AUDIO_YIELD();
     }
-    text(2,9,envs[id]);number(15,9,id<4?p[id+1]&15:id==4?MIX->mod[ch][0]&7:id==5?depth:macro);
-    PRO_BANK(3);text(1,11,PAD_UD ":ROW " PAD_LR ":CHANGE");text(1,12,"A:TEST  START:PLAY");
-    text(1,13,id==5?"WRITES AUTOMATION":id==6?"DECAY RELEASE TONE":"");
+    PRO_BANK(3);tile(0,8+id,30);text(1,15,PAD_UD ":ROW " PAD_LR ":CHANGE");
 }
 static void act(void){
     uint8_t i;
@@ -206,13 +228,13 @@ static void input(void){
         }
         if(choice==12){undo_change();return;}
         if(choice==13){redo_change();return;}
-        section=1;alert=value=0;if(choice==6&&channel==3)channel=0;
+        section=1;alert=value=0;if(choice==6){if(channel==3)channel=0;lab_sync();}
         return;
     }
     if(d||dy)alert=0;
     if(choice==6){
         if(dy)value=wrap(value,dy,7);
-        if(d)sound_edit(d);
+        if(d){sound_edit(d);if(value==1||value==3)lab_sync();}
         if((e&J_A)&&!playing){silence();trigger(channel,channel==2?13:37);preview_time=clock_read();}
         return;
     }
@@ -239,8 +261,18 @@ static const char * const guide[][4]={
 static void draw(uint8_t color){
     uint8_t i,first=choice>9?choice-9:0;
     if(color){
+        if(section&&choice==6){
+            // Preserve the graph's colour-coded segments on rows 3..7.
+            memset(attributes,9,20);memset(attributes+20,0,40);
+            memset(attributes+21,channel==2?5:channel+2,8);
+            memset(attributes+31,3,8);memset(attributes+160,0,200);
+            for(i=0;i<7;i++)memset(attributes+177+20*i,3,2);
+            memset(attributes+160+20*value,9,20);
+            // Sliders live in VRAM bank 0, even on a highlighted row.
+            memset(attributes+171+20*value,1,5);
+            return;
+        }
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,3,20);
-        memset(attributes+280,8,80);
         if(!section)memset(attributes+60+20*(choice-first),9,20);
         else{memset(attributes+60,2,100);memset(attributes+180,9,20);memset(attributes+260,1,20);}
         return;
@@ -249,7 +281,7 @@ static void draw(uint8_t color){
     text(1,1,names[channel]);
     if(!section){
         for(i=0;i<10;i++){text(3,i+3,items[first+i]);tile(18,i+3,30);}
-        tile(1,3+choice-first,30);text(1,14,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,15,"A:OPEN  B:BACK");
+        tile(1,3+choice-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
     }else{
         if(!choice){
             text(2,4,"VARIATION");number(15,4,variant+1);text(2,6,"PART");text(12,6,modes[lead]);
@@ -262,11 +294,11 @@ static void draw(uint8_t color){
             text(2,5,choice==3?"SCALE RANDOM":choice==4?fxnames[fxPick]:styles[C[15]]);
             text(2,9,choice==5?"REPLACE DRUMS":PAD_UD ":CHANNEL");text(1,11,PAD_LR ":CHOOSE");
         }else if(choice==6)env_draw();
-        else if(choice==9){for(i=0;i<4;i++)text(0,3+2*i,guide[value][i]);text(1,12,PAD_LR ":LESSON");number(14,12,value+1);}
+        else if(choice==9){for(i=0;i<4;i++)text(0,3+2*i,guide[value][i]);text(1,15,PAD_LR ":LESSON");number(14,15,value+1);}
         else if(choice==10){text(2,5,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");text(1,9,PAD_LR ":THEME  CGB");}
         else{text(2,4,"POCKET DAW");text(2,6,"BY PAPIELGUAPO");text(2,9,"GBDK / GAME BOY");}
         if(alert)text(0,13,problems[alert]);
-        text(1,14,choice<=5?"A:APPLY  B:BACK":"B:BACK");
+        text(1,16,choice<=5?"A:APPLY  B:BACK":choice==6&&!playing?"A:TEST   B:BACK":"B:BACK");
     }
     text(1,17,"START:PLAY / STOP");
 }

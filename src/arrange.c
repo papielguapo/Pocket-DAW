@@ -591,7 +591,7 @@ void arrangement(uint8_t op){
         }else text(0,16,block==255?"SLIDE: PICK A NOTE":"A:NOTE HOLD SEL:EDIT");
         if(block==255)block=0;
         text(0,17,"B:BACK B+SEL:TOOLS");
-        if(track<3)run(18,17);
+        if(track<3){if(playing&&_cpu!=CGB_TYPE)run(1,0);run(18,17);}
         if(track==2)run(25,1);
     }else if(page==2){memset(screen+48,0,12);PRO_BANK(4);text(11,2,(char*)MIX->names[pattern]);PRO_BANK(3);text(0,16,"A:PUT P   HOLD:CLIP");number(7,16,pattern+1);text(0,17,"SEL+A:DUP SEL+B:FORM");}
     else{text(0,16,"A:HIT HOLD:OPTIONS");text(0,17,"B:BACK SEL:MENU");}

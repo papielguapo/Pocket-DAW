@@ -22,7 +22,10 @@ module.exports=function testBands({M,e,press,frames,read,write,state,check,finis
    // multiple complete LCD frames after the final input, never a single dot.
    for(let i=0,quiet=0;i<420;i++){
      frames(1);
-     if(!state("dirty")&&state("input_read")===state("input_write"))quiet++;else quiet=0;
+     // A local fader update can leave a deferred envelope or a partial
+     // tile transfer even while the full-screen dirty flag is clear.
+     if(!state("dirty")&&!state("osc_pending")&&!state("osc_tail")&&
+        state("input_read")===state("input_write"))quiet++;else quiet=0;
      if(quiet>=12)return;
    }
    throw new Error("display did not settle");
@@ -53,6 +56,19 @@ module.exports=function testBands({M,e,press,frames,read,write,state,check,finis
    }
    for(let y=3;y<=7;y++)for(let x=0;x<20;x++)
      assert.equal(at(x,y),x<2||x>=18?0:128+(y-3)*16+x-2,id+" graphic or margin "+x+"/"+y);
+   // Verify all four handles match the current ADSR, not a stale but
+   // steady plot. Selected handles have a coloured three-pixel radius.
+   const attack=7+2*adsr[0], sustain=34-2*adsr[2];
+   const handles=[[attack,3],[attack+6+2*adsr[1],sustain],[119-2*adsr[3],sustain],[124,36]];
+   for(const [index,[x,y]] of handles.entries()){
+     const radius=focus===index+1?3:2;
+     const pixel=(a,b)=>{
+       const pos=((b>>3)*16+(a>>3))*16+2*(b&7),bit=128>>(a&7);
+       return (tiles[pos]&bit?1:0)+(tiles[pos+1]&bit?2:0);
+     };
+     assert.equal(pixel(x,y-radius),3,id+" envelope handle "+index+" outline");
+     assert.equal(pixel(x,y),radius===3?2:0,id+" envelope handle "+index+" fill");
+   }
    const name=channel+"-"+id;
    const ptr=M._get_frame_buffer_ptr(e);
 

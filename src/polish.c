@@ -228,13 +228,13 @@ static void menu_draw(uint8_t color){
     }
     text(1,14,RESET_DONE?"VOLUME RESET":hints[MENU_ROW]);
     text(1,15,PAD_UD ":CHOOSE  A:OPEN");
-    text(1,16,"B:BACK  START:PLAY");
+    text(1,16,"B:BACK");text(1,17,"START:PLAY");
 }
 static void window_hint(uint8_t update){
     static const char * const hints[]={
         "START WITH A SOUND","CHOOSE A PRESET","EDIT NOTES AND FX",
         "ARRANGE YOUR SONG","LEVELS AND PAN","SAVE OR OPEN",
-        "METERS AND SCOPE","GUIDE AND THEME","VIEW ALL CONTROLS","KEEP THE SOUND"};
+        "METERS AND SCOPE","GUIDE AND THEME","VIEW ALL CONTROLS"};
     memset(screen+260,0,20);text(1,13,hints[icon]);
     if(update)set_bkg_tiles(0,13,20,1,screen+260);
 }
@@ -334,8 +334,8 @@ static void tool_panel(void){
 
 static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
 static void draw_tools(void){
-    uint8_t i,n,first=(tool_choice/6)*6,shift=page==7&&!rack_plus,act=tool_choice-shift;tool_panel();
-    for(i=0;i<6;++i){n=first+i;if(n>=13+shift)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,shift&&!n?"RENAME":tool_names[n-shift]);}
+    uint8_t i,n,first=(tool_choice/6)*6,act=tool_choice;tool_panel();
+    for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
     text(0,16,"A:CHOOSE B:CANCEL");
     if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08 SEL:BRUSH":PAD_LR ":ZOOM 16 SEL:BRUSH");return;}
     if((act==4&&!phrase_count)||(act==12&&!drums_clipboard))text(0,17,"COPY FIRST");

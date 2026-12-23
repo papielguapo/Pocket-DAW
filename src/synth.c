@@ -132,8 +132,8 @@ extern uint8_t voice_key;
 static void patch_open(void);
 static void patch_view(void);
 static void patch_edit(int8_t dx);
+static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
 static void osc_panel(void){
-    static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,sample=staff==2&&w>=4&&w<=8;
     uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w==PU_BASS?PU_BASS+in->duty:w,bank=staff==2&&w>=3&&w<=8?project.song[w+5]:0;
@@ -143,15 +143,16 @@ static void osc_panel(void){
         if(staff<2){if(first>7)first=7;thumb=9+(focus*6+5)/10;}
         else{if(first>4)first=4;thumb=9+(focus*6+3)/7;}
     }
-    // The live trace uses a resident tile kit. Rebuild the pixel plot on stop.
-    if(playing){
-        MIX_AUDIO_YIELD();
-        if(screen[61]<129||screen[61]>162||screen[62]<129||screen[62]>162)run(25,213);
-    }else if(screen[21]!=47||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
+    extern uint8_t osc_pending;
+    // The static plot uses 128..235. Installing a second tile set while
+    // these IDs were visible briefly drew glyph fragments over the trace.
+    osc_pending=0;
+    if(screen[21]!=47||(mod_page&&notice==2)||screen[61]!=128||last_staff!=staff||last_shape!=shape||
        last_level!=in->volume||last_sample!=bank||last_drive!=MIX->drive){
         last_staff=staff;last_shape=shape;last_level=in->volume;last_sample=bank;last_drive=MIX->drive;
-        proarg=staff;propmode=sample||bass?w-3:10;run(11,14);PRO_BANK(4);
+        proarg=staff;propmode=sample||bass?w-3:10;PRO_BANK(3);run(11,14);PRO_BANK(4);
     }
+    MIX_AUDIO_YIELD();
     run(13,4);
     memset(screen+20,0,340);memset(attributes+20,0,340);
     text(1,1,mod_page?"MOD / PRESET":"OSC / ADSR");number(13,1,focus+1);tile(15,1,15);number(16,1,mod_page?staff<2?11:8:sample?3:7);tile(19,1,5);
@@ -163,8 +164,16 @@ static void osc_panel(void){
     memset(attributes+20,9,20);memset(attributes+33,8,5);memset(attributes+41,3,9);
     if(!mod_page&&staff==2&&focus==7)memset(attributes+40,9,9);
     memset(attributes+50,1,10);memset(attributes+60,staff<2?staff+2:staff==2?(!mod_page&&bass&&(EX[2178]&112)==64?run(25,212):5):4,120);
-    if(playing){MIX_AUDIO_YIELD();run(25,214);MIX_AUDIO_YIELD();}
-    else for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+    MIX_AUDIO_YIELD();
+    // The full-resolution scope uses consecutive tile IDs, even in PLAY.
+    {
+        uint8_t *row=screen+61;
+        for(y=0;y<6;y++){
+            for(x=0;x<18;x++)*row++=t++;
+            row+=2;
+        }
+    }
+    MIX_AUDIO_YIELD();
     if(mod_page||(!sample&&staff!=2)){
         for(y=9;y<17;y++){tile(19,y,y==9?248:y==16?249:245);attributes[20*y+19]=1;}
         tile(19,thumb,246);tile(19,thumb+1,247);
@@ -172,7 +181,7 @@ static void osc_panel(void){
     if(!mod_page&&first>3)first=3;
     if(!mod_page&&staff==2)first=0;
     for(i=0;i<(mod_page?4:sample?3:staff==2?7:4);i++){
-        if(!(i&3))MIX_AUDIO_YIELD();
+        if(!(i&1))MIX_AUDIO_YIELD();
         id=first+i;if(mod_page&&staff<2)id=(id+8)%11;y=9+(!mod_page&&staff==2?i:2*i);
         text(3,y,mod_page?(bass&&id<3?(id==0?"DRIVE":id==1?"GLIDE":"DECAY"):modnames[id]):!id&&bass?"SAMPLE":!id&&(staff<2||PU_LOCK)?"DUTY":sample&&id==2?"SAMPLE":labels[id]);
         if(first+i==focus){tile(1,y,30);memset(attributes+20*y+1,9,17);}
@@ -263,6 +272,7 @@ static void edit_osc(void){
     if(e&J_UP)focus=(focus+n-1)%n;
     if(dx){
         if(playing&&n!=3&&focus>=3&&focus<=6){run(14,12);return;}
+        if(playing&&focus==1){run(14,13);return;}
         if(playing)run(14,11);
         else{if(!gesture){remember_change();gesture=1;}mark_changed();}
         if(staff==2&&(focus==7||!focus)){run(20,dx>0?11:12);if(focus==7)return;}
@@ -283,6 +293,12 @@ static void edit_osc(void){
     }
 }
 void synth_bank(uint8_t op){
+    if(op==14){
+        uint8_t w=project.inst[staff].wave;
+        // Redraw only the existing 108 tiles, never the surrounding controls.
+        last_staff=255;proarg=staff;
+        propmode=staff==2&&w>=3&&w<=8?w-3:10;run(11,30);return;
+    }
     if(op==9){
         uint8_t i,v;
         const uint8_t *s=(const uint8_t*)0x76e0+208u*(proarg-3)+16*propmode;

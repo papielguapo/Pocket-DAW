@@ -72,7 +72,7 @@ static void modal(uint8_t c){
         }
         text(0,16,"A:CONFIRM B:CANCEL");
     }else{
-        number(14,1,tool_choice+1);text(16,1,page==7&&!rack_plus?"/14":"/13");
+        number(14,1,tool_choice+1);text(16,1,"/13");
         text(0,16,"A:CHOOSE B:BACK  ");
     }
 }
@@ -163,12 +163,10 @@ static void windows(uint8_t op){
             text(4,i+4,names[i]);
         }
         text(4,12,"MORE / SHORTCUTS");
-        tile(2,3,16);text(4,3,"RENAME");
-        text(11,3,drum_piano?"DRUM":page==7?(rack_plus?"DRUMS":"DRUM"):track==3?"DRUMS":track==2?"BASS":track?"PU2":"PU1");
-        tile(0,icon==9?3:4+icon,30);run(24,31);
-        text(1,14,PAD_UD " " PAD_LR ":CHOOSE");text(1,15,PAD_UP " FROM 0:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
+        tile(0,4+icon,30);run(24,31);
+        text(1,14,PAD_UD " " PAD_LR ":CHOOSE");text(1,15,PAD_UP " FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
     }else{
-        memset(attributes+60,0,300);memset(attributes+(icon==9?60:80+20*icon),9,20);memset(attributes+260,3,20);memset(attributes+280,8,80);
+        memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+260,3,20);memset(attributes+280,8,80);
     }
 }
 extern uint8_t drum_brush;

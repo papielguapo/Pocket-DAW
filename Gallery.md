@@ -1,5 +1,19 @@
 # Pocket DAW | Screen gallery
 
+## RC12 · Sound editing
+
+| Noise in Drum Rack | Synth in Instrument |
+| --- | --- |
+| ![Quick Edit on a Noise row](previews/guide/rowQuick.png) | ![Instrument on a pulse](previews/guide/synthNameEntry.png) |
+| ![Drum row label](previews/guide/nameNoise.png) | ![Channel label](previews/guide/nameSynth.png) |
+
+| Channel | Stopped | Playing |
+| --- | --- | --- |
+| PU1 | ![PU1 stopped](previews/guide/scopeIdle0.png) | ![PU1 playing](previews/guide/scopePlaying0.png) |
+| PU2 | ![PU2 stopped](previews/guide/scopeIdle1.png) | ![PU2 playing](previews/guide/scopePlaying1.png) |
+| 808 PCM | ![808 PCM stopped](previews/guide/scopeIdle2.png) | ![808 PCM playing](previews/guide/scopePlaying2.png) |
+| Bass WAV | ![Bass WAV stopped](previews/guide/scopeIdle4.png) | ![Bass WAV playing](previews/guide/scopePlaying4.png) |
+
 ## Alpha 14.0 · Quick Edit
 
 Hold **SELECT** on a PU1 or PU2 note in Piano Roll. **Note Sound** sets that note, **Paint Sound** sets the brush for new notes and **Used Sounds** picks a sound from the pattern. In Playlist, hold **SELECT** and press **B** for **Song Form**. Time estimates one pass at the internal tempo, including repeats.
@@ -182,7 +196,7 @@ Eat **11 fruits on each map** to unlock the next one. After a short celebration 
 |![Noise editor](previews/guide/noiseDesign.png)<br>Noise editor|![Drum Lab](previews/guide/drumLab.png)<br>Drum Lab|![Roll brush](previews/guide/hatPaint.png)<br>Roll brush|
 |![EMPTY RACK](previews/guide/emptyRack.png)<br>EMPTY RACK|![PICK KIT](previews/guide/pickKit.png)<br>PICK KIT|![CUSTOM RACK](previews/guide/customRack.png)<br>CUSTOM RACK|
 |![DRUM MANAGE](previews/guide/drumManage.png)<br>DRUM MANAGE|![STEP ROLL](previews/guide/stepRoll.png)<br>STEP ROLL|![RESUME](previews/guide/resume.png)<br>RESUME|
-|![Add](previews/guide/addEngine.png)<br>Add|![Row](previews/guide/rowMenu.png)<br>Row|![Rename](previews/guide/renameDrum.png)<br>Rename|
+|![Add](previews/guide/addEngine.png)<br>Add|![Row](previews/guide/rowMenu.png)<br>Row|![Noise label](previews/guide/nameNoise.png)<br>Rename a Noise row|
 |![Delete a drum row](previews/guide/deleteChannel.png)<br>Delete a drum row|![Drum rack](previews/guide/drums.png)<br>Drum rack|![Custom order](previews/guide/drumOrder.png)<br>Custom order|
 |![Noise rack](previews/guide/simpleNoise.png)<br>Noise rack|![Roll counts in the drum Piano Roll](previews/guide/rollGrid.png)<br>Roll counts in the drum Piano Roll||
 

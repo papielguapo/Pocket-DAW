@@ -362,90 +362,10 @@ static uint8_t pulse_file(uint8_t op){
     if(used)memcpy(PU_DATA,r+8,PU_BYTES);else memset(PU_DATA,0,PU_BYTES);
     PRO_BANK(3);return 1;
 }
-extern uint8_t rack_plus;
-uint8_t rack_list(uint8_t *list);
-uint8_t rack_voice(uint8_t kind);
-const char *kit_name(uint8_t kind);
-#define NAME_FROM EX[0x1f69]
-static void drum_caption(uint8_t k,uint8_t y,uint8_t named){
-    static const char * const role[]={"","SNARE","HI-HATS","CLAP","KICK","CRASH","+ HATS","PERC","+ CLAP","+ CRASH"};
-    uint8_t v;
-    PRO_BANK(4);v=MIX->mute[k+3]&28;PRO_BANK(3);
-    if(named)text(3,y,(char*)wave_plot);
-    else if(k==4&&is_noise(k))text(3,y,"KICK");
-    else if(!v)text(3,y,role[k]);
-    else if(k<6)text(3,y,kit_name(k));
-    else{
-        v=rack_voice(k);
-        text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");
-    }
-}
-// Each group of three drums stores 3 x 6 bytes plus one melodic alias.
-// Bytes 6/7 in each row belong to the alias, never to the drum move operation.
-static void pack_alias(uint8_t *p,const uint8_t *s){
-    uint8_t i;
-    for(i=0;i<8;i+=4,s+=4,p+=3){
-        uint8_t a=s[0]?s[0]-31:0,b=s[1]?s[1]-31:0,c=s[2]?s[2]-31:0,d=s[3]?s[3]-31:0;
-        p[0]=a|(b<<6);p[1]=(b>>2)|(c<<4);p[2]=(c>>4)|(d<<2);
-    }
-}
+// Read both legacy drum labels and RC11 packed aliases. Three drum rows
+// hold a single melodic name in their remaining two bytes apiece.
 static uint8_t aliases(uint8_t op){
-    uint8_t i,j,k,e=proedges,list[9],buf[6],n;
-    uint8_t *p,*q;
-    if(op<224){
-        if(op==222&&choice<18){
-            k=proarg;
-            text(13,2,k==10?"PU1":k==11?"PU2":k==12?"BASS":is_noise(k)?"NOI":"WAV");
-            PRO_BANK(4);j=aliases(240+k);PRO_BANK(3);
-            if(k<10)drum_caption(k,3,j);
-            else text(3,3,j?(char*)wave_plot:"AUTO");
-            text(2,11,"AUTO:RESET NAME");
-            return 0;
-        }
-        n=rack_list(list);
-        if(choice>=18+n)choice=18;
-        if(op==221){
-            if(!e)return 0;
-            dirty=1;
-            if(e&J_B){nav=5;choice=9;b_used=1;return 0;}
-            if(e&J_START)transport();
-            if(!n)return 0;
-            if(e&J_UP)choice=choice==18?17+n:choice-1;
-            if(e&J_DOWN)choice=choice==17+n?18:choice+1;
-            if(e&J_A){
-                NAME_FROM=choice;
-                k=list[choice-18];track=k<6?2:3;rack_row=k<6?k:k-6;
-                page=7;drum_piano=rack_plus=0;choice=16;EX[0x1f34]=0;
-            }
-        }else if(op==222){
-            memset(screen+40,0,320);text(1,2,"RENAME DRUM");
-            for(i=0;i<n;i++){
-                k=list[i];PRO_BANK(4);j=aliases(240+k);PRO_BANK(3);
-                drum_caption(k,4+i,j);
-                text(15,4+i,is_noise(k)?"NOI":"WAV");
-            }
-            tile(1,choice-14,30);text(0,16,"A:RENAME");text(0,17,"B:BACK");
-        }else{
-            memset(attributes+40,0,320);memset(attributes+20*(choice-14),9,20);memset(attributes+320,8,40);
-        }
-        return 0;
-    }
-    if(op==240){
-        if(page!=7||rack_plus||(e&J_B))return 0;
-        if(e&J_UP)tool_choice=tool_choice?tool_choice-1:13;
-        if(e&J_DOWN)tool_choice=tool_choice==13?0:tool_choice+1;
-        if(e)dirty=1;
-        if(!(e&J_A))return 1;
-        if(tool_choice){
-            if((tool_choice==5&&!phrase_count)||(tool_choice==13&&!drums_clipboard))return 1;
-            --tool_choice;return 0;
-        }
-        tools_open=0;NAME_FROM=60;op=255;
-    }else if(op==255)NAME_FROM=5;
-    if(op==255){
-        nav=17;choice=track==3&&page!=7&&!drum_piano?18:16;
-        EX[0x1f34]=page==7||drum_piano?0:10;dirty=1;return 1;
-    }
+    uint8_t i,k=op-240,buf[6],*p,*q;
     if(op==254){
         PRO_BANK(4);
         for(i=0;i<3;i++)if(aliases(250+i)){
@@ -453,31 +373,16 @@ static uint8_t aliases(uint8_t op){
         }
         PRO_BANK(3);return 0;
     }
-    k=op==253?proarg:op-240;
     if(!k||k>12)return 0;
-    if((uint8_t)EX[2326]!=254){
-        if(k<10){
-            if(op==253)memcpy(DRUM_LABEL(k),wave_plot,9);
-            else memcpy(wave_plot,DRUM_LABEL(k),9);
-            return wave_plot[0];
-        }
-        if(op!=253){memset(wave_plot,0,9);return 0;}
-        for(i=0;i<9;i++){
-            p=(uint8_t*)MIX->labels[i];pack_alias(p,p);p[6]=p[7]=0;p[8]=254;
-        }
+    if(EX[2326]!=254){
+        if(k<10)memcpy(wave_plot,DRUM_LABEL(k),9);
+        else memset(wave_plot,0,9);
+        return wave_plot[0];
     }
     if(k<10)p=(uint8_t*)DRUM_LABEL(k);
     else{
         p=buf;q=(uint8_t*)MIX->labels[(k-10)*3]+6;
         for(i=0;i<6;i+=2,q+=9){p[i]=q[0];p[i+1]=q[1];}
-    }
-    if(op==253){
-        pack_alias(p,wave_plot);
-        if(k>=10){
-            q=(uint8_t*)MIX->labels[(k-10)*3]+6;
-            for(i=0;i<6;i+=2,q+=9){q[0]=p[i];q[1]=p[i+1];}
-        }
-        return 1;
     }
     for(i=0;i<8;i+=4,p+=3){
         wave_plot[i]=p[0]&63;wave_plot[i+1]=((p[0]>>6)|(p[1]<<2))&63;
@@ -486,8 +391,113 @@ static uint8_t aliases(uint8_t op){
     for(i=0;i<8;i++)if(wave_plot[i])wave_plot[i]+=31;
     wave_plot[8]=0;return wave_plot[0];
 }
+// Only an active Noise pad can open this from Drum Rack. The Instrument
+// menu calls the same predicate for a synth, including the PU1 bass route.
+extern uint8_t rack_plus;
+static uint8_t alias_target(void){
+    uint8_t k,w,id;
+    if(drum_piano)return 0;
+    if(page==7){
+        if(nav==5||rack_plus||track<2)return 0;
+        k=rack_row+(track==3?6:0);
+        return k&&k<=9&&is_noise(k)&&!rack_hidden(k)?k:0;
+    }
+    if(track>=3||(!track&&PU_LOCK))return 0;
+    w=project.inst[track].wave;
+    if(track==2&&!PU_LOCK&&pattern<8){
+        if(w==3&&cuts()==36)return 0;
+        id=fallback();
+        if(id)return id>13?12:0;
+    }
+    if(w>=3&&w<=8)return 0;
+    return 10+track;
+}
+static void pack_label(uint8_t *p,const uint8_t *s){
+    uint8_t i;
+    for(i=0;i<8;i+=4,s+=4,p+=3){
+        uint8_t a=s[0]?s[0]-31:0,b=s[1]?s[1]-31:0,c=s[2]?s[2]-31:0,d=s[3]?s[3]-31:0;
+        p[0]=a|(b<<6);p[1]=(b>>2)|(c<<4);p[2]=(c>>4)|(d<<2);
+    }
+}
+// SRAM 4, precisely eight bytes between cached piano views and undo history.
+// The old editor overlapped brush state. Leave bank 3 and NOI scratch alone.
+#define ALIAS_DRAFT (EX+0x1fd8u)
+static void save_alias(uint8_t k){
+    uint8_t i,*p,*s=ALIAS_DRAFT;
+    PRO_BANK(4);
+    for(i=8;i&&s[i-1]==' ';--i)s[i-1]=0;
+    aliases(240+k);
+    if(!memcmp(wave_plot,s,8)){PRO_BANK(3);return;}
+    PRO_BANK(3);remember_change();PRO_BANK(4);
+    if(EX[2326]!=254&&k<10){
+        memcpy(DRUM_LABEL(k),s,8);DRUM_LABEL(k)[8]=0;
+    }else{
+        if(EX[2326]!=254)for(i=0;i<9;i++){
+            p=(uint8_t*)MIX->labels[i];pack_label(p,p);p[6]=p[7]=0;p[8]=254;
+        }
+        if(k<10)pack_label((uint8_t*)DRUM_LABEL(k),s);
+        else{
+            pack_label(wave_plot,s);
+            p=(uint8_t*)MIX->labels[(k-10)*3]+6;
+            for(i=0;i<6;i+=2,p+=9){p[0]=wave_plot[i];p[1]=wave_plot[i+1];}
+        }
+    }
+    PRO_BANK(3);mark_changed();
+}
+static void edit_alias(uint8_t op){
+    static const char * const presets[]={
+        "HI-HAT","SNARE","CLAP","PERC","CRASH","OPEN HAT","RIM","SHAKER","KICK","FX","",
+        "KEYS","PLUCK","LEAD","BELL","PAD","ARP","BASS","SUB","808","REESE",""
+    };
+    static const uint8_t chars[]=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+    uint8_t k=alias_target(),i,x=choice&7,n=(choice-16)>>3,e=proedges,*s=ALIAS_DRAFT;
+    if(!k){nav=choice=0;dirty=1;return;}
+    if(op==253){
+        PRO_BANK(4);aliases(240+k);
+        for(i=0;i<8;i++)s[i]=wave_plot[i]?wave_plot[i]:' ';
+        PRO_BANK(3);nav=17;choice=16;dirty=1;return;
+    }
+    if(op==221){
+        if(!e)return;
+        dirty=1;
+        if(e&J_START){transport();return;}
+        if(e&(J_A|J_B)){
+            if(e&J_B)b_used=1;else save_alias(k);
+            nav=choice=0;return;
+        }
+        PRO_BANK(4);
+        if(e&J_SELECT){
+            const char *preset;
+            n=n%11+1;x=0;preset=presets[n-1+(k>=10?11:0)];
+            memset(s,' ',8);
+            for(i=0;preset[i]&&i<8;i++)s[i]=preset[i];
+        }else if(e&(J_LEFT|J_RIGHT))x=(x+(e&J_LEFT?7:1))&7;
+        else if(e&(J_UP|J_DOWN)){
+            for(i=0;i<37&&s[x]!=chars[i];i++);
+            s[x]=chars[(i+(e&J_UP?1:37))%38];
+        }
+        PRO_BANK(3);choice=16+8*n+x;return;
+    }
+    if(op==223){
+        memset(attributes+40,0,320);memset(attributes+40,9,20);
+        memset(attributes+80,k<10?4:k==12?5:k-8,20);
+        memset(attributes+140,8,20);attributes[146+x]=9;attributes[166+x]=1;
+        memset(attributes+280,8,80);return;
+    }
+    memset(screen+40,0,320);text(1,2,"RENAME SOUND");
+    text(15,2,k<10?"NOI":k==12?"BASS":k==10?"PU1":"PU2");
+    text(2,4,k<10?"DRUM ROW":"WHOLE CHANNEL");
+    PRO_BANK(4);for(i=0;i<8;i++)tile(6+i,7,s[i]-32);PRO_BANK(3);
+    tile(6+x,8,62);text(2,11,"BLANK: AUTO NAME");
+    text(0,14,PAD_UD ":LETTER " PAD_LR ":MOVE");
+    text(0,15,"SELECT:PRESET");
+    text(0,16,"A:SAVE B:CANCEL");
+    text(0,17,"START:PLAY / STOP");
+}
 uint8_t sampler_bank(uint8_t op){
-    if(op>=240||(op>=221&&op<=223))return aliases(op);
+    if(op==240)return alias_target();
+    if(op==253||(op>=221&&op<=223)){edit_alias(op);return 0;}
+    if(op>=241)return aliases(op);
 
     if((op==7||op==10)&&track<2){pulse_put(pattern,track,cursor,op==10&&PU_PAINT(track)<=19?PU_PAINT(track):0);return 0;}
     if(op>=218&&op<=220){if(op!=218)memset(EX+0x1f5c,0,3);return pulse_file(op);}
@@ -518,8 +528,6 @@ uint8_t sampler_bank(uint8_t op){
     else if(op==15||op==209)color_notes(op==15);
     else if(op==210){uint8_t id=panel_id();return id<=13?slot_color(id-1):5;}
     else if(op==211)panel_name();
-    else if(op==213)live_scope_init();
-    else if(op==214)live_scope_draw();
     else if(op==215)live_knob();
     else if(op==212)return slot_color(project.song[8]);
     else if(op>=16&&op<80){

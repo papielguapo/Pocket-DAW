@@ -1,4 +1,4 @@
-"""Run the nine clock workloads on a ROM and its matching .noi. Print one JSON object per line."""
+"""Run the clock workloads on a ROM and its matching .noi. Print one JSON object per line."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +8,8 @@ import os
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-MODES = ("rack", "loop", "bassFxOpen", "piano", "playlist", "monitor", "monitorXY", "idle", "adsr")
+MODES = ("rack", "loop", "bassFxOpen", "piano", "playlist", "monitor", "monitorXY", "idle", "adsr",
+         "bassDrive", "oscLevel")
 
 
 def run(job):

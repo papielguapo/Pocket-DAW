@@ -23,16 +23,30 @@ void init_arrangement(void){
 }
 void remember_change(void){
     uint8_t timed=playing&&((!nav&&(page==1||page==7||(studio&&tab==12)))||nav==7||(nav==5&&(choice&128)));
+    uint8_t slicing=timed&&studio&&tab==12&&_cpu!=CGB_TYPE;
     if(timed)dirty=1;
+    if(slicing)run(1,0);
     run(23,1);
     // Both history operations restore bank 3. Let live notes start between
     // the copies, before the editor writes the first byte of the new take.
     if(timed)run(1,0);
     run(11,3);
     if(timed)run(1,0);
-    memcpy(EXUNDO,EX,EXTRA);
-    if(timed&&studio)run(1,0);
-    memcpy(&undo_project,&project,sizeof(Project));undo_was_dirty=project_dirty;
+    if(slicing){
+        memcpy(EXUNDO,EX,EXTRA/2);
+        run(1,0);
+        memcpy(EXUNDO+EXTRA/2,EX+EXTRA/2,EXTRA-EXTRA/2);
+        run(1,0);
+        memcpy(&undo_project,&project,sizeof(Project)/2);
+        run(1,0);
+        memcpy((uint8_t*)&undo_project+sizeof(Project)/2,(const uint8_t*)&project+sizeof(Project)/2,sizeof(Project)-sizeof(Project)/2);
+        run(1,0);
+    }else{
+        memcpy(EXUNDO,EX,EXTRA);
+        if(timed&&studio)run(1,0);
+        memcpy(&undo_project,&project,sizeof(Project));
+    }
+    undo_was_dirty=project_dirty;
     undo_valid=1;redo_valid=0;
 }
 void mark_changed(void){project_dirty=1;dirty=1;}

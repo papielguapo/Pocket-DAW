@@ -149,7 +149,7 @@ void sample_input(void){
     edges=keys&~input_previous;
     if(_cpu!=CGB_TYPE){
         // A delayed VBlank must not overwrite an already active body shade.
-        if(nav==15){BGP_REG=0xe4;LYC_REG=127;}
+        if(nav==15){BGP_REG=0xe4;LYC_REG=footer_line;}
         else if(LY_REG>=144){BGP_REG=0xe5;LYC_REG=15;}
     }
     if(keys==input_previous&&(keys&(J_UP|J_DOWN|J_LEFT|J_RIGHT))){
@@ -619,6 +619,21 @@ uint16_t clock_read(void) {
     CRITICAL { result = ticks; }
     return result;
 }
+// DMG PCM has one interrupt per 64 TIMA counts (four transport ticks).
+// Sample the sub-tick without increasing ISR load or retiming PCM and MIDI.
+// At overflow the counter briefly reads zero. Pin to the end of the old
+// period until the interrupt has advanced ticks, so time never goes backwards.
+static uint16_t transport_time(void){
+    uint16_t base;
+    uint8_t t;
+    if(_cpu==CGB_TYPE)return clock_read();
+    CRITICAL {
+        base=ticks;
+        t=TIMA_REG;
+        if(t<192||(IF_REG&TIM_IFLAG))t=255;
+    }
+    return base+((t-192u)>>4);
+}
 void tile(uint8_t x, uint8_t y, uint8_t value) { screen[(uint16_t)y*20+x]=value; }
 // SDCC SM83 ABI: x in A, y in E, third argument on stack (callee cleanup).
 // Compute the row address once and write the label or both digits directly.
@@ -796,7 +811,7 @@ void scope_bytes(uint8_t kind){
                 *(volatile uint8_t*)0x2000=bus;
             }
             src+=step;acc+=rem;if(acc>=144){acc-=144;++src;}
-            if(i==71&&playing&&nav==6)run(1,0);
+            if((i&31)==31&&playing&&nav==6)run(1,0);
         }
         return;
     }
@@ -1012,7 +1027,7 @@ void transport(void) {
         for(c=0;c<4;c++)link_note(c,0);
         link_send(playing?125:126);clockphase=0;
     }
-    silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=clock_read(); play_step=0; song_pos=bar=0;EX[0x1e60]=0;
+    silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=transport_time(); play_step=0; song_pos=bar=0;EX[0x1e60]=0;
     play_pattern=song_mode?project.song[0]:pattern;
     if(playing) step_play();
     dirty=1;
@@ -1047,7 +1062,7 @@ static void move_pitch(int8_t direction){
     row=floor_note+11-pitch;
 }
 static void advance_transport(void) {
-    uint16_t now=clock_read();
+    uint16_t now=transport_time();
     while(consumed!=now||((linkmode==3||linkmode==5)&&linkticks>=6)) {
         if(linkmode==3||linkmode==5){
             consumed=now;if(linkticks<6)break;
@@ -1086,7 +1101,7 @@ static void service_display(void) {
     if(!playing||!dirty||linkmode||live||dj_next||nav==27)return;
     // A linked bar may have temporarily replaced the loop base for display.
     if(EX[0x1f88]&&!song_mode&&pattern!=EX[0x1f8a])return;
-    if(clock_read()!=consumed)advance_transport();
+    if(transport_time()!=consumed)advance_transport();
     // Keep envelopes and pitch tables moving through long wave previews.
     // Rate-limit by VBlank, not by the number of columns or CPU speed.
     if(timed_view()&&
@@ -1094,6 +1109,14 @@ static void service_display(void) {
         last_mod_frame=(uint8_t)sys_time;
         if(env_active)run(12,1);
         run(10,1);
+        if(_cpu!=CGB_TYPE&&transport_time()!=consumed)advance_transport();
+    }
+    // A pending step can come before the next timer interrupt. Bound the
+    // wait to one transport tick and give queued input priority.
+    if(_cpu!=CGB_TYPE && step_limit-phase<=((uint16_t)project.bpm<<2)){
+        uint8_t attempts=40;
+        while(transport_time()==consumed&&input_read==input_write&&--attempts);
+        advance_transport();
     }
 }
 void draw(void) {
@@ -1159,8 +1182,10 @@ void draw(void) {
         if(drum_piano&&playing&&!nav&&!selecting&&!phrase_place)run(31,21);
         else{
         // Adjacent keys descend by one semitone. Only wrap once per octave.
+        if(_cpu!=CGB_TYPE)service_display();
         idx=(floor_note+10)%12;
         for(y=0;y<12;++y) {
+            if(y==6&&_cpu!=CGB_TYPE)service_display();
             n=floor_note+11-y;valid=playable(n);
             tile(0,4+y,(idx==1||idx==3||idx==6||idx==8||idx==10)?102:101);
             tile(1,4+y,(uint8_t)("CCDDEFFGGAAB"[idx]-32));
@@ -1247,9 +1272,16 @@ paint:
     if(_cpu==CGB_TYPE)run(21,30);
     service_display();
     // Split the 360-cell transfer at a complete row, while VBK is zero.
-    set_bkg_tiles(0,0,20,9,screen);
-    service_display();
-    set_bkg_tiles(0,9,20,9,screen+180);
+    if(_cpu!=CGB_TYPE&&playing){
+        for(y=0;y<18;y+=3){
+            if(y)service_display();
+            set_bkg_tiles(0,y,20,3,screen+20u*y);
+        }
+    }else{
+        set_bkg_tiles(0,0,20,9,screen);
+        service_display();
+        set_bkg_tiles(0,9,20,9,screen+180);
+    }
     if(_cpu==CGB_TYPE) {
         service_display();
         if(!studio&&nav<3){
@@ -1328,7 +1360,7 @@ void main(void) {
     cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
     EX[0x1f02]=0;input_read=input_write=0;input_previous=joypad();input_repeat=0;
     draw();SHOW_BKG; DISPLAY_ON;
-    consumed=clock_read();
+    consumed=transport_time();
     while(1) {
         // Wake on the timer between VBlanks for a fresh piano attack.
         // Leave repeats, chords, transport and link timing on the frame clock.
@@ -1341,7 +1373,7 @@ void main(void) {
                 __endasm;
                 CRITICAL {if(!input_previous&&joypad()==J_A)sample_input();}
             }
-        }else if(input_read==input_write&&(!playing||linkmode||(uint16_t)(clock_read()-consumed)<5)){
+        }else if(input_read==input_write&&(!playing||linkmode||(uint16_t)(transport_time()-consumed)<5)){
             // A step can fall between refreshes. Only wake the *sequencer*
             // early, so envelopes, arps and input repeats keep their cadence.
             if(playing&&!linkmode&&!live&&!dj_next){
@@ -1351,7 +1383,11 @@ void main(void) {
                     uint16_t until=consumed;
                     until++;while(left>per&&per){left-=per;++until;}
                     while((uint8_t)sys_time==frame&&input_read==input_write){
-                        if((int16_t)(clock_read()-until)>=0){advance_transport();break;}
+                        int16_t ahead=(int16_t)(until-transport_time());
+                        if(ahead<=0){advance_transport();break;}
+                        // DMG may have no interrupt before the step. Only
+                        // poll the last few milliseconds of a pending beat.
+                        if(_cpu!=CGB_TYPE&&ahead<4)continue;
                         __asm
                             halt
                             nop

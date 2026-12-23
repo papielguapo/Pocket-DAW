@@ -48,6 +48,8 @@ if ($LASTEXITCODE -ne 0) { throw 'ROM compilation failed' }
 $symbols=Get-Content build/pocket-daw.noi
 $shared=($symbols | Select-String '^DEF __divsuchar 0x([0-9A-Fa-f]+)').Matches[0].Groups[1].Value
 $largest=($symbols | Select-String '^DEF l__CODE_\d+ 0x([0-9A-Fa-f]+)' | ForEach-Object {[Convert]::ToInt32($_.Matches[0].Groups[1].Value,16)} | Measure-Object -Maximum).Maximum
+# The linker cannot see the 78 PCM previews packed into bank 12 by tools/bank.py.
+$largest=[Math]::Max([int]$largest,0x36e0+6*13*16)
 $gap=0x4001+$largest-[Convert]::ToInt32($shared,16)
 if($gap -gt 0){
     "const unsigned char bank_padding[$gap]={0};" | Set-Content build/bank_padding.c -Encoding ASCII

@@ -147,7 +147,10 @@ static void roll(uint8_t color){
         if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
         if(!(EX[0x1f82]&1)){set_bkg_data(167,10,roll_guides);EX[0x1f82]|=1;}
         if(playing&&drum_piano)return; // drum_grid has drawn the guides
-        if(!drum_piano&&track<3)run(23,42);
+        if(!drum_piano&&track<3){
+            if(playing)run(1,0);
+            run(23,42);
+        }
         // Walk only the 16 grid cells per row. The next four tiles are keys.
         for(i=0;i<12;i++,cell+=4){
             if(playing&&!(i&3))run(1,0);
@@ -200,7 +203,9 @@ extern volatile uint8_t footer_line;
 static void help_panel(uint8_t op){
     uint8_t first=op==30?(footer_line+1)>>3:op==31?16:14;
     uint8_t *p=screen+20u*first,*end=screen+(op==32?320:360);
-    if(_cpu!=CGB_TYPE)return;
+    // Quick Edit, Help and Rec Live bypass chrome(). Match their flat
+    // CGB panel with a single DMG palette split at the same row.
+    if(_cpu!=CGB_TYPE){footer_line=8*first-1;return;}
     while(p<end){
         if(*p>=65&&*p<=68)*p+=99; // arrow copies on flat tiles 164..167
         else if(*p<64)*p+=160;

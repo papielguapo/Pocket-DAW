@@ -70,7 +70,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
+ const useSong=["editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
  if(useSong||["readPlaylist","songList","breaks","emptySav"].some(x=>process.argv.includes(x))){
    const raw=process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):process.argv.includes("emptySav")?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    write(0,10);
@@ -111,6 +111,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function finishSetup(){check("nav",19);expectText(1,1,"SONG SETUP");press("A");check("nav",0);}
  // The default empty project has just a kick. Exercise timing and drum rows on a populated song.
  if(useSong){go("down",2);press("A");check("nav",22);press("A");finishSetup();}
+ if(process.argv[3]==="editClock"){
+   require("./edit_clock.cjs")({M,e,press,go,bar,read,write,state,check,projectAddress});return;
+ }
  if(process.argv[3]==="stepClock"){
    require("./step_clock.cjs")({M,e,press,go,bar,frames,read,write,state,check,projectAddress,symbols});return;
  }
@@ -178,6 +181,18 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    function inspect(){
      const a=Array.from({length:4},(_,i)=>text(16,10+i,2));values.push(a.join("-"));
    }
+   const soak=process.argv.includes("--soak");
+   if(soak){
+     // Ten minutes of ADSR editing over continuous PCM. Paired moves
+     // restore the attack before testing the four-row change and undo.
+     assert(env&&!dry&&ch===0);
+     phase="soak";
+     for(let i=0;i<300;i++){
+       tap("right",60);expectText(16,10,"01");
+       tap("left",60);expectText(16,10,"00");
+     }
+     console.log("SOAK",JSON.stringify({frames:f,steps,skips,longest,maxOff,maxFlat}));
+   }
    phase="edit";
    for(let i=0;i<4;i++){
      if(i)tap("down");
@@ -206,6 +221,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert(longest<=(dmg?15:11),"late sequencer");
    assert(blocks>680&&maxOff<=2&&stats.flatMs<=(dmg?45:28),"PCM gap during "+cut);
    for(let i=0;i<96;i++)assert.equal(read(guard+i),0xa5,"designer stack guard "+i);
+   if(soak){
+     press("start");check("playing",0);
+     bar(5);press("down");press("A");check("message",1);
+     write(p,0); // Prove the saved note is actually read back.
+     press("down");press("A");check("nav",22);press("A");check("message",2);
+     assert(before.subarray(0,1024).equals(pattern().subarray(0,1024)),"notes after soak and reload");
+     press("B");check("page",0);check("nav",0);
+     press("left");check("tab",12);press("select");check("mod_page",4);
+     inspect();assert.equal(values.at(-1),edited,"ADSR after reload");
+     console.log("PASS 600 live changes, undo/redo, save and reload");
+   }
    console.log("PASS live ADSR",ch,env?"ENV":"OSC",dry?"baseline":"history");return;
  }
  if(process.argv[3]==="navStress7"){
@@ -219,9 +245,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(const j of [0,4,8,12]){write(p+32+j,13);write(p+544+j,4);}
    const project=()=>Buffer.from(Array.from({length:1143},(_,i)=>read(p+i))),before=project();
    const route=("down down A down down down A B B left B up up "+
-     "select right A down up B right A B right A B right A B right right A B right right right right A").split(" ");
+     "select right A down up B right A B right A B right A B right right A B right right right A").split(" ");
    const seq=mode==="osc"?["down","down",...Array(35).fill(["left","B"]).flat()]:route;
-   // Exercise two complete trips, including the new Rename entry on wrap.
+   // Exercise two complete trips, wrapping from Monitor through Settings and More to Rack.
    const framesRun=mode==="route"?route.length*40:1440,gaps=[],views=new Map(),audio=process.env.POCKET_NAV_AUDIO?[]:null;
    press("start");check("playing",1);
    let last=0,step=state("play_step"),skips=0,pcm=0,off=0,maxOff=0,sample=-1,flat=0,maxFlat=0,blocks=0;
@@ -610,9 +636,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("timedBeat")){
    const wavKick=process.argv.includes("wavKick");
    const challenge=process.argv.includes("plugRun");
-   // Windows includes Rename. Five left moves wrap from Rack to Songs.
-   let route="dAAAurA"+(wavKick?"uArB":"")+"ArrrrrrrrAdlllllArrrrrrrrAdrllFABBuAAllllllllABuuAArrrruuuArrrrddArrrruuAppBslllllAdA";
-   if(challenge)route=route.replace("AllllllllAB","AullllllllATB").split("BslllllAdA")[0]+"B";
+   // Four left moves wrap from Rack to Songs through More, Settings and Monitor.
+   let route="dAAAurA"+(wavKick?"uArB":"")+"ArrrrrrrrAdlllllArrrrrrrrAdrllFABBuAAllllllllABuuAArrrruuuArrrrddArrrruuAppBsllllAdA";
+   if(challenge)route=route.replace("AllllllllAB","AullllllllATB").split("BsllllAdA")[0]+"B";
    const holds=process.argv.includes("holds");
    let actions=1;
    for(let i=0;i<route.length;i++){
@@ -714,7 +740,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
     write(addr(7,7),8);
     combo(["select","up"]);check("nav",23);expectText(3,4,"SNARE");expectText(5,3,"03");snap("deleteChannel");
     press("B");check("nav",0);assert.equal(read(addr(0,7)),4);
-    combo(["select","A"]);press("up");check("choice",11);press("A");check("nav",23);
+    combo(["select","A"]);go("up",2);check("choice",11);expectText(3,12,"DELETE CHANNEL");
+    press("right");check("nav",5);check("choice",11);press("A");check("nav",23);
     press("down");press("A");expectText(2,8,"+ ADD");expectText(3,6,"SNARE");
     assert.equal(read(addr(0,6)),2);assert.equal(read(addr(0,7)),0);assert.equal(read(addr(7,7)),0);assert.equal(read(addr(0,4)),1);
     press("down");press("left");assert.equal(read(addr(0,7)),0);
@@ -789,11 +816,66 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",6);check("strip",0);check("playing",1);
    console.log("PASS master monitor and back during playback");return;
  }
+ if(process.argv[3]==="labGrid"){
+   // No SRAM fixture. Check the stock template list and every control in
+   // the three synth lanes, including the CGB tile bank when highlighted.
+   go("down",3);press("A");check("nav",4);expectText(2,4,"EMPTY");
+   for(let y=6;y<=10;y+=2)expectText(6,y,"+ ADD");
+   expectText(2,12,"SONGS");snap("cleanTemplates");press("A");finishSetup();
+   for(let ch=0;ch<3;ch++){
+     if(ch)press("down");
+     check("track",ch);
+     selectThenB();check("nav",25);go("down",6);press("A");
+     expectText(1,1,["HARMONY","MELODY","BASS"][ch]);
+     const curve=()=>{
+       blanking();
+       return Buffer.from(Array.from({length:1280},(_,i)=>read(0x8800+i)));
+     };
+     for(let id=0;id<7;id++){
+       if(id)press("down");
+       if(id>=5)expectText(17,8+id,"00");
+       const prev=curve();
+       press("right");expectText(11,1,"ADSR ON");
+       if(id>=5)expectText(17,8+id,"01");
+       if(id<4)assert(!prev.equals(curve()),"stale envelope "+ch+" "+id);
+       if(id===2) snap("labCurve"+ch);
+       if(id===5)expectText(1,2,"WRITES AUTOMATION");
+       if(id===6)expectText(1,2,"DECAY RELEASE TONE");
+       if(!dmg){
+         for(let x=11;x<16;x++)assert.equal(read(symbols._attributes+20*(8+id)+x),1);
+         assert.equal(read(symbols._attributes+21)&7,[2,3,5][ch]);
+       }
+       if(id<4){press("left");assert(curve().equals(prev),"curve restore "+ch+" "+id);}
+     }
+     press("B");press("A");expectText(17,13,"01");expectText(17,14,"01");
+     press("B");press("right");press("A");expectText(17,13,"00");expectText(17,14,"01");
+     press("B");press("B");check("nav",0);
+   }
+   console.log("PASS empty templates and 21 Sound Lab adjustments, graph updates and restore");return;
+ }
  if(process.argv.includes("creator")){
    press("down");press("A");press("A");finishSetup();selectThenB();check("nav",25);snap("createMenu");
    press("A");snap("pluggLab");press("A");press("A");expectText(0,13,"APPLIED");
    const p=projectAddress;assert(read(p)>0);assert(read(p+16)>0);assert(read(p+33)>0);assert(read(p+1127)>0);
    press("B");go("down",6);press("A");press("right");go("down",2);press("right");snap("graphAdsr");
+   expectText(2,10,"SUSTAIN");expectText(17,10,"11");
+   const labState=(id)=>{
+     blanking();
+     const tile=(x,y)=>read(0x9800+y*32+x);
+     assert.equal(tile(2,3),128);assert.equal(tile(17,7),207);
+     assert.equal(tile(0,8+id),30);
+     if(!dmg)for(let x=11;x<16;x++)
+       assert.equal(read(symbols._attributes+20*(8+id)+x),1,"Lab slider must stay in VRAM bank 0");
+     for(let row=8;row<15;row++){
+       const strip=Array.from({length:5},(_,i)=>tile(11+i,row));
+       assert(strip.every(n=>n>=208&&n<=217),"Sound Lab slider "+row);
+       assert.equal(strip.filter(n=>n>=208&&n<=215).length,1);
+     }
+   };
+   labState(2);
+   for(let i=3;i<=8;i++){press("down");labState(i%7);}
+   press("start");check("playing",1);press("right");frames(48);
+   labState(1);press("start");check("playing",0);
    press("B");go("down",3);press("A");press("right");snap("quickGuide");press("B");press("B");check("nav",0);
    bar(3);selectThenB();check("nav",26);press("down");press("right");press("down");go("right",3);
    expectText(17,0,"04");expectText(13,4,"INTRO");expectText(1,2,"TIME");snap("songForm");
@@ -976,7 +1058,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(5);snap("projectMenu");go("down",3);press("A");snap("songName");press("B");
    bar(0);press("A");go("down",3);press("A");snap("beatFx");press("B");
    bar(0);press("A");go("up",3);check("choice",12);press("A");snap("patBars");go("A",3);press("right");press("up");press("select");expectText(9,9,"K+P");go("select",6);expectText(13,9,"BAS DRM");snap("chainFour");press("select");press("B");
-   bar(0);press("A");go("up",3);press("A");snap("editTools");press("B");
+   bar(0);press("A");go("up",4);press("A");check("tools_open",1);snap("editTools");press("B");
    bar(4);go("A",4);press("up");check("tab",5);snap("submix");press("B");check("nav",6);press("B");
    for(const [row,id,title] of [[8,6,"groove"],[5,8,"velocity"],[7,9,"automation"],[9,10,"liveFx"]]){
      bar(0);press("A");go("down",row);press("A");
@@ -1195,104 +1277,179 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert(routes.has(128)&&routes.has(8),JSON.stringify([...routes]));
    console.log("PASS independent noise routing");return;
  }
+ // Seed the two on-disk label variants independently of a name editor.
+ function oldLabels(packed,kit={},melodic=[]){
+   const image=Buffer.alloc(81);
+   function encode(name){
+     const result=Buffer.alloc(6);
+     for(let i=0;i<name.length;i++){
+       const bit=6*i,v=(name.charCodeAt(i)-31)<<(bit&7);
+       result[bit>>3]|=v;if((bit&7)>2)result[(bit>>3)+1]|=v>>8;
+     }
+     return result;
+   }
+   for(let i=0;i<9;i++){
+     const name=kit[i+1]||"";
+     if(packed){
+       encode(name).copy(image,9*i);
+       const label=encode(melodic[Math.floor(i/3)]||""),src=(i%3)*2;
+       label.copy(image,9*i+6,src,src+2);image[9*i+8]=254;
+     }else image.write(name,9*i,8,"ascii");
+   }
+   write(0x4000,4);image.forEach((v,i)=>write(0xa000+2318+i,v));write(0x4000,3);
+   return image;
+ }
+ function checkOldLabels(expected){
+   write(0x4000,4);
+   const image=Buffer.from(Array.from({length:81},(_,i)=>read(0xa000+2318+i)));
+   write(0x4000,3);assert.deepEqual(image,expected,"preserve the complete label trailer");
+ }
  if(process.argv.includes("customRow")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
-   press("down");press("left");combo(["select","down"]);go("down",2);press("A");go("up",2);
-   press("A");check("choice",17);press("up");press("right");go("up",2);snap("customName");press("A");expectText(3,6,"AB");
+   press("down");press("left");oldLabels(true,{6:"AB"},["OLD PU1","OLD PU2","OLD BASS"]);
+   combo(["select","down"]);expectText(3,8,"MOVE UP");press("B");expectText(3,6,"AB");
    combo(["select","down"]);press("A");press("right");check("track",2);press("B");press("B");expectText(3,6,"AB");check("track",2);
    for(let j=0;j<4;j++){press("down");press("right");check("track",3);}
    go("up",4);check("track",2);combo(["select","down"]);press("A");press("left");check("track",2);expectText(1,14,"OTHER BANK FULL");
-   console.log("PASS custom name, engine back, full bank");return;
+   console.log("PASS existing alias, engine back, full bank");return;
  }
- if(process.argv.includes("legacyAliases")){
+ if(process.argv.includes("rackWindows")){
    press("down");press("A");press("A");finishSetup();
-   press("up");press("right");press("A");check("page",7);
-   combo(["B","select"]);press("A");go("down",5);press("A");expectText(3,4,"OPEN HAT");press("B");
-   if(state("zone"))press("B");
-   press("down");check("track",0);press("A");check("nav",5);go("down",10);press("A");press("A");
-   for(let i=0;i<8;i++){go("up",i+1);if(i<7)press("right");}
-   press("A");expectText(10,4,"ABCDEFGH");
-   bar(5);press("down");press("A");check("message",1);
-   press("down");press("A");check("nav",22);press("A");check("message",2);press("B");
-   expectText(10,4,"ABCDEFGH");press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"OPEN HAT");
-   console.log("PASS legacy drum label migration and eight characters");return;
- }
- if(process.argv.includes("renameWindows")){
-   press("down");press("A");press("A");finishSetup();
-   function windows(label,initial=0){
-     press("select");check("nav",1);check("icon",initial);
-     expectText(2,3,"0 RENAME "+label);go("up",initial+1);check("icon",9);
-     expectText(1,13,"KEEP THE SOUND");expectText(4,12,"MORE / SHORTCUTS");
-     if(label==="PU1")snap("windowRename");
-     press("A");check("nav",17);
+   function windows(){
+     const ch=state("track"),where=state("page"),add=state("rack_plus");
+     press("select");check("nav",1);check("icon",0);
+     expectText(2,4,"1 CHANNEL RACK");expectText(4,12,"MORE / SHORTCUTS");
+     assert(!text(0,3,20).includes("RENAME"));
+     press("left");check("icon",8);expectText(1,13,"VIEW ALL CONTROLS");
+     press("right");check("icon",0);press("up");check("nav",2);
+     press("down");check("nav",1);check("icon",0);
+     if(!ch)snap("rackWindows");
+     press("B");check("nav",0);check("page",where);check("track",ch);check("rack_plus",add);
    }
-   function cancel(){
-     press("B");check("nav",1);check("icon",9);press("B");check("nav",0);
-   }
-   windows("PU1");check("choice",16);expectText(13,2,"PU1");cancel();
-   press("down");windows("PU2");expectText(13,2,"PU2");cancel();check("track",1);
-   press("down");press("start");check("playing",1);
-   windows("BASS");expectText(13,2,"BASS");press("up");press("A");
-   check("nav",0);check("track",2);check("playing",1);expectText(10,10,"REESE");press("start");
-   press("down");windows("DRUMS");check("choice",18);expectText(1,2,"RENAME DRUM");cancel();
-   press("right");press("A");check("page",7);
-   windows("DRUM");check("choice",16);cancel();check("page",7);
-   press("down");check("rack_plus",1);windows("DRUMS");check("choice",18);cancel();
-   console.log("PASS SELECT rename on PU1, PU2, bass, drums, selected row and Add, back and live confirmation");return;
+   windows();press("down");windows();press("down");press("start");check("playing",1);
+   windows();check("playing",1);press("start");press("down");windows();
+   press("right");press("A");check("page",7);windows();
+   press("down");check("rack_plus",1);windows();
+   console.log("PASS nine Windows destinations, direct tempo, playback and rack focus");return;
  }
- if(process.argv.includes("renameFlow")){
+ if(process.argv.includes("rackActions")){
    press("down");press("A");press("A");finishSetup();
-   press("A");go("down",10);press("A");expectText(13,2,"PU1");expectText(4,8,"CUSTOM");snap("renamePU1");
-   press("A");press("up");press("B");check("choice",16);press("B");check("nav",5);check("choice",10);
-   press("A");go("down",2);expectText(4,8,"KEYS");press("A");expectText(10,4,"KEYS");
-   go("down",2);press("A");go("down",10);press("A");expectText(13,2,"BASS");
-   press("up");expectText(4,8,"REESE");snap("renameBass");press("A");expectText(10,10,"REESE");
-   press("down");press("A");go("down",9);press("A");check("choice",18);press("A");
-   press("B");check("choice",18);expectText(1,2,"RENAME DRUM");snap("renamePicker");
-   press("B");check("nav",5);check("choice",9);check("track",3);check("page",0);
-   press("A");press("A");press("A");check("page",7);
-   combo(["B","select"]);press("A");press("B");check("tools_open",1);check("tool_choice",0);
-   press("B");check("tools_open",0);check("nav",0);
-   console.log("PASS named PU/Bass presets and cancel to instrument, drum picker and tools");return;
+   for(let ch=0;ch<4;ch++){
+     check("track",ch);press("A");check("nav",5);
+     const melodic=ch<3;
+     expectText(16,3,ch<2?"15":melodic?"14":"12");
+     press("up");expectText(3,14,melodic?"ONE SOUND":"PRODUCE FX");
+     if(melodic)press("up");
+     press("up");expectText(3,melodic?10:12,"PATTERN BARS");
+     press("up");expectText(3,melodic?8:10,"EDIT TOOLS");
+     press("A");check("tools_open",1);check("tool_choice",0);expectText(3,4,"UNDO");
+     press("B");check("tools_open",0);check("track",ch);
+     if(state("nav"))press("B");
+     if(melodic)press("down");
+   }
+   press("right");press("A");check("page",7);combo(["B","select"]);
+   expectText(3,4,"UNDO");press("up");check("tool_choice",12);expectText(3,4,"PASTE DRUMS");
+   go("up",3);expectText(3,10,"NAME SONG");press("A");check("page",6);
+   press("B");check("page",4);
+   console.log("PASS instrument actions, edit tools, song name and wrap");return;
  }
- if(process.argv.includes("renameNoise")||process.argv.includes("renameQuick")){
+ if(process.argv.includes("rowNoise")||process.argv.includes("rowQuick")){
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
    press("down");press("A");press("down");press("A");press("down");press("A");
    check("nav",28);press("B");press("B");check("track",3);check("rack_row",0);
+   oldLabels(false,{6:"NOI HAT"});
    press("A");assert(read(projectAddress+1131)&1);
-   if(process.argv.includes("renameQuick")){
-     const row=state("rack_row"),step=state("cursor"),lane=state("track");
-     press("select",65);expectText(3,4,"0 RENAME");expectText(1,4,">");snap("renameQuick");
-     press("A");check("nav",17);check("choice",16);expectText(13,2,"NOI");
-     press("B");check("nav",0);check("page",7);check("cursor",step);check("rack_row",row);check("track",lane);
-     press("select",65);press("A");check("choice",16);
-   }else{combo(["select","down"]);go("down",2);press("A");}
-   go("up",2);
-   expectText(4,8,"CUSTOM");press("A");press("up");press("right");go("up",2);
-   expectText(4,8,"AB");press("start");check("playing",1);
+   const row=state("rack_row"),step=state("cursor"),lane=state("track");
+   if(process.argv.includes("rowQuick")){
+     press("select",65);expectText(3,4,"RENAME");expectText(3,5,"ROLL");expectText(1,4,">");snap("rowQuick");press("down");
+     press("A");check("nav",11);check("choice",5);press("B");check("nav",0);
+     check("page",7);check("cursor",step);check("rack_row",row);check("track",lane);
+     press("select",65);go("up",2);press("A");
+   }else combo(["select","down"]);
+   check("nav",17);check("choice",11);expectText(3,4,"ENGINE/EDIT NOI");
+   expectText(3,6,"CHANGE SOUND");expectText(3,8,"MOVE UP");expectText(3,10,"MOVE DOWN");
+   press("up");check("choice",14);press("down");check("choice",11);
+   press("start");check("playing",1);
    let hit=false;
    for(let f=0;f<180;f++){frames(1);if(read(0xff26)&8)hit=true;}
-   assert(hit,"NOI hit while editing name");
-   press("start");check("playing",0);press("A");expectText(3,6,"AB");
-   console.log("PASS custom drum name survives active noise channel");return;
+   assert(hit,"NOI hit while browsing row actions");
+   press("start");check("playing",0);press("B");expectText(3,6,"NOI HAT");
+   console.log("PASS live noise, legacy label, focused row and menu wrap");return;
  }
- if(process.argv.includes("aliases")){
+ if(process.argv.includes("aliases")||process.argv.includes("legacyAliases")){
+   const packed=process.argv.includes("aliases"),names=["ABCDEFGH","PLUCK","REESE"];
    press("down");press("A");press("A");finishSetup();
-   for(let ch=0;ch<3;ch++){
-     check("track",ch);press("A");check("nav",5);go("down",10);expectText(3,8,"RENAME");
-     press("A");check("choice",16);press("A");check("choice",17);go("up",ch+1);press("A");check("nav",0);
-     expectText(10,4+ch*3,"ABC"[ch]);press("down");
-   }
-   press("A");check("nav",5);go("down",9);expectText(3,8,"RENAME");press("A");check("choice",18);press("A");check("choice",16);press("down");press("A");expectText(3,4,"SNARE");
-   combo(["B","select"]);check("tools_open",1);expectText(3,4,"RENAME");press("A");check("choice",16);press("A");expectText(3,4,"HI-HAT");
-   press("B");bar(5);press("down");press("A");check("message",1);
-   press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
-   for(let ch=0;ch<3;ch++)expectText(10,4+ch*3,"ABC"[ch]);
-   press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"HI-HAT");
+   const expected=oldLabels(packed,{4:"OPEN HAT",6:"SNR",9:"CRASH"},names);
+   bar(5);press("down");press("A");check("message",1);
+   oldLabels(false);press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
+   checkOldLabels(expected);
+   if(packed)for(let ch=0;ch<3;ch++)expectText(10,4+ch*3,names[ch]);
+   press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"OPEN HAT");
    press("B");bar(4);go("A",4);press("up");check("tab",5);
-   for(let ch=0;ch<3;ch++)expectText(2,4+ch*2,"ABC"[ch]);
-   expectText(2,10,"HI-HAT");snap("aliasMix");
-   console.log("PASS aliases, SAV reload and submix order");return;
+   if(packed)for(let ch=0;ch<3;ch++)expectText(2,4+ch*2,names[ch]);
+   expectText(2,10,"OPEN HAT");checkOldLabels(expected);snap(packed?"aliasMix":"legacyMix");
+   console.log("PASS existing "+(packed?"packed":"legacy")+" labels, SAV reload and submix order");return;
+ }
+ if(process.argv.includes("synthLabels")){
+   press("down");press("A");press("A");finishSetup();
+   oldLabels(false,{4:"OPEN HAT",6:"PERC"});
+   const edit=(ch,engine=["PU1","PU2","WAV"][ch])=>{
+     press("A");check("nav",5);go("down",10);expectText(3,8,"RENAME");expectText(14,2,engine);if(ch===0)snap("synthNameEntry");
+     press("A");check("nav",17);expectText(1,2,"RENAME SOUND");expectText(15,2,["PU1","PU2","BASS"][ch]);
+     expectText(2,4,"WHOLE CHANNEL");
+   };
+   const skip=(engine="PCM")=>{
+     press("A");check("nav",5);go("down",10);expectText(3,8,"EDIT TOOLS");expectText(14,2,engine);
+     press("B");check("nav",0);
+   };
+   edit(0);press("up");press("B");check("nav",5);check("choice",10);press("B");check("nav",0);
+   edit(0);for(let i=0;i<8;i++){go("up",i+1);if(i<7)press("right");}
+   expectText(6,7,"ABCDEFGH");snap("nameSynth");press("A");expectText(10,4,"ABCDEFGH");
+   press("down");edit(1);go("select",2);press("A");expectText(10,7,"PLUCK");
+   press("down");write(projectAddress+1035,3);skip();
+   write(0x4000,4);write(0xa882,95);write(0x4000,3);skip("SPEECH");
+   write(0x4000,4);write(0xa882,15);write(0xa0d4,192);write(0xa0d5,32);write(0x4000,3);
+   edit(2);press("B");press("B"); // Native shape overrides global 808 in this pattern
+   write(0x4000,4);write(0xa0d4,32);write(0xa0d5,0);write(0x4000,3);
+   write(projectAddress+1035,10);skip(); // A sample locked to the pattern
+   write(0x4000,4);write(0xa0d4,0);write(0x4000,3);
+   write(projectAddress+1035,30);edit(2,"PU1");press("B");press("B"); // bass on PU1
+   write(projectAddress+1035,10);edit(2);go("up",3);press("A");expectText(10,10,"C");
+   press("down");press("right");press("A");expectText(3,4,"OPEN HAT");
+   press("select",65);expectText(3,4,"RENAME");press("A");go("select",2);press("A");expectText(3,4,"SNARE");
+   bar(5);press("down");press("A");check("message",1);oldLabels(false);
+   press("down");press("A");press("A");check("message",2);press("B");
+   expectText(10,4,"ABCDEFGH");expectText(10,7,"PLUCK");expectText(10,10,"C");
+   press("up");if(!state("zone"))press("right");press("A");expectText(3,4,"SNARE");
+   console.log("PASS synth-only aliases, cancellation, packed slots, drum preservation and SAV reload");return;
+ }
+ if(process.argv.includes("noiseLabels")){
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
+   const instrument=label=>{combo(["select","A"]);expectText(1,2,"DRUM / "+label);press("B");check("page",7);};
+   instrument("NOISE"); // Fixed kick is on track 2, even when it uses NOI
+   press("down");press("left");check("track",3);check("rack_row",0);
+   const p=projectAddress,initial=Buffer.from(Array.from({length:1143},(_,i)=>read(p+i)));
+   const quick=()=>{press("select",65);expectText(3,4,"RENAME");press("A");check("nav",17);expectText(15,2,"NOI");expectText(2,4,"DRUM ROW");};
+   quick();press("up");press("B");check("nav",0);check("page",7);
+   quick();press("up");press("right");go("up",2);expectText(6,7,"AB");snap("nameNoise");press("A");expectText(3,6,"AB");
+   assert.deepEqual(initial,Buffer.from(Array.from({length:1143},(_,i)=>read(p+i))));
+   press("A");assert(read(p+1131)&1);
+   write(0xbf60,32);write(0xbf68,11);
+   quick();press("right");press("up");expectText(6,7,"AC");press("start");check("playing",1);
+   let hit=false;
+   for(let f=0;f<180;f++){frames(1);if(read(0xff26)&8)hit=true;}
+   assert(hit,"noise active while editing label");expectText(6,7,"AC");press("A");check("playing",1);press("start");
+   expectText(3,6,"AC");assert.equal(read(0xbf60),32);assert.equal(read(0xbf68),11);
+   press("select",65);press("left");expectText(3,6,"AB");
+   press("select",65);press("right");expectText(3,6,"AC");
+   const swap=dir=>{combo(["select","down"]);press("A");press(dir);press("B");press("B");expectText(3,6,"AC");};
+   swap("right");check("track",2);instrument("WAV");press("select",65);expectText(3,4,"ROLL");press("B");
+   press("right");press("select",65);expectText(3,4,"PIANO ROLL");press("B");
+   swap("left");check("track",3);quick();press("B");check("cursor",1);
+   bar(5);press("down");press("A");check("message",1);oldLabels(false);
+   press("down");press("A");press("A");check("message",2);press("B");
+   press("up");if(!state("zone"))press("right");press("A");expectText(3,6,"AC");
+   console.log("PASS active NOI-only alias on empty pad and hit, playback, brush isolation, undo/redo, WAV round trip and SAV");return;
  }
  if(process.argv.includes("rowEdit")){
    const p=projectAddress,hit=(pat,k)=>p+1119+20*pat+2*k;
@@ -1303,14 +1460,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");press("B");check("nav",0);check("track",3);check("rack_row",0);
    press("right");press("A");assert.equal(read(hit(0,6)),2);write(hit(7,6),4);write(0xa061,90);
    const options=()=>{combo(["select","down"]);check("nav",17);check("choice",11);};
-   options();expectText(3,4,"ENGINE/EDIT NOI");snap("rowMenu");go("down",2);press("A");check("choice",16);snap("renameDrum");press("A");expectText(3,6,"HI-HAT");
+   oldLabels(false,{6:"HI-HAT"});options();expectText(3,4,"ENGINE/EDIT NOI");expectText(3,8,"MOVE UP");
+   check("footer_line",119);expectText(4,15,"QUICK MOVE");expectText(2,16,"CHOOSE");expectText(0,17,"B:BACK");
+   assert.equal(read(0x9800+14*32),0,"row 14 must remain part of the editor");
+   snap("rowMenu");press("B");expectText(3,6,"HI-HAT");
    assert.equal(read(0xa500),env);assert.equal(read(hit(0,6)),2);
    options();press("A");check("nav",28);press("right");check("track",2);check("rack_row",1);expectText(14,8,"WAV");snap("rowWav");
    assert.equal(read(hit(0,1)),2);assert.equal(read(hit(7,1)),4);assert.equal(read(0xa011),90);
    press("left");check("track",3);check("rack_row",0);expectText(14,8,"NOI");snap("rowNoise");
    assert.equal(read(0xa500),env);assert.equal(read(hit(0,6)),2);assert.equal(read(hit(7,6)),4);assert.equal(read(0xa061),90);
    press("B");press("B");check("nav",0);expectText(3,6,"HI-HAT");
-   press("down");press("left");options();go("down",3);press("A");expectText(3,8,"HI-HAT");
+   press("down");press("left");options();go("down",2);press("A");expectText(3,8,"HI-HAT");
    press("B");bar(5);press("down");press("A");check("message",1);
    press("down");press("A");check("nav",22);press("A");check("message",2);press("B");check("page",0);
    press("up");if(!state("zone"))press("right");press("A");expectText(3,8,"HI-HAT");
@@ -1838,9 +1998,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      console.log("PASS browser channel",ch,"keep, replace, cancel, undo/redo, shortcut and sound design");return;
    }
    // Enter through the visible last Instrument row, cancel and use its shortcut.
-   press("A");check("nav",5);press("up");check("choice",14);expectText(3,14,"ONE SOUND");
+   press("A");check("nav",5);press("up");check("choice",bass?13:14);expectText(3,14,"ONE SOUND");
    press("A");expectText(1,2,"ONE SOUND");expectText(4,6,bass?"808 13":"BASS SUB");
-   press("B");check("nav",5);check("choice",14);go("down",2);check("choice",1);
+   press("B");check("nav",5);check("choice",bass?13:14);go("down",2);check("choice",1);
    press("right");expectText(1,2,"ONE SOUND");expectText(3,9,"THIS PATTERN");
    expectText(15,3,"03");press("right");expectText(4,6,bass?"REESE":"BASS BITE");
    if(bass)snap("oneSound");
@@ -2375,7 +2535,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("guideMode")){
    bar(7);go("down",4);expectText(10,11,"FULL");press("A");expectText(10,11,"BASIC");snap("guideBasic");
    press("B");press("B");go("down",3);press("right");press("A");check("page",7);expectText(3,14,"HI-HATS");snap("basicRows");
-   press("select");go("left",2);check("icon",8);press("A");check("nav",29);expectText(1,2,"KICK");press("B");check("page",7);
+   press("select");press("left");check("icon",8);press("A");check("nav",29);expectText(1,2,"KICK");press("B");check("page",7);
    console.log("PASS full/basic help and More");return;
  }
  if(process.argv.includes("channels")){
@@ -2425,6 +2585,40 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("right");press("down");press("select");press("A");assert.equal(read(projectAddress+2),37);
    console.log("PASS preview toggle, cancel, commit");return;
  }
+ if(process.argv.includes("scopeStart")){
+   press("down");press("A");press("A");finishSetup();
+   const ch=Number(process.argv[4]||0);
+   go("down",ch===4?2:ch);bar(1);check("nav",7);
+   if(ch===4){press("right");expectText(3,2,"BASS WAV");}
+   const upper=()=>{const p=M._get_frame_buffer_ptr(e);return Buffer.from(M.HEAPU8.subarray(p+640*24,p+640*72));};
+   function cycle(label){
+     const ref=upper();
+     for(const run of [1,0]){
+       for(let f=0;f<54;f++){
+         if(f===0||f===6)M._set_joyp_start(e,+!f);
+         frames(1);
+         if(!ref.equals(upper())){
+           snap("scopeStartGlitch"+ch);
+           assert.fail(label+" changed the scope at frame "+f+" on "+(run?"START":"STOP"));
+         }
+       }
+       check("playing",run);
+     }
+   }
+   cycle("browser");
+   if(ch!==3){
+     press("A");check("tab",12);check("studio",1);
+     cycle("OSC");
+     const before=upper();
+     press("down");snap("scopeIdle"+ch);press("start");snap("scopePlaying"+ch);press("left");frames(48);
+     const adjusted=upper();
+     assert(!before.equals(adjusted),"live level must update the waveform");
+     press("start");assert(adjusted.equals(upper()),"live and stopped traces differ");
+   }else{
+     check("rack_plus",1);press("A");check("nav",7);cycle("added sample");
+   }
+   console.log("PASS stable full resolution waveform across START/STOP",ch);return;
+ }
  if(process.argv.includes("oscClean")){
    press("down");press("A");press("A");finishSetup();go("down",2);
    write(projectAddress+1035,0);write(projectAddress+32,25);write(projectAddress+544,8);
@@ -2434,8 +2628,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      return Array.from({length:16},(_,i)=>read(0x9800+32*8+2+i));
    };
    const idleRow=scopeRow();assert.equal(idleRow[0],219);press("start");check("playing",1);
-   // Playing uses the 34-tile trace. No transport step may overwrite it.
-   const row=scopeRow();assert(row.every(v=>v>=129&&v<=162)&&new Set(row).size>1);
+   // START preserves the exact same 144x48 waveform and map.
+   const row=scopeRow();assert.deepEqual(row,idleRow);
    const steps=new Set();
    for(let i=0;i<42;i++){frames(4);steps.add(state("play_step"));assert.deepEqual(scopeRow(),row);}
    assert(steps.size>=10);snap("oscClean");press("start");check("playing",0);assert.deepEqual(scopeRow(),idleRow);
@@ -2446,11 +2640,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");press("A");finishSetup();
    if(process.argv.includes("kit")){
      press("up");press("right");press("A");check("page",7);
-     open();expectText(3,4,"0 RENAME");expectText(3,5,"PIANO ROLL");snap("quickPad");
-     press("A");check("nav",17);check("choice",16);press("B");check("page",7);check("nav",0);
-     open();press("down");press("A");check("drum_piano",1);
+     open();expectText(3,4,"RENAME");expectText(3,5,"PIANO ROLL");snap("quickPad");press("down");
+     press("A");check("drum_piano",1);
      press("B");check("page",7);press("A");
-     open();expectText(3,4,"0 RENAME");expectText(3,5,"ROLL");expectText(15,7,"AUTO");press("down");expectText(0,16,"REPEAT THIS HIT");
+     open();expectText(3,4,"RENAME");expectText(3,5,"ROLL");expectText(15,7,"AUTO");press("down");expectText(0,16,"REPEAT THIS HIT");
      press("down");expectText(0,16,"LEVEL OF ONE NOTE");
      press("down");expectText(0,16,"PAN THIS HIT L/C/R");snap("quickKit");press("A");
      check("nav",11);check("choice",6);press("right");press("B");check("page",7);check("nav",0);
@@ -2661,7 +2854,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("down");press("A");press("A");finishSetup();
    if(drum){press("up");press("right");press("A");selectThenB();press("select");press("right");press("B");press("B");combo(["select","A"]);}
    else{write(projectAddress,37);write(projectAddress+512,1);press("A");}
-   if(drum){press("up");press("A");}else{go("down",3);press("right");}check("nav",30);expectText(1,1,"PRODUCE FX");snap("produce"+Number(drum));
+   if(drum){press("up");expectText(3,14,"PRODUCE FX");}else go("down",3);
+   const fromChoice=state("choice");
+   press(drum?"A":"right");check("nav",30);expectText(1,1,"PRODUCE FX");snap("produce"+Number(drum));
    let list=[];
    for(let i=0;i<16;i++){
      const v=state("choice");if(list.includes(v))break;list.push(v);
@@ -2670,7 +2865,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      if(v===1&&!drum)assert.equal(read(projectAddress+2),37);
      press("down");
    }
-   assert(list.length>9);press("B");check("nav",5);check("choice",drum?12:3);
+   assert(list.length>9);press("B");check("nav",5);check("choice",fromChoice);if(drum)expectText(3,14,"PRODUCE FX");
    console.log("PASS producer stamps",list.join(","));return;
  }
  if(process.argv.includes("cutTail")){
@@ -3005,7 +3200,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS instrument scrolling, oscillator, ADSR, modulation and wave drawing");return;
  }
  if(process.argv.includes("monitor")){
-   press("select");press("up");check("icon",9);press("up");check("nav",2);press("down");go("down",4);check("icon",3);expectText(4,7,"PLAYLIST");press("down");expectText(4,8,"MIXER");press("up");check("icon",3);go("down",4);check("icon",7);snap("windowList");press("A");check("nav",12);press("B");check("nav",1);press("left");check("icon",6);snap("monitorBar");press("A");
+   press("select");press("up");check("nav",2);press("down");go("down",3);check("icon",3);expectText(4,7,"PLAYLIST");press("down");expectText(4,8,"MIXER");press("up");check("icon",3);go("down",4);check("icon",7);snap("windowList");press("A");check("nav",12);press("B");check("nav",1);press("left");check("icon",6);snap("monitorBar");press("A");
    check("nav",16);expectText(1,1,"SCOPE");expectText(10,1,"MIX");snap("monitorOff");
    const trace=()=>Buffer.from(Array.from({length:576},(_,i)=>read(symbols._wave_plot+i)));
    const stopped=trace();press("start");check("playing",1);
@@ -3262,7 +3457,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    assert.equal(read(projectAddress+1075)>>4,id);write(projectAddress+64*id,42);assert.equal(read(projectAddress),37);
    console.log("PASS independent clip",id);return;
  }
- const tool=n=>{combo(["B","select"]);check("tools_open",1);const extra=state("page")===7&&!state("rack_plus")?1:0;if(n>6)go("up",13-n);else go("down",n+extra);press("A");};
+ const tool=n=>{combo(["B","select"]);check("tools_open",1);if(n>6)go("up",13-n);else go("down",n);press("A");};
  if(process.argv[3]==="rollAudio"){
    const c=Number(process.argv[4]),voice=Math.min(c,2),p=projectAddress;
    press("down");press("A");press("A");finishSetup();
@@ -3579,7 +3774,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("helpPanel")){
    snap("welcome");press("A");snap("rack");press("select");check("nav",1);snap("windows");
-   for(const [j,label] of ["\x2c =:CHOOSE","\u2191 FROM 0:TEMPO","A:OPEN","SELECT:MORE"].entries()){
+   for(const [j,label] of ["\x2c =:CHOOSE","\u2191 FROM 1:TEMPO","A:OPEN","SELECT:MORE"].entries()){
      expectText(1,14+j,label);
      assert.equal(read(0x9800+(14+j)*32),process.argv.includes("cgb")?160:0);
    }

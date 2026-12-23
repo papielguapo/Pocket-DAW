@@ -57,7 +57,14 @@ static void history(uint8_t op){
             --s[0];
         }
         s[++s[0]]=b;
-        if(b!=ready||copied<STAGE_SIZE)memcpy(EX+0x1308,p,sizeof(Project));
+        if(b!=ready||copied<STAGE_SIZE){
+            if(timed&&studio){
+                PRO_BANK(3);run(1,0);PRO_BANK(b);
+                memcpy(EX+0x1308,p,sizeof(Project)/2);
+                PRO_BANK(3);run(1,0);PRO_BANK(b);
+                memcpy(EX+0x1308+sizeof(Project)/2,(uint8_t*)p+sizeof(Project)/2,sizeof(Project)-sizeof(Project)/2);
+            }else memcpy(EX+0x1308,p,sizeof(Project));
+        }
         EX[0x1e10]=*d;
     }
     // Reuse only the verified prefix of this exact vacant slot. Pop,
@@ -65,16 +72,21 @@ static void history(uint8_t op){
     if(timed){PRO_BANK(3);run(1,0);}
     if(b!=ready)copied=0;
     if(copied>=STAGE_SIDE)goto side_data;
-    for(off=copied;off<sizeof(Mix);off+=1024){
+    for(off=copied;off<sizeof(Mix);off+=n){
         n=sizeof(Mix)-off;if(n>1024)n=1024;
+        if(timed&&studio&&n>352)n=352;
         PRO_BANK(pop?b:4);memcpy(wave_plot,(pop?EX+0x980:mix)+off,n);
         PRO_BANK(pop?4:b);memcpy((pop?mix:EX+0x980)+off,wave_plot,n);
         if(timed){PRO_BANK(3);run(1,0);}
     }
     off=copied>sizeof(Mix)?copied-sizeof(Mix):0;
-    n=EXTRA-off;
-    PRO_BANK(pop?b:3);memcpy(wave_plot,(pop?EX+0x1900:extra)+off,n);
-    PRO_BANK(pop?3:b);memcpy((pop?extra:EX+0x1900)+off,wave_plot,n);
+    for(;off<EXTRA;off+=n){
+        n=EXTRA-off;
+        if(timed&&studio&&n>352)n=352;
+        PRO_BANK(pop?b:3);memcpy(wave_plot,(pop?EX+0x1900:extra)+off,n);
+        PRO_BANK(pop?3:b);memcpy((pop?extra:EX+0x1900)+off,wave_plot,n);
+        if(timed&&studio){PRO_BANK(3);run(1,0);}
+    }
 side_data:
     PRO_BANK(2);
     if(pop)memcpy(redo?SML_REDO:SML_UNDO,SML_HISTORY(b),SML_BYTES);
@@ -120,7 +132,13 @@ enum { Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_PAN,Q_DRUMROLL,Q_DRUMVEL,Q_DRUMPITCH
 static void quick_edit(uint8_t open){
     static const char * const names[]={
         "LENGTH / DUP","VELOCITY","SLIDE/SPEED","ROLL","PITCH","PAN","ROLL","VELOCITY","PITCH",
-        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2","NOTE SOUND","PAINT SOUND","USED SOUNDS","0 RENAME"
+        "PIANO ROLL","DRUM LAB","ROW OPTIONS","ZOOM","EDIT TOOLS","ROLL BRUSH","VEL / PAN LANES","FILL EVERY 2","NOTE SOUND","PAINT SOUND","USED SOUNDS","RENAME"
+    };
+    static const char * const hints[]={
+        0,"LEVEL OF ONE NOTE","GLIDE TO NEXT NOTE","REPEAT THIS NOTE","TUNE THIS NOTE","PAN THIS HIT L/C/R",
+        "REPEAT THIS HIT","LEVEL OF ONE NOTE","TUNE THIS NOTE","TUNE DRUM HITS","EDIT DRUM SOUND",
+        "EDIT DRUM CHANNEL",0,"SELECT COPY MOVE","ROLL FOR NEW NOTES","EDIT STEPS IN A ROW","PREVIEW THEN APPLY",
+        "CHANGE THIS NOTE","BRUSH FOR NEW NOTES","REUSE PATTERN SOUND","NAME THIS NOI ROW"
     };
     static const uint8_t note[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_ZOOM,Q_TOOLS,Q_NONE};
     static const uint8_t pulse[]={Q_LEN,Q_VEL,Q_SLIDE,Q_ROLL,Q_PITCH,Q_SOUND,Q_PAINT,Q_USED,Q_ZOOM,Q_TOOLS,Q_NONE};
@@ -143,6 +161,7 @@ static void quick_edit(uint8_t open){
     if(drum){
         has=(project.hits[p][kind]&(1u<<cursor))!=0;
         items=page==7?(has?hit:pad):(has?pitched:rest);
+        if(page==7&&!run(25,240))++items;
     }else{
         while(x&&!project.notes[p][track][x])--x;
         has=project.notes[p][track][x]&&x+project.lengths[p][track][x]>cursor;
@@ -155,7 +174,7 @@ static void quick_edit(uint8_t open){
     if(e&J_A){
         i=items[h[2]];
         h[0]=0;dirty=1;b_used=1;
-        if(i==Q_RENAME){run(25,255);return;}
+        if(i==Q_RENAME){run(25,253);return;}
         if(playing){pattern=p;EX[0x1f87]=1;}
         if(i==Q_ZOOM){EX[0x1f49]=EX[0x1f49]!=1;return;}
         if(i==Q_TOOLS){tools_open=1;tool_choice=0;return;}
@@ -214,35 +233,20 @@ static void quick_edit(uint8_t open){
     text(0,14,PAD_UD ":PICK A:OPEN B:BACK");
     text(0,15,"SEL:ALL SHORTCUTS");
     i=items[h[2]];
-    if(i==Q_SOUND)text(0,16,"CHANGE THIS NOTE");
-    else if(i==Q_PAINT)text(0,16,"BRUSH FOR NEW NOTES");
-    else if(i==Q_USED)text(0,16,"REUSE PATTERN SOUND");
+    if(hints[i])text(0,16,hints[i]);
     else if(i==Q_ZOOM&&playing)text(0,16,"APPLIES AFTER STOP");
-    else if(i==Q_SLIDE)text(0,16,"GLIDE TO NEXT NOTE");
-    else if(i==Q_ROLL)text(0,16,"REPEAT THIS NOTE");
-    else if(i==Q_DRUMROLL)text(0,16,"REPEAT THIS HIT");
-    else if(i==Q_VEL||i==Q_DRUMVEL)text(0,16,"LEVEL OF ONE NOTE");
-    else if(i==Q_PAN)text(0,16,"PAN THIS HIT L/C/R");
-    else if(i==Q_LANES)text(0,16,"EDIT STEPS IN A ROW");
-    else if(i==Q_BRUSH)text(0,16,"ROLL FOR NEW NOTES");
-    else if(i==Q_PIANO)text(0,16,"TUNE DRUM HITS");
-    else if(i==Q_LAB)text(0,16,"EDIT DRUM SOUND");
-    else if(i==Q_TOOLS)text(0,16,"SELECT COPY MOVE");
-    else if(i==Q_FILL)text(0,16,"PREVIEW THEN APPLY");
-    else if(i==Q_ROW||i==Q_RENAME)text(0,16,"EDIT DRUM CHANNEL");
-    else if(i==Q_PITCH||i==Q_DRUMPITCH)text(0,16,"TUNE THIS NOTE");
     else if(!drum&&!playing)text(0,16,"START:REC");
     else text(0,16,playing?"PLAYING":has?"CURRENT HIT":"EMPTY STEP");
     if(undo_valid||redo_valid)text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO   " PAD_RIGHT ":REDO":undo_valid?PAD_LEFT ":UNDO":PAD_RIGHT ":REDO");
     else if(has)text(0,17,"HOLD A:EDIT IN GRID");
     else text(0,17,page==7?"A:PAINT IN RACK":"A:PAINT IN ROLL");
-    run(21,32);run(21,31);
+    run(21,33);
     set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 // Copy only immutable undo data into a free history slot between input frames.
 // The slot stays unlisted until the next edit. A partial copy is never popped.
-#define STAGE_CHUNK 960u
+#define STAGE_CHUNK 480u
 static void stage_undo(void){
     uint8_t b=staged_bank,i,*list=wave_plot+1500;
     uint16_t n,off=staged_bytes;

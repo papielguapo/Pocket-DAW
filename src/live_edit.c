@@ -294,14 +294,38 @@ static void env_graph(uint8_t resident){
     px[3]=119-2*(a[4]&15);px[4]=124;
     py[0]=py[4]=36;py[1]=3;py[2]=py[3]=34-2*(a[3]&15);
     MIX_AUDIO_YIELD();
-    memset(wave_plot,0,1280);
+    if(resident==2&&input_read!=input_write)return;
+    memset(wave_plot,0,640);MIX_AUDIO_YIELD();
+    if(resident==2&&input_read!=input_write)return;
+    memset(wave_plot+640,0,640);MIX_AUDIO_YIELD();
+    if(resident==2&&input_read!=input_write)return;
     for(j=0;j<80;j++)wave_plot[16u*j+8]=8;
+    if(_cpu!=CGB_TYPE)MIX_AUDIO_YIELD();
     for(i=1;i<=4;i++){
+        if(i==3){
+            // Sustain is horizontal. Plot eight columns together and
+            // mask the two edges, preserving the alternating fill dots.
+            y=py[2];
+            for(x=px[2]&248;x<px[3];x+=8){
+                if(resident==2&&input_read!=input_write)return;
+                if(!(x&31))MIX_AUDIO_YIELD();
+                bit=x<px[2]?255>>(px[2]&7):255;
+                if(x+8>px[3])bit&=(uint8_t)(255u<<(8-(px[3]&7)));
+                offset=x<<1;
+                for(j=y;j<=y+1;j++){
+                    dot=scanline[j]+offset;dot[0]|=bit;dot[1]|=bit;
+                }
+                bit&=0xaa;
+                for(j=y+3;j<38;j+=3)scanline[j][offset]|=bit;
+            }
+            continue;
+        }
         h=py[i-1]*128;inc=((int16_t)py[i]-py[i-1])*128/(px[i]-px[i-1]);
         for(x=px[i-1];x<px[i];x++,h+=inc){
             if(!(x&7)){
                 MIX_AUDIO_YIELD();
-                if(playing&&resident&&env_pending())goto layout;
+                if(resident==2&&input_read!=input_write)return;
+                if(playing&&resident==1&&env_pending())goto layout;
             }
             offset=(x&248)<<1;bit=pixel_mask[x&7];
             y=(h+64)>>7;
@@ -316,6 +340,7 @@ static void env_graph(uint8_t resident){
     }
     for(i=1;i<=4;i++){
         MIX_AUDIO_YIELD();
+        if(resident==2&&input_read!=input_write)return;
         v=r==i?3:2;
         for(x=px[i]-v;x<=px[i]+v;x++){
             offset=(x&248)<<1;bit=pixel_mask[x&7];
@@ -330,7 +355,8 @@ static void env_graph(uint8_t resident){
             }
         }
     }
-    if(playing&&resident&&env_pending())goto layout;
+    if(resident==2&&input_read!=input_write)return;
+    if(playing&&resident==1&&env_pending())goto layout;
     // Four 40-pixel sliders using a shared set of ten tile shapes.
     if(!resident){
         memset(wave_plot+1280,0,160);
@@ -345,15 +371,26 @@ static void env_graph(uint8_t resident){
         }
         wave_plot[1432]=wave_plot[1433]=255;
     }
-    for(i=0;i<80;i+=15){
+    if(resident==2){PRO_BANK(3);run(11,31);PRO_BANK(4);return;}
+    for(i=0;i<(resident?80:90);i+=5){
         MIX_AUDIO_YIELD();
-        set_bkg_data(128+i,(resident&&i==75)?5:15,wave_plot+16u*i);
+        set_bkg_data(128+i,5,wave_plot+16u*i);
     }
 layout:
     MIX_AUDIO_YIELD();
-    for(y=0;y<5;y++)for(x=0;x<16;x++){
-        tile(x+2,y+3,128+16*y+x);
-        attributes[62+20*y+x]=r&&x*8<=px[r]&&x*8+7>=px[r-1]?1:c;
+    // Each row has one contiguous highlight between the two envelope nodes.
+    {
+        uint8_t *cells=screen+62,*ink=attributes+62;
+        v=128;
+        for(y=0;y<5;y++){
+            for(x=0;x<16;x++)*cells++=v++;
+            memset(ink,c,16);
+            if(r){
+                i=px[r-1]>>3;
+                memset(ink+i,1,(px[r]>>3)-i+1);
+            }
+            cells+=4;ink+=20;
+        }
     }
 }
 
@@ -547,6 +584,7 @@ void live_edit(uint8_t op){
     if(op==48){audible_widths();return;}
     if(op>=44&&op<=47){apply_sound(op);return;}
     if(op>=40&&op<=43){one_sound(op);return;}
+    if(op==39){env_graph(2);return;}
     if(op==33||op==38){env_graph(op==33);return;}
     if(op==32){motion_tiles();return;}
     if(op==36||op==37){pattern_data(op==37);return;}

@@ -9,14 +9,21 @@ module.exports = function stepClock({M, e, press, go, bar, write, state, check, 
   const keys = new Map([
     ["idle", []], ["rack", vertical], ["loop", vertical], ["bassFxOpen", ["A", "B"]],
     ["piano", horizontal], ["playlist", horizontal], ["monitor", ["up", "down"]],
-    ["monitorXY", ["A", "B"]], ["adsr", ["right", "left"]]
+    ["monitorXY", ["A", "B"]], ["adsr", ["right", "left"]],
+    ["bassDrive", ["right", "left"]], ["oscLevel", ["left", "right"]]
   ]).get(mode);
   assert(keys, "Unknown stepClock mode " + mode);
   assert(model === "dmg" || model === "cgb", "Use dmg or cgb");
   if (mode === "loop") write(symbols._song_mode, 0);
-  if (mode === "bassFxOpen") {
+  if (mode === "bassFxOpen" || mode === "bassDrive") {
     write(projectAddress + 1035, 3); // Project.inst[2].wave = PCM
     go("down", 2); press("A"); check("nav", 5); go("down", 3);
+    if (mode === "bassDrive") {
+      press("A"); check("nav", 6); check("mixpage", 2);
+    }
+  }
+  if (mode === "oscLevel") {
+    press("left"); check("tab", 12); press("down"); check("focus", 1);
   }
   if (mode === "piano") { bar(2); check("page", 1); }
   if (mode === "playlist") { bar(3); check("page", 2); }
@@ -61,6 +68,8 @@ module.exports = function stepClock({M, e, press, go, bar, write, state, check, 
     assert.equal(state("playing"), 1, "Playback stopped at frame " + frame);
   }
 
+  if (mode === "bassDrive") { check("nav", 6); check("mixpage", 2); }
+  if (mode === "oscLevel") { check("tab", 12); check("focus", 1); }
   periods.sort((a, b) => a - b);
   const count = periods.length;
   assert(count >= 115, "Too few complete step periods: " + count);

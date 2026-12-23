@@ -1,8 +1,54 @@
 # Pocket DAW Simple
 
-## RC11 · Piano Roll brushes, My Sounds and Pocket Worm
+## RC12 · Live playback and sound editing
 
-[RC11 test report](RC11-CHECKS.md) · [Piano Roll](#draw-a-phrase) · [Sound Designer](#save-and-compare-instruments) · [Pocket Worm](#pocket-worm) · [Studio](#pocket-daw-studio-for-windows)
+[RC12 test report](RC12-CHECKS.md) · [Piano Roll](#draw-a-phrase) · [Sound Designer](#save-and-compare-instruments) · [Pocket Worm](#pocket-worm) · [Studio](#pocket-daw-studio-for-windows)
+
+### Sound editing during playback
+
+Try this on an empty song. Choose **Harmony**, **Melody** or **Bass**, open **Sound Browser**, choose an instrument with **A** and tap **START** twice. The oscillator keeps the same 144 × 48 trace when you play and stop. During a quick run of adjustments, the fader and numeric value move first. The waveform catches up when you release the control.
+
+| OSC stopped | OSC playing |
+| --- | --- |
+| ![Native WAV at rest](previews/guide/scopeIdle4.png) | ![Same waveform during playback](previews/guide/scopePlaying4.png) |
+
+### Shape a sound without leaving the song
+
+In **Channel Rack**, choose **Harmony**, **Melody** or **Bass**. Hold **SELECT** first and tap **B** to open **Create**. Use **← →** to choose a pattern, then open **Sound Lab**. The orange segment follows the envelope stage you select on Color. Use **↑ ↓** to pick a control, **← →** to change it, **A** to audition while stopped and **START** to listen in context.
+
+| Harmony | Melody | Bass |
+| --- | --- | --- |
+| ![Harmony curve](previews/guide/labCurve0.png) | ![Melody curve](previews/guide/labCurve1.png) | ![Bass curve](previews/guide/labCurve2.png) |
+
+**Vol LFO** writes a repeating volume shape to the selected pattern. **Macro** links decay and release with pulse duty or bass drive across the channel. The two faders recognise matching settings when you reopen the panel. A custom shape can show 00. Opening the panel preserves it. Adjusting **Vol LFO** replaces the lane.
+
+During playback, painting a note in the Piano Roll adds it to the grid. It sounds when the playhead reaches that step. To hear a note straight away, stop the transport first.
+
+### Consistent command cards
+
+In **Drum Rack**, hold **SELECT** on a pad, then choose **Row Options** in Quick Edit to open **Drum Channel**. The three bottom lines show how to move a row, choose an action and go back. The footer stays together in both display modes.
+
+| Drum Channel in Color | Drum Channel on DMG |
+| --- | --- |
+| ![Drum channel controls](previews/guide/rowMenu.png) | ![Drum channel controls on DMG](previews/guide/rowMenu-dmg.png) |
+
+### Name a synthesized sound
+
+* **Noise drums** — In Drum Rack, hold **SELECT** on a **NOI** row and choose **Rename** in Quick Edit. You can do this on an empty step or a hit. It names the whole row. Switching to WAV hides the command and keeps the label.
+* **PU1, PU2 and native WAV bass** — In Channel Rack highlight the channel name, press **A** and choose **Rename** in **Instrument** just above **Edit Tools**. This changes the channel label across patterns, including notes with a different preset. Bass routed to PU1 uses the Bass label.
+* **PCM samples and Speech** — These engines omit the command. Previous song labels survive loading and saving.
+
+Use **↑ ↓** to change a character and **← →** to move among eight positions. **SELECT** cycles through suggested names and a blank entry. **A** accepts the label, a blank name restores automatic naming and **B** cancels. **START** controls playback. Save the song to keep the change.
+
+| Noise in Quick Edit | Synth in Instrument |
+| --- | --- |
+| ![Noise row actions](previews/guide/rowQuick.png) | ![Instrument actions](previews/guide/synthNameEntry.png) |
+
+| Drum row | Whole channel |
+| --- | --- |
+| ![Naming a Noise drum](previews/guide/nameNoise.png) | ![Naming PU1](previews/guide/nameSynth.png) |
+
+Tap **SELECT** for Windows. With Channel Rack highlighted, press **↑** for the tempo strip.
 
 ### Draw a phrase
 
@@ -40,7 +86,7 @@ In **Channel Rack** choose PU1, PU2 or Bass. Open **Instrument → OSC / ADSR** 
 - **Scope** sets NOTE, PATTERN or CHANNEL for **Volume**, **Roll X**, **Slide** and **Pitch**. Check PAT and STEP at the bottom, set a value and press **A** on that row. The edit targets existing note starts. Pitch transposes up to 12 semitones in either direction and skips out-of-range results. Channel covers all eight patterns.
 - **Seq** applies a four-step volume and pan shape to a pulse or native WAV instrument. Choose **Fall**, **Rise**, **Orbit** or **Bounce**. The instrument, ADSR and motion sequence are shared by the channel. The song stays in v9 format.
 
-Use the bundled RC11 Studio when replacing samples. It supports both the earlier and current waveform preview layouts. Keep each ROM with its matching sample bank.
+Use the bundled RC12 Studio when replacing samples. It supports both the earlier and current waveform preview layouts. Keep each ROM with its matching sample bank.
 
 
 ## RC10.2 · Pocket Worm and shared sounds
@@ -73,25 +119,15 @@ From the same channel, press **A** for **Instrument**, then **↑** and **A** on
 
 **One undo step** means the entire replacement can be undone at once. From Channel Rack, hold **SELECT** and press **←** to undo or **→** to redo. Later edits to the sound have their own history. Sound brushes are temporary editor choices.
 
-### Rename
-
-**Rename a drum in two actions.** Highlight its row in the Drum Rack. Hold **SELECT** until Quick Edit appears, release it and press **A** on **0 RENAME**. Choose a quick name or **CUSTOM**, then confirm with **A**. This changes the whole row label, even when the cursor is on an empty step. The sound, engine and hits stay in place. Save the song to keep the label.
-
-| Quick Edit on a drum | Windows on PU1 |
-| --- | --- |
-| ![Drum Rack with 0 Rename selected](previews/guide/renameQuick.png) | ![Windows with 0 Rename PU1 above Channel Rack](previews/guide/windowRename.png) |
-
-**From the Channel Rack**, tap **SELECT**, then **↑** and **A**. The first entry reads **0 RENAME** followed by the current target. On the Drums group, choose a row. **B** cancels. To reach the tempo strip, go up once more from **0 RENAME**. **SELECT** twice still opens the shortcut guide.
-
 The Channel Rack and Bass FX panels draw their grids in shorter passes. The scope and stereo XY monitor give the sequencer time to advance during a view change. On the original Game Boy, the editor keeps the light center and gray control strips in sync with the LCD during PCM playback. No new setting is needed.
 
 Open a melodic channel's Sound Designer, start playback and use **SELECT** to switch between **OSC** and **ENV**. Pick Attack, Decay, Sustain or Release with **↑ / ↓**. Tap **← / →** to change the value. The number updates first. The curve catches up as you finish turning the control.
 
 While playing, quick adjustments to the same ADSR control form one undo step. Change rows or pause for a little over half a second to start a new one. To undo from the rack, hold **SELECT** until the shortcuts appear, then press **←** for Undo or **→** for Redo. The available history depth depends on unused save slots. Existing v9 songs still load without conversion.
 
-To try an existing set, keep matching filenames such as `Pocket-DAW-RC11.gb` and `Pocket-DAW-RC11.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
+To try an existing set, keep matching filenames such as `Pocket-DAW-RC12.gb` and `Pocket-DAW-RC12.sav` together. Open the cartridge and choose **Open Song**. Back up the save before testing overwrites. If your emulator keeps battery saves separately, import the SAV there.
 
-Studio includes the RC11 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
+Studio includes the RC12 factory ROM. Use **F1** for samples, **F2** for saves and **F3** for conversions.
 
 ## Alpha 45.0 · Quick Edit and save protection
 
@@ -166,7 +202,7 @@ In numbered SMP modes, Piano Roll shows the cut and keeps all 12 keys available 
 
 ## Alpha 13.3 · Editing while playing
 
-Play a song, select a pulse in Channel Rack and press **←**. Adjust **DUTY** or move down to **LEVEL**. A lighter waveform follows your adjustments during playback. Stop to see the full-resolution plot. A quick series of adjustments on the same live control counts as one undo gesture.
+Play a song, select a pulse in Channel Rack and press **←**. Adjust **DUTY** or move down to **LEVEL**. During playback the waveform refreshes at full detail after a series of quick adjustments. A quick series of adjustments on the same live control counts as one undo gesture.
 
 - **Record** with A or MIDI. Monitoring follows the sound assigned to the destination step, including PAINT LOCK and PAT SOUND.
 - **Listen** to a sustained note under a drum hit. A native WAV patch can resume after the drum borrows its channel. Repeats use the sound that started the note. Slides on PU1, PU2 and native bass keep their timing during long sessions. Playing bass leaves piano zoom alone.
@@ -245,13 +281,13 @@ In the Piano Roll or on a Drum Rack row, **hold SELECT** for Quick Edit. Choose 
 | --- | --- |
 | Melodic note or sustain | Length, duplicate, velocity, slide, speed, roll, pitch, zoom and tools. B restores the original step after a slide edit. Slide speed is shared. |
 | Empty melodic step | Zoom, roll brush and tools. Zoom switches between 8 and 16 steps while stopped. |
-| Drum hit | Rename the row, roll, velocity, pan, pitch, drum piano, Drum Lab, row options and tools. |
-| Empty pad | Rename the row, drum piano, Drum Lab, row options, fill every two steps and tools. |
+| Drum hit | Rename (NOI only), roll, velocity, pan, pitch, drum piano, Drum Lab, row options and tools. |
+| Empty pad | Rename (NOI only), drum piano, Drum Lab, row options, fill every two steps and tools. |
 | Drum piano | Zoom and velocity/pan lanes. On a hit, edit pitch, roll, velocity and pan directly. |
 
-| Empty pad | Active drum hit | Rename on DMG |
+| Empty pad | Active drum hit | Quick Edit on DMG |
 | --- | --- | --- |
-| ![Quick editing an empty pad](previews/guide/quickPad.png) | ![Quick editing pan](previews/guide/quickKit.png) | ![Monochrome Rename](previews/guide/renameQuick-dmg.png) |
+| ![Quick editing an empty pad](previews/guide/quickPad.png) | ![Quick editing pan](previews/guide/quickKit.png) | ![Monochrome Quick Edit](previews/guide/quickKit-dmg.png) |
 
 ## Workflow & Polish
 
@@ -383,7 +419,7 @@ Hold **Select first**, then tap **B** in Channel Rack to open **Create**. Use Le
 |---|---|---|---|
 | ![Create](previews/guide/createMenu.png) | ![Plugg](previews/guide/pluggLab.png) | ![ADSR](previews/guide/graphAdsr.png) | ![Guide](previews/guide/quickGuide.png) |
 
-Chord Stamp and Strum use both pulse channels. Use Variation, Step FX and Groove to change the rhythm. Sound Lab edits the envelope. Use Undo if needed. Pattern automation affects every clip that shares the pattern.
+Chord Stamp and Strum use both pulse channels. Use Variation, Step FX and Groove to change the rhythm. In **Sound Lab**, use **↑ ↓** to pick Attack, Decay, Sustain, Release, Pitch LFO, Vol LFO or Macro. **← →** changes the value. The selected ADSR segment lights up on the curve. **A** auditions the sound when stopped. **START** plays or stops the song. Vol LFO writes pattern automation. Macro changes decay, release and tone. Use Undo if needed. Pattern automation affects every clip that shares the pattern.
 
 Hold **Select**, then tap **B** in Playlist for **Song Form**. Pick a position, label the section and set Repeat to 1-4. Choose Copy Range and Append Copy to extend the arrangement. A project holds eight patterns and 16 playlist positions. Four passes per position give up to 64 bars. Studio and mobile MIDI exports expand the repeats.
 
@@ -444,8 +480,7 @@ The longer scripted test adds an 808 slide, copies a clip into a free pattern, c
 | Home | ↑ ↓ then A | Continue, New Song, Open Song, Templates or Settings |
 | Rack, piano, drums or playlist | Tap Select | Show all eight windows by name |
 | Windows | ↑ ↓ or ← → then A | Channel Rack, Sound Browser, Piano Roll, Playlist, Mixer, Songs, Monitor or Settings |
-| Windows | ↑ from Channel Rack | Select 0 Rename for the active channel or drum |
-| Windows | ↑ from 0 Rename | Focus tempo, loop/song mode and the active pattern |
+| Windows | ↑ from Channel Rack | Focus tempo, loop/song mode and the active pattern |
 | Top controls | A or ↑, then ← → | Cycle fields and change values. ↓ returns to icons |
 | Channel Rack | ↑ ↓, then ← → | Pick a channel. Left opens Sound Designer. Right enters step 1. B returns to the channel name. Press B again to return Home. |
 | Channel name | A | Open Instrument actions for this channel |
@@ -608,13 +643,11 @@ On a drum row hold **Select** first, then tap **B**. Starting with B instead ope
 
 **Select + Down** opens the selected drum row. Choose **Engine/Edit** and use **Left / Right** on Engine to switch between WAV and Noise. A auditions the sound. Changes affect all eight patterns. Hits, pitch, rolls, velocity, pan and the row name move together. Switching needs a free row of the other type, except for Kick. The two engines use different sounds.
 
-**Rename** changes the label only. Hold **SELECT** on a drum row and press **A** on **0 RENAME**, or tap **SELECT** and select **0 RENAME** above Channel Rack. Choose a quick name or **Custom** for up to eight characters. Left / Right moves the cursor, Up / Down changes a character, A saves and B cancels. **Auto** restores the instrument name. Labels are stored in the ROM's SAV. Older Studio project exports omit these optional labels.
-
 **Move Up / Down** reorders the row. Hold **B** and press **Up / Down** for the same action directly in the rack. Kick stays at the top.
 
-| Add | Row options | Rename |
+| Add | Row options | Quick Edit |
 |---|---|---|
-| ![Add](previews/guide/addEngine.png) | ![Row](previews/guide/rowMenu.png) | ![Rename](previews/guide/renameDrum.png) |
+| ![Add](previews/guide/addEngine.png) | ![Row](previews/guide/rowMenu.png) | ![Edit the selected hit](previews/guide/quickKit.png) |
 
 **Sound browser.** Use **← →** for the bank, **↑ ↓** for the sound and **A** to add it. You can use different variations from the same family. In **Drum Channels**, A hides or restores a row across patterns, preserving its hits. Kick stays first and cannot be deleted. A opens its engine settings. **Delete Channel** removes the selected row and clears its hits and step settings across all eight patterns. Other rows with the same sound are preserved. You can also hold Select and tap A, then choose Delete Channel at the end of Instrument.
 
@@ -1057,9 +1090,9 @@ Reach the goal to unlock the next map. After a short celebration the next map st
 
 ### Pocket DAW Studio for Windows
 
-![Pocket DAW Studio RC11 with the factory sample bank](previews/studio-simple.png)
+![Pocket DAW Studio RC12 with the factory sample bank](previews/studio-simple.png)
 
-Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC11 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
+Run **Pocket-DAW-Studio.exe** (or **build/SampleStudio.exe** after compiling). Studio opens the RC12 factory ROM from the EXE. Choose **Open ROM** to load a different cartridge, especially if your songs use custom samples. Drag a .gb or .sav file onto the window to open it.
 
 #### F1 · Samples
 

@@ -40,9 +40,9 @@ static void browser(void){
     enter(7);run(14,3);
 }
 static void mixer(void){enter(6);run(11,15);strip=page==7||drum_piano?4:track+1;mixpage=field=0;}
-// Volatile workspace in SRAM bank 4, between the audition and history buffers.
+// Bank 4, after the last My Sounds comparison snapshot and before history.
 // The explicit grid and clip entries still use their own step.
-#define VIEW (EX+0x1fa0)
+#define VIEW (EX+0x1fcc)
 static void clear_views(void){
     PRO_BANK(4);memset(VIEW,0,12);PRO_BANK(3);
 }
@@ -81,11 +81,12 @@ static uint8_t pcm_row(void){
     return (page==7||drum_piano)&&(track==3||k);
 }
 static void action(void){
-    if(choice==14&&has_slide()){run(31,40);return;}
-    if(choice==9+has_slide()){run(25,255);return;}
-    if(choice==((removable()||has_slide())?13:12)){nav=30;field=2;choice=0;dirty=1;return;}
+    uint8_t alias=has_slide()&&run(25,240);
+    if(alias&&choice==10){run(25,253);return;}
+    if(choice==13+alias&&has_slide()){run(31,40);return;}
+    if(choice==((removable()||has_slide())?12+alias:11)){nav=30;field=2;choice=0;dirty=1;return;}
     if(has_slide()&&choice==6){run(16,4);return;}
-    uint8_t item=choice-(has_slide()&&choice>6)-(choice>9+has_slide());
+    uint8_t item=choice-(has_slide()&&choice>6)-(alias&&choice>10);
     // FX draws its own wave and control tiles. Stay in Instrument until
     // the panel takes over, without switching via the rack or mixer art.
     if(item==3&&((track==2&&has_slide())||pcm_row())){
@@ -153,14 +154,14 @@ static void menus(void){
     }
     if(!e)return;dirty=1;
     if(nav==5){
-        n+=has_slide()?3:2;
+        n+=has_slide()?2+(run(25,240)!=0):1;
         if(dx>0&&choice==1&&has_slide()){run(31,40);return;}
         if(dx<0){choice=choice<6?6:choice<12&&n>12?12:0;return;}
         if(dx>0&&!choice){browser();return;}
         if(dx>0&&(choice==2||choice==(has_slide()?7:6))){nav=31;run(24,choice==2?20:21);return;}
         if(choice==3&&dx>0){nav=30;field=2;choice=0;return;}
         // Right opens safe rows. Removing a drum still requires A and confirmation.
-        if(dx>0&&!(choice==12&&removable())){action();return;}
+        if(dx>0&&!(choice==11&&removable())){action();return;}
     }
     if(nav==12){
         if(e&J_SELECT){memory_view^=1;return;}
@@ -178,19 +179,16 @@ static void menus(void){
     if(nav==1||nav==2){
         if(e&J_SELECT){nav=0;return;}
         if(nav==1){
-            if(dy<0&&icon==9){nav=2;field=0;return;}
-            icon=(icon+10+dx+dy)%10;
+            if(dy<0&&!icon){nav=2;field=0;return;}
+            icon=(icon+9+dx+dy)%9;
             if(e&J_A){
-                if(icon==9){
-                    run(25,255);
-                    if(page==7&&rack_plus)choice=18;
-                }else if(icon==8){nav=29;choice=0;}
+                if(icon==8){nav=29;choice=0;}
                 else open_tab();
             }
             else if(_cpu!=CGB_TYPE&&!refresh){
                 // Update the cursor and the single context line on DMG.
-                uint8_t y=icon==9?3:4+icon;
-                old_icon=old_icon==9?3:4+old_icon;
+                uint8_t y=4+icon;
+                old_icon+=4;
                 tile(0,old_icon,0);tile(0,y,30);
                 set_bkg_tile_xy(0,old_icon,0);set_bkg_tile_xy(0,y,30);run(24,32);
                 dirty=0;
@@ -416,12 +414,24 @@ static void input(void){
     cmd=0;
     if(page==1||page==2||page==7)run(15,0);
 }
-static void header(uint8_t color){
-    uint8_t i,y;
+// Full-screen editors only use row zero. Skip the rack and navigation icons
+// that would immediately be erased by the editor.
+static void transport_bar(uint8_t color){
     if(!color){
-        memset(screen,0,60);tile(0,0,playing?(_cpu==CGB_TYPE?97:95):27);number(3,0,project.bpm%100);tile(2,0,16+project.bpm/100);
+        memset(screen,0,20);tile(0,0,playing?(_cpu==CGB_TYPE?97:95):27);number(3,0,project.bpm%100);tile(2,0,16+project.bpm/100);
         text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1);
         if(project_dirty)tile(19,0,10);
+    }else{
+        memset(attributes,10,20);attributes[0]=playing?10:12;
+        memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:nav>=3?15:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
+    }
+}
+static void header(uint8_t color){
+    uint8_t i,y;
+    transport_bar(color);
+    if(nav==6&&mixpage)return;
+    if(!color){
+        memset(screen+20,0,40);
         run(18,8);
         text(0,2,nav==1?"WINDOWS":nav==2?"A:NEXT " PAD_LR ":ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
         if(page==1&&!nav&&drum_piano){
@@ -436,6 +446,7 @@ static void header(uint8_t color){
                 tile(2,y+1,2);tile(19,y+1,4);
                 tile(9,y,peaks[i]?7:6);
                 tile(0,y,i==track&&!zone?30:0);if(i==track&&zone)tile(2,y+1,30);}
+            if(playing&&!studio)run(1,0);
             if(!studio)run(24,35);
             if(PU_LOCK){memset(screen+80,0,40);text(2,4,"HARMONY LOCKED");text(2,5,"PU1 USED BY BASS");}
             memset(screen+320,0,40);
@@ -449,8 +460,7 @@ static void header(uint8_t color){
         }
         if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?PAD_UP ":TEMPO MODE PAT":PAD_UP ":NEXT " PAD_DOWN ":ICONS");text(0,17,"A:OK B:BACK");}
     }else{
-        memset(attributes,10,20);memset(attributes+20,8,20);attributes[0]=playing?10:12;
-        memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:nav>=3?15:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
+        memset(attributes+20,8,20);
         run(18,9);
         memset(attributes+40,nav?1:page==7||drum_piano?4:track==2?5:track==3?4:2+track,20);
         if(!page){
@@ -582,7 +592,7 @@ void desktop(uint8_t op){
     }
     if(op==6){cmd=worm_code(proedges);return;}
     if(op==7){if(cmd==1)run(26,5);secret=0;return;}
-    if(op==4){header(0);header(1);return;}
+    if(op==4){transport_bar(0);transport_bar(1);return;}
     if(op==2)sync_transport_palette();
     if(!op){input();return;}
     if(op==3){clear_views();memset(EX+0x1f5c,0,13);EX[0x1f42]=0;EX[0x1f84]=EX[0x1f85]=EX[0x1f86]=EX[0x1f8f]=EX[0x1f32]=0;master=15;PRO_BANK(15);if(EX[0]!=81){EX[0]=81;EX[1]=0;EX[2]=7;}save_slot=EX[1]%17;options=EX[2]&127;if((options&96)==96)options&=31;PRO_BANK(3);return;}

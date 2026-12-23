@@ -260,6 +260,24 @@ static void input(void){
     uint8_t e=proedges,k=prokeys,n,i,*p,v,old;
     int8_t dx=(e&J_RIGHT)?1:(e&J_LEFT)?-1:0,dy=(e&J_DOWN)?1:(e&J_UP)?-1:0;
     if(!studio){studio=1;selected=tab=gesture=0;dirty=1;return;}
+    extern uint8_t osc_pending,osc_tail;
+    if(osc_tail){
+        if(!playing||tab!=12||dirty||(k&&k!=J_RIGHT&&k!=J_LEFT))osc_tail=0;
+        else if(!e){dirty=1;run(11,31);dirty=0;}
+    }
+    if(osc_pending){
+        if(!playing||tab!=12||(mod_page&&mod_page!=4))osc_pending=0;
+        else if(!k&&!e&&!--osc_pending&&!dirty){
+            dirty=1;
+            if(mod_page==4){
+                PRO_BANK(4);run(31,_cpu==CGB_TYPE?33:39);PRO_BANK(3);
+                if(_cpu==CGB_TYPE){
+                    VBK_REG=1;set_bkg_tiles(0,3,20,5,attributes+60);VBK_REG=0;
+                }
+            }else run(12,14);
+            dirty=0;
+        }
+    }
     if(!k&&(!playing||tab!=12||(mod_page&&mod_page!=4)))gesture=0;
     if(tab==12&&(e&(J_SELECT|J_B|J_UP|J_DOWN|J_START)))gesture=0;
     if(!playing&&tab==12&&mod_page!=2&&staff<3)run(10,1);

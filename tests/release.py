@@ -100,6 +100,11 @@ previewCurve
 automationMenu
 tryNote
 oscClean
+scopeStart 0
+scopeStart 1
+scopeStart 2
+scopeStart 3
+scopeStart 4
 instruments
 quickRack 3
 timedBeat holds
@@ -157,12 +162,16 @@ liveCellUndo 3
 liveCellUndo 4
 rapidDrum rack
 rapidDrum piano
-renameFlow
-renameWindows
-renameQuick
-renameNoise
+rackActions
+rackWindows
+rowQuick
+rowNoise
 aliases
 legacyAliases
+synthLabels
+noiseLabels
+customRow
+deleteRow
 rowEdit
 myTemplates
 designerLive env 0
@@ -200,6 +209,7 @@ history
 liveHistory
 fullLive
 creator maxForm
+labGrid
 pulseQuick
 protectHistory
 autoDraw

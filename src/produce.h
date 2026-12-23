@@ -42,9 +42,9 @@ static void clip_view(void){
         col[0]|=inside;col[1]|=inside;
     }
     col=wave_plot;
-    for(x=128;x<236;x+=18){
+    for(x=128;x<236;x+=6){
         if(playing)run(1,0);
-        set_bkg_data(x,18,col);col+=288;
+        set_bkg_data(x,6,col);col+=96;
     }
     if(playing)run(1,0);
     run(11,29);

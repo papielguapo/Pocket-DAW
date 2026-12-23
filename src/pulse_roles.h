@@ -61,6 +61,7 @@ static void pulse_ui(uint8_t op){
     if(op==10||op==11){
         for(t=0;t<2;t++){
             if(!t&&PU_LOCK)continue;
+            if(playing&&op==10)run(1,0);
             r=classify(t,p,list,&n);y=4+3*t;
             if(op==11){memset(attributes+20*y+1,8+ink(r),8);continue;}
             memset(screen+20*y+2,0,7);text(2,y,family[r]);

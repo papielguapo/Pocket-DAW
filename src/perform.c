@@ -326,6 +326,9 @@ static void footer(uint8_t redraw){
     id=tip_set();EX[0x1f00]=id;
     if(studio&&tab==12)return;
     if((!page&&!nav&&!studio)||!id||(options&16)||(!nav&&!studio&&page==7))return;
+    // These screens already show their controls. Do not duplicate them
+    // above the actual footer, leaving an empty line in the middle.
+    if(id==30||nav==21||nav==23||nav==25||(nav==17&&choice>=9))return;
     // Only fill spare lines. Never cover notes, controls or a modal prompt.
     if(nav==16||nav==15||nav==13||nav==12||nav==3||nav==11||nav==8||nav==10)return;
     for(i=0;i<40;i++)if(screen[280+i])return;

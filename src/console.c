@@ -46,12 +46,11 @@ extern uint8_t mixer_holding,scope_kind,scope_cursor[4];
 static uint8_t scope_top[4],replot,last_control;
 static uint16_t last_edit;
 // Treat a burst on a single control as one undoable live gesture.
-static void mix_change(uint8_t control){
+static uint8_t mix_change(uint8_t control){
     uint16_t now=clock_read();
-    if(!gesture||control!=last_control||(uint16_t)(now-last_edit)>128){
-        remember_change();gesture=1;
-    }
-    last_control=control;last_edit=clock_read();mark_changed();
+    uint8_t first=!gesture||control!=last_control||(uint16_t)(now-last_edit)>128;
+    if(first){remember_change();gesture=1;}
+    last_control=control;last_edit=clock_read();mark_changed();return first;
 }
 
 // OSC and ENV edit the same four ADSR nibbles. Publish the change before
@@ -75,6 +74,17 @@ static void live_envelope(void){
         PRO_BANK(4);a=(MIX+1)->adsr[staff];a[0]=flags;a[r]=old;PRO_BANK(3);
     }
     gesture=1;last_control=id;last_edit=clock_read();mark_changed();
+    // If the same envelope row is already on screen, publish the local
+    // slider now. Defer the full graph until the gesture settles.
+    if(env&&screen[24]==30&&screen[20u*y]==30&&screen[20u*y+2]==initials[r-1]-32){
+        extern uint8_t osc_pending;
+        uint8_t pos=2+(value*7)/3,i,*t=screen+20u*y+10;
+        if(screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
+        if(!(flags&1)){text(15,9,"ON ");set_bkg_tiles(15,9,3,1,screen+195);}
+        for(i=0;i<5;i++)t[i]=i<(pos>>3)?217:i==(pos>>3)?208+(pos&7):216;
+        set_bkg_tiles(10,y,5,1,t);
+        osc_pending=14;dirty=0;
+    }
 }
 static uint16_t pressed_at;
 enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT, FIN, FOUT };
@@ -116,7 +126,7 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     if(id==DUCK){if(d)bypass_duck^=1;return !bypass_duck;}
     if(id==FADE){if(d&&!bypass_duck)instant_duck^=1;return !instant_duck;}
     if(id==SOLO){if(d)solo=solo==strip?0:strip;return solo==strip;}
-    if(d)mix_change(id);
+    if(d&&!(playing&&id==DRIVE))mix_change(id);
     if(id==MUTE&&strip!=4){if(d)project.muted^=1<<ch;return (project.muted>>ch)&1;}
     PRO_BANK(4);
     if(id==FIN||id==FOUT){
@@ -212,6 +222,7 @@ static void panel_draw(uint8_t color){
         if(playing)run(1,0);
         scroll_rail(8,sel,total);
         for(i=0;i<4;i++){
+            if(playing&&i)run(1,0);
             y=9+i*2;id=menu[first+i];v=panel_value(id,0);
             tile(1,y,first+i==sel?30:0);text(3,y,menu==pcm_fx&&id==ATT?"FADE IN":menu==pcm_fx&&id==REL?"FADE OUT":controls[id]);
             if(id==AUTO){text(14,y,"EDIT>");continue;}
@@ -282,6 +293,12 @@ static void panel_input(void){
             if(d<0?shift==2:!shift)return;
             d=-d;
         }
+        // Drive changes one byte. As in live_envelope, publish the edit
+        // before taking history, then restore that byte in the undo image.
+        uint8_t old_drive=0;
+        if(playing&&id==DRIVE){
+            PRO_BANK(4);old_drive=strip==4?MIX->level[3+scope_kind]:MIX->drive;PRO_BANK(3);
+        }
         panel_value(id,d);
         // A queued edit may precede the very first paint of the panel.
         if(replot!=1&&(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV))replot=2;
@@ -291,6 +308,17 @@ static void panel_input(void){
             // full panel redraw on top of the undo snapshot at high BPM.
             if(project_dirty&&screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
             live_fader(id,9+2*(*s-*top));dirty=0;
+        }
+        if(playing&&id==DRIVE){
+            uint8_t redraw=dirty;
+            if(mix_change(id)){
+                PRO_BANK(4);
+                if(strip==4)(MIX+1)->level[3+scope_kind]=old_drive;
+                else (MIX+1)->drive=old_drive;
+                PRO_BANK(3);
+            }
+            if(!redraw&&screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
+            dirty=redraw;
         }
     }
     if(!playing&&((e&J_A)||(d&&(id==SAMPLE||(id==GATE&&(options&1)))))){
@@ -474,6 +502,20 @@ static void slide_panel(uint8_t color){
 
 void console_ui(uint8_t op){
     if(op==12){live_envelope();return;}
+    if(op==13){
+        extern Project undo_project;
+        Instrument *in=project.inst+staff;
+        uint8_t old=in->volume;
+        in->volume=(old+((proedges&J_RIGHT)?1:15))&15;
+        if(screen[20]==30&&screen[61]==128){
+            uint8_t y=staff==2?10:11;
+            if(screen[20*y+1]==30){
+                number(15,y,in->volume);set_bkg_tiles(15,y,2,1,screen+20*y+15);
+            }
+        }
+        if(mix_change(32+staff*8+1))undo_project.inst[staff].volume=old;
+        run(25,215);return;
+    }
     if(op==11){mix_change(32+staff*8+focus);return;}
     if(op==10){
         scope_cursor[strip-1]=scope_top[strip-1]=0;open_panel();

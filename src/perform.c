@@ -365,7 +365,10 @@ static void more(uint8_t op){
     if(op==2){
         uint8_t c=p==1||p==2||p==6||p==7||p==17||p==18?4:p==4||p==5||p==10?5:p==3?2:3;
         memset(attributes,0,360);memset(attributes,8,20);memset(attributes+40,c,20);
-        for(i=0;i<6;i++)memset(attributes+81+40*i,c,9);
+        if(id==255){
+            memset(attributes+81,c,15);
+            for(i=8;i<=14;i++)memset(attributes+20*i+1,c,9);
+        }else for(i=0;i<6;i++)memset(attributes+81+40*i,c,9);
         memset(attributes+320,8,40);return;
     }
     memset(screen,0,360);text(1,0,"MORE");text(7,0,"TOPIC");number(13,0,p+1);text(15,0,"/33");

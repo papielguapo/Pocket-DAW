@@ -376,7 +376,7 @@ partial class Kit {
         Key(23,630,142,50,"MOVE UP",id>0?(Action)delegate{MoveTrack(-1);}:null,Steel,false,14);
         Key(169,630,145,50,"MOVE DOWN",id<19?(Action)delegate{MoveTrack(1);}:null,Steel,false,15);
         Key(318,630,148,50,"IMPORT SONG",delegate{ImportSong();},Green);
-        Key(470,630,149,50,"SAVE .PDAW",full?(Action)delegate{ExportSong();}:null);
+        Key(470,630,149,50,Packed41(archive)?"SAVE .PD16":"SAVE .PDAW",full?(Action)delegate{ExportSong();}:null);
         Rack(639,84,549,316,"FACTORY TEMPLATES","05 ROM",Violet);
         string[] titles={"EMPTY","PLUG","DRILL","HARD TECHNO","FAVELA FUNK"};
         int mask=FactoryMask(archive);

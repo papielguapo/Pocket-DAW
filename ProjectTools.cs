@@ -149,6 +149,7 @@ partial class Kit {
         return copy;
     }
     static byte[] TransferSong(byte[] sav,int slot,byte[] input){
+        if(Packed41(sav))throw new InvalidDataException("This conversion requires a legacy 8-pattern song. Use Save .PD16 for both banks.");
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         int[] at=Offsets(slot);
         int tag=at[2]+Mix,size;
@@ -228,7 +229,79 @@ partial class Kit {
         for(int j=24;j>=0;j-=8)result.Add((byte)(body.Count>>j));
         result.AddRange(body);return result.ToArray();
     }
+    static bool Packed41(byte[] s){
+        return s!=null && s.Length==ArchiveSize && Encoding.ASCII.GetString(s,2816,8)=="PD38V101";
+    }
+    static int Sum41(byte[] b,int at,int len,int h){
+        while(len-->0)h=(((h<<1)|(h>>15))&65535)^b[at++];
+        return h;
+    }
+    static void Word41(byte[] b,int at,int n){b[at]=(byte)n;b[at+1]=(byte)(n>>8);}
+    static void Require41(bool ok){
+        if(!ok)throw new InvalidDataException("Invalid 16-pattern song or damaged save. Use a backup.");
+    }
+    static int Dir41(byte[] s,int slot){
+        Require41(slot>=0&&slot<20);
+        int a=128*slot,b=a+64,found=-1;
+        for(int i=a;i<=b;i+=64){
+            if(s[i]!=184)continue;
+            int len=BitConverter.ToUInt16(s,i+49);
+            if(len<1 || len>46*256 || (len+255)/256!=s[i+2] ||
+                Sum41(s,i+1,52,0x9357)!=BitConverter.ToUInt16(s,i+53))continue;
+            if(found<0 || ((s[i+1]-s[found+1])&255)==1)found=i;
+        }
+        Require41(found>=0||(s[a]!=184&&s[b]!=184));
+        return found;
+    }
+    static int Sector41(int n){Require41(n<240);return (7+n/30)*8192+(n%30)*256;}
+    static byte[] Decode41(byte[] p){
+        Require41(p.Length>10&&p.Length<=46*256+10&&Encoding.ASCII.GetString(p,0,8)=="PD16PACK");
+        var raw=new byte[11272];int k=10,q=0;
+        while(q<raw.Length){
+            Require41(k<p.Length);int v=p[k++],n=(v&127)+1;
+            Require41(n<=128-q%128 && q+n<=raw.Length && k+((v&128)!=0?1:n)<=p.Length);
+            if(v>=128){byte value=p[k++];while(n-->0)raw[q++]=value;}
+            else{Array.Copy(p,k,raw,q,n);q+=n;k+=n;}
+        }
+        Require41(k==p.Length&&Sum41(raw,0,q,0xa521)==BitConverter.ToUInt16(p,8));
+        Require41(raw[5152]>=1&&raw[5152]<=16&&raw[10784]>=1&&raw[10784]<=16&&raw[5470]>=40&&raw[5470]<=240);
+        return raw;
+    }
+    static byte[] Extract41(byte[] s,int n){
+        int a=Dir41(s,n);if(a<0)throw new InvalidDataException("Empty slot.");
+        int len=BitConverter.ToUInt16(s,a+49);var p=new byte[10+len];
+        Encoding.ASCII.GetBytes("PD16PACK").CopyTo(p,0);Array.Copy(s,a+51,p,8,2);
+        for(int i=0;i<s[a+2];i++)Array.Copy(s,Sector41(s[a+3+i]),p,10+i*256,Math.Min(256,len-i*256));
+        Decode41(p);return p;
+    }
+    static bool[] Validate41(byte[] s,int omit){
+        var used=new bool[240];
+        for(int j=0;j<20;j++){
+            int a=Dir41(s,j);if(a<0)continue;
+            Extract41(s,j);
+            for(int i=0;i<s[a+2];i++){
+                int b=s[a+3+i];Require41(b<240&&!used[b]);used[b]=true;
+            }
+        }
+        if(omit>=0){int a=Dir41(s,omit);if(a>=0)for(int i=0;i<s[a+2];i++)used[s[a+3+i]]=false;}
+        return used;
+    }
+    static void Put41(byte[] s,int n,byte[] p){
+        var raw=Decode41(p);var used=Validate41(s,n);
+        var tmp=(byte[])s.Clone();int a=128*n,len=p.Length-10;
+        Array.Clear(tmp,a,128);tmp[a]=184;tmp[a+2]=(byte)((len+255)/256);
+        for(int i=0;i<tmp[a+2];i++){
+            int b=Array.IndexOf(used,false);if(b<0)throw new IOException("Song memory full. No changes made.");
+            used[b]=true;tmp[a+3+i]=(byte)b;
+            Array.Copy(p,10+i*256,tmp,Sector41(b),Math.Min(256,len-256*i));
+        }
+        Word41(tmp,a+49,len);Array.Copy(p,8,tmp,a+51,2);
+        Word41(tmp,a+53,Sum41(tmp,a+1,52,0x9357));
+        Array.Copy(raw,5458,tmp,3072+12*n,12);
+        Require41(Extract41(tmp,n).SequenceEqual(p));tmp.CopyTo(s,0);
+    }
     static bool KnownArchive(byte[] sav){
+        if(Packed41(sav)){Validate41(sav,-1);return true;}
         // A cartridge can have random bytes in unused slots. Accept settings,
         // any song/template signature (including older versions), or blank RAM.
         if(sav.Length!=ArchiveSize)return false;
@@ -309,6 +382,7 @@ partial class Kit {
         catch(Exception ex){MessageBox.Show(ex.Message,"Pocket DAW");return false;}
     }
     static bool HasRecord(byte[] sav,int slot){
+        if(Packed41(sav))return Dir41(sav,slot)>=0;
         int a=Offsets(slot)[0];
         // The ROM writes the initial P last. A partial header is not free.
         return sav[a]=='P'||(sav[a+1]=='D'&&sav[a+2]=='A');
@@ -319,7 +393,10 @@ partial class Kit {
             if(archive==null)continue;
             for(int j=0;j<20;j++){
                 int n=j;string desc="  Empty";
-                if(HasRecord(archive,n)){
+                if(Packed41(archive)&&HasRecord(archive,n)){
+                    var raw=Decode41(Extract41(archive,n));
+                    desc="  "+Encoding.ASCII.GetString(raw,5458,11).TrimEnd((char)0,' ').PadRight(15)+raw[5470]+" BPM  16P";
+                }else if(HasRecord(archive,n)){
                     try{
                         byte[] p=TransferSong(archive,n,null);
                         desc="  "+Encoding.ASCII.GetString(p,1115,11).Split((char)0)[0].TrimEnd().PadRight(15)+p[1065].ToString().PadLeft(3)+" BPM";
@@ -337,6 +414,7 @@ partial class Kit {
     void OpenArchive(string path){
         var data=path==null?new byte[ArchiveSize]:ReadPocketFile(path,true);
         if(!CloseArchive())return;
+        if(path==null)Encoding.ASCII.GetBytes("PD38V101").CopyTo(data,2816);
         archive=data;archiveName=path==null?"New.sav":Path.GetFileName(path);archiveDirty=false;RefreshArchive();
     }
     int Pick(){
@@ -346,19 +424,40 @@ partial class Kit {
     }
     void PutSong(int n,byte[] song){
         if(HasRecord(archive,n)&&MessageBox.Show("Replace song "+(n+1)+" in the working copy?","Pocket DAW",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-        TransferSong(archive,n,song);archiveDirty=true;RefreshArchive();
+        if(Packed41(archive))Put41(archive,n,song);else TransferSong(archive,n,song);archiveDirty=true;RefreshArchive();
     }
     void ExportSong(){
-        int n=Pick();var p=TransferSong(archive,n,null);
+        int n=Pick();if(Packed41(archive)){SaveNew(Extract41(archive,n),"Pocket DAW 16 patterns|*.pd16","Song-"+(n+1)+".pd16");return;}var p=TransferSong(archive,n,null);
         SaveNew(p,"Pocket DAW project|*.pdaw","Song-"+(n+1)+".pdaw");
     }
     void ImportSong(){
+        if(Packed41(archive)){
+            using(var dlg=new OpenFileDialog{Filter="Pocket DAW 16 patterns|*.pd16"})
+                if(dlg.ShowDialog()==DialogResult.OK){
+                    Require41(new FileInfo(dlg.FileName).Length<=11786);
+                    PutSong(Pick(),File.ReadAllBytes(dlg.FileName));
+                }
+            return;
+        }
         int n=Pick();
         using(var f=new OpenFileDialog{Filter="Pocket DAW project|*.pdaw"})if(f.ShowDialog()==DialogResult.OK)PutSong(n,ReadPocketFile(f.FileName,false));
     }
     static void SwapTracks(byte[] sav,int a,int b){
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         if(a<0||b<0||a>=20||b>=20||a==b)throw new ArgumentOutOfRangeException();
+        if(Packed41(sav)){
+            Validate41(sav,-1);
+            foreach(int size in new[]{128,12,1}){
+                int pos=size==128?0:size==12?3072:15*8192+60;
+                for(int j=0;j<size;j++){
+                    int x=pos+a*size+j,y=pos+b*size+j;
+                    byte v=sav[x];sav[x]=sav[y];sav[y]=v;
+                }
+            }
+            int current=15*8192+1;
+            if(sav[current]==a)sav[current]=(byte)b;else if(sav[current]==b)sav[current]=(byte)a;
+            return;
+        }
         int[] left=Offsets(a),right=Offsets(b),sizes={Core,Side,FullMix,LockSize,PulseSize,ProdSize};
         // Check both tracks first. Leave unrecognized or older records untouched.
         foreach(int slot in new[]{a,b}){
@@ -378,6 +477,7 @@ partial class Kit {
         else if(sav[active]==b)sav[active]=(byte)a;
     }
     static void ClearSlot(byte[] sav,int n){
+        if(Packed41(sav)){Dir41(sav,n);Array.Clear(sav,n*128,128);Array.Clear(sav,3072+12*n,12);sav[15*8192+60+n]=0;return;}
         if(sav.Length!=ArchiveSize)throw new InvalidDataException("A 128 KiB save file is required.");
         int[] at=Offsets(n);
         Array.Clear(sav,at[0],Core);Array.Clear(sav,at[1],Side);

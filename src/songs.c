@@ -298,6 +298,8 @@ extern uint8_t input_previous;
 void sample_input(void);
 static void poll_edit42(void){
     if(!input_previous&&input_read==input_write){
+        // A P1 read can span the DMG palette split. Defer to VBlank there.
+        if(_cpu!=CGB_TYPE&&(uint8_t)(LYC_REG-LY_REG)<=3)return;
         CRITICAL {if(!input_previous)sample_input();}
     }
 }

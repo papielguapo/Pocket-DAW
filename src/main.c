@@ -117,18 +117,22 @@ volatile uint8_t footer_line=127;
 void band_lcd(void) __naked {
     __asm
         push af
+        ldh a, (_LYC_REG)
+        cp #15
+        jr nz, 00002$
 00001$:
         ldh a, (_STAT_REG)
         and #2
         jr nz, 00001$
-        ldh a, (_LYC_REG)
-        cp #15
-        jr nz, 00002$
         ld a, #0xe4
         ldh (_BGP_REG), a
         ld a, (#_footer_line)
         jr 00003$
 00002$:
+00005$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00005$
         ld a, #0xe5
         ldh (_BGP_REG), a
         ld a, #15

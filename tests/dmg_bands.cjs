@@ -100,6 +100,10 @@ module.exports=function testBands({M,e,press,frames,read,write,state,check,finis
        else if(y>=128){if(v!==170)footer++;}
        else if(v!==255)body++;
      }
+     if(header||body||footer){
+       const diff=[];for(let i=8*160;i<160*144;i++)if(mask[i]&&cur[4*i]!==((i<2560||i>=20480)?170:255))diff.push(i);
+       console.log("split",name,frame,diff.length,diff[0],diff.at(-1));
+     }
      all.push({name,header,body,footer,changed,pcm:playing&&read(symbols._pcm_active+2)});
      previous=cur;
    }

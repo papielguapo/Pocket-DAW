@@ -19,7 +19,7 @@ async function launchGame(){
  const saved=localStorage.getItem(storageKey);
  const data=saved?Uint8Array.from(atob(saved),c=>c.charCodeAt(0)):await bytes('demo.sav');
  check(data.length===131072,'Invalid save. Your stored file has been kept.');
- [M,stock]=await Promise.all([Binjgb({wasmBinary:await bytes('../binjgb.wasm')}),bytes('quick.gb')]);
+ [M,stock]=await Promise.all([Binjgb({wasmBinary:await bytes('../binjgb.wasm')}),bytes('quick.gb?v=rc3')]);
  boot(stock,data);$('launch').textContent='Return to player';$('save').disabled=$('pause').disabled=false;
  requestAnimationFrame(frame);setInterval(()=>{if(e&&!stopped&&!document.hidden)persist()},10000)
  }catch(err){statusText(err.message);loading=false}

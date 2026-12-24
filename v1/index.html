@@ -2,10 +2,10 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket DAW · Game Boy music studio</title>
 <link rel="icon" href="brand.png"><link rel="stylesheet" href="desk.css">
 <body><header><a href="#" class="logo"><img src="brand.png" width="38" alt="">POCKET DAW</a><nav><a href="#listen">Listen</a><a href="#learn">Learn</a><a href="#get">Downloads</a></nav></header>
-<main><article><div><small><i></i> GAME BOY MUSIC STUDIO &nbsp; / &nbsp; 1.1 RC 2</small>
+<main><article><div><small><i></i> GAME BOY MUSIC STUDIO &nbsp; / &nbsp; 1.1 RC 3</small>
 <h1>Four voices.<br><em>One pocket.</em></h1>
 <p>Build a drum loop, slide an 808 and arrange a full song on the Game Boy. Try it here with the original cartridge code.</p>
-<div class="actions"><button id="launch">▶ Play in browser</button><a class="btn" href="quick.gb" download="Pocket-DAW.gb">↓ ROM · 1 MiB</a></div>
+<div class="actions"><button id="launch">▶ Play in browser</button><a class="btn" href="quick.gb?v=rc3" download="Pocket-DAW.gb">↓ ROM · 1 MiB</a></div>
 <p class="fine">DMG + Game Boy Color &nbsp; / &nbsp; 16 patterns &nbsp; / &nbsp; 20 save slots</p>
 <section id="listen"><h2>Listen <small>12 SEC &nbsp; / &nbsp; ROM AUDIO</small></h2>
 <button class="track" data-song="0"><b>▶</b>Lime Glass<span>146 BPM</span></button><button class="track" data-song="1"><b>▶</b>Night Bus<span>112 BPM</span></button><button class="track" data-song="2"><b>▶</b>Ion Trail<span>162 BPM</span></button><audio id="audio"></audio></section></div>
@@ -20,9 +20,10 @@
 <p>Use the screen controls or your keyboard. Arrow keys move, X is A, Z is B, Shift is SELECT and Enter is START. Choose Open Song for three playable demos.</p>
 <div class="cards"><div><img loading="lazy" src="beatKick.png" alt="01. Paint a rhythm"><h3>01. Paint a rhythm</h3><p>Press Right on Home for eight lessons. Inside a project, press SELECT, highlight More / Shortcuts and press Down. SELECT compares your steps with the example.</p></div><div><img loading="lazy" src="quickDrum.png" alt="02. Shape each hit"><h3>02. Shape each hit</h3><p>Hold SELECT on a step. Choose Roll, Velocity, Pan or Pitch. Tap B to get back to the same step.</p></div><div><img loading="lazy" src="demo0.png" alt="03. Arrange the track"><h3>03. Arrange the track</h3><p>Open Playlist from SELECT. Place clips with A and start playback with START. Save under Songs, then download your browser backup.</p></div></div>
 <a href="https://github.com/papielguapo/Pocket-DAW/blob/simple/MANUAL.md">Read the player’s manual →</a></section>
-<section id="get"><small>02 &nbsp; / &nbsp; DOWNLOADS</small><h2>Take your music with you</h2><p>1.1 RC 2 is a test release. Keep your original SAV safe. Unpack the demo in a fresh folder. All 20 slots share compressed storage.</p>
-<div class="actions"><a class="btn" href="Pocket-DAW-RC2.zip">ROM + demos</a><a class="btn" href="https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-Studio.exe">Studio · Windows</a><a class="btn" href="Pocket-DAW.zip">Stable 1.0</a></div>
+<section><small>NEW IN RC 3</small><h2>More room for your music</h2><div class="cards"><div><img loading="lazy" src="rackCrawl.png" alt="Engineer mode during playback"><h3>Engineer mode</h3><p>In Settings, set Guide to Engineer. Press START to watch Pocket Worm move across the bottom row.</p></div><div><img loading="lazy" src="pianoCrawl.png" alt="Piano Roll during playback"><h3>Piano Roll</h3><p>Hold A on a note to edit it. Press B to return to the grid.</p></div><div><img loading="lazy" src="playlistCrawl.png" alt="Playlist during playback"><h3>Playlist</h3><p>Use Paint Track for one part, Paint Active for parts with notes or Paint All for all four tracks.</p></div></div></section>
+<section id="get"><small>02 &nbsp; / &nbsp; DOWNLOADS</small><h2>Take your music with you</h2><p>1.1 RC 3 is a test release. Keep your original SAV safe. Unpack the demo in a fresh folder. All 20 slots share compressed storage.</p>
+<div class="actions"><a class="btn" href="Pocket-DAW-RC3.zip">ROM + demos</a><a class="btn" href="https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-Studio.exe">Studio · Windows</a><a class="btn" href="Pocket-DAW.zip">Stable 1.0</a></div>
 <p>Studio edits sound banks and manages song slots. Press F4 for help or Ctrl+F to find the first empty slot.</p>
 <p class="fine">The web player stores saves in this browser, separately from the <a href="../">legacy player</a>. Private browsing or clearing site data can remove them. Back up after saving in Songs.</p></section>
 <footer>POCKET DAW / PAPIELGUAPO &nbsp; <a href="https://github.com/papielguapo/Pocket-DAW">GitHub</a> · <a href="../binjgb-LICENSE.txt">binjgb</a> · Hardware testing pending</footer></main>
-<script src="../binjgb.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
+<script src="../binjgb.js"></script><script src="play.js"></script><script src="controls.js?v=rc3"></script></body></html>

@@ -298,6 +298,26 @@ static void monitor_view(uint8_t op){
         largeXY=source=freeze=0;run(11,16);memset(wave_plot,0,1362);
         set_bkg_data(161,3,bars_art);modeXY=1;phases[3]=91;return;
     }
+    if(modeXY==2){
+        if(op==6&&(e&J_B)){
+            if(largeXY)largeXY=freeze=0;else nav=0;
+            dirty=b_used=1;return;
+        }
+        if(op==6&&(e&(J_UP|J_DOWN))){
+            modeXY=(e&J_DOWN)?1:0;largeXY=freeze=0;dirty=1;
+            return;
+        }
+        if(op==6&&(e&J_SELECT)){nav=1;dirty=1;return;}
+        if(op==6&&!e&&(!playing||dirty||freeze||prokeys||phase>step_limit-(step_limit>>2)))return;
+        if(op==6&&(e&J_A)){if(!largeXY)largeXY=1;else freeze^=1;dirty=1;return;}
+        if(op==6&&(e&J_START)){freeze=0;transport();dirty=1;return;}
+        proarg=freeze;run(12,op+24);
+        if(!largeXY){
+            if(op==7){source=headVU=0;memset(samples,0,16);memset(held,0,4);stereo(0);}
+            else if(op==6&&wave_plot[13]==1&&!e)stereo(1);
+        }
+        return;
+    }
     if(op==6){
         if(largeXY&&(e&J_B)){largeXY=freeze=0;dirty=b_used=1;return;}
         if(!largeXY&&(e&J_A)){freeze=0;largeXY=dirty=1;return;}
@@ -306,7 +326,10 @@ static void monitor_view(uint8_t op){
         if(e&J_START){freeze=0;transport();return;}
         if(e&15){
             if(e&(J_LEFT|J_RIGHT))source=(source+(e&J_LEFT?4:1))%5;
-            else {largeXY=0;modeXY^=1;}
+            else {
+                largeXY=0;modeXY=(modeXY+(e&J_DOWN?2:1))%3;
+                if(modeXY==2){memset(wave_plot,0,16);wave_plot[12]=3;}
+            }
             freeze=0;dirty=1;return;
         }
         if((e&J_A)&&playing&&!dirty){

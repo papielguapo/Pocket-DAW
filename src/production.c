@@ -331,5 +331,17 @@ uint8_t production(uint8_t op){
     if(op==54||op==55)return adjacent(edit_order,13,tool_choice,op-54);
 
     if(op==60||op==61){instrument_list(op==61);return 1;}
+    if(op>=62&&op<=70){
+        uint8_t y;
+        if(op==70){
+            for(y=3;y<=15;y++)attributes[20*y+19]=1;
+        }else{
+            static const uint8_t grip[]={3,5,6,8,9,11,12,14};
+            run(11,18);
+            for(y=3;y<=15;y++)tile(19,y,UI_RAIL_CELL(y,3,15));
+            y=grip[op-62];UI_GRIP(y);
+        }
+        return 1;
+    }
     return 0;
 }

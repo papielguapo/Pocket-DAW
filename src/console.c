@@ -300,7 +300,11 @@ static void panel_input(void){
     if(*s>*top+3)*top=*s-3;
     id=menu[*s];
     if(id==AUTO){
-        if(e&J_A){studio=1;tab=9;selected=8;staff=ch;focus=gesture=0;nav=0;}
+        if(e&J_A){
+            // Automation reuses the scope tiles. Force a fresh plot on return,
+            // even while the transport is running.
+            replot=1;studio=1;tab=9;selected=8;staff=ch;focus=gesture=0;nav=0;
+        }
         return;
     }
     if(d){

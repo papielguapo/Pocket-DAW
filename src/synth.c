@@ -309,7 +309,9 @@ static void edit_osc(void){
         silence();if(staff==2&&in->wave==3){notice=4;return;}preview_time=clock_read();trigger(staff,staff<2?37:in->wave==3?1:25);
     }
 }
+#include "pitch_bands.h"
 void synth_bank(uint8_t op){
+    if(op>=30){pitch_bands(op);return;}
     if(op==16){patch_open();return;}
     if(op==14){
         uint8_t w=project.inst[staff].wave;

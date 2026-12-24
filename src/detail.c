@@ -315,7 +315,7 @@ static void chrome(uint8_t color){
     if(nav!=15&&studio&&tab==6&&screen[82]!=0xff&&screen[83]==51){
         run(11,25);PRO_BANK(4);fader(5,MIX->swing,12);fader(8,MIX->human,3);PRO_BANK(3);
     }else if(!studio&&!tools_open&&!sound_dialog&&!confirm_action){
-        if(nav==2&&!field){run(11,25);fader(15,project.bpm-40,200);}
+        if(nav==2&&!field){run(11,25);fader(13,project.bpm-40,200);}
 
         else if(nav==10&&choice==8){run(11,25);fader(4,project.length-1,15);}
 

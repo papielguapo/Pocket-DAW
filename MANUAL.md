@@ -189,6 +189,16 @@ Hold **A** on a PU1 or PU2 note. From **Length**, press **↑** once for **Sound
 
 Try a kick on step 1, a pluck on step 3 and a bass on step 5. The Rack shows **MULTI** when families differ. The Playlist and Mixer shorten it to **MIX**. Multiple presets from one family retain the family name. Each pulse still plays one note at a time. Orange marks percussion, purple bass, green PU1 melodies and blue PU2 melodies. **P** marks the active brush on an empty step and **I** identifies a preset assigned to a note. Loading a project resets the brush and keeps the note assignments.
 
+### Transport
+
+Press **Select**, highlight **1 Channel Rack** in Windows and press **↑**. Use **A** or **↑** to cycle through tempo, mode and pattern. **← →** changes the highlighted value. **↓** returns to Windows and **B** returns to the editor.
+
+### Pitch bands
+
+In Monitor, press **↓** from the stereo scope or **↑** from XY to open **PITCH RTA SIM**. Select one of 12 bands with **← →**. The Hz readout gives the band center. Press **A** to zoom, then **A** to hold or resume the display without stopping playback. **B** restores the compact meters. Press **↑** to return to the scope.
+
+Bars estimate activity from pitched voices using their fundamental frequencies. PCM and noise have separate activity indicators. This view does not measure the output spectrum or harmonics.
+
 ### Stereo scope zoom
 
 | Meters | Full stereo | Full stereo on DMG |

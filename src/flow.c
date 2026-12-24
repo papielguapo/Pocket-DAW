@@ -146,6 +146,21 @@ static void windows(uint8_t op){
             }
             for(i=0;i<20;i++)tile(i,1,128+i);
         }else for(i=0;i<8;i++)tile(1+((5*i)>>1),1,17+i);
+    }else if(nav==2){
+        // Own the entire panel, including the old Playlist clip and hint rows.
+        if(op==10){
+            memset(screen+60,0,260);
+            text(2,5,"TEMPO");text(2,8,"MODE");text(2,11,"PATTERN");
+            memcpy(screen+112,screen+2,6);
+            memcpy(screen+172,screen+9,4);
+            memcpy(screen+232,screen+14,5);
+            tile(0,5+3*field,30);
+            text(0,15,PAD_LR ":ADJUST");
+        }else{
+            memset(attributes+60,0,300);
+            memset(attributes+100+60*field,9,20);
+            memset(attributes+300,8,60);
+        }
     }else if(op==10){
         memset(screen+60,0,300);
         for(i=0;i<8;i++){

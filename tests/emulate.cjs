@@ -3793,6 +3793,26 @@ console.log("PASS demo",n);return;
    press("B");expectText(1,1,"OSC");combo(["select","A"]);check("page",5);
    console.log("PASS instrument scrolling, oscillator, ADSR, modulation and wave drawing");return;
  }
+ if(process.argv.includes("pitchBands")){
+   bar(6);check("nav",16);press("down");press("down");expectText(1,1,"PITCH RTA");expectText(11,1,"125");expectText(0,9,"L");
+   press("start");check("playing",1);
+   const plot=()=>Buffer.from(Array.from({length:12},(_,i)=>read(symbols._wave_plot+i)));
+   let peak=0,best=0,gap=0,last=state("play_step"),skips=0;
+   for(let i=0;i<240;i++){
+     frames(1);gap++;
+     const next=state("play_step");
+     if(next!==last){if(next!==((last+1)%16))skips++;last=next;peak=Math.max(gap,peak);gap=0;}
+     if(i%6===0){const power=plot().reduce((a,b)=>a+b,0);if(power>best){best=power;capture("pitchBands");}}
+   }
+   console.log({peak,best,skips});assert(best>0);assert(peak<=12);assert.equal(skips,0);
+   snap("pitchMini");press("A");expectText(10,12,"125");frames(40);snap("pitchFull");press("A");const held=plot(),flags=()=>text(5,14,13),savedFlags=flags();
+   expectText(11,1,"HOLD");frames(50);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);
+   for(const hz of ["200","315","500","800","1250","2000","3150","5000","32","50","80","125"]){
+      press("right");expectText(10,12,hz);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);
+   }
+   press("A");press("B");check("nav",16);expectText(0,9,"L");press("up");expectText(0,3,"L");press("up");expectText(3,3,"L");press("start");
+   console.log("PASS pitch bands, hold, playback and return");return;
+ }
  if(process.argv.includes("monitor")){
    press("select");press("up");check("nav",2);press("down");go("down",3);check("icon",3);expectText(4,7,"PLAYLIST");press("down");expectText(4,8,"MIXER");press("up");check("icon",3);go("down",4);check("icon",7);snap("windowList");press("A");check("nav",12);press("B");check("nav",1);press("left");check("icon",6);snap("monitorBar");press("A");
    check("nav",16);expectText(1,1,"SCOPE");expectText(10,1,"MIX");snap("monitorOff");
@@ -3846,6 +3866,49 @@ console.log("PASS demo",n);return;
    let prev=position();press("down");assert.notEqual(position(),prev);press("up");assert.equal(position(),prev);
    press("B");check("playing",1);check("nav",1);press("B");press("start");bar(6);press("B");check("nav",1);press("B");check("nav",0);
    console.log("PASS monitor cycling, hold, transport, meters and fader steps");return;
+ }
+ if(process.argv[3]==="automationReturn"){
+   const ch=Number(process.argv[4]);
+   press("down");press("A");press("A");finishSetup();go("down",ch);bar(4);check("strip",ch+1);
+   hold();check("mixpage",1);
+   for(let j=0;j<12&&read(symbols._scope_cursor+ch)!==[8,8,8,3][ch];j++)press("down");
+   expectText(3,15,"AUTOMATION");
+   const upper=()=>{const p=M._get_frame_buffer_ptr(e);return Buffer.from(M.HEAPU8.subarray(p+640*24,p+640*72));};
+   frames(20);const before=upper();
+   for(const playing of [0,1]){
+     if(playing)press("start");
+     for(let i=0;i<2;i++){
+       press("A");check("studio",1);check("tab",9);
+       if(i)press("right");frames(15);press("B");frames(20);
+       check("nav",6);check("mixpage",1);check("playing",playing);
+       expectText(3,15,"AUTOMATION");snap("automationBack"+ch+"play"+playing);
+       assert(upper().equals(before),"Mixer scope changed after automation");
+     }
+   }
+   console.log("PASS mixer scope restored stopped and playing",ch);return;
+ }
+ if(process.argv[3]==="transportPanel"){
+   press("A");bar(3);check("page",2);press("select");check("nav",1);
+   while(state("icon"))press("up");
+   press("up");check("nav",2);
+   for(let i=0;i<3;i++){
+     frames(12);check("field",i);snap("transport"+i);
+     for(const row of [4,6,7,9,10,12,14])for(let x=0;x<20;x++)assert.equal(read(0x9800+32*row+x),0);
+     press("up");
+   }
+   press("down");check("nav",1);press("B");check("page",2);snap("playlistRestored");console.log("PASS transport from Windows");return;
+ }
+ if(process.argv[3]==="settingsRail"){
+   press("A");bar(7);check("nav",12);
+   for(const [i,y] of [3,5,6,8,9,11,12,14].entries()){
+     check("choice",[0,1,2,4,5,6,3,7][i]);
+     frames(12);readable();
+     for(let r=3;r<=15;r++)assert.equal(read(0x9800+r*32+19),r===y?246:r===y+1?247:r===3?248:r===15?249:245);
+     if([0,2,7].includes(i))snap("prefsRail"+i);
+     press("down");
+   }
+   check("choice",0);press("up");check("choice",7);press("A");press("B");check("nav",12);
+   snap("prefsBack");console.log("PASS settings rail");return;
  }
  if(process.argv.includes("scope")){
    press("A");go("down",2);bar(4);check("nav",6);check("strip",3);

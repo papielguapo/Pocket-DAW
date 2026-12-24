@@ -172,6 +172,13 @@ rapidDrum rack
 rapidDrum piano
 menuOrder
 scopeMenus
+transportPanel
+settingsRail
+automationReturn 0
+automationReturn 1
+automationReturn 2
+automationReturn 3
+monitor pitchBands
 rackActions
 rackWindows
 rowQuick

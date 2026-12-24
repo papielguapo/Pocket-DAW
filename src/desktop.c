@@ -451,7 +451,7 @@ static void header(uint8_t color){
     if(!color){
         memset(screen+20,0,40);
         run(18,8);
-        text(0,2,nav==1?"WINDOWS":nav==2?"A:NEXT " PAD_LR ":ADJUST":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
+        text(0,2,nav==1?"WINDOWS":nav==2?"TRANSPORT":page==7?"DRUMS":page==2?"PLAYLIST":page==1?"PIANO":"CHANNEL RACK");
         if(page==1&&!nav&&drum_piano){
             static const char * const perc[]={"CLOSED HAT","SNARE","CLAP","CRASH"};
             memset(screen+40,0,20);
@@ -476,7 +476,7 @@ static void header(uint8_t color){
                 text(13,2,"STEP");number(18,2,cursor+1);
             }
         }
-        if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?PAD_UP ":TEMPO MODE PAT":field==2&&media38==1?(playing?"STOP TO CHANGE BANK":PAD_LR ":PAT 01-16"):PAD_UP ":NEXT " PAD_DOWN ":ICONS");text(0,17,"A:OK B:BACK");}
+        if(nav==1||nav==2){memset(screen+320,0,40);text(0,16,nav==1?PAD_UP ":TEMPO MODE PAT":field==2&&media38==1?(playing?"STOP TO CHANGE BANK":PAD_LR ":PAT 01-16"):PAD_UP ":NEXT " PAD_DOWN ":ICONS");text(0,17,"A:NEXT B:BACK");}
     }else{
         memset(attributes+20,8,20);
         run(18,9);
@@ -524,7 +524,7 @@ static void popup(uint8_t c){
 
         if(nav==12){
             memset(screen+40,0,20);text(1,2,"SETTINGS");text(11,2,"SEL:RAM");
-            text(19,choice==7?3:15,choice==7?PAD_UP:PAD_DOWN);
+            run(32,62+pref_pos[choice]);
             text(1,16,choice==7?PAD_UD ":ROW   A:ABOUT":choice<3?PAD_UD ":ROW   A:TOGGLE":PAD_UD ":ROW    " PAD_LR ":SET");
             if(choice==4)run(34,21);else text(1,17,"START:PLAY  B:BACK");
         }else{
@@ -534,7 +534,7 @@ static void popup(uint8_t c){
         
     }else{
         memset(attributes+60,0,300);memset(attributes+60,8,20);
-        if(nav==12){memset(attributes+40,8,20);memset(attributes+60,0,20);for(i=choice==7;i<7;i++){y=3+2*(i-(choice==7));memset(attributes+20*y+(i==0||i==2||i==5?15:10),3,i==0||i==2||i==5?3:8);}}
+        if(nav==12){run(32,70);memset(attributes+40,8,20);memset(attributes+60,0,20);for(i=choice==7;i<7;i++){y=3+2*(i-(choice==7));memset(attributes+20*y+(i==0||i==2||i==5?15:10),3,i==0||i==2||i==5?3:8);}}
         if(nav==4)memset(attributes+302,2,16);
         y=nav==12?3+2*(choice==7?6:pref_pos[choice]):n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
         memset(attributes+320,8,40);
@@ -627,7 +627,7 @@ void desktop(uint8_t op){
     if(page==9&&!nav){header(op==2);run(17,12+op);return;}
     if(nav||page==0||page==1||page==2||page==7)header(op==2);
     if(nav==5&&choice>=16){run(31,((choice&128)?41:51)+op);return;}
-    if(nav==1){run(18,9+op);return;}
+    if(nav==1||nav==2){run(18,9+op);return;}
     if(op==2&&page==1&&!nav&&(drum_piano||track>=2)&&
        !(drum_piano&&playing&&!selecting&&!phrase_place))run(18,15);
     if(nav>=3){

@@ -167,13 +167,26 @@ static void mix_step(const uint8_t *src){
     uint8_t kit_human=0,human;
     PRO_BANK(4);
     speed=MIX->motionClock>>6;mod_enabled=0;human=MIX->human;
+    memcpy(mods,MIX->mod,sizeof(mods));
     for(i=0;i<3;i++){
-        cache_mod(i);
         mod_enabled|=(mods[i][0]&247)|(mods[i][1]&240)|(mods[i][2]&3);
     }
     drive=MIX->drive;glide=MIX->glide;decay=MIX->decay;swing=MIX->swing;
     step_limit=live==1?7680:15360+((play_step&1)?-320:320)*swing;
     for(i=0;i<13;i++){
+        // A flat kit shares one velocity column and one automation value.
+        // Consume its plain rows in order. Fall through at the first override
+        // so probability, pan locks, mute and the RNG keep their exact order.
+        if(i==4&&kit_cached&&!b&&!kit_human&&!human&&!solo&&master>=15&&project.inst[3].volume){
+            const uint8_t *col=velocity+64;
+            while(i<13&&!(MIX->mute[i]&3)&&(MIX->level[i]&15)==15&&(!*col||*col==16)){
+                pan[i]=MIX->pan[i]&3;
+                levels[i]=project.inst[3].volume;
+                seed=seed*65+17;
+                ++i;col+=16;
+            }
+            if(i==13)break;
+        }
         pan[i]=MIX->pan[i]&3;
         if(MIX->mute[i]&3){levels[i]=0;continue;}
         if(i>=4){

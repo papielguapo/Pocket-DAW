@@ -193,11 +193,19 @@ Try a kick on step 1, a pluck on step 3 and a bass on step 5. The Rack shows **M
 
 Press **Select**, highlight **1 Channel Rack** in Windows and press **↑**. Use **A** or **↑** to cycle through tempo, mode and pattern. **← →** changes the highlighted value. **↓** returns to Windows and **B** returns to the editor.
 
+### Add a drum from the library
+
+In the Drum Rack, choose **+ ADD → Sample Library**. Use the D-pad to pick a group and **A** to browse it. Tap **A** on a sample to load it. **B** returns to the group grid and then to Add Drum. The 808s group routes to Bass and Startup previews the startup sound.
+
+### Worm Scope
+
+Enter **↑ ↑ ↓ ↓ ← ← → →** to open four animated, modeled traces for PU1, PU2, WAV and NOI. **Start** toggles the transport. **A** or **B** closes the view without stopping playback. As with the Pocket Worm shortcut, the directions can move the cursor in the underlying editor.
+
 ### Pitch bands
 
 In Monitor, press **↓** from the stereo scope or **↑** from XY to open **PITCH RTA SIM**. Select one of 12 bands with **← →**. The Hz readout gives the band center. Press **A** to zoom, then **A** to hold or resume the display without stopping playback. **B** restores the compact meters. Press **↑** to return to the scope.
 
-Bars estimate pulse, WAV and tuned 808 activity from note pitch. Other PCM uses short blocks of sample data and NOISE uses a broad approximation based on its clock setting. Separate PCM and NOI meters show activity in both views. This view does not measure the output spectrum or harmonics.
+Bars estimate pulse, WAV and tuned 808 activity from note pitch. Other PCM uses short blocks of sample data and NOISE uses a broad approximation based on its clock setting. The compact scale marks 32, 125, 800 and 5000 Hz. Zoom in for separate PCM and NOI meters. This view does not measure the output spectrum or harmonics.
 
 ### Stereo scope zoom
 

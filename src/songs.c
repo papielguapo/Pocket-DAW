@@ -578,7 +578,7 @@ static uint8_t change_engine(void){
     mark_changed();return d;
 }
 static void row_options(uint8_t op){
-    static const char * const items[]={"WAV SAMPLES","NOISE SYNTH","ENGINE/EDIT","CHANGE SOUND","MOVE UP","MOVE DOWN"};
+    static const char * const items[]={"SAMPLE LIBRARY","NOISE SYNTH","ENGINE/EDIT","CHANGE SOUND","MOVE UP","MOVE DOWN"};
     uint8_t k=track==3?6+rack_row:rack_row,e=proedges,i,b=choice<11?9:11,n=b==9?2:4;
     int8_t delta=e&(J_DOWN|J_RIGHT)?1:e&(J_UP|J_LEFT)?-1:0;
     if(op==22){
@@ -587,6 +587,7 @@ static void row_options(uint8_t op){
         if(e&J_B){b_used=1;nav=choice=0;return;}
         if(delta)choice=b+(choice-b+n+delta)%n;
         if(!(e&J_A))return;
+        if(choice==9){nav=7;run(17,21);return;}
         if(choice==11){nav=28;choice=EX[0x1f3e]=0;return;}
         if(choice>=13){
             uint8_t list[9],count=rack_list(list),j;
@@ -597,7 +598,7 @@ static void row_options(uint8_t op){
             nav=choice=0;return;
         }
         nav=7;
-        if(choice==12)run(14,3);else run(17,choice==9?18:19);
+        if(choice==12)run(14,3);else run(17,19);
         choice=0;return;
     }
     if(op==24){
@@ -612,7 +613,7 @@ static void row_options(uint8_t op){
     memset(screen+40,0,320);text(1,2,b==9?"ADD DRUM":"DRUM CHANNEL");
     for(i=0;i<n;i++)text(3,4+2*i,items[b-9+i]);
     tile(1,4+2*(choice-b),30);
-    if(b==9){text(2,9,"WAV: SAMPLES");text(2,11,"NOISE: GB SYNTH");}
+    if(b==9){text(1,10,"LIBRARY : SAMPLES");text(1,12,"NOISE   : GB SYNTH");}
     else{text(15,4,is_noise(k)?"NOI":"WAV");text(0,15,k==4?"KICK:FIXED":"B+" PAD_UD ":QUICK MOVE");}
     text(0,16,PAD_UD ":CHOOSE A:OK");text(0,17,"B:BACK START:PLAY");
 }

@@ -11,7 +11,8 @@ static const char * const fx_labels[]={"DRUM  HAT ROLL","BASS  808 SLIDE","ALL  
 uint8_t nav,icon,cmd,field,choice,zone,master,solo,strip,mixpage,options,propmode,barbase,baridx;
 uint8_t launch_grid;
 static uint8_t memory_view;
-static uint8_t secret,guard;
+uint8_t secret;
+static uint8_t guard;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait;
 
 static const char * const home[]={"CONTINUE","NEW SONG","OPEN SONG","TEMPLATES","SETTINGS"};
@@ -256,10 +257,12 @@ static void menus(void){
     }
 }
 static uint8_t worm_code(uint8_t e){
-    static const uint8_t code[]={J_UP,J_UP,J_DOWN,J_DOWN,J_LEFT,J_RIGHT,J_LEFT,J_RIGHT};
+    static const uint8_t code[]={J_UP,J_UP,J_DOWN,J_DOWN,J_LEFT,J_RIGHT,J_LEFT,J_RIGHT,J_RIGHT,J_RIGHT};
     if(!e)return 0;
+    if(secret==5&&e==J_LEFT){secret=8;return 0;}
     if(e==code[secret]){
         if(++secret==8){secret=0;return 1;}
+        if(secret==10)return 1;
     }else secret=e==J_UP?(secret==2?2:1):0;
     return 0;
 }

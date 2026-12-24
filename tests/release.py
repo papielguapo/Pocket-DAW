@@ -125,6 +125,7 @@ slideLane shortDest
 auditGuides
 shortcutPages
 wormShortcut
+wormScope monitor
 helpPanel
 drumPolish
 barPolish
@@ -194,6 +195,7 @@ noiseLabels
 customRow
 deleteRow
 rowEdit
+quickAdd
 myTemplates
 designerLive env 0
 designerLive env 1

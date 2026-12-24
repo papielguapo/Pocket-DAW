@@ -33,7 +33,7 @@ static void library_grid(uint8_t op){
     uint8_t i,x,y,e=proedges;
     if(!op){
         if(!e)return;dirty=1;
-        if(e&J_B){waiting=0;b_used=1;return;}
+        if(e&J_B){waiting=0;b_used=1;if(rack_plus&&choice==9)nav=17;return;}
         if(e&J_UP)field=(field+8)%10;
         if(e&J_DOWN)field=(field+2)%10;
         if(e&(J_LEFT|J_RIGHT))field^=1;
@@ -183,7 +183,7 @@ static void browser_input(void){
         return;
     }
     if(waiting==3){library_grid(0);return;}
-    if(e&J_B){nav=waiting=0;b_used=dirty=1;return;}
+    if(e&J_B){if(rack_plus&&choice==9){waiting=3;field=folder();}else nav=waiting=0;b_used=dirty=1;return;}
     if((e&J_START)&&(k&J_A)&&!playing){waiting=2;browser_status=6;apply(1);dirty=1;return;}
     if(!waiting&&(e&J_SELECT)&&cat>=3){field=folder();waiting=3;dirty=1;return;}
     if(waiting>=5||(waiting==1&&!(k&J_A))){
@@ -537,6 +537,7 @@ void library_bank(uint8_t op){
         else{if(cat>=3)waiting=3;proedges=J_SELECT;prokeys=0;browser_input();}
         return;
     }
+    if(op==21){waiting=3;browser_status=index=0;shown_cat=255;cat=7;field=1;return;}
     if(op==18||op==19){
         waiting=browser_status=0;shown_cat=255;cat=op==19?9:4;index=0;
         if(!rack_plus){

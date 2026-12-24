@@ -34,6 +34,9 @@ module.exports = function prepare(root, rom, symbols, decode) {
     pos:i%3===0?0:3, step:[128,242,256,304,512,1024,65,161][i>>1&7],
     frac:(i*17)&255, size:[5,27,73,137][i>>4], rev:i&1
   }));
+  // Check either side of the forward block shortcut, including odd nibbles.
+  for(const step of [1023,1024])for(const size of [66,67])
+    cases.push({pos:3,step,frac:255,size,rev:0});
   const src=Array.from({length:160},(_,i)=>(i*31+73)%256);
   const lut=Array.from({length:16},(_,i)=>i===8?8:Math.min(15,Math.round((i+1)*.86)));
   let pc=0x150;
@@ -67,6 +70,6 @@ module.exports = function prepare(root, rom, symbols, decode) {
       };
       assert.equal(read(0xc800+i*16+x),sample(0)*16+sample(1),"decode "+i+" byte "+x);
     }
-    console.log("PASS 1024 PCM decode bytes, reverse, short tails and fractional strides");
+    console.log("PASS "+cases.length*16+" PCM decode bytes, reverse, short tails and fractional strides");
   };
 };

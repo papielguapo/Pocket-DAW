@@ -48,8 +48,8 @@ static void pitch_bands(uint8_t op){
     if(!zoom&&op==32){
         memset(attributes+20,0,340);memset(attributes+20,8,20);
         memset(attributes+31,11,8);memset(attributes+40,2,100);
-        for(i=2;i<8;i++)attributes[20*i+4+sel]=1;
-        memset(attributes+160,5,10);memset(attributes+170,4,10);
+        for(i=2;i<7;i++)attributes[20*i+4+sel]=1;
+
         memset(attributes+180,2,20);memset(attributes+240,2,20);
         memset(attributes+320,8,40);return;
     }
@@ -72,7 +72,7 @@ static void pitch_bands(uint8_t op){
         memset(screen+20,0,340);text(1,1,"PITCH RTA");text(16,1,"SIM");
         if(!zoom){
             text(11,1,hz[sel]);text(16,1,"HZ ");
-            text(1,7,"32");text(17,7,"5K");text(4+sel,7,PAD_UP);
+            text(3,7,"32");text(6,7,"125");text(10,7,"800");text(15,7,"5K");
             for(y=9;y<=12;y+=3){
                 text(0,y,y==9?"L":"R");text(2,y+1,"PK");text(9,y+1,"RMS");text(18,y+1,"DB");
             }
@@ -120,7 +120,8 @@ static void pitch_bands(uint8_t op){
         }
         if(op==30)set_bkg_tiles(4,y,12,1,screen+20*y+4);
     }
-    y=zoom?14:8;
+    if(!zoom)return;
+    y=14;
     if(op==31){text(0,y,"PCM");text(10,y,"NOI");}
     for(i=0;i<2;i++){
         x=4+10*i;

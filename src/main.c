@@ -196,6 +196,51 @@ static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
         ld a,(hl+)
         ld e,a
         ld d,(hl)
+        ; Reuse the consumed position argument as a local mode byte.
+        ; At stride < 1024 the last pair reads at most 61 bytes ahead.
+        ldhl sp,#10
+        ld (hl),#0
+        ldhl sp,#15
+        ld a,(hl)
+        or a,a
+        jr nz,00801$
+        dec hl
+        dec hl
+        ld a,(hl)
+        cp a,#4
+        jr nc,00801$
+        ldhl sp,#8
+        ld a,(hl+)
+        sub a,e
+        ld a,(hl)
+        sbc a,d
+        jr c,00801$
+        jr nz,00821$
+        ldhl sp,#8
+        ld a,(hl)
+        sub a,e
+        cp a,#64
+        jr c,00801$
+00821$:
+        ldhl sp,#10
+        inc (hl)
+        ldhl sp,#2
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+        add hl,de
+        ld d,h
+        ld e,l
+00822$:
+        push bc
+        ldhl sp,#16
+        bit 7,(hl)
+        ld a,(de)
+        jp z,00807$
+        ld b,a
+        inc de
+        ld a,(de)
+        jp 00806$
 00801$:
         ldhl sp,#8
         ld a,e
@@ -320,8 +365,11 @@ static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
         ld a,c
         sub a,(hl)
         cp a,#16
-        jp nz,00801$
-        ret
+        ret z
+        ldhl sp,#10
+        bit 0,(hl)
+        jp nz,00822$
+        jp 00801$
     __endasm;
 }
 // Add the four high and low nibbles independently. Each voice is
@@ -1443,15 +1491,17 @@ void main(void) {
         }
         if(linkmode==1||linkmode==3||linkmode==5)run(11,10);
         advance_transport();
-        keys=old_keys;pressed=0;
-        CRITICAL {
-            if(input_read!=input_write){keys=input_keys[input_read];pressed=input_edges[input_read];input_read=(input_read+1)&15;}
-        }
         if(env_active)run(12,1);
         if(playing&&(_cpu==CGB_TYPE||!(ticks&4))&&
            (!timed_view()||last_mod_frame!=(uint8_t)sys_time)){
             last_mod_frame=(uint8_t)sys_time;
             run(10,1);
+        }
+        // Drain after synthesis so an edge received during the tick is
+        // handled before starting a potentially expensive chart refresh.
+        keys=old_keys;pressed=0;
+        CRITICAL {
+            if(input_read!=input_write){keys=input_keys[input_read];pressed=input_edges[input_read];input_read=(input_read+1)&15;}
         }
         prokeys=keys;proedges=pressed;cmd=0;
         run(18,18);if(cmd)continue;

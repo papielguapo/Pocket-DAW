@@ -697,7 +697,41 @@ static void about(uint8_t op){
     }
     if(op==33)set_bkg_tiles(0,8,20,8,screen+160);
 }
+extern uint8_t secret;
+uint8_t worm_show;
+static uint8_t show_back;
+static void float_fruit(uint8_t op){
+    static const uint8_t pos[]={2,5,15,18};
+    static const uint8_t bob[]={0,0,1,2,2,2,1,0};
+    static uint8_t last;
+    uint8_t i,x,y,f=((uint8_t)sys_time>>4)&7;
+    if(!op&&f==last)return;
+    for(i=0;i<4;i++){
+        x=pos[i];y=11+bob[(f+i*2)&7];
+        if(op==2){
+            attributes[220+x]=attributes[240+x]=attributes[260+x]=i+2;
+        }else if(op==1)tile(x,y,166);
+        else{
+            uint8_t old=11+bob[(last+i*2)&7];
+            if(old!=y){set_bkg_tile_xy(x,old,0);set_bkg_tile_xy(x,y,166);}
+        }
+    }
+    if(op!=2)last=f;
+}
 void worm_bank(uint8_t op){
+    if(op==5){
+        worm_show=secret==10;secret=0;
+        if(worm_show){
+            show_back=nav;nav=15;dirty=1;about(30);worm_palette(1);run(30,53);return;
+        }
+    }
+    if(worm_show&&nav==15&&op<=2){
+        if(!op&&(proedges&(J_A|J_B))){
+            worm_show=0;worm_palette(0);nav=show_back;b_used=dirty=1;return;
+        }
+        if(!op&&(proedges&J_START))transport();
+        run(30,50+op);float_fruit(op);return;
+    }
     if(op>=30){about(op);return;}
     if(op>=10){pulse_ui(op);return;}
     if(op==5){

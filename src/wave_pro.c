@@ -379,7 +379,77 @@ static void draw_wave(uint8_t color){
     text(1,16,STATUS==2?"SEL:TAB A:SAVE AS":STATUS==1?"SEL:TAB A:CONFIRM":"SEL:TAB A:APPLY");
     text(1,17,"B:BACK START:PLAY");
 }
+// Four independent miniature traces. Rebuild only one strip per update.
+extern uint8_t pcm_blocks[4][16];
+extern volatile uint8_t pcm_was_active;
+static void worm_scope(uint8_t op){
+    static const uint8_t fruit[]={20,20,24,24,126,126,222,254,254,254,126,126,126,126,36,36};
+    static const uint8_t widths[]={4,8,16,24};
+    static uint8_t line[240],last,channel,t,eye,blink;
+    uint8_t i,x,y,v,k,j,a,m,u,w,now=(uint8_t)sys_time;
+    if(op==53){
+        blink=last=now;channel=t=eye=0;
+        set_bkg_data(166,1,fruit);memset(line,0,240);
+        for(i=0;i<15;i++)line[16*i+8]=line[16*i+9]=255;
+        for(i=0;i<4;i++)set_bkg_data(167+15*i,15,line);
+        return;
+    }
+    if(op==51){
+        eye=0;memset(screen,0,360);text((20-strlen(project.name))/2,0,project.name);
+        text(0,2,"PU1");text(0,4,"PU2");text(0,6,"WAV");text(0,8,"NOI");
+        for(i=0;i<60;i++)tile(4+i%15,2+2*(i/15),167+i);
+        for(i=0;i<32;i++)tile(6+(i&7),11+(i>>3),128+i);
+        text(1,17,"A/B:BACK   START:");tile(18,17,30);return;
+    }
+    if(op==52){
+        memset(attributes,0,360);
+        for(i=0;i<4;i++)memset(attributes+40+40*i,i==2?5:i==3?4:i+2,20);
+        for(i=0;i<4;i++)memset(attributes+226+20*i,6,8);
+
+        memset(attributes+340,8,20);return;
+    }
+    if(last==now)return;
+    last=now;
+    if((uint8_t)(now-blink)>=(eye?10:112)){
+        blink=now;eye^=1;
+        for(j=0;j<2;j++){
+            for(x=0;x<3;x++)tile(11+x,11+j,(eye?160+3*j:133+8*j)+x);
+            set_bkg_tiles(11,11+j,3,1,screen+231+20*j);
+        }
+    }
+    if(!playing&&t>=4)return;
+    t=playing?0:t+1;
+    j=channel;channel=(j+1)&3;
+    v=playing&&(NR52_REG&(1<<j));
+    k=now&31;w=project.inst[2].wave;
+    m=j<2?widths[(j?NR21_REG:NR11_REG)>>6]:0;
+    a=now|1;
+    for(i=0;i<15;i++){
+        uint8_t *d=line+16*i;
+        memset(d,0,16);
+        for(x=128;x;x>>=1){
+            y=4;
+            if(v){
+                if(j<2)y=k<m?1:6;
+                else if(j==3){a=(a>>1)|(((a^(a>>1))&1)<<6);y=1+(a&3)+(a>>6);}
+                else if(pcm_was_active){
+                    u=0;for(uint8_t z=0;z<4;z++)u+=pcm_blocks[z][k>>1]>>4;
+                    y=u<26?7:u>38?0:(39-u)>>1;
+                }else if(w>=9&&w<PU_BASS){
+                    u=w==9?project.user_wave[k>>1]:bass_cycles[w-FIRST_BASS][k>>1];
+                    y=7-((k&1?u&15:u>>4)>>1);
+                }else y=!w?(k<16?k:31-k)>>1:w==2?(k<16?1:6):k>>2;
+            }
+            y<<=1;
+            d[y]|=x;d[y+1]|=x;
+            if(j<2&&v&&(!k||k==m))for(u=4;u<=10;u+=2)d[u]|=x,d[u+1]|=x;
+            k=(k+1)&31;
+        }
+    }
+    set_bkg_data(167+15*j,15,line);
+}
 void wave_pro(uint8_t op){
+    if(op>=50){worm_scope(op);return;}
     if(!op){play_frame(MIX);return;}
     if(op>=8&&op<=14){recipe_io(op);return;}
     if(op==20)init();

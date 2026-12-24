@@ -20,7 +20,8 @@ static void begin(uint8_t ch){
         if(!(p[0]&1)){q->a=q->d=q->r=0;q->s=15;}
         PRO_BANK(3);
         q->top=playing?levels[ch]:project.inst[ch].volume;
-        q->s=(q->top*q->s+7)/15;q->hi=128|(frequencies[osc_note-1]>>8);
+        // Exact rounded 4-bit product without a general division.
+        {uint16_t z=q->top*q->s+7;q->s=(z+1+(z>>4))>>4;}q->hi=128|(frequencies[osc_note-1]>>8);
         q->now=255;q->stage=seq?2:0;q->base=0;q->time=clock_read();if(ch==2)morph_last=0;
         env_active|=1<<ch;
     }
@@ -80,6 +81,17 @@ static void hit_pitch(Envelope *q,uint8_t ch,uint16_t age){
     if(ch){NR23_REG=f;NR24_REG=f>>8;}
     else{NR13_REG=f;NR14_REG=f>>8;}
 }
+// ADSR elapsed is below duration and the result fits in four bits.
+static uint8_t ramp(uint8_t elapsed,uint8_t level,uint8_t duration){
+    uint8_t out=0;
+    uint16_t n,d;
+    if(!level||!elapsed)return 0;
+    n=(uint16_t)elapsed*level;d=(uint16_t)duration<<3;
+    if(n>=d){n-=d;out=8;}d>>=1;
+    if(n>=d){n-=d;out|=4;}d>>=1;
+    if(n>=d){n-=d;out|=2;}
+    return out+(n>=duration);
+}
 static void tick(void){
     uint8_t ch,v;
     uint16_t now=clock_read(),dt;
@@ -91,9 +103,9 @@ static void tick(void){
         if(q->hit&&q->hit<=4&&!(q->stage&1))hit_pitch(q,ch,dt);
         if(q->stage&1){
             if(dt>=q->r){v=0;env_active&=~(1<<ch);}
-            else v=q->base-(dt*q->base)/q->r;
-        }else if(dt<q->a)v=(dt*q->top)/q->a;
-        else if((dt-=q->a)<q->d)v=q->top-(dt*(q->top-q->s))/q->d;
+            else v=q->base-ramp(dt,q->base,q->r);
+        }else if(dt<q->a)v=ramp(dt,q->top,q->a);
+        else if((dt-=q->a)<q->d)v=q->top-ramp(dt,q->top-q->s,q->d);
         else v=q->s;
         // The decay calculation consumes dt. The table clock always starts at note-on.
         if(q->stage==2)v=motion(ch,v,now-q->time);

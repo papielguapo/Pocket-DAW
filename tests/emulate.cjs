@@ -116,7 +116,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const wormKeys=["up","up","down","down","left","right","left","right"];
  if(process.argv.includes("wormTitle")){
    wormKeys.forEach(b=>press(b,5));frames(150);assert.equal(state("nav"),15);
-   press("B");assert.equal(state("nav"),3);console.log("PASS title shortcut");return;
+   for(let i=0;i<3&&state("nav")===15;i++)press("B");assert.equal(state("nav"),3);console.log("PASS title shortcut");return;
  }
  press('start');if(process.env.POCKET_V10==="1"||["banks38","migrated38"].includes(process.argv[3]))for(let f=0;f<400&&audioFrames<5;f++){frames(1);if(read(0xff26)&4)audioFrames++;}assert.equal(state('sound_events'),1);assert(audioFrames>3,'startup wave active');
  frames(90);
@@ -1195,7 +1195,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const add=()=>{M._set_joyp_B(e,1);frames(6);press("down");M._set_joyp_B(e,0);frames(10);};
    add();check("rack_plus",1);snap("quickAdd");press("B");check("rack_plus",0);check("page",7);check("rack_row",4);
    add();press("A");check("nav",17);check("choice",9);
-   console.log("PASS Kick to Add, cancel and engine picker");return;
+   expectText(3,4,"SAMPLE LIBRARY");expectText(3,6,"NOISE SYNTH");expectText(1,10,"LIBRARY : SAMPLES");expectText(1,12,"NOISE   : GB SYNTH");snap("addLibrary");
+   press("A");check("nav",7);expectText(2,1,"SAMPLE LIBRARY");snap("addGroups");
+   press("B");check("nav",17);check("choice",9);
+   press("down");check("choice",10);press("down");check("choice",9);
+   press("A");press("left");go("down",2);press("A");check("nav",7);press("B");expectText(2,1,"SAMPLE LIBRARY");
+   press("A");expectText(3,2,"CLAP");press("A");check("rack_plus",0);check("rack_row",1);press("B");expectText(3,6,"CLAP");
+   console.log("PASS Kick to Add, cancel, library and clap");return;
  }
  if(process.argv.includes("quickRack")){
    const ch=Number(process.argv[4]);
@@ -1738,7 +1744,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const p=projectAddress,hit=(pat,k)=>p+1119+20*pat+2*k;
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");
    press("down");press("A");check("nav",17);check("choice",9);snap("addEngine");
-   press("down");press("A");check("nav",7);press("down");press("A");check("nav",28);
+   press("up");check("choice",10);press("A");check("nav",7);press("down");press("A");check("nav",28);
    expectText(14,8,"NOI");press("down");press("right");const env=read(0xa500);
    press("B");press("B");check("nav",0);check("track",3);check("rack_row",0);
    press("right");press("A");assert.equal(read(hit(0,6)),2);write(hit(7,6),4);write(0xa061,90);
@@ -2804,6 +2810,31 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",1);press("B");check("nav",0);
    console.log("PASS shortcut audit",titles.size,"topics",screens,"pages");return;
  }
+ if(process.argv.includes("wormScope")){
+   const keys=["up","up","down","down","left","left","right","right"];
+   for(const exit of ["A","B"]){
+     keys.forEach(b=>press(b,dmg?12:6));frames(28);check("nav",15);const song=String.fromCharCode(...Array.from({length:12},(_,i)=>read(projectAddress+1107+i))).split("\0")[0];
+     assert(song.length);expectText((20-song.length)>>1,0,song);
+     if(!state("playing"))press("start");
+     let shut=false,open=false,fruit=[2,5,15,18].map(()=>new Set()),steps=new Set(),last=state("play_step");
+     for(let i=0;i<320;i++){
+       frames(1);
+       const e=read(0x9800+11*32+11);if(e===160)shut=true;if(e===133)open=true;
+       [2,5,15,18].forEach((x,id)=>{
+         for(let r=11;r<=13;r++)if(read(0x9800+32*r+x)===166){
+            fruit[id].add(r);if(!dmg)assert.equal(read(symbols._attributes+20*r+x),2+id);
+         }
+       });
+       const step=state("play_step");
+       if(last!==step)assert.equal(step,(last+1)%16,"scope skipped a step");
+       last=step;steps.add(step);
+       if(i===90)capture("wormScope");
+     }
+     assert(shut&&open&&fruit.every(f=>f.size===3)&&steps.size===16,JSON.stringify([shut,open,fruit.map(f=>f.size),steps.size]));
+     press(exit);assert.notEqual(state("nav"),15);check("playing",1);
+   }
+   console.log("PASS worm scope exits and animation");return;
+ }
  if(process.argv.includes("wormShortcut")){
    press("A");press("select");press("select");check("nav",29);
    for(let i=0;i<33&&text(1,2,11)!=="POCKET WORM";i++)press("left");
@@ -3585,10 +3616,10 @@ console.log("PASS demo",n);return;
    press("down");press("right");press("down");press("left");expectText(14,15," 50%");press("A");
    assert.equal(read(symbols._trim_start+ch),1);assert.equal(read(symbols._gate_shift+ch),1);
    verifyWave(1,true,1,1);snap("trimFx"+ch);
-   if(drums){press("down");press("right");press("A");assert.equal(read(symbols._cut_id),1);snap("cutBy");
-     go("down",3);expectText(3,15,"FADE IN");press("right");press("A");assert.equal(state("drum_fades"),1);
+   if(drums){press("down");expectText(3,15,"FADE IN");press("right");press("A");assert.equal(state("drum_fades"),1);
      press("down");expectText(3,15,"FADE OUT");press("right");press("A");assert.equal(state("drum_fades"),3);
      snap("drumFades");press("left");press("up");press("left");press("A");assert.equal(state("drum_fades"),0);
+     go("down",2);expectText(3,15,"CUT BY");press("right");press("A");assert.equal(read(symbols._cut_id),1);snap("cutBy");
    }
    press("B");check("nav",5);press("B");
    if(!drums){press("A");press("A");check("page",1);press("A");}
@@ -3838,7 +3869,12 @@ console.log("PASS demo",n);return;
        }
      }
    };
-   cleanBands(2,7);snap("pitchMini");press("A");expectText(10,12,"125");frames(40);snap("pitchFull");press("A");expectText(11,1,"HOLD");frames(12);cleanBands(3,11);const held=plot(),flags=()=>[14,15].map(i=>read(symbols._wave_plot+i)).join(","),savedFlags=flags();
+   // Inspect the completed graph between uploads, not midway through a row.
+   for(let j=0;j<20&&!read(symbols._wave_plot+13);j++)frames(1);
+   assert(read(symbols._wave_plot+13)>0);cleanBands(2,7);
+   expectText(3,7,"32 125 800  5K");
+   for(let x=0;x<20;x++)assert.equal(read(0x9800+8*32+x),0);
+   snap("pitchMini");press("A");expectText(0,14,"PCM");expectText(10,14,"NOI");expectText(10,12,"125");frames(40);snap("pitchFull");press("A");expectText(11,1,"HOLD");frames(12);cleanBands(3,11);const held=plot(),flags=()=>[14,15].map(i=>read(symbols._wave_plot+i)).join(","),savedFlags=flags();
    expectText(11,1,"HOLD");frames(50);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);
    for(const hz of ["200","315","500","800","1250","2000","3150","5000","32","50","80","125"]){
       press("right");expectText(10,12,hz);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);

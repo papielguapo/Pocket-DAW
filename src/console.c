@@ -107,12 +107,12 @@ enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY
 static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY","FADE IN","FADE OUT"};
 static const uint8_t limits[]={15,2,7,8,1,1,0,12,12,1,1,3,1,15,15,15,15,1,2,2,5,1,1};
 static const uint8_t bass_menu[]={VOL,PAN,DRIVE,GLIDE,DUCK,FADE,AUTO,DECAY,SAMPLE,MUTE,SOLO};
-static const uint8_t pcm_fx[]={DRIVE,REV,OFFSET,GATE,GLIDE,DECAY,DUCK,FADE,ENV,ATT,REL};
-static const uint8_t drum_fx[]={DRIVE,REV,OFFSET,GATE,CUT,VOL,PAN,FIN,FOUT};
+static const uint8_t pcm_fx[]={DRIVE,REV,OFFSET,GATE,ATT,REL,ENV,DECAY,GLIDE,DUCK,FADE};
+static const uint8_t drum_fx[]={DRIVE,REV,OFFSET,GATE,FIN,FOUT,CUT,VOL,PAN};
 static const uint8_t noi_fx[]={CUT,VOL,PAN,MUTE};
 uint8_t is_noise(uint8_t k);
-static const uint8_t wav_fx[]={DRIVE,DEC,ATT,SUS,REL};
-static const uint8_t pu_fx[]={DUTY,DEC,ATT,SUS,REL};
+static const uint8_t wav_fx[]={DRIVE,ATT,DEC,SUS,REL};
+static const uint8_t pu_fx[]={DUTY,ATT,DEC,SUS,REL};
 static const uint8_t synth_menu[]={VOL,PAN,DUTY,ENV,ATT,DEC,SUS,REL,AUTO,MUTE,SOLO};
 static const uint8_t wave_menu[]={VOL,PAN,ENV,ATT,DEC,SUS,REL,AUTO,MUTE,SOLO};
 static const uint8_t drum_menu[]={VOL,PAN,SAMPLE,MUTE,SOLO,AUTO};
@@ -215,7 +215,7 @@ static void panel_draw(uint8_t color){
     uint8_t shape=project.inst[ch].wave;
     if(!color){
         memset(screen+20,0,340);
-        tile(0,1,2);text(1,1,mixpage==2?(strip==4?"DRUM FX":"BASS FX"):strip==1?"PU1 MIXER":strip==2?"PU2 MIXER":strip==4?"DRUM MIXER":scope_kind?"WAV MIXER":"808 MIXER");
+        tile(0,1,2);text(1,1,mixpage==2?(strip==4?"DRUM FX CH":"BASS FX CH"):strip==1?"PU1 MIXER":strip==2?"PU2 MIXER":strip==4?"DRUM MIXER":scope_kind?"WAV MIXER":"808 MIXER");
         number(13,1,sel+1);tile(15,1,15);number(16,1,total);tile(19,1,5);
         text(1,2,scope_kind<6?kit_name(scope_kind):scope_kind<10?noise[scope_kind-6]:
              strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);

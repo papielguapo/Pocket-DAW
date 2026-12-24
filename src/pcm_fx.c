@@ -163,6 +163,8 @@ static void pcm_controls(uint8_t k){
 }
 #include "produce.h"
 #include "rack_panels.h"
+#define LIST_RENDERER
+#include "menu_order.h"
 void pcm_fx_bank(uint8_t op){
     if(op==144){voice_panel();return;}
     if(op==145){text(0,2,"V");text(1,2,units[(proarg-1)%36]);tile(3,2,0);return;}
@@ -175,11 +177,15 @@ void pcm_fx_bank(uint8_t op){
         return;
     }
     if(op==142){air_tick();return;}
-    if(op==140||op==141){instrument_list(op==141);return;}
+
     if(op>=133&&op<=135){noise_panel(op-133);return;}
     if(op==131||op==132){bass_control(op==131?1:-1);return;}
 
-    if(op>=128){produce(op-128);return;}
+    if(op>=128){
+    if(op==140||op==141){edit_list(op==141);return;}
+    if(op==146||op==147){song_list(op==147);return;}
+        produce(op-128);return;
+    }
     if(op==120){clip_view();return;}
     if(op>=32)load_native(op-32);
     else {

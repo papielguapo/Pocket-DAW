@@ -110,6 +110,11 @@ static uint8_t *scratch(void){return EX+0x1ea0;}
 #define lead C[10]
 #define base C[11]
 #define selectedRow C[12]
+static const uint8_t create_order[]={0,1,2,3,16,5,4,14,15,6,17,18,7,8,12,13,9,10,11};
+static uint8_t create_pos(void){
+    uint8_t i;for(i=0;i<19;i++)if(create_order[i]==choice)return i;
+    return 0;
+}
 static const char * const items[]={"PLUGG TRAP","CHORD STAMP","STRUM","VARIATION","STEP FX","GROOVE","SOUND LAB","SONG FORM","LIVE SET","GUIDE","THEME","CREDITS","UNDO","REDO","DRUM KITS","INSTRUMENTS","RIFF MACHINE","WAVE SYNTH","MOD TABLE"};
 static const char * const fxnames[]={"ECHO","REVERSE","REPEAT","HALF TIME","STUTTER","CUT","AUTO PAN","FADE IN","FADE OUT","PUMP","REORDER","PITCH FALL"};
 static const char * const styles[]={"PLUGG","TRAP","DRILL","JERSEY","REGGAETON","BOOM BAP"};
@@ -311,8 +316,8 @@ static void input(void){
     if(e&J_B){if(section)section=alert=0;else nav=0;b_used=1;return;}
     if(e&J_START){transport();return;}
     if(!section){
-        if(e&J_SELECT){if(choice<14)choice=14;else run(32,3);return;}
-        if(dy)choice=wrap(choice,dy,19);
+        if(e&J_SELECT){if(create_pos()<7)choice=14;else run(32,3);return;}
+        if(dy)choice=create_order[wrap(create_pos(),dy,19)];
         if(d)target=wrap(target,d,8);
         if(!(e&J_A))return;
         if(choice>=14){
@@ -358,7 +363,11 @@ static const char * const guide[][4]={
  {"SAVE A SONG","SELECT THEN PROJECT","CHOOSE A FREE SLOT","SAVE SONG WITH A"},
  {"PLAY LIVE","LIVE SET:" PAD_LR " PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
 static void draw(uint8_t color){
-    uint8_t i,first=choice>9?9:0;
+    static const char *const groups[]={"COMPOSE","PATTERN","SOUND","SONG","LIVE","HISTORY","OPTIONS"};
+    static const uint8_t group[]={0,0,0,0,0,1,1,2,2,2,2,2,3,4,5,5,6,6,6};
+    static const uint8_t colors[]={2,5,3,3,2,0,0};
+    uint8_t i,pos=section?0:create_pos(),first=pos>4?pos-4:0;
+    if(first>9)first=9;
     if(section&&choice>=14){run(10,color?23:22);return;}
     if(color){
         if(section&&choice==6){
@@ -373,15 +382,15 @@ static void draw(uint8_t color){
             return;
         }
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,3,20);
-        if(!section)memset(attributes+60+20*(choice-first),9,20);
+        if(!section){for(i=0;i<10;i++)memset(attributes+60+20*i,first+i==pos?9:colors[group[first+i]],20); }
         else{memset(attributes+60,2,100);memset(attributes+180,9,20);memset(attributes+260,1,20);}
         return;
     }
     text(1,0,section?items[choice]:"CREATE");text(16,0,"P");number(17,0,target+1);
     text(1,1,names[channel]);
     if(!section){
-        for(i=0;i<10;i++){text(3,i+3,items[first+i]);tile(18,i+3,30);}
-        text(1,13,choice<14?"SEL:KITS RIFF WAV":"SEL:PRODUCTION");tile(1,3+choice-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
+        for(i=0;i<10;i++){text(3,i+3,items[create_order[first+i]]);tile(18,i+3,30);}
+        text(11,1,groups[group[pos]]);text(1,13,pos<7?"SEL:DRUM KITS":"SEL:PRODUCTION");tile(1,3+pos-first,30);text(1,15,PAD_UD ":CHOOSE " PAD_LR ":PAT");text(1,16,"A:OPEN  B:BACK");
     }else{
         if(!choice){
             text(2,4,"VARIATION");number(15,4,variant+1);text(2,6,"PART");text(12,6,modes[lead]);

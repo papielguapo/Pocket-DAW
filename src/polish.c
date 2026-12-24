@@ -333,10 +333,9 @@ static void tool_panel(void){
     text(1,3,"+----------------+");text(1,15,"+----------------+");for(y=4;y<15;++y){text(1,y,"|");text(18,y,"|");}
 }
 
-static const char * const tool_names[13]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","NAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
 static void draw_tools(void){
-    uint8_t i,n,first=(tool_choice/6)*6,act=tool_choice;tool_panel();
-    for(i=0;i<6;++i){n=first+i;if(n>=13)break;if(n==tool_choice)text(2,4+i*2,">");text(3,4+i*2,tool_names[n]);}
+    uint8_t act=tool_choice;
+    run(22,140);
     text(0,16,"A:CHOOSE B:CANCEL");
     if(page==1){text(0,17,EX[0x1f49]==1?PAD_LR ":ZOOM 08 SEL:BRUSH":PAD_LR ":ZOOM 16 SEL:BRUSH");return;}
     if((act==4&&!phrase_count)||(act==12&&!drums_clipboard))text(0,17,"COPY FIRST");

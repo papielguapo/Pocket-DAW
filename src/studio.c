@@ -505,7 +505,7 @@ static void step_panel(uint8_t color){
             propmode=nav==11?k:track==2&&project.inst[2].wave==3?0:10;
             if(n==13)run(25,8);else run(11,14);plot_step=0;
         }
-        memset(screen+20,0,340);text(1,1,nav==11?drum_piano?"DRUM NOTE":"DRUM STEP":"PIANO NOTE");
+        memset(screen+20,0,340);text(1,1,nav==11?choice<2?"CHANNEL":choice==2?"PIANO ROLL":choice==7?"EDIT TOOLS":"ONE SHOT":"PIANO NOTE");
         number(13,1,choice+1);tile(15,1,15);number(16,1,n);tile(19,1,5);
         text(0,2,"S");number(1,2,cursor+1);
         text(4,2,n==13?"SMP":nav==11?is_noise(k)?"NOISE":"SAMPLE":track==2?"BASS":track?"PU2":"PU1");

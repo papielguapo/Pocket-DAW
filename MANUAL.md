@@ -63,6 +63,20 @@ For example, set PU1 to P03, PU2 to P16, WAV to P12 and NOI to P01. Edit the sou
 
 If ALL does not open, stop transport, disable Link, clear queued scenes and release live effects. Use a fresh or compressed save. Legacy saves only expose eight patterns.
 
+## Editing by scope
+
+Press **A** on a channel in Channel Rack. Read the heading above the list before applying an edit. Orange with a pointer marks the current row. The heading and pointer work on monochrome screens too.
+
+| Heading | What changes |
+|---|---|
+| CHANNEL | The instrument and its mixer or channel effects. **CH** in Bass FX and Drum FX means channel. |
+| NOTE / ONE SHOT | A note lane or a single drum hit. Select the step before changing its velocity, roll or pan. |
+| SELECTION | A copied row or a range of steps in Edit Tools. |
+| PATTERN | Pattern tools, length and effects. Check the destination in One Sound before confirming a replacement. |
+| LIVE | Performance controls. Look for Live FX near the end of Instrument, or Live FX and DJ / Link together in Songs. |
+
+**Create** groups composition, pattern tools, sound design, arrangement, performance, history and options. **Songs** starts with slot, save, open and save as. Rename and setup are grouped below the file actions. Settings is last.
+
 ## Quick Edit and save protection
 
 Hold **SELECT** on a step. Use **Up / Down**, then **A** to open the highlighted control. Tap **SELECT** again to check shortcuts. **B** returns to the previous panel. Hold **A** on a painted note for its full properties.

@@ -67,8 +67,8 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
             EX[0x1f49]=EX[0x1f49]!=1;tools_open=0;dirty=1;return 1;
         }
         if(pressed&J_B){tools_open=0;b_used=1;dirty=1;return 1;}
-        if(pressed&J_UP)tool_choice=(tool_choice+12)%13;
-        if(pressed&J_DOWN)tool_choice=(tool_choice+1)%13;
+        if(pressed&J_UP)tool_choice=run(32,54);
+        if(pressed&J_DOWN)tool_choice=run(32,55);
         if((pressed&J_A)&&!((tool_choice==4&&!phrase_count)||(tool_choice==12&&!drums_clipboard)))run_tool();if(pressed)dirty=1;return 1;
     }
     if(page==6){

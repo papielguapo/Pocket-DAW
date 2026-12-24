@@ -2,51 +2,6 @@
 uint8_t noise_env(uint8_t k);
 uint8_t noise_width(uint8_t k);
 uint8_t noise_code(uint8_t k,uint8_t note);
-static const char * const actions[]={"PIANO ROLL","CHANGE SOUND","OSC / ADSR","EFFECTS","MIXER","VELOCITY","AUTOMATION","GROOVE / SCALE","LIVE FX","EDIT TOOLS","PATTERN BARS","DELETE CHANNEL"};
-static void instrument_list(uint8_t color){
-    uint8_t melodic=proarg==1,drum=page==7||drum_piano;
-    uint8_t alias=melodic&&run(25,240);
-    uint8_t total=melodic?14+alias:proarg?13:12,first=choice>2?choice-2:0,i,y,j,thumb=4+(choice*9+5)/(total-1);
-    if(first>total-6)first=total-6;
-    if(color){
-        memset(attributes+60,0,300);memset(attributes+60,8,20);
-        memset(attributes+73,11,5);memset(attributes+320,8,40);
-        memset(attributes+40,drum||track==3?4:track==2?5:track+2,20);
-        for(y=4;y<15;y++)attributes[20*y+19]=1;
-        for(i=0;i<6;i++){
-            y=4+2*i;
-            if(first+i==choice)memset(attributes+20*y+1,9,17);
-            else attributes[20*y+17]=3;
-        }
-        return;
-    }
-    memset(screen+40,0,320);
-    uint8_t noise=drum&&(track==3||is_noise(drum_piano?drum_kind:rack_row));
-    text(1,2,drum?noise?"DRUM / NOISE":"DRUM / WAV":track==3?"DRUMS":track==2?"BASS":track==1?"MELODY":"HARMONY");
-    if(melodic)text(14,2,!track?"PU1":track==1?"PU2":PU_LOCK?"PU1":alias?"WAV":run(25,216)==36?"SPEECH":"PCM");
-    if(drum){text(14,2,"S");number(15,2,cursor+1);}
-    text(1,3,"INSTRUMENT");number(13,3,choice+1);
-    tile(15,3,15);number(16,3,total);tile(19,3,5);
-    for(y=4;y<=14;y++)tile(19,y,UI_RAIL_CELL(y,4,14));
-    UI_GRIP(thumb);
-    for(i=0;i<6;i++){
-        const char *s;
-        j=first+i;y=4+2*i;s=melodic&&j==total-1?"ONE SOUND":j==(melodic?total-2:total-1)?"PRODUCE FX":alias&&j==10?"RENAME":melodic&&j==6?"SLIDE":actions[j-(melodic&&j>6)-(alias&&j>10)];
-        if(track==3&&!j&&page!=7&&!drum_piano)s="DRUM RACK";
-        if(track==2&&page!=7&&!drum_piano&&j==1)s="BASS SOUND";
-        if(j==1&&track==3&&!drum)s="+ ADD DRUM";
-        if(j==3)s=drum?"DRUM FX":"BEAT FX";
-        if(j==3&&track==2&&melodic)s="BASS FX";
-        if(j==2)s=page==7||drum_piano?"ENGINE/EDIT":track==3?"DRUM ENGINE":track==2?"WAVE / ADSR":s;
-        if(j==choice)tile(1,y,30);
-        text(3,y,s);tile(17,y,30);
-    }
-    text(0,15,choice==(melodic?7:6)?"SEL+A:STEP EDITOR":PAD_UD ":ROW  " PAD_LEFT ":PAGE");
-    text(0,16,"B:BACK    START:PLAY");
-    text(0,17,!choice?(track==3&&!drum?"A:RACK  " PAD_RIGHT ":ADD DRUM":"A:PIANO " PAD_RIGHT ":SOUNDS"):
-              melodic&&choice==1?"A:SOUND " PAD_RIGHT ":ONE SOUND":choice==2?"A:EDIT  " PAD_RIGHT ":LFO":choice==(melodic?7:6)?"A:MENU  " PAD_RIGHT ":CURVE":
-              choice==3?"A:OPEN  " PAD_RIGHT ":PRODUCE FX":proarg==2&&choice==11?"A:CONFIRM DELETE":"A:OPEN  " PAD_RIGHT ":OPEN");
-}
 static void save_noise(uint8_t kind,uint8_t env,uint8_t width){
     if(kind==4){
         PRO_BANK(4);

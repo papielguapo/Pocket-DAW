@@ -156,7 +156,7 @@ static void menus(void){
     if(nav==5){
         n+=has_slide()?2+(run(25,240)!=0):1;
         if(dx>0&&choice==1&&has_slide()){run(31,40);return;}
-        if(dx<0){choice=choice<6?6:choice<12&&n>12?12:0;return;}
+        if(dx<0){choice=run(32,42+3*(n-12));return;}
         if(dx>0&&!choice){browser();return;}
         if(dx>0&&(choice==2||choice==(has_slide()?7:6))){nav=31;run(24,choice==2?20:21);return;}
         if(choice==3&&dx>0){nav=30;field=2;choice=0;return;}
@@ -211,7 +211,9 @@ static void menus(void){
         }
         return;
     }
-    choice=(choice+n+dy)%n;
+    if(nav==5&&dy)choice=run(32,40+3*(n-12)+(dy>0));
+    else if(nav==9&&dy)choice=run(32,52+(dy>0));
+    else choice=(choice+n+dy)%n;
     if(nav==9){
         if(!choice&&dx&&!playing)save_slot=(save_slot+20+dx)%20;
         if(choice==4)bpm(dx);
@@ -503,7 +505,7 @@ uint8_t pattern_used(uint8_t target);
 static void popup(uint8_t c){
     uint8_t i,y,n=counts[nav],start=nav==5||nav==4?4:5;
     const char *s;
-    if(nav==5){proarg=has_slide()?1:removable()?2:0;run(22,140+c);return;}
+    if(nav==5){proarg=has_slide()?1:removable()?2:0;run(32,60+c);return;}
     if(nav==12&&memory_view){if(memory_view==2)run(26,31+c);else run(34,4+c);return;}
     if(!c){
         memset(screen+60,0,300);if(nav!=12){text(2,3,heads[nav]);tile(18,3,5);}

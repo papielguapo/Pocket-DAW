@@ -44,7 +44,7 @@ static void modal(uint8_t c){
     uint8_t y,sel=confirm_action?(confirm_yes?12:10):4+2*(tool_choice%6);
     if(c){
         memset(attributes+20,0,340);memset(attributes+20,8,20);
-        if(confirm_action||tools_open)memset(attributes+20*sel,9,20);
+        if(confirm_action)memset(attributes+20*sel,9,20);else if(tools_open)run(22,141);
         else{memset(attributes+60,3,20);memset(attributes+102+(name_choice/8)*40+2*(name_choice%8),9,2);}
         memset(attributes+320,8,40);return;
     }
@@ -62,7 +62,7 @@ static void modal(uint8_t c){
         }
         text(0,16,"A:CONFIRM B:CANCEL");
     }else{
-        number(14,1,tool_choice+1);text(16,1,"/13");
+        run(22,140);
         text(0,16,"A:CHOOSE B:BACK  ");
     }
 }
@@ -497,7 +497,6 @@ void flow_bank(uint8_t op){
     if(op==15){uint16_t cell;for(cell=80;cell<320;cell++)if(attributes[cell]==4||attributes[cell]==5)attributes[cell]=drum_piano||track==3?4:5;return;}
     if(op>=12){drum_lab(op);return;}
     if(op>=8){windows(op);return;}
-    static const char * const items[]={"SAVE SLOT","SAVE SONG","OPEN SONG","RENAME","SONG SETUP","TEMPLATES","EDIT TOOLS","SETTINGS","LIVE FX","NEW SONG","SAVE AS","DJ / LINK"};
     uint8_t i,sel=nav==9?choice:row==3?2:1;
     if(op>=5){delete_channel(op);return;}
     if(op>=3){modal(op==4);return;}
@@ -531,7 +530,7 @@ void flow_bank(uint8_t op){
                 else memset(attributes+at+1,3,2);
             }
             memset(attributes+280,3,20);memset(attributes+300,8,20);
-        }else memset(attributes+80+20*sel,9,20);
+        }else run(22,147);
         memset(attributes+320,8,40);return;
     }
     memset(screen+20,0,340);
@@ -561,8 +560,7 @@ void flow_bank(uint8_t op){
         text(1,1,"SONGS");text(11,1,song_mode?"SONG":"LOOP");
         text(1,2,project.name);
         if(message==4)text(1,2,"SONG MEMORY FULL");else if(message)text(13,2,message==1?"SAVED":message==2?"LOADED":"ERROR");
-        for(i=0;i<12;i++)text(2,4+i,items[i]);
-        number(16,4,save_slot+1);tile(0,4+sel,30);
+        run(22,146);
         text(1,16,sel==0?PAD_LR ":SLOT A:LIST":sel==4?PAD_LR ":BPM  A:SETUP":"A:OPEN    B:BACK");
         text(1,17,sel==2?"ALL SONGS":sel==0||sel==4?PAD_UD ":CHOOSE B:BACK":PAD_UD ":CHOOSE");
     }

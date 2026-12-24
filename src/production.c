@@ -318,12 +318,18 @@ static void tools(uint8_t op){
     else if(pageId==4)slice_view();
     text(1,17,"B:BACK START:PLAY");
 }
+#include "menu_order.h"
 uint8_t production(uint8_t op){
-    if(op==14)designer_tabs();
-    if(op==15)design_panel();
-    if(op==16)design_edit();
+    if(op==14){designer_tabs();return 0;}
+    if(op==15){design_panel();return 0;}
+    if(op==16){design_edit();return 0;}
     if(op>=10&&op<=12)return records(op);
-    if(op<4)tools(op);
-    if(op==5||op==9)legacy();
+    if(op<4){tools(op);return 0;}
+    if(op==5||op==9){legacy();return 0;}
+    if(op>=40&&op<=51){uint8_t n=12+(op-40)/3;return adjacent(instrument_order(n),n,choice,(op-40)%3);}
+    if(op==52||op==53)return adjacent(song_order,12,choice,op-52);
+    if(op==54||op==55)return adjacent(edit_order,13,tool_choice,op-54);
+
+    if(op==60||op==61){instrument_list(op==61);return 1;}
     return 0;
 }

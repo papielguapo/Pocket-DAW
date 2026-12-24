@@ -534,7 +534,7 @@ static void popup(uint8_t c){
         
     }else{
         memset(attributes+60,0,300);memset(attributes+60,8,20);
-        if(nav==12){memset(attributes+40,8,20);for(i=choice==7;i<7;i++)memset(attributes+60+40*(i-(choice==7)),i<3?3:i<6?5:2,20);}
+        if(nav==12){memset(attributes+40,8,20);memset(attributes+60,0,20);for(i=choice==7;i<7;i++){y=3+2*(i-(choice==7));memset(attributes+20*y+(i==0||i==2||i==5?15:10),3,i==0||i==2||i==5?3:8);}}
         if(nav==4)memset(attributes+302,2,16);
         y=nav==12?3+2*(choice==7?6:pref_pos[choice]):n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
         memset(attributes+320,8,40);

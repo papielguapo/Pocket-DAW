@@ -181,7 +181,9 @@ static void quick_edit(uint8_t open){
         run(15,7);return;
     }
     memset(screen,0,360);memset(attributes,0,360);
-    memset(attributes,8,20);memset(attributes+40,drum?4:track==2?5:track+2,20);
+    memset(attributes,8,20);
+    memset(attributes+14,drum?9:track==2?13:10+track,5);
+    memset(attributes+52,3,7);
     text(1,0,"QUICK EDIT");
     text(14,0,drum?"DRUMS":track==2?"BASS":track==1?"PU2":"PU1");
     if(has){
@@ -198,11 +200,13 @@ static void quick_edit(uint8_t open){
         i==Q_BRUSH||i==Q_PAINT?"BRUSH":"PATTERN");
     text(12,2,"P");number(13,2,p+1+8*bank38);text(16,2,"S");number(17,2,cursor+1);
     for(i=0;i<n;i++){
-        uint8_t y=n==10?4+i:n<=5?4+2*i:i+4+(i>=4),a=items[i];
+        uint8_t y=n==10?4+i:n<=5?4+2*i:i+4+(i>=(items[0]==Q_RENAME&&has?5:4)),a=items[i];
         if(i==h[2]){tile(1,y,30);memset(attributes+20*y,9,20);}
-        if(i!=h[2])memset(attributes+20*y+3,a<=Q_DRUMPITCH||a==Q_SOUND?4:a==Q_ZOOM?0:a==Q_LAB||a==Q_ROW||a==Q_RENAME?3:5,12);
         text(3,y,names[a]);
-        if(i!=h[2]&&a!=Q_LANES)memset(attributes+20*y+15,3,4);
+        if(i!=h[2]){
+            if(a<=Q_DRUMPITCH||a==Q_BRUSH)memset(attributes+20*y+15,3,4);
+            if(a==Q_ZOOM)memset(attributes+20*y+11,3,2);
+        }
         if(a==Q_ZOOM){
             text(8,y,EX[0x1f49]==1?"TO 16":"TO 08");
             if(playing)text(14,y,"PAUSE");

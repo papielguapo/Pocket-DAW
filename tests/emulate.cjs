@@ -2984,6 +2984,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  }
  if(process.argv.includes("quickEdit")){
    const open=()=>{press("select",65);expectText(0,15,"SEL:ALL SHORTCUTS");};
+   const ink=(x,y,palette)=>{
+     if(!dmg)assert.equal(read(symbols._attributes+y*20+x),palette,"Quick Edit palette at "+x+","+y);
+   };
    press("down");press("A");press("A");finishSetup();
    if(process.argv.includes("kit")){
      press("up");press("right");press("A");check("page",7);
@@ -2992,7 +2995,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press("B");check("page",7);press("A");
      open();expectText(3,4,"RENAME");expectText(3,5,"ROLL");expectText(15,7,"AUTO");press("down");expectText(0,16,"REPEAT THIS HIT");
      press("down");expectText(0,16,"LEVEL OF ONE NOTE");
-     press("down");expectText(0,16,"PAN THIS HIT L/C/R");snap("quickKit");press("A");
+     press("down");expectText(0,16,"PAN THIS HIT L/C/R");expectText(3,8,"PITCH");expectText(3,10,"PIANO ROLL");
+     ink(1,0,8);ink(14,0,9);ink(1,2,0);ink(13,2,3);
+     for(const y of [4,5,6,8,10,11,12,13])ink(3,y,0);
+     for(const y of [5,6,8])ink(17,y,3);
+     for(let x=0;x<20;x++)ink(x,7,9);
+     snap("quickKit");press("A");
      check("nav",11);check("choice",6);press("right");press("B");check("page",7);check("nav",0);
      open();go("down",5);press("A");check("drum_piano",1);
      open();expectText(3,4,"ROLL");expectText(3,5,"VELOCITY");expectText(3,6,"PAN");expectText(3,7,"PITCH");snap("quickDrum");press("A");check("nav",11);check("choice",5);
@@ -3005,7 +3013,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    open();expectText(3,4,"ZOOM TO 08");snap("quickEmpty");press("A");check("page",1);
    open();expectText(3,4,"ZOOM TO 16");press("A");
    const p=projectAddress+ch*16;write(p,25);write(p+512,4);go("right",2);
-   open();expectText(3,4,"LENGTH / DUP");expectText(17,4,"04");expectText(15,6," OFF");expectText(16,ch<2?1:13,"01");go("down",2);snap("quickNote"+ch);
+   open();expectText(3,4,"LENGTH / DUP");expectText(17,4,"04");expectText(15,6," OFF");expectText(16,ch<2?1:13,"01");go("down",2);ink(14,0,[10,11,13][ch]);ink(3,4,0);ink(17,4,3);ink(3,6,9);snap("quickNote"+ch);
    expectText(0,16,"GLIDE TO NEXT NOTE");
    press("select");expectText(1,0,"MORE / SHORTCUTS");press("down");snap("quickKeys");press("B");
    expectText(1,6,">");press("A");check("nav",8);check("choice",2);check("cursor",0);

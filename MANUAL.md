@@ -65,7 +65,7 @@ If ALL does not open, stop transport, disable Link, clear queued scenes and rele
 
 ## Editing by scope
 
-Press **A** on a channel in Channel Rack. The heading above the list tells you what you are editing. The pointer marks the current row on DMG and Color. Color also highlights it in orange.
+Press **A** on a channel in Channel Rack. The heading above the list tells you what you are editing. The pointer marks the current row on DMG and Color. In Quick Edit, the channel name keeps its instrument color. White labels and cyan values turn orange on a gray strip when selected. The gap below the drum controls separates one-shot parameters from navigation.
 
 | Where | What changes |
 |---|---|

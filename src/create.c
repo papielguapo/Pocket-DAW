@@ -366,7 +366,6 @@ extern uint8_t bank38;
 static void draw(uint8_t color){
     static const char *const groups[]={"COMPOSE","PATTERN","SOUND","SONG","LIVE","HISTORY","OPTIONS"};
     static const uint8_t group[]={0,0,0,0,0,1,1,2,2,2,2,2,3,4,5,5,6,6,6};
-    static const uint8_t colors[]={2,5,3,3,2,0,0};
     uint8_t i,pos=section?0:create_pos(),first=pos>4?pos-4:0;
     if(first>9)first=9;
     if(section&&choice>=14){run(10,color?23:22);return;}
@@ -383,7 +382,7 @@ static void draw(uint8_t color){
             return;
         }
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,3,20);
-        if(!section){for(i=0;i<10;i++)memset(attributes+60+20*i,first+i==pos?9:colors[group[first+i]],20); }
+        if(!section){memset(attributes,8,20);memset(attributes+20,0,20);memset(attributes+21,channel<2?channel+2:channel==2?5:4,9);memset(attributes+60+20*(pos-first),9,20);}
         else{memset(attributes+60,2,100);memset(attributes+180,9,20);memset(attributes+260,1,20);}
         return;
     }
@@ -420,7 +419,7 @@ static void clip_sheet(uint8_t color){
     {
         if(color){
             memset(attributes+60,0,300);memset(attributes+60,8,20);
-            memset(attributes+100,3,60);memset(attributes+260,5,60);memset(attributes+320,1,20);memset(attributes+101+20*clip_slot(choice),9,18);memset(attributes+340,8,20);return;
+            memset(attributes+116,3,2);memset(attributes+208,3,8);memset(attributes+276,3,2);memset(attributes+290,3,8);memset(attributes+316,3,2);memset(attributes+101+20*clip_slot(choice),9,18);memset(attributes+340,8,20);return;
         }
         memset(screen+60,0,300);text(2,3,"CLIP");number(15,3,cursor+1);
         for(i=0;i<n;i++){tile(1,clip_slot(i)+5,i==choice?30:0);text(2,clip_slot(i)+5,clips[i]);}

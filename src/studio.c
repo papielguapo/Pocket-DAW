@@ -175,7 +175,7 @@ static void panel(void){
         for(i=0;i<12;i++){
             y=3+i;text(3,y,titles[order[i]]);
             if(i==selected){tile(1,y,30);memset(attributes+y*20+1,9,18);}
-            else tint(y,i==11?2:i==7?4:i<4||i>=8?5:3);
+            else if(i<2)memset(attributes+20*y+15,3,3);
         }
         number(15,3,pattern+1+8*bank38);text(15,4,channel_names[track]);
         text(1,16,"A:OPEN  " PAD_LR ":CHANGE");

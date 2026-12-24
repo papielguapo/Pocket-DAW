@@ -274,7 +274,7 @@ static void tools(uint8_t op){
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+40,3,20);
         memset(attributes+300,8,60);
         if(!pageId){
-            for(i=0;i<4;i++){memset(attributes+81+40*i,i+2,18);attributes[98+40*i]=3;}
+            memset(attributes,8,20);
             memset(attributes+80+40*item,9,20);
         }else if(pageId==1){
             for(i=0;i<8;i++){

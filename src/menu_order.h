@@ -3,7 +3,6 @@
 #include "ui_parts.h"
 #include "bass.h"
 static const char * const scope_name[]={"CHANNEL","NOTE","PATTERN","LIVE","SONG","HISTORY","DRUM KIT","FILE","SETTINGS","DANGER"};
-static const uint8_t scope_color[]={3,4,5,2,5,0,4,3,0,1};
 static uint8_t index_of(const uint8_t *order,uint8_t count,uint8_t id){
     uint8_t i;for(i=0;i<count;i++)if(order[i]==id)return i;
     return 0;
@@ -48,7 +47,7 @@ static void edit_list(uint8_t color){
     }
     for(i=0;i<6;i++){
         y=4+i*2;
-        if(color)memset(attributes+20*y,pos==top+i?9:scope_color[edit_group[top+i]],20);
+        if(color)memset(attributes+20*y,pos==top+i?9:0,20);
         else{if(pos==top+i)tile(1,y,30);text(3,y,labels[edit_order[top+i]]);}
     }
 }
@@ -57,7 +56,7 @@ static void song_list(uint8_t color){
     uint8_t i,pos=index_of(song_order,12,nav==9?choice:row==3?2:1);
     for(i=0;i<12;i++){
         uint8_t g=i<6?7:i<9?4:i<11?3:8;
-        if(color)memset(attributes+80+i*20,i==pos?9:scope_color[g],20);
+        if(color){memset(attributes+80+i*20,i==pos?9:0,20);if(!i&&pos)memset(attributes+96,3,2);}
         else{if(i==pos){text(1,3,scope_name[g]);tile(0,4+i,30);}text(2,4+i,labels[song_order[i]]);}
     }
     if(!color)number(16,4,save_slot+1);
@@ -71,7 +70,6 @@ static void instrument_list(uint8_t color){
     const uint8_t *order=instrument_order(total);
     uint8_t pos=index_of(order,total,choice),first=pos>2?pos-2:0,thumb=4+(pos*9+5)/(total-1);
     if(first>total-6)first=total-6;
-    uint8_t ink=drum||track==3?4:track==2?5:track+2;
     if(color){
         memset(attributes+60,0,300);memset(attributes+60,8,20);
         memset(attributes+73,11,5);memset(attributes+320,8,40);
@@ -80,7 +78,6 @@ static void instrument_list(uint8_t color){
         for(i=0;i<6;i++){
             y=4+2*i;
             if(first+i==pos)memset(attributes+20*y+1,9,17);
-            else{j=instrument_scope(order[first+i],total);memset(attributes+20*y+3,j?scope_color[j]:ink,14);}
         }
         return;
     }

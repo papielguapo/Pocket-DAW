@@ -191,10 +191,7 @@ static void produce(uint8_t op){
     if(start+6>n)start=n>6?n-6:0;
     if(op==2){
         memset(attributes+20,0,340);memset(attributes+20,8,20);
-        for(x=0;x<6&&x+start<n;x++){
-            id=visible[x+start];
-            memset(attributes+60+40*x,id==choice?9:id==DUTYFX?track+2:id==DROP||id==ECHO||id==PICKUP||id==STOPFX||id==BUILD||id==RAMP?4:5,20);
-        }
+        memset(attributes+60+40*(pos-start),9,20);
         memset(attributes+280,3,20);memset(attributes+300,8,60);return;
     }
     memset(screen+20,0,340);

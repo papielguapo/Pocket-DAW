@@ -249,7 +249,7 @@ static void engineer(uint8_t color){
     if(!color&&_cpu!=CGB_TYPE)footer_line=143;
     if(nav||studio||tools_open||confirm_action||sound_dialog||at>320)return;
     // Static overviews. No additional VRAM updates on sequencer ticks.
-    if(page!=0&&page!=1&&page!=2&&page!=7)return;
+    if(page!=0&&page!=2&&page!=7)return;
     for(x=0;x<16;x++){
         if(page==2){
             v=clip_get(track,x)<8?97:13;c=track+2;

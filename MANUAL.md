@@ -69,7 +69,7 @@ Select a melodic clip and open Transform. **Clip Transpose** shifts playback of 
 
 ### Engineer display
 
-The two former command rows now show the selected melodic row's velocity in hexadecimal (0–F), kit activity or a Playlist track overview. Switch Guide back to Expert for compact shortcuts.
+The Piano Roll hides the footer. The Channel Rack shows velocity in hexadecimal (0–F), Drums shows kit activity and the Playlist shows a track overview. Switch Guide back to Expert for compact shortcuts.
 
 ## Continuous Playlist
 

@@ -1,3 +1,9 @@
+## 1.1 RC 3 · Engineer mode
+
+- Hide the guide and follow Pocket Worm during playback in Channel Rack, Drums, Piano Roll, Playlist and Windows.
+- Preview conditional steps in Transform and choose Paint Track, Paint Active or Paint All in Playlist.
+- Open the sample library directly from Add Drum.
+
 ## 1.1 RC 2 · First Beat
 
 - Compare your own rhythm with the lesson using SELECT. Your notes stay intact.

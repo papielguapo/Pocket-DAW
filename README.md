@@ -1,8 +1,18 @@
-# Pocket DAW · 1.1 RC 2
+# Pocket DAW · 1.1 RC 3
 
-[**Play in your browser**](https://papielguapo.github.io/Pocket-DAW/v1/) · [ROM and demo songs](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-RC2.zip) · [Studio for Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-Studio.exe) · [Manual](MANUAL.md)
+[**Play in your browser**](https://papielguapo.github.io/Pocket-DAW/v1/) · [ROM and demo songs](https://papielguapo.github.io/Pocket-DAW/v1/Pocket-DAW-RC3.zip) · [Studio for Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-Studio.exe) · [Manual](MANUAL.md)
 
 Make music with two pulse channels, a wave channel and a noise channel. Build a beat in the Drum Rack, shape notes in Piano Roll and arrange up to 16 patterns in Playlist.
+
+## Engineer mode
+
+Choose **Settings → Guide → Engineer** to hide the shortcut panel. During playback, Pocket Worm crosses the bottom row. Choose Expert to bring back compact hints.
+
+| Channel Rack | Piano Roll | Playlist |
+| --- | --- | --- |
+| ![Rack](previews/guide/rackCrawl.png) | ![Roll](previews/guide/pianoCrawl.png) | ![Playlist](previews/guide/playlistCrawl.png) |
+
+## First beat
 
 | First Beat | Quick Edit | Playlist |
 |---|---|---|
@@ -31,6 +41,6 @@ Use F1 for samples, F2 for songs, F3 for conversion and F4 for help. In Songs, *
 
 The 1 MiB ROM targets DMG and GBC with MBC5 and 128 KiB battery-backed RAM. Twenty song slots share compressed storage. Keep your original SAV and test with a copy. Extract the demo pack into its own folder. The browser has separate storage from the legacy web player.
 
-RC 2 passed 131 emulator checks. The DMG palette stress test showed no flicker over 4,224 frames at 150 BPM. Physical cartridge testing is pending.
+RC 3 passed 30 targeted checks across DMG and GBC emulation. Physical cartridge testing is pending.
 
 [Stable 1.0](https://github.com/papielguapo/Pocket-DAW/releases/tag/v1.0.0) · [Release notes](CHANGELOG.md) · [Earlier builds and screen reference](HISTORY-GUIDE.md) · [Build instructions](HISTORY-GUIDE.md#files-and-builds)

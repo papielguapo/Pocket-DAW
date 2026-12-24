@@ -233,10 +233,6 @@ Press **Select**, highlight **1 Channel Rack** in Windows and press **↑**. Use
 
 In the Drum Rack, choose **+ ADD → Sample Library**. Use the D-pad to pick a group and **A** to browse it. Tap **A** on a sample to load it. **B** returns to the group grid and then to Add Drum. The 808s group routes to Bass and Startup previews the startup sound.
 
-### Worm Scope
-
-Enter **↑ ↑ ↓ ↓ ← ← → →** to open four animated, modeled traces for PU1, PU2, WAV and NOI. **Start** toggles the transport. **A** or **B** closes the view without stopping playback. As with the Pocket Worm shortcut, the directions can move the cursor in the underlying editor.
-
 ### Pitch bands
 
 In Monitor, press **↓** from the stereo scope or **↑** from XY to open **PITCH RTA SIM**. Select one of 12 bands with **← →**. The Hz readout gives the band center. Press **A** to zoom, then **A** to hold or resume the display without stopping playback. **B** restores the compact meters. Press **↑** to return to the scope.

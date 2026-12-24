@@ -395,18 +395,17 @@ static void worm_scope(uint8_t op){
         return;
     }
     if(op==51){
-        eye=0;memset(screen,0,360);text((20-strlen(project.name))/2,0,project.name);
-        text(0,2,"PU1");text(0,4,"PU2");text(0,6,"WAV");text(0,8,"NOI");
-        for(i=0;i<60;i++)tile(4+i%15,2+2*(i/15),167+i);
+        eye=0;memset(screen,0,360);text((20-strlen(project.name))/2,1,project.name);
+        text(0,3,"PU1");text(0,5,"PU2");text(0,7,"WAV");text(0,9,"NOI");
+        for(i=0;i<60;i++)tile(4+i%15,3+2*(i/15),167+i);
         for(i=0;i<32;i++)tile(6+(i&7),11+(i>>3),128+i);
-        text(1,17,"A/B:BACK   START:");tile(18,17,30);return;
+        return;
     }
     if(op==52){
         memset(attributes,0,360);
-        for(i=0;i<4;i++)memset(attributes+40+40*i,i==2?5:i==3?4:i+2,20);
+        for(i=0;i<4;i++)memset(attributes+60+40*i,i==2?5:i==3?4:i+2,20);
         for(i=0;i<4;i++)memset(attributes+226+20*i,6,8);
-
-        memset(attributes+340,8,20);return;
+        return;
     }
     if(last==now)return;
     last=now;

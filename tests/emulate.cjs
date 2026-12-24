@@ -2814,7 +2814,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const keys=["up","up","down","down","left","left","right","right"];
    for(const exit of ["A","B"]){
      keys.forEach(b=>press(b,dmg?12:6));frames(28);check("nav",15);const song=String.fromCharCode(...Array.from({length:12},(_,i)=>read(projectAddress+1107+i))).split("\0")[0];
-     assert(song.length);expectText((20-song.length)>>1,0,song);
+     assert(song.length);expectText((20-song.length)>>1,1,song);
+     ["PU1","PU2","WAV","NOI"].forEach((label,i)=>expectText(0,3+2*i,label));
+     for(let x=0;x<20;x++){
+       assert.equal(read(symbols._screen+340+x),0);
+       if(!dmg)assert.equal(read(symbols._attributes+340+x),0);
+     }
      if(!state("playing"))press("start");
      let shut=false,open=false,fruit=[2,5,15,18].map(()=>new Set()),steps=new Set(),last=state("play_step");
      for(let i=0;i<320;i++){

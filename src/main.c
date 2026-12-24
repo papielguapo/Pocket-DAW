@@ -1361,7 +1361,7 @@ paint:
     run(13,1);
     service_display();
     run(16,10);service_display();run(21,1);
-    if(_cpu==CGB_TYPE)run(21,30);
+    if((options&144)==144)run(34,22);else if(_cpu==CGB_TYPE)run(21,30);
     service_display();
     // Split the 360-cell transfer at a complete row, while VBK is zero.
     if(_cpu!=CGB_TYPE&&playing){
@@ -1397,7 +1397,7 @@ paint:
         }
         if(nav<3)run(9,5);
         service_display();
-        run(13,2);service_display();run(16,11);run(21,2);
+        run(13,2);service_display();run(16,11);run(21,2);if((options&144)==144)run(34,23);
         service_display();
         VBK_REG=1; set_bkg_tiles(0,0,20,9,attributes); VBK_REG=0;
         service_display();

@@ -540,7 +540,7 @@ void console_ui(uint8_t op){
             text(1,9,"START");text(10,9,"PLAY/STOP");
             text(1,11,"B");text(10,11,"BACK");
         }
-        if(options&128)run(34,84+id);
+        if((options&144)==128)run(34,84+id);
         return;
     }
     if(op==12){live_envelope();return;}

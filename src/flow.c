@@ -445,7 +445,7 @@ static void help_input(void){
     if(paint&&(undo_valid||redo_valid)){
         text(0,17,undo_valid&&redo_valid?PAD_LEFT ":UNDO " PAD_RIGHT ":REDO B:BACK":undo_valid?PAD_LEFT ":UNDO    B:BACK":PAD_RIGHT ":REDO   B:BACK");
     }else text(1,17,h[3]==2?"B:QUICK EDIT":"B:BACK TO EDITOR");
-    run(21,31);set_bkg_tiles(0,0,20,18,screen);
+    if((options&144)==144){memset(screen+320,0,40);memset(attributes+320,0,40);}else run(21,31);set_bkg_tiles(0,0,20,18,screen);
     if(_cpu==CGB_TYPE){VBK_REG=1;set_bkg_tiles(0,0,20,18,attributes);VBK_REG=0;}
 }
 void flow_bank(uint8_t op){

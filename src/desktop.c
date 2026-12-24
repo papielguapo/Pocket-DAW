@@ -522,7 +522,7 @@ static void popup(uint8_t c){
             if(n<=6)y=5+2*i;else if(nav==12){if(choice==7&&!i)continue;if(choice!=7&&i==7)break;y=3+2*(pref_pos[i]-(choice==7));}
             s=nav==3?home[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
-            if(nav==12){if(i==7)tile(17,y,30);else if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"EXPERT":options&128?"BEGINNER":"STANDARD");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
+            if(nav==12){if(i==7)tile(17,y,30);else if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)run(34,24);else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
         }
 
         if(nav==12){

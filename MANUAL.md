@@ -23,7 +23,7 @@ Press **Right** on Home to see eight lessons with example rhythms. From a projec
 |---|---|
 | ![Beginner](previews/guide/guideBeginner.png) | ![More](previews/guide/learnTip.png) |
 
-In **Settings → Guide**, use Left / Right or A. **Beginner** adds short explanations to More. **Standard** keeps the extended shortcuts. **Expert** keeps compact controls and fits six drum rows. Existing Full and Basic settings map to Standard and Expert. **In Scale** in Song Setup controls which pitches you can place and works independently.
+In **Settings → Guide**, use Left / Right or A. **Beginner** adds short explanations to More. **Standard** keeps the extended shortcuts. **Expert** keeps compact controls and fits six drum rows. **Engineer** keeps the compact layout and hides the bottom command panel. Press Select twice for shortcuts. To restore the panel, press Left on Guide to return to Expert. Existing Full and Basic settings map to Standard and Expert. **In Scale** in Song Setup controls which pitches you can place and works independently.
 
 ### Windows Studio
 

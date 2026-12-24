@@ -274,6 +274,8 @@ protectHistory
 autoDraw
 hatBrush
 guideMode
+engineer
+engineerBoot
 channels
 freeRack
 engines

@@ -345,9 +345,9 @@ static uint8_t origin44,lesson44;
 // saves retain their respective layouts. No song or history bytes are used.
 static void learning(uint8_t op){
     if(op<21){
-        uint8_t mode=options&16?2:options&128?0:1;
-        mode=(mode+(op==19?2:1))%3;
-        options=(options&111)|(mode==2?16:mode?0:128);
+        uint8_t mode=(options&144)==144?3:options&16?2:options&128?0:1;
+        mode=(mode+(op==19?3:1))&3;
+        options=(options&111)|(mode==3?144:mode==2?16:mode?0:128);
         PRO_BANK(15);EX[2]=options;PRO_BANK(3);dirty=1;
     }else if(op==21){
         text(1,17,options&16?"COMPACT  B:BACK":options&128?"TIPS ON  B:BACK":"SHORTCUTS  B:BACK");
@@ -526,6 +526,20 @@ static void control_help(uint8_t op){
 }
 uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
+    if(op==24){
+        text(10,choice==7?7:9,(options&144)==144?"ENGINEER":options&16?"EXPERT":options&128?"BEGINNER":"STANDARD");
+        return 1;
+    }
+    if(op==22||op==23){
+        extern volatile uint8_t footer_line;
+        uint16_t at=20u*((footer_line+1)>>3);
+        if(at<360){
+            if(op==22)memset(screen+at,0,360-at);
+            else memset(attributes+at,0,360-at);
+        }
+        if(op==22&&_cpu!=CGB_TYPE)footer_line=143;
+        return 1;
+    }
     if(op>=84&&op<=107){control_help(op);return 1;}
     if(op>=19&&op<=21){learning(op);return 1;}
     if(op==18){memcpy(wave_plot,xy_grid,576);memcpy(wave_plot+576,xy_grid,576);return 1;}

@@ -89,9 +89,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["compose35","editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
+ const useSong=["compose35","editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","engineer","engineerBoot","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
  if(useSong||["showcase","readPlaylist","songList","breaks","emptySav","banks38","migrated38"].some(x=>process.argv.includes(x))){
    const raw=(process.env.POCKET_V10==="1"||process.argv.includes("migrated38"))?fs.readFileSync(process.env.CONVERTED38||path.join(root,"build/migrate38.sav")):process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):(process.argv.includes("emptySav")||process.argv.includes("banks38"))?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
+   if(process.argv.includes("engineerBoot"))raw.set([81,0,151],15*8192);
    write(0,10);
    for(let b=0;b<16;b++){write(0x4000,b);for(let j=0;j<8192;j++)write(0xa000+j,raw[b*8192+j]);}
    write(0x4000,0);
@@ -2875,6 +2876,19 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("right");press("select");expectText(2,14,"EXAMPLE");assert.equal(read(symbols._screen+306),97);
    press("B");check("nav",1);assert.equal(read(kick),1);assert.equal(read(kick+1),1);
    console.log("PASS beginner pattern guide, return and contextual hint");return;
+ }
+ if(process.argv.includes("engineerBoot")){
+   bar(7);go("down",3);expectText(10,9,"ENGINEER");expectText(0,17," ".repeat(20));
+   press("left");expectText(10,9,"EXPERT");expectText(1,17,"COMPACT");
+   console.log("PASS engineer boot");return;
+ }
+ if(process.argv.includes("engineer")){
+   const blank=()=>{for(const y of [16,17])expectText(0,y," ".repeat(20))};
+   bar(7);go("down",3);go("right",2);expectText(10,9,"ENGINEER");snap("engineerSettings");blank();
+   press("right");expectText(10,9,"BEGINNER");press("left");expectText(10,9,"ENGINEER");
+   press("B");press("B");snap("engineerRack");blank();
+   go("down",3);press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");blank();
+   console.log("PASS engineer");return;
  }
  if(process.argv.includes("guideMode")){
    bar(7);go("down",3);expectText(10,9,"STANDARD");press("left");expectText(10,9,"BEGINNER");snap("guideBeginner");

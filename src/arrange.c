@@ -109,6 +109,10 @@ static void prop(uint8_t e){
             PRO_BANK(3);return;
         }
         if(choice==5&&d&&(clipmode==1||clipmode==3)){clipmode=4-clipmode;block=0;return;}
+        if(choice==2&&e==J_RIGHT&&prokeys==J_RIGHT){
+            extern uint8_t secret;
+            secret=10;run(26,5);return;
+        }
         if(choice<3&&d){pattern=(pattern+8+d)&7;return;}
         if(choice==8&&d){if((d>0&&project.length<16)||(d<0&&project.length>1)){remember_change();project.length+=d;mark_changed();}return;}
         if(!(e&J_A))return;

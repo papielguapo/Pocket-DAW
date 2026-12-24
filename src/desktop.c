@@ -223,6 +223,7 @@ static void menus(void){
         if(!choice&&dx&&!playing)save_slot=(save_slot+20+dx)%20;
         if(choice==4)bpm(dx);
     }
+    if(nav==12&&choice==7&&e==J_RIGHT){secret=10;run(26,5);return;}
     if(nav==12&&choice==7&&(e&J_A)){memory_view=2;run(26,30);return;}
     if(nav==12&&choice==6&&(dx||(e&J_A))){options^=8;PRO_BANK(15);EX[2]=options;PRO_BANK(3);return;}
     if(nav==12&&choice==5&&(dx||(e&J_A))){run(21,dx<0?4:3);return;}

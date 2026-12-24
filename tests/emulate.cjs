@@ -2966,7 +2966,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(7);go("down",3);go("right",2);expectText(10,9,"ENGINEER");snap("engineerSettings");blank();
    press("right");expectText(10,9,"BEGINNER");press("left");expectText(10,9,"ENGINEER");
    press("B");press("B");snap("engineerRack");expectText(2,16,"VELOCITY");
-   go("down",3);press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");assert(!text(0,16,20).includes(":"));
+   go("down",3);press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");blank();
    bar(2);check("page",1);blank();bar(0);go("up",3);bar(2);check("page",1);check("track",0);snap("engineerPiano");blank();
    console.log("PASS engineer");return;
  }

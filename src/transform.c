@@ -249,21 +249,18 @@ static void engineer(uint8_t color){
     if(!color&&_cpu!=CGB_TYPE)footer_line=143;
     if(nav||studio||tools_open||confirm_action||sound_dialog||at>320)return;
     // Static overviews. No additional VRAM updates on sequencer ticks.
-    if(page!=0&&page!=2&&page!=7)return;
+    if(page!=2&&(page!=0||track>=3||drum_piano))return;
     for(x=0;x<16;x++){
         if(page==2){
             v=clip_get(track,x)<8?97:13;c=track+2;
-        }else if(page==7||drum_piano){
-            uint8_t j;v=13;c=4;
-            for(j=0;j<10;j++)if(project.hits[pattern][j]&(1u<<x)){v=97;break;}
-        }else if(track<3){
+        }else{
             PRO_BANK(4);v=MIX->pat[pattern].velocity[track][x];PRO_BANK(3);
             v=project.notes[pattern][track][x]?(VEL(v)<10?16+VEL(v):23+VEL(v)):13;c=track+2;
-        }else{v=project.hits[pattern][0]&(1u<<x)?97:13;c=4;}
+        }
         if(color)attributes[342+x]=x==cursor?1:c;
         else tile(2+x,17,v);
     }
-    if(!color)text(2,16,page==2?"SONG MAP":drums()||track==3?"KIT HITS":"VELOCITY");
+    if(!color)text(2,16,page==2?"SONG MAP":"VELOCITY");
 }
 extern uint8_t name_choice;
 extern char name_buffer[12];

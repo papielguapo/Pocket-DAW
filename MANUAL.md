@@ -69,7 +69,7 @@ Select a melodic clip and open Transform. **Clip Transpose** shifts playback of 
 
 ### Engineer display
 
-The Piano Roll hides the footer. The Channel Rack shows velocity in hexadecimal (0–F), Drums shows kit activity and the Playlist shows a track overview. Switch Guide back to Expert for compact shortcuts.
+The Piano Roll and Drums hide the footer. The Channel Rack shows melodic velocity in hexadecimal (0–F) and the Playlist shows a track overview. Switch Guide back to Expert for compact shortcuts.
 
 ## Continuous Playlist
 

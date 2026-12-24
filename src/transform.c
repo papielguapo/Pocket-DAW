@@ -252,6 +252,21 @@ static const uint8_t crawl_art[]={
     0,0,0,0,0,0,0,0,128,0,192,128,224,192,224,192
 };
 static uint8_t crawl_pos,crawl_tick;
+// Use a separate OBJ palette so all eight editor background palettes stay intact.
+static void cream_worm(uint8_t redraw){
+    static const uint16_t cream[]={RGB(2,3,5),RGB(11,8,5),RGB(26,22,16),RGB(31,29,23)};
+    uint8_t i,x=160-crawl_pos*8;
+    if(redraw)set_sprite_palette(7,1,cream);
+    for(i=0;i<8;i++){
+        volatile OAM_item_t *obj=&shadow_OAM[2+i];
+        if(i==5)x=160-crawl_pos*8;
+        if(redraw){obj->tile=228+i;obj->prop=7;}
+        obj->x=x;
+        obj->y=(x&&x<168)?(i<5?152:144):0;
+        x+=8;
+    }
+    SHOW_SPRITES;
+}
 static void crawl(uint8_t redraw){
     uint8_t x,i,now=(uint8_t)sys_time;
     if(nav!=1&&(nav||studio||tools_open||sound_dialog||confirm_action||selecting||phrase_place||
@@ -264,6 +279,7 @@ static void crawl(uint8_t redraw){
         crawl_tick=now;
         if(++crawl_pos==25)crawl_pos=0;
     }
+    if(_cpu==CGB_TYPE){cream_worm(redraw);return;}
     x=19-crawl_pos;
     for(i=0;i<6;i++,x++)if(x<20){
         screen[340+x]=i<5?228+i:0;
@@ -283,7 +299,14 @@ static void engineer(uint8_t color){
         else memset(screen+at,0,360-at);
     }
     if(!color&&_cpu!=CGB_TYPE)footer_line=143;
-    if(!color&&at<=320)crawl(1);
+    if(!color){
+        if(_cpu==CGB_TYPE){
+            uint8_t i;
+            for(i=2;i<10;i++)shadow_OAM[i].y=0;
+            if(nav!=15)HIDE_SPRITES;
+        }
+        if(at<=320)crawl(1);
+    }
 }
 extern uint8_t name_choice;
 extern char name_buffer[12];

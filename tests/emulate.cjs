@@ -2970,6 +2970,13 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const travel=name=>{const seen=new Set();let full=false;
    for(let f=0;f<195;f++){
      frames(1);const line=Array.from({length:20},(_,x)=>read(symbols._screen+340+x));
+     if(!dmg)for(let j=2;j<7;j++){
+       const addr=symbols._shadow_OAM+4*j;
+       if(read(addr)===152){
+         assert.equal(read(addr+3),7);
+         line[(read(addr+1)>>3)-1]=read(addr+2);
+       }
+     }
      const head=line.indexOf(229);seen.add(head);
      if(head===8&&!full&&line[11]===232){assert.deepEqual(line.slice(8,12),[229,230,231,232]);frames(1);capture(name);full=true;}
    }

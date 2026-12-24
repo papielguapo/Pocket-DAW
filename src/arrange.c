@@ -7,7 +7,7 @@ extern uint8_t bank38;
 uint8_t pattern_used(uint8_t target);
 static uint8_t held,clipmode,fromx,fromy,clipid,block,letter;
 static uint16_t stamp;
-static const char * const clips[]={"PAINT TRACK","PAINT ALL","SPLIT BY CHANNEL","COPY","MOVE","PASTE","DELETE","OPEN CLIP","LENGTH","NAME","COLOR","MAKE UNIQUE"};
+static uint8_t clip_slot(uint8_t id){return id==6?11:id==11?6:id;}
 uint8_t plot_step;
 static void done(void){nav=0;dirty=1;held=0;}
 uint8_t conflict;
@@ -69,7 +69,8 @@ static void prop(uint8_t e){
         }
         return;
     }
-    choice=(choice+n+(e&J_DOWN?1:e&J_UP?-1:0))%n;
+    if(nav==10)choice=clip_slot((clip_slot(choice)+12+(e&J_DOWN?1:e&J_UP?-1:0))%12);
+    else choice=(choice+n+(e&J_DOWN?1:e&J_UP?-1:0))%n;
     if(n==13&&choice>=9&&choice<=11)plot_step=1;
     if(!d&&!(e&J_A))return;
     if(nav==8&&track<2&&choice>=9){if(choice==11)run(24,60);else run(26,17);return;}
@@ -170,7 +171,7 @@ static void prop(uint8_t e){
     }
 }
 static void panel(uint8_t color){
-    uint8_t i,n=12;
+    uint8_t i;
     if(nav==11&&conflict){
         if(color){memset(attributes+60,0,300);memset(attributes+80,9,20);memset(attributes+161+40*choice,9,18);return;}
         memset(screen+60,0,300);
@@ -180,17 +181,8 @@ static void panel(uint8_t color){
         text(1,16,block==3?"NO ROOM - REPLACE":"A:APPLY B:BACK");return;
     }
     if(nav==10){
-        if(color){
-            memset(attributes+60,0,300);memset(attributes+60,8,20);
-            memset(attributes+101+20*choice,9,18);memset(attributes+340,8,20);return;
-        }
-        memset(screen+60,0,300);text(2,3,"CLIP");number(15,3,cursor+1);
-        for(i=0;i<n;i++){tile(1,i+5,i==choice?30:0);text(2,i+5,clips[i]);}
-        text(8,10,clipmode==3?"NEW COPY":clipmode==2?"MOVE":clipmode?"LINKED":"-");
-        number(16,5,pattern+1+8*bank38);number(16,13,project.length);
-        PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
-        if(choice==9)number(16,14,letter+1);
-        text(0,17,block==4?"NO EMPTY BAR":block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?PAD_LR ":LINK/NEW A:PASTE":PAD_LR ":EDIT A:OK B:BACK");return;
+        proarg=(clipmode&3)|(letter<<2)|(block<<5);
+        run(19,8+color);return;
     }
     run(9,color?9:8);
 }

@@ -43,7 +43,7 @@ static void audition(uint8_t note) {
         silence();trigger(track,note);preview_time=clock_read();
     }
 }
-static const char * const quick_items[]={"SOUND / OSC","PIANO ROLL","PATTERN BARS","BEAT FX","PLAYLIST","PROJECT"};
+static const char * const quick_items[]={"SOUND / OSC","PIANO ROLL","PATTERN BARS","PATTERN FX","PLAYLIST","PROJECT"};
 static uint8_t choice_count(void){if(sound_dialog==2)return 6;return track==2?6:5;}
 static const char *choice_label(uint8_t choice){
     if(sound_dialog==2){

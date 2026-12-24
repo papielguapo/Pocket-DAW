@@ -15,18 +15,20 @@ static uint8_t adjacent(const uint8_t *order,uint8_t n,uint8_t id,uint8_t op){
     return order[op?(pos+1<n?pos+1:0):(pos?pos-1:n-1)];
 }
 static const uint8_t *instrument_order(uint8_t n){
-    static const uint8_t fixed[]={0,1,2,3,4,5,6,9,10,7,11,8};
+    static const uint8_t fixed[]={0,1,2,4,5,6,9,10,7,3,11,8};
+    static const uint8_t fixed_hit[]={0,1,2,3,4,5,6,9,10,7,11,8};
     static const uint8_t drum[]={0,1,2,3,4,5,6,9,10,7,12,8,11};
     static const uint8_t melodic[]={0,1,2,3,4,5,6,7,10,11,8,13,12,9};
     static const uint8_t named[]={0,1,2,3,4,10,5,6,7,11,12,8,14,13,9};
-    return n==15?named:n==14?melodic:n==13?drum:fixed;
+    return n==15?named:n==14?melodic:n==13?drum:(page==7||drum_piano)&&(track==3||(drum_piano?drum_kind:rack_row))?fixed_hit:fixed;
 }
 static uint8_t instrument_scope(uint8_t id,uint8_t n){
     if(n==13&&id==11)return 9;
     if(id==(n>=14?9:8))return 3;
     if(id==5||(n>=14&&id==6))return 1;
-    if(id==0)return 2;
-    if(id==3)return (n>=14?track==2:(page==7||drum_piano)&&(track==3||(drum_piano?drum_kind:rack_row)))?0:2;
+    if(id==0)return 0;
+    if(id==3&&n<14&&!(page==7||drum_piano))return 2;
+    if(id==3&&n<14&&track!=3&&!(drum_piano?drum_kind:rack_row))return 2;
     if(id<=4||(id==10&&n==15))return 0;
     if(id==(n>=14?8:7))return 4;
     return 2;
@@ -38,7 +40,7 @@ static const uint8_t edit_order[]={0,1,2,3,4,5,6,7,8,10,11,12,9};
 static const uint8_t edit_group[]={5,5,1,1,1,1,2,2,2,2,6,6,4};
 static uint8_t edit_top(uint8_t pos){return pos<6?0:pos<7?6:7;}
 static void edit_list(uint8_t color){
-    static const char *const labels[]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","RENAME SONG","BEAT FX","COPY DRUMS","PASTE DRUMS"};
+    static const char *const labels[]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","RENAME SONG","PATTERN FX","COPY DRUMS","PASTE DRUMS"};
     uint8_t pos=index_of(edit_order,13,tool_choice),top=edit_top(pos),i,y;
     if(!color){
         memset(screen+40,0,280);text(1,2,edit_group[pos]==1?"SELECTION":scope_name[edit_group[pos]]);
@@ -69,6 +71,7 @@ static void instrument_list(uint8_t color){
     const uint8_t *order=instrument_order(total);
     uint8_t pos=index_of(order,total,choice),first=pos>2?pos-2:0,thumb=4+(pos*9+5)/(total-1);
     if(first>total-6)first=total-6;
+    uint8_t ink=drum||track==3?4:track==2?5:track+2;
     if(color){
         memset(attributes+60,0,300);memset(attributes+60,8,20);
         memset(attributes+73,11,5);memset(attributes+320,8,40);
@@ -77,7 +80,7 @@ static void instrument_list(uint8_t color){
         for(i=0;i<6;i++){
             y=4+2*i;
             if(first+i==pos)memset(attributes+20*y+1,9,17);
-            else memset(attributes+20*y+3,scope_color[instrument_scope(order[first+i],total)],15);
+            else{j=instrument_scope(order[first+i],total);memset(attributes+20*y+3,j?scope_color[j]:ink,14);}
         }
         return;
     }
@@ -96,8 +99,8 @@ static void instrument_list(uint8_t color){
         if(track==3&&!j&&page!=7&&!drum_piano)s="DRUM RACK";
         if(track==2&&page!=7&&!drum_piano&&j==1)s="BASS SOUND";
         if(j==1&&track==3&&!drum)s="+ ADD DRUM";
-        if(j==3)s=drum&&!instrument_scope(j,total)?"DRUM FX":"BEAT FX";
-        if(j==3&&track==2&&melodic)s="BASS FX";
+        if(j==3)s=drum&&!instrument_scope(j,total)?"DRUM FX":"PATTERN FX";
+        if(j==3&&melodic)s=track==2?"BASS FX":"SOUND FX";
         if(j==2)s=page==7||drum_piano?"ENGINE/EDIT":track==3?"DRUM ENGINE":track==2?"WAVE / ADSR":s;
         if(j==choice)tile(1,y,30);
         text(3,y,s);tile(17,y,30);

@@ -192,11 +192,15 @@ static void quick_edit(uint8_t open){
             GET_SLIDES(bits,p,track);pitch=project.notes[p][track][x];r=vel>>6;
         }
     }
-    text(1,2,page==7?"DRUM RACK":drum?"DRUM PIANO":has?"NOTE EDIT":"PIANO ROLL");
+    i=items[h[2]];
+    text(1,2,i<=Q_DRUMPITCH||i==Q_SOUND?(drum?"ONE SHOT":"ONE NOTE"):
+        i==Q_LAB||i==Q_ROW||i==Q_RENAME?"CHANNEL":i==Q_ZOOM?"VIEW":
+        i==Q_BRUSH||i==Q_PAINT?"BRUSH":"PATTERN");
     text(12,2,"P");number(13,2,p+1+8*bank38);text(16,2,"S");number(17,2,cursor+1);
     for(i=0;i<n;i++){
         uint8_t y=n==10?4+i:n<=5?4+2*i:i+4+(i>=4),a=items[i];
         if(i==h[2]){tile(1,y,30);memset(attributes+20*y,9,20);}
+        if(i!=h[2])memset(attributes+20*y+3,a<=Q_DRUMPITCH||a==Q_SOUND?4:a==Q_ZOOM?0:a==Q_LAB||a==Q_ROW||a==Q_RENAME?3:5,12);
         text(3,y,names[a]);
         if(i!=h[2]&&a!=Q_LANES)memset(attributes+20*y+15,3,4);
         if(a==Q_ZOOM){

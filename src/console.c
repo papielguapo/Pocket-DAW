@@ -106,7 +106,7 @@ static uint16_t pressed_at;
 enum { VOL, PAN, DRIVE, GLIDE, DUCK, FADE, AUTO, DECAY, SAMPLE, MUTE, SOLO, DUTY, ENV, ATT, DEC, SUS, REL, REV, OFFSET, GATE, CUT, FIN, FOUT };
 static const char * const controls[]={"VOLUME","PAN","DRIVE","GLIDE","DUCKING","CROSSFADE","AUTOMATION","DECAY","SAMPLE","MUTE","SOLO","DUTY","ADSR","ATTACK","DECAY","SUSTAIN","RELEASE","REVERSE","SAMPLE START","GATE","CUT BY","FADE IN","FADE OUT"};
 static const uint8_t limits[]={15,2,7,8,1,1,0,12,12,1,1,3,1,15,15,15,15,1,2,2,5,1,1};
-static const uint8_t bass_menu[]={VOL,PAN,DRIVE,GLIDE,DUCK,FADE,AUTO,DECAY,SAMPLE,MUTE,SOLO};
+static const uint8_t bass_menu[]={VOL,PAN,SAMPLE,DRIVE,DECAY,GLIDE,DUCK,FADE,AUTO,MUTE,SOLO};
 static const uint8_t pcm_fx[]={DRIVE,REV,OFFSET,GATE,ATT,REL,ENV,DECAY,GLIDE,DUCK,FADE};
 static const uint8_t drum_fx[]={DRIVE,REV,OFFSET,GATE,FIN,FOUT,CUT,VOL,PAN};
 static const uint8_t noi_fx[]={CUT,VOL,PAN,MUTE};
@@ -115,8 +115,8 @@ static const uint8_t wav_fx[]={DRIVE,ATT,DEC,SUS,REL};
 static const uint8_t pu_fx[]={DUTY,ATT,DEC,SUS,REL};
 static const uint8_t synth_menu[]={VOL,PAN,DUTY,ENV,ATT,DEC,SUS,REL,AUTO,MUTE,SOLO};
 static const uint8_t wave_menu[]={VOL,PAN,ENV,ATT,DEC,SUS,REL,AUTO,MUTE,SOLO};
-static const uint8_t drum_menu[]={VOL,PAN,SAMPLE,MUTE,SOLO,AUTO};
-static const uint8_t noise_menu[]={VOL,PAN,MUTE,SOLO,AUTO};
+static const uint8_t drum_menu[]={VOL,PAN,SAMPLE,AUTO,MUTE,SOLO};
+static const uint8_t noise_menu[]={VOL,PAN,AUTO,MUTE,SOLO};
 static const uint8_t *menu;
 static uint8_t total;
 static void open_panel(void){
@@ -300,7 +300,7 @@ static void panel_input(void){
     if(*s>*top+3)*top=*s-3;
     id=menu[*s];
     if(id==AUTO){
-        if(e&J_A){studio=1;tab=selected=9;staff=ch;focus=gesture=0;nav=0;}
+        if(e&J_A){studio=1;tab=9;selected=8;staff=ch;focus=gesture=0;nav=0;}
         return;
     }
     if(d){

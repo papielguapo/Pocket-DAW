@@ -362,6 +362,7 @@ static const char * const guide[][4]={
  {"ARRANGE","PLAYLIST:HOLD A","PAINT TRACK OR ALL","SEL THEN B:FORM"},
  {"SAVE A SONG","SELECT THEN PROJECT","CHOOSE A FREE SLOT","SAVE SONG WITH A"},
  {"PLAY LIVE","LIVE SET:" PAD_LR " PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
+extern uint8_t bank38;
 static void draw(uint8_t color){
     static const char *const groups[]={"COMPOSE","PATTERN","SOUND","SONG","LIVE","HISTORY","OPTIONS"};
     static const uint8_t group[]={0,0,0,0,0,1,1,2,2,2,2,2,3,4,5,5,6,6,6};
@@ -386,7 +387,7 @@ static void draw(uint8_t color){
         else{memset(attributes+60,2,100);memset(attributes+180,9,20);memset(attributes+260,1,20);}
         return;
     }
-    text(1,0,section?items[choice]:"CREATE");text(16,0,"P");number(17,0,target+1);
+    text(1,0,section?items[choice]:"CREATE");text(16,0,"P");number(17,0,target+1+8*bank38);
     text(1,1,names[channel]);
     if(!section){
         for(i=0;i<10;i++){text(3,i+3,items[create_order[first+i]]);tile(18,i+3,30);}
@@ -411,7 +412,27 @@ static void draw(uint8_t color){
     }
     text(1,17,"START:PLAY / STOP");
 }
+// Clip action IDs stay stable when the destructive action moves to the end.
+static uint8_t clip_slot(uint8_t id){return id==6?11:id==11?6:id;}
+static const char * const clips[]={"PAINT TRACK","PAINT ALL","SPLIT BY CHANNEL","COPY","MOVE","PASTE","DELETE","OPEN CLIP","LENGTH","NAME","COLOR","MAKE UNIQUE"};
+static void clip_sheet(uint8_t color){
+    uint8_t i,n=12,clipmode=proarg&3,letter=(proarg>>2)&7,block=proarg>>5;
+    {
+        if(color){
+            memset(attributes+60,0,300);memset(attributes+60,8,20);
+            memset(attributes+100,3,60);memset(attributes+260,5,60);memset(attributes+320,1,20);memset(attributes+101+20*clip_slot(choice),9,18);memset(attributes+340,8,20);return;
+        }
+        memset(screen+60,0,300);text(2,3,"CLIP");number(15,3,cursor+1);
+        for(i=0;i<n;i++){tile(1,clip_slot(i)+5,i==choice?30:0);text(2,clip_slot(i)+5,clips[i]);}
+        text(8,10,clipmode==3?"NEW COPY":clipmode==2?"MOVE":clipmode?"LINKED":"-");
+        number(16,5,pattern+1+8*bank38);number(16,13,project.length);
+        PRO_BANK(4);text(10,14,(char*)MIX->names[pattern]);number(16,15,MIX->colors[pattern]);PRO_BANK(3);
+        if(choice==9)number(16,14,letter+1);
+        text(0,17,block==4?"NO EMPTY BAR":block==1?"PATTERN POOL FULL":block==2?"EMPTY CLIP":choice==5&&clipmode!=2&&clipmode?PAD_LR ":LINK/NEW A:PASTE":PAD_LR ":EDIT A:OK B:BACK");return;
+    }
+}
 void create_bank(uint8_t op){
+    if(op==8||op==9){clip_sheet(op-8);return;}
     if(op==7){
         uint8_t i,x,n,ch=channel;
         static const uint16_t beat[]={0x5295,0xa449,0x5555,0xaaaa,0x9999,0x4a95,0x1451,0x4949,0x9251};

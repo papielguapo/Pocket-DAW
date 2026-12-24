@@ -152,7 +152,7 @@ static void form_input(void){
 static void form_view(uint8_t c){
     uint8_t i,total=0,at=barAt;
     uint16_t seconds;
-    if(c){memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,3,20);memset(attributes+60+20*choice,9,20);memset(attributes+280,8,80);return;}
+    if(c){memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,3,20);memset(attributes+60,5,100);memset(attributes+160,3,40);memset(attributes+200,2,20);memset(attributes+60+20*choice,9,20);memset(attributes+280,8,80);return;}
     text(1,0,"SONG FORM");text(12,0,"BARS");
     PRO_BANK(4);for(i=0;i<project.length;i++)total+=1+bits(0,i);
     number(17,0,total);number(15,3,at+1);text(13,4,marks[label(at)]);number(15,5,1+bits(0,at));PRO_BANK(3);

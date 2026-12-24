@@ -8,8 +8,8 @@ extern uint8_t guide_off;
 static const char * const channel_names[]={"KEY","PLK","BAS","DRM"};
 void draw_playlist(void){run(17,10);}
 
-static const char * const titles[]={"WINDOWS","PATTERN","CHANNEL","PIANO ROLL","PLAYLIST","MIXER","GROOVE","BASS FX","VELOCITY","AUTOMATION","LIVE FX","BEAT FX","OSC / ADSR"};
-static const uint8_t order[]={1,2,3,4,12,5,6,7,8,9,10,11};
+static const char * const titles[]={"WINDOWS","PATTERN","CHANNEL","PIANO ROLL","PLAYLIST","MIXER","GROOVE","BASS FX","VELOCITY","AUTOMATION","LIVE FX","PATTERN FX","OSC / ADSR"};
+static const uint8_t order[]={1,2,3,4,12,7,5,8,9,6,11,10};
 static const char * const voices[]={"KEY","PLUCK","BASS","808","SNARE","HI-HAT","CLAP","KICK","CRASH","N HAT","N SNARE","N CLAP","N CRASH","DRUMS"};
 static const char * const params[]={"SWING","HUMAN","SCALE","KEY","DRIVE","GLIDE","DECAY"};
 static const uint8_t caps[]={12,3,6,11,7,8,12};
@@ -175,7 +175,7 @@ static void panel(void){
         for(i=0;i<12;i++){
             y=3+i;text(3,y,titles[order[i]]);
             if(i==selected){tile(1,y,30);memset(attributes+y*20+1,9,18);}
-            else tint(y,i<4?2:0);
+            else tint(y,i==11?2:i==7?4:i<4||i>=8?5:3);
         }
         number(15,3,pattern+1+8*bank38);text(15,4,channel_names[track]);
         text(1,16,"A:OPEN  " PAD_LR ":CHANGE");

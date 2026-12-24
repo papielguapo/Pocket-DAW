@@ -1177,7 +1177,7 @@ static void service_display(void) {
 }
 void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
-    static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","BEAT FX","PATTERN BARS"};
+    static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","PATTERN FX","PATTERN BARS"};
     if(nav==15)goto paint;if(studio){run(9,1);goto paint;}if(nav>=3){memset(screen,0,360);goto paint;}
     memset(screen,0,sizeof(screen));
     // desktop.header replaces the first three rows of all four editors.

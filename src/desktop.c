@@ -7,7 +7,7 @@ void ask_confirm(uint8_t action,uint8_t target);
 const char *kit_name(uint8_t kind);
 // Keep the Alpha 8 Studio renderer addresses when moving the FX labels here.
 uint8_t mixer_holding,scope_kind,scope_cursor[4];
-static const char * const fx_labels[]={"HAT ROLL  1/32","808 SLIDE +7","HALF STEP CUT"};
+static const char * const fx_labels[]={"DRUM  HAT ROLL","BASS  808 SLIDE","ALL   HALF CUT"};
 uint8_t nav,icon,cmd,field,choice,zone,master,solo,strip,mixpage,options,propmode,barbase,baridx;
 uint8_t launch_grid;
 static uint8_t memory_view;
@@ -15,6 +15,8 @@ static uint8_t secret,guard;
 static uint8_t prior,pending,lastpage,lastcursor,lastrow,lasttrack,lastfloor,selectwait;
 
 static const char * const home[]={"CONTINUE","NEW SONG","OPEN SONG","TEMPLATES","SETTINGS"};
+static const uint8_t pref_order[]={0,1,2,4,5,6,3,7};
+static const uint8_t pref_pos[]={0,1,2,6,3,4,5,7};
 static const char * const settings[]={"AUTO PREVIEW","PROFILE","START MENU","LINK","GUIDE","THEME","GHOST NOTES","ABOUT"};
 static const char * const links[]={"OFF","MGB IN","LSDJ OUT","SYNC IN","GB HOST","GB FOLLOW"};
 static const char * const heads[]={"","","","POCKET DAW 2.0","NEW SONG","INSTRUMENT","","","","SONGS","","","SETTINGS","DISCARD SONG?"};
@@ -23,7 +25,7 @@ static const uint8_t tabs[]={0,0,12,0,5,8,9,6,10};
 static void enter(uint8_t n){if(n==4)field=0;if(n==5)run(11,18);nav=n;choice=0;dirty=1;}
 static void rack(void){rack_plus=0;if(page==7||drum_piano)track=3;page=nav=drum_piano=studio=row=0;dirty=1;}
 static void synth(uint8_t t){
-    nav=0;studio=1;mod_page=focus=gesture=0;staff=track;tab=t;selected=t==12?4:t==10?10:0;dirty=1;
+    nav=0;studio=1;mod_page=focus=gesture=0;staff=track;tab=t;selected=t==12?4:t==10?11:t==5?6:t==8?7:t==9?8:t==6?9:0;dirty=1;
 }
 // Keep the current step and follow the last active drum, even after
 // switching between noise and sample engines.
@@ -101,6 +103,7 @@ static void action(void){
     else if(item==1)browser();
     else if(item==2&&(page==7||drum_piano)){nav=28;choice=0;}
     else if(item==2&&track==3)drum_target(0);
+    else if(item==3&&has_slide()){synth(12);mod_page=6;}
     else if(item==3){page=8;drum_piano=fx_row=cursor=0;}
     else if(item==4)mixer();
     else if(item==6&&!(prokeys&J_SELECT)){nav=31;run(24,19);}
@@ -212,6 +215,7 @@ static void menus(void){
         return;
     }
     if(nav==5&&dy)choice=run(32,40+3*(n-12)+(dy>0));
+    else if(nav==12&&dy)choice=pref_order[(pref_pos[choice]+8+dy)&7];
     else if(nav==9&&dy)choice=run(32,52+(dy>0));
     else choice=(choice+n+dy)%n;
     if(nav==9){
@@ -512,7 +516,7 @@ static void popup(uint8_t c){
 
         for(i=0;i<n;i++){
             y=start+i;
-            if(n<=6)y=5+2*i;else if(nav==12){if(choice==7&&!i)continue;if(choice!=7&&i==7)break;y=3+2*(i-(choice==7));}
+            if(n<=6)y=5+2*i;else if(nav==12){if(choice==7&&!i)continue;if(choice!=7&&i==7)break;y=3+2*(pref_pos[i]-(choice==7));}
             s=nav==3?home[i]:nav==12?settings[i]:i?"YES":"CANCEL";
             text(nav==4?2:3,y,s);tile(1,y,i==choice?30:0);if(nav==3)tile(17,y,30);
             if(nav==12){if(i==7)tile(17,y,30);else if(i==6)text(15,y,options&8?"OFF":"ON");else if(i==5)text(10,y,(options&64)?"DMG":(options&32)?"CLASSIC":"STUDIO");else if(i==4)text(10,y,options&16?"EXPERT":options&128?"BEGINNER":"STANDARD");else if(i==3)text(10,y,links[linkmode]);else if(i==1)text(11,y,options&2?"STUDIO":"LIVE");else text(15,y,options&(1<<i)?"ON":"OFF");}
@@ -530,9 +534,9 @@ static void popup(uint8_t c){
         
     }else{
         memset(attributes+60,0,300);memset(attributes+60,8,20);
-        if(nav==12){memset(attributes+40,8,20);memset(attributes+60,0,20);}
+        if(nav==12){memset(attributes+40,8,20);for(i=choice==7;i<7;i++)memset(attributes+60+40*(i-(choice==7)),i<3?3:i<6?5:2,20);}
         if(nav==4)memset(attributes+302,2,16);
-        y=nav==12?3+2*(choice==7?6:choice):n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
+        y=nav==12?3+2*(choice==7?6:pref_pos[choice]):n<=6?5+choice*2:start+choice;memset(attributes+y*20+1,9,18);
         memset(attributes+320,8,40);
     }
 }
@@ -602,13 +606,13 @@ void desktop(uint8_t op){
     if(page==8&&!nav){
         header(op==2);
         if(op==1){
-            memset(screen+40,0,320);text(1,2,"BEAT FX");number(16,2,cursor+1);
+            memset(screen+40,0,320);text(1,2,"PATTERN FX");number(16,2,cursor+1);
             draw_fx();text(1,14,PAD_UD ":FX   " PAD_LR ":STEP");text(1,15,"A:PAINT B:BACK");
             text(1,16,"B+" PAD_LR ":PATTERN");text(1,17,"START:PLAY");
         }else{
             uint8_t r;
             memset(attributes+40,0,320);memset(attributes+40,8,20);
-            for(r=0;r<3;r++)memset(attributes+80+60*r,r==fx_row?9:2+r,20);
+            for(r=0;r<3;r++)memset(attributes+80+60*r,r==fx_row?9:r==0?4:r==1?5:3,20);
             attributes[103+60*fx_row+cursor]=1;memset(attributes+280,8,80);
         }
         return;

@@ -171,6 +171,7 @@ liveCellUndo 4
 rapidDrum rack
 rapidDrum piano
 menuOrder
+scopeMenus
 rackActions
 rackWindows
 rowQuick

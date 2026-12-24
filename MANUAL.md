@@ -65,17 +65,29 @@ If ALL does not open, stop transport, disable Link, clear queued scenes and rele
 
 ## Editing by scope
 
-Press **A** on a channel in Channel Rack. Read the heading above the list before applying an edit. Orange with a pointer marks the current row. The heading and pointer work on monochrome screens too.
+Press **A** on a channel in Channel Rack. The heading above the list tells you what you are editing. The pointer marks the current row on DMG and Color. Color also highlights it in orange.
 
-| Heading | What changes |
+| Where | What changes |
 |---|---|
-| CHANNEL | The instrument and its mixer or channel effects. **CH** in Bass FX and Drum FX means channel. |
-| NOTE / ONE SHOT | A note lane or a single drum hit. Select the step before changing its velocity, roll or pan. |
-| SELECTION | A copied row or a range of steps in Edit Tools. |
-| PATTERN | Pattern tools, length and effects. Check the destination in One Sound before confirming a replacement. |
-| LIVE | Performance controls. Look for Live FX near the end of Instrument, or Live FX and DJ / Link together in Songs. |
+| Channel → Change Sound | Browse instruments. Check the destination before applying One Sound. |
+| PU1 / PU2 → Sound FX | Open the FX tab of the sound designer. These are modulation presets for the selected pulse. |
+| Bass FX / Drum FX | Process the bass or drum channel. **CH** means channel. |
+| Quick Edit → One Note / One Shot | Edit one note or one drum hit. Select the step first. |
+| Edit Tools → Selection | Copy, paste or move a range of steps. |
+| Edit Tools → Pattern FX | Paint a hat roll, a bass slide or a cut at individual steps. |
+| Produce FX | Only compatible effects appear. Range FX edits steps near the cursor. Pattern FX processes the pattern. Channel FX changes the instrument. |
+| Live FX | Use performance controls during playback. |
 
-**Create** groups composition, pattern tools, sound design, arrangement, performance, history and options. **Songs** starts with slot, save, open and save as. Rename and setup are grouped below the file actions. Settings is last.
+### Pattern FX
+
+The **DRUM** lane adds a hat roll. **BASS** activates a bass slide. **ALL** cuts all four voices halfway through the marked step. In Song mode the first lane follows the drum pattern. The second and third follow the bass pattern. Check the lane before painting, even when you opened the editor from a pulse.
+
+### Finding tools
+
+- **Create** groups composition, pattern tools, sound design, arrangement, performance, history and options.
+- **Playlist** puts Make Unique with copy and paste. Delete is the final row.
+- **Songs** starts with slot, save, open and save as. Rename and setup are grouped below the file actions. Live FX and DJ / Link sit together.
+- **Settings** groups Auto Preview, Profile and Start Menu first. Guide, Theme and Ghost Notes are next. Link and About are at the end.
 
 ## Quick Edit and save protection
 

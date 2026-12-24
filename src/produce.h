@@ -157,8 +157,17 @@ static void apply_stamp(uint8_t id,uint8_t k,uint8_t preview){
 }
 static void produce(uint8_t op){
     uint8_t e=proedges,k=drum_piano?drum_kind:page==7?rack_row+(track==2?0:6):0;
-    uint8_t x,y,f=field&3,start=choice>2?choice-2:0;
-    if(!supported(choice,k))choice=PUMP;
+    // Keep effect IDs stable for preview, undo and help. Filter only the displayed rows.
+    static const uint8_t order[]={DROP,ECHO,PICKUP,STOPFX,BUILD,RAMP,RATCH,STUTTER,OCT,ACID,TREM,GATEFX,PUMP,PANFX,CRUSH,DUTYFX};
+    uint8_t x,y,f=field&3,start,pos=0,n=0,id,visible[16];
+    for(x=0;x<16;x++){
+        id=order[x];
+        if(!supported(id,k))continue;
+        if(id==choice)pos=n;
+        visible[n++]=id;
+    }
+    choice=visible[pos];
+    start=pos>2?pos-2:0;
     if(!op){
         if(!e)return;dirty=1;
         if(e&J_START){transport();return;}
@@ -173,25 +182,28 @@ static void produce(uint8_t op){
         }
         if(e&J_B){nav=5;choice=3;field=0;b_used=1;return;}
         field=f;
-        if(e&(J_UP|J_DOWN))do{choice=(choice+(e&J_DOWN?1:15))&15;}while(!supported(choice,k));
+        if(e&(J_UP|J_DOWN))choice=visible[e&J_DOWN?(pos+1<n?pos+1:0):(pos?pos-1:n-1)];
         if(e&J_LEFT)field=f==1?3:f-1;
         if(e&J_RIGHT)field=f==3?1:f+1;
         if(e&J_A)apply_stamp(choice,k,0);
         return;
     }
-    if(start>10)start=10;
+    if(start+6>n)start=n>6?n-6:0;
     if(op==2){
         memset(attributes+20,0,340);memset(attributes+20,8,20);
-        for(x=0;x<6;x++)memset(attributes+60+40*x,x+start==choice?9:supported(x+start,k)?0:6,20);
+        for(x=0;x<6&&x+start<n;x++){
+            id=visible[x+start];
+            memset(attributes+60+40*x,id==choice?9:id==DUTYFX?track+2:id==DROP||id==ECHO||id==PICKUP||id==STOPFX||id==BUILD||id==RAMP?4:5,20);
+        }
         memset(attributes+280,3,20);memset(attributes+300,8,60);return;
     }
-    memset(screen+20,0,340);text(1,1,"PRODUCE FX");text(13,1,"PAT");number(16,1,pattern+1+8*bank38);
-    for(x=0;x<6;x++){
-        y=3+2*x;
-        if(x+start==choice)tile(1,y,30);
-        text(3,y,fx_names[x+start]);
-        if(!supported(x+start,k))text(17,y,"-");
-        else if(x+start==choice)number(16,y,f);
+    memset(screen+20,0,340);
+    text(1,1,choice==DUTYFX?"CHANNEL FX":choice==RAMP?"ROLL FX":choice==DROP||choice==ECHO||choice==PICKUP||choice==STOPFX||choice==BUILD?"RANGE FX":"PATTERN FX");
+    text(13,1,"PAT");number(16,1,pattern+1+8*bank38);
+    for(x=0;x<6&&x+start<n;x++){
+        y=3+2*x;id=visible[x+start];
+        if(id==choice){tile(1,y,30);number(16,y,f);}
+        text(3,y,fx_names[id]);
     }
     text(1,14,field&64?"NEED EMPTY STEPS":field&128?"APPLIED":field&32?"B / WITH FX":field&16?"A / ORIGINAL":hints[choice]);
     text(0,15,PAD_UD ":FX " PAD_LR ":AMOUNT");text(0,16,"SEL:A/B  A:APPLY");text(0,17,"START:PLAY B:BACK");

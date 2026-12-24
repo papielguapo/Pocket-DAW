@@ -2967,16 +2967,19 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("right");expectText(10,9,"BEGINNER");press("left");expectText(10,9,"ENGINEER");
    press("B");press("B");snap("engineerRack");blank();
    press("start");check("playing",1);
-   const seen=new Set();let full=false;
+   const travel=name=>{const seen=new Set();let full=false;
    for(let f=0;f<195;f++){
      frames(1);const line=Array.from({length:20},(_,x)=>read(symbols._screen+340+x));
-     const head=line.indexOf(128);seen.add(head);
-     if(head===8&&!full){assert.deepEqual(line.slice(8,12),[128,129,130,131]);capture("rackCrawl");full=true;}
+     const head=line.indexOf(229);seen.add(head);
+     if(head===8&&!full&&line[11]===232){assert.deepEqual(line.slice(8,12),[229,230,231,232]);frames(1);capture(name);full=true;}
    }
-   assert(full&&seen.size===21,JSON.stringify([...seen]));
+   assert(full&&seen.size===21,name+JSON.stringify([...seen]));};travel("rackCrawl");press("select");travel("windowsCrawl");press("B");
    press("start");check("playing",0);blank();
    for(let i=0;i<3;i++){press("down");blank();}press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");blank();
    bar(2);check("page",1);blank();bar(0);go("up",3);bar(2);check("page",1);check("track",0);snap("engineerPiano");blank();
+   press("start");travel("pianoCrawl");bar(3);travel("playlistCrawl");
+   bar(0);go("down",3);press("right");press("A");check("page",7);travel("drumsCrawl");
+   press("start");blank();
    console.log("PASS engineer");return;
  }
  if(process.argv.includes("guideMode")){

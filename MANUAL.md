@@ -69,7 +69,7 @@ Select a melodic clip and open Transform. **Clip Transpose** shifts playback of 
 
 ### Engineer display
 
-Channel Rack, Piano Roll and Drums hide the footer. The Playlist shows a track overview. Switch Guide back to Expert for compact shortcuts.
+Channel Rack, Drums, Piano Roll, Playlist and Windows show a moving Pocket Worm during playback. Stop playback to clear the footer. Switch Guide back to Expert for compact shortcuts.
 
 ## Continuous Playlist
 

@@ -239,49 +239,51 @@ static void panel(uint8_t color){
     text(0,17,"A:APPLY B:BACK");
 }
 // Four connected cells, clipped at both edges. Update only the moving span.
+// Pocket Worm tiles 136,134,134,143 with the two left-facing eye sprites
+// composited into the background. 228..235 are reloaded on home entry.
 static const uint8_t crawl_art[]={
-    102,102,255,255,187,187,254,255,127,127,63,63,0,31,0,0,
-    0,0,0,0,60,60,126,126,255,255,255,255,0,255,0,0,
-    0,0,0,0,0,0,0,0,255,255,255,255,126,255,0,60,
-    0,0,0,0,0,0,3,3,254,255,252,254,0,248,0,0
+    6,2,7,3,3,1,1,0,0,0,0,0,0,0,0,0,
+    121,113,255,247,255,231,255,24,255,255,126,255,60,126,0,60,
+    224,192,252,222,255,191,255,127,255,255,126,255,0,126,0,0,
+    0,0,60,126,255,255,255,255,255,255,126,255,0,126,0,0,
+    0,0,224,224,248,248,254,254,254,254,0,248,0,224,0,0,
+    0,0,0,0,0,0,0,0,1,0,3,1,7,3,6,2,
+    0,0,0,0,0,0,0,0,231,0,255,231,255,247,121,113,
+    0,0,0,0,0,0,0,0,128,0,192,128,224,192,224,192
 };
 static uint8_t crawl_pos,crawl_tick;
 static void crawl(uint8_t redraw){
     uint8_t x,i,now=(uint8_t)sys_time;
+    if(nav!=1&&(nav||studio||tools_open||sound_dialog||confirm_action||selecting||phrase_place||
+        (page>2&&page!=7)))return;
     if(redraw){
         if(!playing){crawl_pos=0;return;}
-        set_bkg_data(128,4,crawl_art);
-        crawl_tick=now;
+        set_bkg_data(228,8,crawl_art);
     }else{
-        if(nav||studio||tools_open||sound_dialog||confirm_action||selecting||phrase_place)return;
         if((uint8_t)(now-crawl_tick)<6)return;
         crawl_tick=now;
-        if(++crawl_pos==24)crawl_pos=0;
+        if(++crawl_pos==25)crawl_pos=0;
     }
     x=19-crawl_pos;
-    for(i=0;i<5;i++,x++)if(x<20){
-        screen[340+x]=i<4?128+i:0;
+    for(i=0;i<6;i++,x++)if(x<20){
+        screen[340+x]=i<5?228+i:0;
         if(!redraw)set_bkg_tile_xy(x,17,screen[340+x]);
+        if(i<4){
+            screen[320+x]=i<3?233+i:0;
+            if(!redraw)set_bkg_tile_xy(x,16,screen[320+x]);
+        }
     }
 }
 static void engineer(uint8_t color){
     uint16_t at=20u*((footer_line+1)>>3);
-    uint8_t x;
-    if(page==7&&!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action)at=320;
+    if(nav==1||(!nav&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&
+        !selecting&&!phrase_place&&(page<=2||page==7)))if(at>320)at=320;
     if(at<360){
         if(color)memset(attributes+at,0,360-at);
         else memset(screen+at,0,360-at);
     }
     if(!color&&_cpu!=CGB_TYPE)footer_line=143;
-    if(nav||studio||tools_open||confirm_action||sound_dialog||at>320)return;
-    // Static overviews. No additional VRAM updates on sequencer ticks.
-    if(!page&&!color)crawl(1);
-    if(page!=2)return;
-    for(x=0;x<16;x++){
-        if(color)attributes[342+x]=x==cursor?1:track+2;
-        else tile(2+x,17,clip_get(track,x)<8?97:13);
-    }
-    if(!color)text(2,16,"SONG MAP");
+    if(!color&&at<=320)crawl(1);
 }
 extern uint8_t name_choice;
 extern char name_buffer[12];

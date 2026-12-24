@@ -467,7 +467,7 @@ void perform_bank(uint8_t op){
                 if(input_read!=input_write)return;
             }
         }
-        if(!page&&playing&&(options&144)==144)run(35,5);
+        if(playing&&(options&144)==144)run(35,5);
         if(nav==25&&choice==17&&EX[0x1ea3]&&(!playing||EX[0x1ef2]))run(30,24);
         extern uint8_t media38;
         if(media38!=1&&playing&&!linkmode&&!nav&&!prokeys&&!proedges&&undo_valid&&!redo_valid&&!tools_open&&!sound_dialog&&!confirm_action&&!selecting&&!phrase_place&&

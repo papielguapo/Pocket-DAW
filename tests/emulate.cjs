@@ -921,7 +921,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("A");check("nav",5);
    walk("choice",[0,1,2,3,4,10,5,6,7,11,12,8,14,13,9],{2:"channelMenu",6:"noteMenu",9:"liveMenu"});
    go("down",9);press("A");check("tools_open",1);
-   walk("tool_choice",[0,1,2,3,4,5,6,7,8,10,11,12,9],{2:"editMenu",11:"kitMenu"});
+   walk("tool_choice",[0,1,2,3,4,5,6,7,8,10,11,12,9,13],{2:"editMenu",11:"kitMenu"});
    press("B");bar(5);check("nav",9);
    walk("choice",[0,1,2,10,9,5,3,4,6,8,11,7],{8:"songMenu"});
    bar(0);selectThenB();check("nav",25);
@@ -1638,8 +1638,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      if(melodic)press("down");
    }
    press("right");press("A");check("page",7);combo(["B","select"]);
-   expectText(3,4,"UNDO");go("up",2);check("tool_choice",12);expectText(3,12,"PASTE DRUMS");
-   press("down");expectText(3,14,"RENAME SONG");press("A");check("page",6);
+   expectText(3,4,"UNDO");go("up",3);check("tool_choice",12);expectText(3,10,"PASTE DRUMS");
+   press("down");expectText(3,12,"RENAME SONG");press("A");check("page",6);
    press("B");check("page",4);
    console.log("PASS instrument actions, edit tools, song name and wrap");return;
  }
@@ -2877,6 +2877,60 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",1);assert.equal(read(kick),1);assert.equal(read(kick+1),1);
    console.log("PASS beginner pattern guide, return and contextual hint");return;
  }
+ if(process.argv.includes("transformDrum")){
+   press("A");go("down",3);press("right");press("A");check("page",7);
+   const p=projectAddress,k=state("rack_row")+(state("track")===2?0:6);
+   write(p+1119+2*k,1);write(symbols._cursor,0);
+   const open=()=>{combo(["B","select"]);check("tools_open",1);press("up");press("A");check("tools_open",2)};
+   open();expectText(2,5,"CONDITION");press("right");press("right");press("A");
+   write(0x4000,4);assert.equal(read(0xa000+16*(3+k))&63,48);write(0x4000,3);
+   press("start");for(let j=0;j<3;j++){for(let i=0;i<200&&state("cycle_no")<=j;i++)frames(1);frames(1);
+      check("cycle_no",j+1);assert.equal(read(symbols._levels+3+k)>0,j===2)}
+   press("start");console.log("PASS conditional kick on fourth bar");return;
+ }
+ if(process.argv.includes("transformOps")){
+   press("A");bar(2);check("page",1);
+   const p=projectAddress, open=n=>{combo(["B","select"]);press("up");press("A");check("tools_open",2);go("down",n)};
+   const set=()=>{for(let x=0;x<16;x++){write(p+x,x===0?37:x===4?42:0);write(p+512+x,x===0?4:1)}};
+   set();open(1);press("A");assert.equal(read(p+2),37);assert.equal(read(p+512),2);
+   set();open(2);press("A");assert.equal(read(p),42);assert.equal(read(p+4),37);
+   set();open(3);press("A");assert.equal(read(p+8),42);assert.equal(read(p+512),8);
+   set();open(4);press("left");press("A");assert.equal(read(p),36);
+   set();open(5);press("left");press("A");write(0x4000,4);assert.equal(read(0xa000)&63,15);write(0x4000,3);
+   set();open(3);press("right");write(p+1,36);press("A");expectText(1,12,"NO ROOM");assert.equal(read(p+1),36);press("B");press("B");
+   console.log("PASS Chop, Flip, Stretch, Transpose, Scale Levels and collision guard");return;
+ }
+ if(process.argv.includes("transform35")){
+   press("A");bar(2);check("page",1);
+   const p=projectAddress, open=()=>{combo(["B","select"]);check("tools_open",1);press("up");check("tool_choice",13);press("A");check("tools_open",2)};
+   const hist=n=>{combo(["B","select"]);go("down",n);press("A");frames(40)};
+   const vel=()=>{write(0x4000,4);let v=read(0xa000);write(0x4000,3);return v};
+   for(let x=0;x<16;x++){write(p+x,x===0?37:x===4?42:0);write(p+512+x,1)}
+   open();expectText(2,5,"LEGATO");snap("transformRoll");press("A");assert.equal(read(p+512),4);
+   hist(0);assert.equal(read(p+512),1);hist(1);assert.equal(read(p+512),4);
+   open();press("up");expectText(2,5,"CONDITION");press("right");snap("transformCondition");press("A");assert.equal(vel()&63,32);
+   M._set_joyp_start(e,1);frames(3);M._set_joyp_start(e,0);frames(1);check("play_step",0);assert.equal(state("levels"),0);for(let n=0;n<200&&!state("cycle_no");n++)frames(1);
+   check("cycle_no",1);frames(2);assert(state("levels")>0);press("start");
+   hist(0);assert.notEqual(vel()&63,32);
+   bar(3);check("page",2);write(p+1056,4);write(symbols._track,0);write(symbols._cursor,0);
+   open();expectText(2,5,"CLIP TRANSPOSE");press("right");snap("transformClip");press("A");
+   assert.equal(read(p),37);
+   open();expectText(8,9,"+02");press("down");press("right");snap("transformLoop");press("A");check("loop_out",2);
+   write(symbols._song_mode,1);M._set_joyp_start(e,1);frames(4);M._set_joyp_start(e,0);frames(1);
+   check("arpnote",39);
+   let seen=0;for(let i=0;i<320;i++){frames(1);const pos=state("song_pos");assert(pos<2);seen|=1<<pos}
+   assert.equal(seen,3);press("start");
+   hist(0);open();expectText(8,9,"+00");press("B");press("B");
+   hist(1);open();expectText(8,9,"+02");press("B");press("B");
+   bar(2);write(symbols._cursor,0);open();press("up");press("right");press("A");
+   assert.equal(vel()&63,32);
+   bar(5);press("down");press("A");check("message",1);
+   write(0x4000,4);write(0xa000,0);write(0xa000+272*3+48,0);write(0x4000,3);
+   press("down");press("A");press("A");check("message",2);finishSetup();
+   assert.equal(vel()&63,32);check("loop_out",0);
+   bar(3);write(symbols._track,0);write(symbols._cursor,0);open();expectText(8,9,"+02");
+   console.log("PASS Transform, history, condition playback, clip, loop and reload");return;
+ }
  if(process.argv.includes("engineerBoot")){
    bar(7);go("down",3);expectText(10,9,"ENGINEER");expectText(0,17," ".repeat(20));
    press("left");expectText(10,9,"EXPERT");expectText(1,17,"COMPACT");
@@ -2886,8 +2940,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    const blank=()=>{for(const y of [16,17])expectText(0,y," ".repeat(20))};
    bar(7);go("down",3);go("right",2);expectText(10,9,"ENGINEER");snap("engineerSettings");blank();
    press("right");expectText(10,9,"BEGINNER");press("left");expectText(10,9,"ENGINEER");
-   press("B");press("B");snap("engineerRack");blank();
-   go("down",3);press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");blank();
+   press("B");press("B");snap("engineerRack");expectText(2,16,"VELOCITY");
+   go("down",3);press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");assert(!text(0,16,20).includes(":"));
    console.log("PASS engineer");return;
  }
  if(process.argv.includes("guideMode")){

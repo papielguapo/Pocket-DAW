@@ -276,6 +276,9 @@ hatBrush
 guideMode
 engineer
 engineerBoot
+transform35
+transformOps
+transformDrum
 channels
 freeRack
 engines

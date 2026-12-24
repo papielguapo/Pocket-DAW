@@ -1,7 +1,6 @@
 /* Explicit edit menu, named songs and overwrite/discard dialogs. */
 uint8_t tool_choice,confirm_yes,confirm_target,name_choice;
 char name_buffer[12];
-static const char name_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -<+";
 uint8_t slot_occupied(void){
     extern uint8_t media38;
     if(media38==1)return run(34,32+save_slot);
@@ -13,11 +12,6 @@ void ask_confirm(uint8_t action,uint8_t target){confirm_action=action;confirm_ta
 void request_save(void){if(slot_occupied())ask_confirm(1,save_slot);else save_project();}
 void request_load(void){if(project_dirty)ask_confirm(2,save_slot);else if(!playing&&load_project())event_sound();}
 void begin_name(void){memcpy(name_buffer,project.name,12);name_choice=38;page=6;tools_open=0;dirty=1;}
-void accept_name(void){
-    if(!name_buffer[0])strcpy(name_buffer,"UNTITLED");
-    if(strcmp(project.name,name_buffer)){remember_change();memcpy(project.name,name_buffer,12);mark_changed();}
-    page=4;row=1;dirty=1;
-}
 static void clip_view(void){
     if(page==7){
         drum_kind=rack_row+(track==2?0:6);drum_piano=1;page=1;floor_note=19;row=5;
@@ -49,7 +43,7 @@ void panel(void){run(24,34);}
 void draw_tools(void){run(24,33);}
 void draw_confirm(void){run(13,29);}
 uint8_t edit_tools(uint8_t keys,uint8_t pressed){
-    uint8_t action,len;
+    uint8_t action;
     if(!keys)edit_gesture=0;
     if(confirm_action){
         if(pressed&J_B){confirm_action=0;b_used=1;dirty=1;return 1;}
@@ -61,7 +55,9 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         }}
         if(pressed)dirty=1;return 1;
     }
+    if(tools_open==2){if(pressed)run(35,1);return 1;}
     if(tools_open){
+        if(tool_choice==13&&(pressed&J_A)){run(35,0);return 1;}
         if(page==1&&(pressed&J_SELECT)&&(drum_piano||track<3)){run(31,50);return 1;}
         if(page==1&&(pressed&(J_LEFT|J_RIGHT))){
             EX[0x1f49]=EX[0x1f49]!=1;tools_open=0;dirty=1;return 1;
@@ -71,16 +67,7 @@ uint8_t edit_tools(uint8_t keys,uint8_t pressed){
         if(pressed&J_DOWN)tool_choice=run(32,55);
         if((pressed&J_A)&&!((tool_choice==4&&!phrase_count)||(tool_choice==12&&!drums_clipboard)))run_tool();if(pressed)dirty=1;return 1;
     }
-    if(page==6){
-        if(pressed&J_B){page=4;row=1;b_used=1;dirty=1;return 1;}
-        if(pressed&J_START){accept_name();return 1;}
-        if(pressed&J_LEFT)name_choice=(name_choice+39)%40;
-        if(pressed&J_RIGHT)name_choice=(name_choice+1)%40;
-        if(pressed&J_UP)name_choice=(name_choice+32)%40;
-        if(pressed&J_DOWN)name_choice=(name_choice+8)%40;
-        if(pressed&J_A){len=strlen(name_buffer);if(name_choice==39)accept_name();else if(name_choice==38){if(len)name_buffer[len-1]=0;}else if(len<11){name_buffer[len]=name_keys[name_choice];name_buffer[len+1]=0;}}
-        if(pressed)dirty=1;return 1;
-    }
+    if(page==6){if(pressed)run(35,4);return 1;}
     if(!selecting&&!phrase_place&&(keys&J_B)&&(pressed&J_SELECT)){tools_open=1;tool_choice=0;b_used=1;dirty=1;return 1;}
     if(page==1&&selecting){
         if(pressed&J_B){selecting=selection_valid=0;b_used=1;dirty=1;return 1;}

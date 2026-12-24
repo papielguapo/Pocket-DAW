@@ -222,6 +222,11 @@ static void plan39(uint8_t set,uint8_t pos){
     PRO_BANK(5+bank);
     // The top two bits of the first drum velocity store extra passes.
     repeat39[set]=EX[323+48+pos]>>6;
+    {extern uint8_t clip_codes[6];
+     for(ch=0;ch<3;ch++)clip_codes[set*3+ch]=(EX[640u*(3+ch)+371+pos]>>6)|
+        (((EX[640u*6+371+pos]>>(6+(ch&1)))&1)<<2);
+     clip_codes[set*3+2]=(clip_codes[set*3+2]&3)|((EX[640u*7+371+pos]>>4)&4);
+    }
     for(ch=0;ch<4;ch++){
         p=clip39[set*4+ch]=source40(bank,ch,pos);
         clip_set(ch,set,p<16?set*4+ch:15);
@@ -528,16 +533,6 @@ uint8_t storage38(uint8_t op){
     uint8_t result=0,n;
     if(op==24){
         text(10,choice==7?7:9,(options&144)==144?"ENGINEER":options&16?"EXPERT":options&128?"BEGINNER":"STANDARD");
-        return 1;
-    }
-    if(op==22||op==23){
-        extern volatile uint8_t footer_line;
-        uint16_t at=20u*((footer_line+1)>>3);
-        if(at<360){
-            if(op==22)memset(screen+at,0,360-at);
-            else memset(attributes+at,0,360-at);
-        }
-        if(op==22&&_cpu!=CGB_TYPE)footer_line=143;
         return 1;
     }
     if(op>=84&&op<=107){control_help(op);return 1;}

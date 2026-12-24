@@ -48,7 +48,12 @@ static uint8_t label(uint8_t i){uint8_t v=bits(1,i)|(bits(2,i)<<2);return v==8?4
 static void step_bar(void){
     uint8_t n;
     PRO_BANK(4);n=bits(0,song_pos);PRO_BANK(3);
-    if(++pass>n){pass=0;song_pos=(song_pos+1)%project.length;}
+    if(++pass>n){
+        extern uint8_t loop_in,loop_out;
+        pass=0;
+        if(loop_out&&loop_out<=project.length&&(song_pos<loop_in||song_pos+1>=loop_out))song_pos=loop_in;
+        else song_pos=(song_pos+1)%project.length;
+    }
 }
 static void capture(void){
     uint8_t i;
@@ -325,7 +330,7 @@ static uint8_t tip_set(void){
 // Save the source editor before SELECT replaces it with the window list.
 static void footer(uint8_t redraw){
     uint8_t id,i;
-    if(!redraw||nav==1||nav==2||nav==29)return;
+    if(tools_open==2||!redraw||nav==1||nav==2||nav==29)return;
     id=tip_set();EX[0x1f00]=id;
     if(studio&&tab==12)return;
     if((!page&&!nav&&!studio)||!id||(options&16)||(!nav&&!studio&&page==7))return;

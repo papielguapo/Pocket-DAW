@@ -41,6 +41,36 @@ Keep a separate backup before writing. There are 20 slots sharing 240 sectors. A
 
 Close the emulator before copying its battery file. Run `python tools/rescue45.py copy.sav` to check a v10 file. Run `python tools/rescue45.py copy.sav recovered.sav` to make a new file retaining readable slots. The tool removes invalid directory entries from that copy and keeps the first slot in a sector conflict. Restore missing songs from an earlier backup. It cannot reconstruct missing bytes or validate battery health.
 
+## Transform
+
+Hold **B**, tap **Select** for Edit Tools, then press **Up** from Undo and **A** on Transform. Use Up/Down to switch tools and Left/Right to set a value. A applies one edit. B cancels. Use Edit Tools → Undo or Redo for song edits.
+
+### Piano Roll
+
+Select a phrase first or use the entire 16-step row. The range shown above the tool is inclusive.
+
+| Tool | Result |
+| --- | --- |
+| Legato | Extend notes up to the next onset or the end of the range. |
+| Chop | Split sustained notes into notes of 1–8 steps, copying sound locks and velocity. |
+| Flip Pitch | Mirror pitches between the lowest and highest notes. |
+| Stretch | Double or halve timing within the range. No Room means that notes collide or extend beyond the range. |
+| Transpose | Shift by up to 24 semitones in either direction, bounded by the instrument note range. |
+| Scale Levels | Adjust velocities proportionally from 5% to 125%. Conditional steps keep their fixed level. |
+| Condition | Trigger the cursor note or a selected range on every bar, every second bar or every fourth bar. Select narrows the range to the cursor. |
+
+Conditions count transport bars from Play. They use the step's articulation field, replacing its chance, contour and velocity with a full-level hit. Rolls and pan are independent. Changing velocity or articulation in the regular editor replaces the condition. In Drums, select a hit before opening Transform.
+
+### Playlist
+
+Select a melodic clip and open Transform. **Clip Transpose** shifts playback of this track at this position without rewriting the source notes. The shift stays with the slot when replacing its pattern. Set it to +00 to reset it. Available shifts are −12, −7, −5, 0, +2, +5, +7 and +12 semitones.
+
+**Loop Brace** is a rehearsal control for the current Playlist bank. Place the cursor at the first bar, use Start to set the beginning, Left/Right to set the inclusive end, Select to toggle and A to confirm. Play in Song mode. Loop boundaries are temporary and do not alter Undo, the saved arrangement or the continuous ALL performance.
+
+### Engineer display
+
+The two former command rows now show the selected melodic row's velocity in hexadecimal (0–F), kit activity or a Playlist track overview. Switch Guide back to Expert for compact shortcuts.
+
 ## Continuous Playlist
 
 **RC43** · [Arrangement](#arrangement) · [Saving](#saving) · [Test notes](RC43.md)

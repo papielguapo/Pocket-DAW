@@ -34,16 +34,16 @@ static uint8_t instrument_scope(uint8_t id,uint8_t n){
 }
 #endif
 static const uint8_t song_order[]={0,1,2,10,9,5,3,4,6,8,11,7};
-static const uint8_t edit_order[]={0,1,2,3,4,5,6,7,8,10,11,12,9};
+static const uint8_t edit_order[]={0,1,2,3,4,5,6,7,8,10,11,12,9,13};
 #ifdef LIST_RENDERER
-static const uint8_t edit_group[]={5,5,1,1,1,1,2,2,2,2,6,6,4};
-static uint8_t edit_top(uint8_t pos){return pos<6?0:pos<7?6:7;}
+static const uint8_t edit_group[]={5,5,1,1,1,1,2,2,2,2,6,6,4,1};
+static uint8_t edit_top(uint8_t pos){return pos<6?0:pos<8?6:8;}
 static void edit_list(uint8_t color){
-    static const char *const labels[]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","RENAME SONG","PATTERN FX","COPY DRUMS","PASTE DRUMS"};
-    uint8_t pos=index_of(edit_order,13,tool_choice),top=edit_top(pos),i,y;
+    static const char *const labels[]={"UNDO","REDO","SELECT + COPY","COPY ROW","PASTE HERE","MOVE RANGE","COPY PATTERN","PASTE PATTERN","DUPLICATE PAT","RENAME SONG","PATTERN FX","COPY DRUMS","PASTE DRUMS","TRANSFORM"};
+    uint8_t pos=index_of(edit_order,14,tool_choice),top=edit_top(pos),i,y;
     if(!color){
         memset(screen+40,0,280);text(1,2,edit_group[pos]==1?"SELECTION":scope_name[edit_group[pos]]);
-        number(14,1,pos+1);text(16,1,"/13");
+        number(14,1,pos+1);text(16,1,"/14");
     }
     for(i=0;i<6;i++){
         y=4+i*2;

@@ -161,11 +161,29 @@ static uint16_t event_bit(uint8_t p,uint8_t ch){
     if(slowed(p,ch))return (play_step&1)?0:step_bits[play_step>>1];
     return step_bits[play_step];
 }
+extern uint8_t cycle_no;
+uint8_t clip_codes[6];
+static int8_t shifts[3];
+static uint8_t skip_note;
+static uint8_t shifted(uint8_t n,uint8_t ch){
+    int16_t v=n+shifts[ch];
+    return v<1?1:v>96?96:v;
+}
 static void mix_step(const uint8_t *src){
+    static const int8_t semis[]={0,2,5,7,12,-12,-7,-5};
     uint8_t i,ch,p,v,a,b=0,h,speed,at=0,kit_cached=0;
     const uint8_t *velocity=0;
     uint8_t kit_human=0,human;
     PRO_BANK(4);
+    skip_note=0;
+    if(!play_step){
+        for(i=0;i<3;i++){
+            if(!song_mode)shifts[i]=0;
+            else if(nav==45)shifts[i]=semis[clip_codes[song_pos*3+i]];
+            else shifts[i]=semis[(MIX->pat[3+i].velocity[3][song_pos]>>6)|
+                ((MIX->pat[i==2?7:6].velocity[3][song_pos]>>(4+(i&1)))&4)];
+        }
+    }
     speed=MIX->motionClock>>6;mod_enabled=0;human=MIX->human;
     memcpy(mods,MIX->mod,sizeof(mods));
     for(i=0;i<3;i++){
@@ -210,7 +228,11 @@ static void mix_step(const uint8_t *src){
                 if(i>=4&&(a>>6))pan[i]=(a>>6)==3?0:a>>6;
                 a&=63;
                 if(a>16){
-                    if(a<32&&(seed&64))v=0;
+                    if(a==32||a==48){
+                        if((cycle_no&(a==32?1:3))!=(a==32?1:3)){
+                            v=0;if(i<3)skip_note|=1<<i;
+                        }
+                    }else if(a<32&&(seed&64))v=0;
                     else v=gain(v,a&15);
                 }else if(a&&a!=16)v=gain(v,a-1);
             }
@@ -315,8 +337,9 @@ void play_bank(void) {
         slow=slowed(play_pattern,i);
         if(slow&&(play_step&1))continue;
         pos=slow?play_step>>1:play_step;
-        if(project.notes[play_pattern][i][pos]) {
+        if(project.notes[play_pattern][i][pos]&&!(skip_note&(1<<i))) {
             uint8_t note=project.notes[play_pattern][i][pos];
+            if(i<3&&shifts[i])note=shifted(note,i);
             if(slow&&i<2&&note>12)note-=12;
             if((degree_preview||key_preview)&&i<3&&(project.inst[i].wave<=3||project.inst[i].wave>8))note=preview_pitch(note);
             if(i==2){native_hold=0;borrowed[2]=0;}
@@ -344,7 +367,7 @@ void play_bank(void) {
                     uint8_t gap=(duration-HIT_LAG)/(repeats+1);
                     uint8_t first=HIT_LAG?HIT_LAG:gap?gap:1;
                     if(HIT_LAG)repeats+=129;
-                    note_slope[i==2&&PU_LOCK?0:i]=(code&48)==32?2:(code&48)==48?-2:0;
+                    note_slope[i==2&&PU_LOCK?0:i]=!(code&15)?0:(code&48)==32?2:(code&48)==48?-2:0;
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
                     if(i==2&&PU_LOCK){active_wave[0]=0;pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=first;reloads[0]=gap?gap:1;reps[0]=repeats;}
                     else{delays[i]=first;reloads[i]=gap?gap:1;reps[i]=repeats;}
@@ -359,7 +382,7 @@ void play_bank(void) {
         uint16_t bit=event_bit(p,3);
         pos=slowed(p,3)?play_step>>1:play_step;
         hit_count=noise_choice_live=0;
-        if(p<8)for(i=0;i<6;i++)if(project.hits[p][i]&bit){playing_mod=LANE(p,i)[pos];
+        if(p<8)for(i=0;i<6;i++)if(levels[3+i]&&(project.hits[p][i]&bit)){playing_mod=LANE(p,i)[pos];
             if(!i&&(degree_preview||key_preview)){
                 uint8_t pitch=playing_mod&63;
                 playing_mod=(playing_mod&192)|preview_pitch(pitch?pitch:25);
@@ -379,6 +402,7 @@ void play_bank(void) {
                     for(x=(slowed(p,2)?play_step>>1:play_step)+1;x<(slowed(p,2)?8:16);x++){
                         uint8_t target=project.notes[p][2][x];
                         if(target&&target<=96){
+                            target=shifted(target,2);
                             int16_t gap=(int16_t)(pcm_tuning[target-1]-pcm_stride[i]);
                             slide_delta=gap/(int16_t)slide_left;
                             break;

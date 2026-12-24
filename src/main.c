@@ -74,13 +74,15 @@ void visuals(uint8_t op);
 uint8_t production(uint8_t op);
 void personal(uint8_t op);
 uint8_t storage38(uint8_t op);
+void transform(uint8_t op);
+uint8_t cycle_no,loop_in,loop_out;
 static void service_display(void);
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
     if(bank==33)personal(op);else if(bank==32)result=production(op);else if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
-    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else if(bank==30)wave_pro(op);else if(bank==34)result=storage38(op);else result=song_bank(op);
+    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else if(bank==30)wave_pro(op);else if(bank==34)result=storage38(op);else if(bank==35)transform(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;
 }
@@ -1130,8 +1132,9 @@ void transport(void) {
         for(c=0;c<4;c++)link_note(c,0);
         link_send(playing?125:126);clockphase=0;
     }
-    silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=transport_time(); play_step=0; song_pos=bar=0;EX[0x1e60]=0;
+    silence(); memset(remaining,0,sizeof(remaining)); phase=0; consumed=transport_time(); play_step=0; cycle_no=0; song_pos=bar=0;EX[0x1e60]=0;
     if(nav==25&&EX[0x1ea3]==2&&EX[0x1eb0]==1&&EX[0x1eb5]&&song_mode&&EX[0x1eb3]<project.length)song_pos=EX[0x1eb3];
+    if(song_mode&&nav!=45&&loop_out&&loop_out<=project.length)song_pos=loop_in;
     play_pattern=song_mode?project.song[song_pos]:pattern;
     if(playing) step_play();
     dirty=1;
@@ -1177,6 +1180,7 @@ static void advance_transport(void) {
             if(phase>=step_limit) {
                 phase-=step_limit;if(live!=1)++play_step;
                 if(play_step==16) {
+                    ++cycle_no;
                     play_step=0;
                     if(dj_next){
                         EX[0x1e60]=0;
@@ -1361,7 +1365,8 @@ paint:
     run(13,1);
     service_display();
     run(16,10);service_display();run(21,1);
-    if((options&144)==144)run(34,22);else if(_cpu==CGB_TYPE)run(21,30);
+    if(tools_open==2)run(35,2);
+    if((options&144)==144)run(35,22);else if(_cpu==CGB_TYPE)run(21,30);
     service_display();
     // Split the 360-cell transfer at a complete row, while VBK is zero.
     if(_cpu!=CGB_TYPE&&playing){
@@ -1397,7 +1402,7 @@ paint:
         }
         if(nav<3)run(9,5);
         service_display();
-        run(13,2);service_display();run(16,11);run(21,2);if((options&144)==144)run(34,23);
+        run(13,2);service_display();run(16,11);run(21,2);if(tools_open==2)run(35,3);if((options&144)==144)run(35,23);
         service_display();
         VBK_REG=1; set_bkg_tiles(0,0,20,9,attributes); VBK_REG=0;
         service_display();

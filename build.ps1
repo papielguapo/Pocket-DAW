@@ -12,7 +12,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Asset generation failed' }
 New-Item -ItemType Directory -Force build | Out-Null
 $cc=Join-Path $GbdkRoot 'bin/lcc.exe'
 $objs=@()
-foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','kit_store','fruit','live_edit','wave_pad','wave_pro','production','personal','storage38'){
+foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','arrange','detail','width','library','flow','create','perform','visuals','pcm_fx','workflow','polish','sampler','kit_store','fruit','live_edit','wave_pad','wave_pro','production','personal','storage38','transform'){
     $obj="build/$unit.o"
     $deps=@(Get-Item "src/$unit.c","src/studio.h")
     if ($unit -in 'studio','desktop','console','arrange','songs','library') {$deps+=Get-Item src/lanes.h}
@@ -22,6 +22,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -eq 'synth') {$deps+=Get-Item src/pitch_bands.h}
     if ($unit -eq 'wave_pro') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
+    if ($unit -eq 'transform') {$deps+=Get-Item src/detail.h,src/smp_save.h,src/bass.h}
     if ($unit -eq 'storage38') {$deps+=Get-Item src/pool38.h,src/smp_save.h,src/production.h}
     if ($unit -eq 'personal') {$deps+=Get-Item src/custom_patch.h,src/bass.h,src/song_builder.h}
     if ($unit -in 'live_edit','workflow') {$deps+=Get-Item src/redo_store.h}

@@ -2880,7 +2880,12 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  if(process.argv.includes("splitCheck")){
    press("A");bar(3);const p=projectAddress,a=p+1075;
    const clips=()=>[0,8,16,24].map(offset=>read(a+offset)>>4);
-   const split=()=>{hold();check("nav",10);go("down",2);check("choice",2);press("A");check("nav",0)};
+   const split=(mode=2)=>{
+     hold();check("nav",10);go("down",mode);check("choice",mode);
+     expectText(2,5,"PAINT TRACK");expectText(2,6,"PAINT ALL");expectText(2,7,"PAINT ACTIVE");
+     if(mode===2)snap("paintActive");
+     press("A");check("nav",0);
+   };
    write(symbols._track,0);write(symbols._cursor,0);write(symbols._pattern,1);
    for(let i=0;i<64;i++)write(p+i,0);
    for(let i=0;i<20;i++)write(p+1119+i,0);
@@ -2890,7 +2895,9 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(p+32,0);write(p+1119,0);
    for(let i=0;i<4;i++)write(a+i*8,[15,255,255,255][i]);
    split();assert.deepEqual(clips(),[0,15,15,15]);snap("splitSingle");
-   console.log("PASS split mixed, existing slot, empty tracks and drums");return;
+   write(symbols._pattern,1);split(0);assert.deepEqual(clips(),[1,15,15,15]);
+   split(1);assert.deepEqual(clips(),[1,1,1,1]);
+   console.log("PASS Paint Track, All and Active including existing clips and drums");return;
  }
  if(process.argv.includes("transformDrum")){
    press("A");go("down",3);press("right");press("A");check("page",7);

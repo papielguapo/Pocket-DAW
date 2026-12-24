@@ -359,7 +359,7 @@ static const char * const guide[][4]={
  {"CREATE A BEAT","PICK PLUGG TRAP",PAD_LR ":VAR " PAD_UD ":PART","A TWICE THEN START"},
  {"MAKE A MELODY","RACK:" PAD_RIGHT " THEN A","TAP A TO PAINT","HOLD A TO EDIT"},
  {"ROLL A NOTE","HOLD SELECT THEN B","DRUMS:SELECT " PAD_LR,"808:SEL+A SLIDE"},
- {"ARRANGE","PLAYLIST:HOLD A","PAINT TRACK OR ALL","SEL THEN B:FORM"},
+ {"ARRANGE","PLAYLIST:HOLD A","TRACK / ALL / ACTIVE","SEL THEN B:FORM"},
  {"SAVE A SONG","SELECT THEN PROJECT","CHOOSE A FREE SLOT","SAVE SONG WITH A"},
  {"PLAY LIVE","LIVE SET:" PAD_LR " PICK","QUEUE THEN A","SEL:ARM START:PLAY"}};
 extern uint8_t bank38;
@@ -413,7 +413,7 @@ static void draw(uint8_t color){
 }
 // Clip action IDs stay stable when the destructive action moves to the end.
 static uint8_t clip_slot(uint8_t id){return id==6?11:id==11?6:id;}
-static const char * const clips[]={"PAINT TRACK","PAINT ALL","SPLIT BY CHANNEL","COPY","MOVE","PASTE","DELETE","OPEN CLIP","LENGTH","NAME","COLOR","MAKE UNIQUE"};
+static const char * const clips[]={"PAINT TRACK","PAINT ALL","PAINT ACTIVE","COPY","MOVE","PASTE","DELETE","OPEN CLIP","LENGTH","NAME","COLOR","MAKE UNIQUE"};
 static void clip_sheet(uint8_t color){
     uint8_t i,n=12,clipmode=proarg&3,letter=(proarg>>2)&7,block=proarg>>5;
     {

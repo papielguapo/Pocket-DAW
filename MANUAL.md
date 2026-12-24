@@ -73,6 +73,12 @@ The two former command rows now show the selected melodic row's velocity in hexa
 
 ## Continuous Playlist
 
+Hold **A** on a Playlist slot to open **Clip**.
+
+- **Paint Track** places the selected pattern on the current track only.
+- **Paint All** places it on all four tracks, including silent parts.
+- **Paint Active** uses the pattern under the cursor, or the selected pattern if the slot is empty. It writes only tracks with notes or drum hits. Other clips stay in place.
+
 **RC43** · [Arrangement](#arrangement) · [Saving](#saving) · [Test notes](RC43.md)
 
 1. Stop playback. Press **SELECT**, move to **Channel Rack** and press **↑** three times to reach **PAT**. Use **← / →** to choose P01–P16. P08 → P09 and P01 ← P16 cross banks. Finish any undo operation first. Changing banks clears the current selection and undo history.

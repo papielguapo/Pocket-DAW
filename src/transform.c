@@ -238,6 +238,32 @@ static void panel(uint8_t color){
     text(0,16,action==8?PAD_UD ":TOOL " PAD_LR ":END":PAD_UD ":TOOL " PAD_LR ":SET");
     text(0,17,"A:APPLY B:BACK");
 }
+// Four connected cells, clipped at both edges. Update only the moving span.
+static const uint8_t crawl_art[]={
+    102,102,255,255,187,187,254,255,127,127,63,63,0,31,0,0,
+    0,0,0,0,60,60,126,126,255,255,255,255,0,255,0,0,
+    0,0,0,0,0,0,0,0,255,255,255,255,126,255,0,60,
+    0,0,0,0,0,0,3,3,254,255,252,254,0,248,0,0
+};
+static uint8_t crawl_pos,crawl_tick;
+static void crawl(uint8_t redraw){
+    uint8_t x,i,now=(uint8_t)sys_time;
+    if(redraw){
+        if(!playing){crawl_pos=0;return;}
+        set_bkg_data(128,4,crawl_art);
+        crawl_tick=now;
+    }else{
+        if(nav||studio||tools_open||sound_dialog||confirm_action||selecting||phrase_place)return;
+        if((uint8_t)(now-crawl_tick)<6)return;
+        crawl_tick=now;
+        if(++crawl_pos==24)crawl_pos=0;
+    }
+    x=19-crawl_pos;
+    for(i=0;i<5;i++,x++)if(x<20){
+        screen[340+x]=i<4?128+i:0;
+        if(!redraw)set_bkg_tile_xy(x,17,screen[340+x]);
+    }
+}
 static void engineer(uint8_t color){
     uint16_t at=20u*((footer_line+1)>>3);
     uint8_t x;
@@ -249,6 +275,7 @@ static void engineer(uint8_t color){
     if(!color&&_cpu!=CGB_TYPE)footer_line=143;
     if(nav||studio||tools_open||confirm_action||sound_dialog||at>320)return;
     // Static overviews. No additional VRAM updates on sequencer ticks.
+    if(!page&&!color)crawl(1);
     if(page!=2)return;
     for(x=0;x<16;x++){
         if(color)attributes[342+x]=x==cursor?1:track+2;
@@ -279,6 +306,7 @@ static uint8_t rename_song(void){
     return 0;
 }
 void transform(uint8_t op){
+    if(op==5){crawl(0);return;}
     if(op==4){rename_song();return;}
     if(op>=22)engineer(op==23);
     else if(!op)enter();

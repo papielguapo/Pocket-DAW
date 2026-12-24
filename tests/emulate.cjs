@@ -2966,6 +2966,15 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(7);go("down",3);go("right",2);expectText(10,9,"ENGINEER");snap("engineerSettings");blank();
    press("right");expectText(10,9,"BEGINNER");press("left");expectText(10,9,"ENGINEER");
    press("B");press("B");snap("engineerRack");blank();
+   press("start");check("playing",1);
+   const seen=new Set();let full=false;
+   for(let f=0;f<195;f++){
+     frames(1);const line=Array.from({length:20},(_,x)=>read(symbols._screen+340+x));
+     const head=line.indexOf(128);seen.add(head);
+     if(head===8&&!full){assert.deepEqual(line.slice(8,12),[128,129,130,131]);capture("rackCrawl");full=true;}
+   }
+   assert(full&&seen.size===21,JSON.stringify([...seen]));
+   press("start");check("playing",0);blank();
    for(let i=0;i<3;i++){press("down");blank();}press("right");press("A");check("page",7);snap("engineerDrums");expectText(3,14,"HI-HATS");blank();
    bar(2);check("page",1);blank();bar(0);go("up",3);bar(2);check("page",1);check("track",0);snap("engineerPiano");blank();
    console.log("PASS engineer");return;

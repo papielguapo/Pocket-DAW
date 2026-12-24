@@ -25,6 +25,12 @@ static void pitch_bands(uint8_t op){
         memset(attributes+240,3,20);memset(attributes+320,8,40);return;
     }
     if(op==31){
+        // Reuse two XY tiles only while the pitch view owns the monitor.
+        static const uint8_t columns[]={
+            126,126,126,126,126,126,126,126,126,126,126,126,126,126,126,126,
+            0,126,0,126,126,0,126,126,126,126,126,126,126,126,126,126
+        };
+        set_bkg_data(164,2,columns);
         memset(screen+20,0,340);text(1,1,"PITCH RTA");text(16,1,"SIM");
         if(!zoom){
             text(11,1,hz[sel]);text(16,1,"HZ ");
@@ -61,7 +67,10 @@ static void pitch_bands(uint8_t op){
     for(y=zoom?3:2;y<(zoom?11:7);y++){
         static const uint8_t thresholds[]={8,6,4,3,1};
         v=zoom?11-y:thresholds[y-2];
-        for(x=0;x<12;x++)tile(4+x,y,wave_plot[x]>=v?162:161);
+        for(x=0;x<12;x++){
+            uint8_t top=zoom?v+1:y==2?9:thresholds[y-3];
+            tile(4+x,y,wave_plot[x]<v?0:wave_plot[x]<top?165:164);
+        }
         if(op==30)set_bkg_tiles(4,y,12,1,screen+20*y+4);
     }
     if(!zoom)return;

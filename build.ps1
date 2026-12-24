@@ -19,6 +19,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'engine','studio','arrange','detail') {$deps+=Get-Item src/detail.h}
     if ($unit -in 'engine','library','songs','console','synth','arrange','detail','desktop','perform','live_edit') {$deps+=Get-Item src/bass.h}
     if ($unit -in 'production','synth','engine','main','songs') {$deps+=Get-Item src/production.h}
+    if ($unit -eq 'synth') {$deps+=Get-Item src/pitch_bands.h}
     if ($unit -eq 'wave_pro') {$deps+=Get-Item src/bass.h}
     if ($unit -eq 'detail') {$deps+=Get-Item src/lanes.h,src/lane_art.h}
     if ($unit -eq 'storage38') {$deps+=Get-Item src/pool38.h,src/smp_save.h,src/production.h}

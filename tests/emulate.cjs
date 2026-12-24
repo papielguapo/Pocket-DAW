@@ -3805,7 +3805,17 @@ console.log("PASS demo",n);return;
      if(i%6===0){const power=plot().reduce((a,b)=>a+b,0);if(power>best){best=power;capture("pitchBands");}}
    }
    console.log({peak,best,skips});assert(best>0);assert(peak<=12);assert.equal(skips,0);
-   snap("pitchMini");press("A");expectText(10,12,"125");frames(40);snap("pitchFull");press("A");const held=plot(),flags=()=>text(5,14,13),savedFlags=flags();
+   const cleanBands=(start,end)=>{
+     for(let x=4;x<16;x++){
+       let filled=false;
+       for(let y=start;y<end;y++){
+         const id=read(symbols._screen+20*y+x);
+         assert(filled?id===164:id===0||id===165,"unexpected RTA grid or discontinuity");
+         filled=filled||id===165;
+       }
+     }
+   };
+   cleanBands(2,7);snap("pitchMini");press("A");expectText(10,12,"125");frames(40);cleanBands(3,11);snap("pitchFull");press("A");const held=plot(),flags=()=>text(5,14,13),savedFlags=flags();
    expectText(11,1,"HOLD");frames(50);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);
    for(const hz of ["200","315","500","800","1250","2000","3150","5000","32","50","80","125"]){
       press("right");expectText(10,12,hz);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);

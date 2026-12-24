@@ -398,13 +398,13 @@ static void worm_scope(uint8_t op){
         eye=0;memset(screen,0,360);text((20-strlen(project.name))/2,1,project.name);
         text(0,3,"PU1");text(0,5,"PU2");text(0,7,"WAV");text(0,9,"NOI");
         for(i=0;i<60;i++)tile(4+i%15,3+2*(i/15),167+i);
-        for(i=0;i<32;i++)tile(6+(i&7),11+(i>>3),128+i);
+        for(i=0;i<32;i++)tile(6+(i&7),13+(i>>3),128+i);
         return;
     }
     if(op==52){
         memset(attributes,0,360);
         for(i=0;i<4;i++)memset(attributes+60+40*i,i==2?5:i==3?4:i+2,20);
-        for(i=0;i<4;i++)memset(attributes+226+20*i,6,8);
+        for(i=0;i<4;i++)memset(attributes+266+20*i,6,8);
         return;
     }
     if(last==now)return;
@@ -412,8 +412,8 @@ static void worm_scope(uint8_t op){
     if((uint8_t)(now-blink)>=(eye?10:112)){
         blink=now;eye^=1;
         for(j=0;j<2;j++){
-            for(x=0;x<3;x++)tile(11+x,11+j,(eye?160+3*j:133+8*j)+x);
-            set_bkg_tiles(11,11+j,3,1,screen+231+20*j);
+            for(x=0;x<3;x++)tile(11+x,13+j,(eye?160+3*j:133+8*j)+x);
+            set_bkg_tiles(11,13+j,3,1,screen+271+20*j);
         }
     }
     if(!playing&&t>=4)return;

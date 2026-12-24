@@ -2824,7 +2824,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      let shut=false,open=false,fruit=[2,5,15,18].map(()=>new Set()),steps=new Set(),last=state("play_step");
      for(let i=0;i<320;i++){
        frames(1);
-       const e=read(0x9800+11*32+11);if(e===160)shut=true;if(e===133)open=true;
+       const e=read(0x9800+13*32+11);if(e===160)shut=true;if(e===133)open=true;
        [2,5,15,18].forEach((x,id)=>{
          for(let r=11;r<=13;r++)if(read(0x9800+32*r+x)===166){
             fruit[id].add(r);if(!dmg)assert.equal(read(symbols._attributes+20*r+x),2+id);

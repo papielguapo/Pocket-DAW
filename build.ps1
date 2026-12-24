@@ -39,7 +39,7 @@ foreach ($unit in 'main','engine','songs','studio','synth','desktop','console','
     if ($unit -in 'songs','console','studio','library','synth','pcm_fx') {$deps+=Get-Item src/ui_parts.h}
     if ($unit -eq 'songs') {$deps+=Get-Item src/midi_rx.h,src/ui_art.h}
     if ($unit -eq 'fruit') {$deps+=Get-Item src/pulse_roles.h,src/smp_save.h,src/bass.h}
-    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude menu_order.h,song_builder.h,ui_parts.h,ui_art.h,live_scope.h,piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,mod_grid.h,theme.h,splash.h,midi_rx.h,monitor.h,lanes.h,lane_art.h,breaks.h}
+    if ($unit -eq 'main') {$deps+=Get-ChildItem src/*.h -Exclude pitch_bands.h,menu_order.h,song_builder.h,ui_parts.h,ui_art.h,live_scope.h,piano_polish.h,playlist_polish.h,rack_panels.h,produce.h,backstack.h,designer.h,arp_table.h,mod_grid.h,theme.h,splash.h,midi_rx.h,monitor.h,lanes.h,lane_art.h,breaks.h}
     if (!(Test-Path $obj) -or ($deps | Where-Object LastWriteTime -gt (Get-Item $obj).LastWriteTime)){
         $extraFlags=@()
         if($unit -in 'width','create','perform','workflow'){$extraFlags=@('-Wf--nogcse','-Wf--noinduction','-Wf--noloopreverse')}

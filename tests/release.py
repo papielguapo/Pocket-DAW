@@ -179,6 +179,10 @@ automationReturn 1
 automationReturn 2
 automationReturn 3
 monitor pitchBands
+monitor pitchRhythm 9
+monitor pitchRhythm 8
+monitor pitchRhythm 3
+monitor pitchRhythm 0
 rackActions
 rackWindows
 rowQuick

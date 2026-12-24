@@ -197,7 +197,7 @@ Press **Select**, highlight **1 Channel Rack** in Windows and press **↑**. Use
 
 In Monitor, press **↓** from the stereo scope or **↑** from XY to open **PITCH RTA SIM**. Select one of 12 bands with **← →**. The Hz readout gives the band center. Press **A** to zoom, then **A** to hold or resume the display without stopping playback. **B** restores the compact meters. Press **↑** to return to the scope.
 
-Bars estimate activity from pitched voices using their fundamental frequencies. PCM and noise have separate activity indicators. This view does not measure the output spectrum or harmonics.
+Bars estimate pulse, WAV and tuned 808 activity from note pitch. Other PCM uses short blocks of sample data and NOISE uses a broad approximation based on its clock setting. Separate PCM and NOI meters show activity in both views. This view does not measure the output spectrum or harmonics.
 
 ### Stereo scope zoom
 

@@ -3793,6 +3793,29 @@ console.log("PASS demo",n);return;
    press("B");expectText(1,1,"OSC");combo(["select","A"]);check("page",5);
    console.log("PASS instrument scrolling, oscillator, ADSR, modulation and wave drawing");return;
  }
+ if(process.argv.includes("pitchRhythm")){
+   const p=projectAddress,kind=Number(process.argv[5]);
+   bar(6);press("down");press("down");write(p+1058,kind===9?7:kind===8?11:3);
+   write(p+1035,kind===3?3:0);
+   if(kind===9)for(let pat=0;pat<8;pat++)for(let k=0;k<12;k++)write(p+1119+20*pat+k,0);
+   assert.equal(read(p+1058),kind===9?7:kind===8?11:3);
+   press("start");
+   let noi=0,bass=0,pcm=0,best=0;
+   for(let j=0;j<320;j++){
+     frames(1);
+     const v=i=>read(symbols._wave_plot+i);
+     const sum=Array.from({length:12},(_,k)=>v(k)).reduce((a,b)=>a+b,0);
+     if(v(15))noi++;if(sum)bass++;if(v(14))pcm++;
+     if(j%5===0){
+       const visible=Array.from({length:100},(_,k)=>read(0x9840+(k%20)+32*Math.floor(k/20))).filter(id=>id===165||id===164).length;
+       if(visible>best){best=visible;capture("bassNoise"+kind);}
+     }
+   }
+   console.log({kind,noi,bass,pcm});
+   if(kind!==8)assert(noi>0);assert(bass>0&&best>0);if(kind===3)assert(pcm>0);
+   press("start");frames(12);assert.equal(read(symbols._wave_plot+15),0);
+   console.log("PASS rhythm RTA");return;
+ }
  if(process.argv.includes("pitchBands")){
    bar(6);check("nav",16);press("down");press("down");expectText(1,1,"PITCH RTA");expectText(11,1,"125");expectText(0,9,"L");
    press("start");check("playing",1);
@@ -3815,7 +3838,7 @@ console.log("PASS demo",n);return;
        }
      }
    };
-   cleanBands(2,7);snap("pitchMini");press("A");expectText(10,12,"125");frames(40);cleanBands(3,11);snap("pitchFull");press("A");const held=plot(),flags=()=>text(5,14,13),savedFlags=flags();
+   cleanBands(2,7);snap("pitchMini");press("A");expectText(10,12,"125");frames(40);snap("pitchFull");press("A");expectText(11,1,"HOLD");frames(12);cleanBands(3,11);const held=plot(),flags=()=>[14,15].map(i=>read(symbols._wave_plot+i)).join(","),savedFlags=flags();
    expectText(11,1,"HOLD");frames(50);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);
    for(const hz of ["200","315","500","800","1250","2000","3150","5000","32","50","80","125"]){
       press("right");expectText(10,12,hz);assert.deepEqual(plot(),held);assert.equal(flags(),savedFlags);

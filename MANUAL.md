@@ -59,7 +59,7 @@ Select a phrase first or use the entire 16-step row. The range shown above the t
 | Scale Levels | Adjust velocities proportionally from 5% to 125%. Conditional steps keep their fixed level. |
 | Condition | Trigger the cursor note or a selected range on every bar, every second bar or every fourth bar. Select narrows the range to the cursor. |
 
-Conditions count transport bars from Play. They use the step's articulation field, replacing its chance, contour and velocity with a full-level hit. Rolls and pan are independent. Changing velocity or articulation in the regular editor replaces the condition. In Drums, select a hit before opening Transform.
+Conditions count transport bars from Play. The eight boxes show the trigger schedule. In Condition, press Start to delay all conditional steps by 0–3 bars, then A to apply the selected condition and global delay together. With Every 4 Bars, +00 plays bars 4 and 8, +01 plays 1 and 5. B cancels. The delay resets on load or New and stays outside song history. They use the step's articulation field, replacing its chance, contour and velocity with a full-level hit. Rolls and pan are independent. Changing velocity or articulation in the regular editor replaces the condition. In Drums, select a hit before opening Transform.
 
 ### Playlist
 

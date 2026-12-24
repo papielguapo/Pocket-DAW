@@ -2877,6 +2877,21 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",1);assert.equal(read(kick),1);assert.equal(read(kick+1),1);
    console.log("PASS beginner pattern guide, return and contextual hint");return;
  }
+ if(process.argv.includes("splitCheck")){
+   press("A");bar(3);const p=projectAddress,a=p+1075;
+   const clips=()=>[0,8,16,24].map(offset=>read(a+offset)>>4);
+   const split=()=>{hold();check("nav",10);go("down",2);check("choice",2);press("A");check("nav",0)};
+   write(symbols._track,0);write(symbols._cursor,0);write(symbols._pattern,1);
+   for(let i=0;i<64;i++)write(p+i,0);
+   for(let i=0;i<20;i++)write(p+1119+i,0);
+   write(p,37);write(p+32,37);write(p+1119,1);
+   for(let i=0;i<4;i++)write(a+i*8,[15,47,63,255][i]);
+   split();assert.deepEqual(clips(),[0,2,0,0]);snap("splitMixed");
+   write(p+32,0);write(p+1119,0);
+   for(let i=0;i<4;i++)write(a+i*8,[15,255,255,255][i]);
+   split();assert.deepEqual(clips(),[0,15,15,15]);snap("splitSingle");
+   console.log("PASS split mixed, existing slot, empty tracks and drums");return;
+ }
  if(process.argv.includes("transformDrum")){
    press("A");go("down",3);press("right");press("A");check("page",7);
    const p=projectAddress,k=state("rack_row")+(state("track")===2?0:6);
@@ -2886,7 +2901,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    write(0x4000,4);assert.equal(read(0xa000+16*(3+k))&63,48);write(0x4000,3);
    press("start");for(let j=0;j<3;j++){for(let i=0;i<200&&state("cycle_no")<=j;i++)frames(1);frames(1);
       check("cycle_no",j+1);assert.equal(read(symbols._levels+3+k)>0,j===2)}
-   press("start");console.log("PASS conditional kick on fourth bar");return;
+   press("start");open();press("start");expectText(15,13,"01");snap("conditionDelay");press("A");check("condition_delay",1);
+   M._set_joyp_start(e,1);frames(3);M._set_joyp_start(e,0);frames(1);check("play_step",0);
+   assert(read(symbols._levels+3+k)>0);press("start");
+   console.log("PASS conditional kick on fourth bar and shifted first bar");return;
  }
  if(process.argv.includes("transformOps")){
    press("A");bar(2);check("page",1);
@@ -2897,7 +2915,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    set();open(3);press("A");assert.equal(read(p+8),42);assert.equal(read(p+512),8);
    set();open(4);press("left");press("A");assert.equal(read(p),36);
    set();open(5);press("left");press("A");write(0x4000,4);assert.equal(read(0xa000)&63,15);write(0x4000,3);
-   set();open(3);press("right");write(p+1,36);press("A");expectText(1,12,"NO ROOM");assert.equal(read(p+1),36);press("B");press("B");
+   set();open(3);press("right");write(p+1,36);press("A");expectText(1,14,"NO ROOM");assert.equal(read(p+1),36);press("B");press("B");
    console.log("PASS Chop, Flip, Stretch, Transpose, Scale Levels and collision guard");return;
  }
  if(process.argv.includes("transform35")){

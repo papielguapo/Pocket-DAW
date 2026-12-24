@@ -662,8 +662,8 @@ static void channels(uint8_t op){
 }
 #include "midi_rx.h"
 uint8_t song_bank(uint8_t op){
-    extern uint8_t loop_out;
-    if(!op||op==2)loop_out=0;
+    extern uint8_t loop_out,condition_delay;
+    if(!op||op==2)loop_out=condition_delay=0;
     if(op==26){proarg=change_engine();return proarg;}
     if(op>=22&&op<=24){if(choice>=16)run(25,op+199);else if(choice>=9)row_options(op);else channels(op);return 0;}
     if(op==21){set_pulse();return 0;}

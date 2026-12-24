@@ -10,6 +10,8 @@ extern volatile uint8_t footer_line;
 extern uint8_t loop_in,loop_out,sel_start,sel_end,sel_track,sel_pattern;
 static uint8_t action,lo,hi,voice,notice,first,last,enabled;
 static int8_t amount;
+uint8_t condition_delay;
+static uint8_t pending_delay;
 static const char *const names[]={"LEGATO","CHOP","FLIP PITCH","STRETCH","TRANSPOSE","SCALE LEVELS","CONDITION","CLIP TRANSPOSE","LOOP BRACE"};
 static const int8_t steps[]={-12,-7,-5,0,2,5,7,12};
 static uint8_t drums(void){return page==7||drum_piano;}
@@ -36,6 +38,7 @@ static void defaults(void){
     if(action==1||action==3)amount=2;
     if(action==5)amount=100;
     if(action==6){
+        pending_delay=condition_delay;
         if(lo==0&&hi==15&&!selection_valid)lo=hi=cursor&15;
         PRO_BANK(4);v=MIX->pat[pattern].velocity[voice][lo]&63;PRO_BANK(3);
         amount=v==32?1:v==48?2:0;
@@ -141,6 +144,7 @@ static void apply_change(void){
     }else if(action>=5){
         for(x=lo;x<=hi;x++)if(active_at(x))found++;
         if(!found){notice=1;return;}
+        if(action==6)condition_delay=pending_delay;
         remember_change();
         for(x=lo;x<=hi;x++)if(active_at(x)){
             PRO_BANK(4);a=MIX->pat[pattern].velocity[voice]+x;v=*a;
@@ -177,6 +181,7 @@ static void input(void){
         return;
     }
     if(action==6&&(e&J_SELECT))lo=hi=cursor&15;
+    if(action==6&&(e&J_START))pending_delay=(pending_delay+1)&3;
     if(!(e&(J_LEFT|J_RIGHT)))return;
     if(action==1)amount=clamp(amount+d,1,8);
     if(action==3)amount=3-amount;
@@ -189,16 +194,21 @@ static void signed_value(int8_t n){
     text(8,9,n<0?"-":"+");number(9,9,n<0?-n:n);
 }
 static void panel(uint8_t color){
-    uint8_t x,on;
+    uint8_t x,on,first_help=action==9?17:(action==6||action==8)?15:16;
     if(color){
         memset(attributes+20,0,340);memset(attributes+20,9,20);
         memset(attributes+100,9,20);memset(attributes+180,3,20);
-        memset(attributes+280,8,80);return;
+        for(x=0;x<16;x++)attributes[142+x]=screen[142+x]==97?4:6;
+        if(action==6){
+            for(x=0;x<8;x++)attributes[242+2*x]=screen[242+2*x]==97?2:6;
+            memset(attributes+260,3,20);
+        }
+        memset(attributes+20u*first_help,8,20u*(18-first_help));return;
     }
-    footer_line=111;
+    footer_line=8*first_help-1;
     memset(screen+20,0,340);
     text(1,1,"TRANSFORM");
-    if(action==9){text(1,5,"OPEN ROLL OR CLIP");text(0,16,"B:BACK");return;}
+    if(action==9){text(1,5,"OPEN ROLL OR CLIP");text(0,17,"B:BACK");return;}
     text(1,3,page==2?"BAR":drums()?"DRUM":"STEPS");
     number(7,3,page==2?cursor+1:lo+1);
     if(page!=2){text(9,3,"-");number(10,3,hi+1);}
@@ -215,12 +225,16 @@ static void panel(uint8_t color){
     case 4:signed_value(amount);break;
     case 5:number(8,9,amount%100);if(amount>=100)text(7,9,"1");text(10,9,"%");break;
     case 6:text(3,9,amount==1?"EVERY 2 BARS":amount?"EVERY 4 BARS":"EVERY BAR");
-        text(1,11,"SETS VELOCITY 15");text(0,15,"SEL:CURSOR ONLY");break;
+        text(2,10,"SETS VELOCITY 15");
+        text(2,11,"1 2 3 4 5 6 7 8");
+        for(x=0;x<8;x++)tile(2+2*x,12,((x+1-pending_delay)&((1u<<amount)-1))?13:97);
+        text(1,13,"GLOBAL DELAY +");number(15,13,pending_delay);
+        text(0,15,"START:DLY SEL:STEP");break;
     case 7:signed_value(steps[amount]);text(2,11,"ONLY THIS SLOT");break;
     case 8:if(enabled){number(6,9,first+1);text(9,9,"-");number(11,9,last+1);}else text(8,9,"OFF");
-        text(0,14,"START:IN  SEL:ON/OFF");break;
+        text(0,15,"START:IN  SEL:ON/OFF");break;
     }
-    if(notice)text(1,12,notice==1?"EMPTY":notice==3?"WAV BUSY":"NO ROOM");
+    if(notice)text(1,14,notice==1?"EMPTY":notice==3?"WAV BUSY":"NO ROOM");
     text(0,16,action==8?PAD_UD ":TOOL " PAD_LR ":END":PAD_UD ":TOOL " PAD_LR ":SET");
     text(0,17,"A:APPLY B:BACK");
 }

@@ -161,7 +161,7 @@ static uint16_t event_bit(uint8_t p,uint8_t ch){
     if(slowed(p,ch))return (play_step&1)?0:step_bits[play_step>>1];
     return step_bits[play_step];
 }
-extern uint8_t cycle_no;
+extern uint8_t cycle_no,condition_delay;
 uint8_t clip_codes[6];
 static int8_t shifts[3];
 static uint8_t skip_note;
@@ -229,7 +229,7 @@ static void mix_step(const uint8_t *src){
                 a&=63;
                 if(a>16){
                     if(a==32||a==48){
-                        if((cycle_no&(a==32?1:3))!=(a==32?1:3)){
+                        if(((cycle_no-condition_delay)&(a==32?1:3))!=(a==32?1:3)){
                             v=0;if(i<3)skip_note|=1<<i;
                         }
                     }else if(a<32&&(seed&64))v=0;

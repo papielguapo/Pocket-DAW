@@ -279,6 +279,7 @@ engineerBoot
 transform35
 transformOps
 transformDrum
+splitCheck
 channels
 freeRack
 engines

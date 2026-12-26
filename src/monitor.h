@@ -251,7 +251,7 @@ static void db(uint8_t x,uint8_t y,uint16_t energy){
 static void stereo(uint8_t refresh){
     uint8_t i,x,side,v,p,j,route=NR51_REG,active=NR52_REG;
     uint8_t level[2]={0,0};
-    strength[0]=peaks[PU_LOCK?2:0];strength[1]=peaks[1];
+    strength[0]=peaks[TAKEN(0)?2:0];strength[1]=peaks[TAKEN(1)?2:1];
     strength[2]=PU_LOCK?0:peaks[2];strength[3]=0;
     for(j=4;j<13;j++){
         if(!peaks[j])continue;
@@ -267,7 +267,11 @@ static void stereo(uint8_t refresh){
         if((route&(1u<<i))&&level[1]<v)level[1]=v;
     }
     if(largeXY)return;
+    // The stereo snapshot is complete. Let the sequencer run before
+    // calculating the two RMS readouts, especially on single-speed DMG.
+    if(playing)run(1,0);
     for(side=0;side<2;side++){
+        if(side&&playing&&!refresh)run(1,0);
         uint8_t y=side?12:9,*dst=screen+20u*y+2,*history=samples+side*8;
         uint16_t sum=0;
         v=level[side];if(v>15)v=15;

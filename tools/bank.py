@@ -33,10 +33,28 @@ for d,rate in enumerate([4096,2048]):
     bank[pos:pos+len(raw)]=raw
     pos+=cap
 assert pos<=0x3600
-boot=P("assets/boot.bin").read_bytes()
+boot=bytearray(P("assets/boot.bin").read_bytes())
+# Shared title pixel corrections from the DMG proof. These tiles are unique.
+def title_pixel(x,y,ink):
+    tile=boot[4096+(y//8)*20+x//8]
+    assert boot[4096:4456].count(tile)==1
+    mask=128>>(x%8)
+    for plane in range(2):
+        pos=tile*16+2*(y%8)+plane
+        boot[pos]=(boot[pos]&~mask)|(mask if ink&(1<<plane) else 0)
+for y in range(56,63): title_pixel(44 if y<59 else 43,y,0)
+title_pixel(41,74,3)
+boot[4456+236]=7
+for y,width in enumerate((2,3,3,4,5,6),90):
+    for x in range(128,128+width):title_pixel(x,y,3)
+for y,row in enumerate((
+    (59,83,112,113,119,122,123,129,132,138,139,140,141,142),
+    (50,55,57,58,59,80,81,82,83,114,119,120,121,122,123,129,130,131,132,133,139,140,141,142),
+    (50,56,59,83,119,120,121,122,123,129,130,131,132,133,138,139,140,141,142)),106):
+    for x in row:title_pixel(x,y,1)
 assert len(boot)==4096+360*2+64
-assert len(set(data[30*16384:30*16384+len(boot)]))==1
-data[30*16384:30*16384+len(boot)]=boot
+assert len(set(data[36*16384:36*16384+len(boot)]))==1
+data[36*16384:36*16384+len(boot)]=boot
 data[32768:49152]=bank
 from kits import add
 add(data)
@@ -176,7 +194,7 @@ assert sym('_sample_input') < 0x4000, 'VBlank input must stay in fixed ROM'
 assert sym('_bass_sample_size')<0x4000 and sym('_bass_gain')<0x4000
 assert sym('s__HEAP')<=0xdeb8, 'Reserve at least 328 bytes for editor calls and audio interrupts'
 assert 0x5000<start<0x8000 and sym('s__GSFINAL')<0x8000
-for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31,32,33,34,35):
+for b in (9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,30,31,32,33,34,35,37):
     n=sym('l__CODE_'+str(b))
     assert n<start-0x4000,(b,n,start)
     data[b*16384+start-16384:(b+1)*16384]=data[start:32768]
@@ -196,8 +214,8 @@ install_voice(data)
 # Startup calls the same banked video routines as the editor.
 title_start=sym('_startup_image')
 assert 0x5400<title_start<start
-assert sym('l__CODE_30') < title_start-0x4000 and sym('_wave_pro') % 0x4000 >= len(boot)
-data[30*16384+title_start-16384:31*16384]=data[title_start:32768]
+assert len(set(data[36*16384+len(boot):37*16384])) == 1
+data[36*16384+title_start-16384:37*16384]=data[title_start:32768]
 data[334:336]=bytes(2)
 data[334:336]=(sum(data)&65535).to_bytes(2,'big')
 rom.write_bytes(data)

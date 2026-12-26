@@ -1,5 +1,6 @@
 #pragma bank 35
 #include "studio.h"
+#include "worm_tiles.h"
 #include "detail.h"
 #include "bass.h"
 uint8_t is_noise(uint8_t kind);
@@ -273,7 +274,7 @@ static void crawl(uint8_t redraw){
         (page>2&&page!=7)))return;
     if(redraw){
         if(!playing){crawl_pos=0;return;}
-        set_bkg_data(228,8,crawl_art);
+        worm_tiles(228,8,crawl_art);
     }else{
         if((uint8_t)(now-crawl_tick)<6)return;
         crawl_tick=now;
@@ -330,7 +331,295 @@ static uint8_t rename_song(void){
     }
     return 0;
 }
+extern uint16_t full;
+uint8_t rack_hidden(uint8_t k);
+void route(uint8_t ch,uint8_t pos);
+uint8_t mod_note(uint8_t m);
+static uint16_t occupied(uint8_t ch){
+    uint8_t x,n;uint16_t mask=0;
+    for(x=0;x<16;x++)if(project.notes[pattern][ch][x]){
+        n=project.lengths[pattern][ch][x];if(!n)n=1;
+        if(n>16-x)n=16-x;
+        mask|=(uint16_t)((1u<<(n-1))*2u-1)<<x;
+    }
+    return mask;
+}
+static void mask_for(uint8_t lane){
+    uint8_t drums=lane>3,k=lane-3,i,pu=drums?drum_pu(k):lane<2?lane+1:lane==2&&PU_LOCK?BPU+1:0;
+    uint8_t noise=drums&&!pu&&is_noise(k);
+    full=0;
+    if(pu){
+        if(drums)full=TAKEN(pu-1)?65535:occupied(pu-1);
+        for(i=1;i<=4;i+=3)if((!drums||i!=k)&&drum_pu(i)==pu&&!rack_hidden(i))full|=project.hits[pattern][i];
+        return;
+    }
+    for(i=0;i<10;i++)if((!drums||i!=k)&&!drum_pu(i)&&is_noise(i)==noise&&!rack_hidden(i))full|=project.hits[pattern][i];
+    if(drums){
+        if(noise)full|=occupied(3)|project.fx[pattern][0];
+        else if(!PU_LOCK)full|=occupied(2);
+    }
+}
+static void pulse_drum(uint8_t k,uint8_t vol){
+    uint8_t u=drum_pu(k)-1,v,n,d;
+    uint16_t f;
+    if(u>1||TAKEN(u))return;
+    PRO_BANK(4);v=(MIX->mute[k==4?0:1]>>4)&3;PRO_BANK(3);
+    n=mod_note(playing_mod)+(k==1?23:0)+v*3;
+    if(n<13)n=13;if(n>96)n=96;
+    f=frequencies[n-1];d=(v==0?2:v==1?1:v==2?0:3)<<6;
+    route(u,pan[k+3]);env_active&=~(1<<u);remaining[u]=0;
+    vol=(vol<<4)|(k==4&&v!=2?2:1);
+    if(u){NR21_REG=d;NR22_REG=vol;NR23_REG=f;NR24_REG=128|(f>>8);}
+    else{NR10_REG=k==4?0x1b:0x2a;NR11_REG=d;NR12_REG=vol;NR13_REG=f;NR14_REG=128|(f>>8);}
+}
+extern uint8_t bank38;
+static void transport_bar(uint8_t color){
+    if(!color){
+        memset(screen,0,20);tile(0,0,playing?(_cpu==CGB_TYPE?97:95):27);number(3,0,project.bpm%100);tile(2,0,16+project.bpm/100);
+        text(5,0,"BPM");text(9,0,song_mode?"SONG":"LOOP");text(14,0,"PAT");number(17,0,pattern+1+8*bank38);
+        if(project_dirty)tile(19,0,10);
+    }else{
+        memset(attributes,10,20);attributes[0]=playing?10:12;
+        memset(attributes+2,nav==2&&!field?9:10,6);memset(attributes+9,nav==2&&field==1?9:nav>=3?15:8,4);memset(attributes+14,nav==2&&field==2?9:11,5);
+    }
+}
+
+static uint8_t next_route(uint8_t k,int8_t d){
+    static const uint8_t order[]={1,2,3,0,2,0,3,1,3,0,1,2,1,3,0,2};
+    uint8_t base=k==4?4:0,mode=drum_pu(k);
+    if(d<0)base+=8;
+    if(mode)mode++;else mode=is_noise(k);
+    mode=order[base+mode];
+    if(mode>=2&&project.inst[2].wave==28+mode)return order[base+mode];
+    return mode;
+}
+static void store_route(uint8_t slot,uint8_t mode){
+    static const uint8_t bits[]={0,0,64,128};
+    PRO_BANK(4);
+    MIX->mute[slot]=(MIX->mute[slot]&63)|bits[mode];
+    if(!slot){MIX->mute[slot+7]&=127;if(mode==1)MIX->mute[slot+7]|=128;}
+    PRO_BANK(3);
+}
+static void edit_drum_pulse(uint8_t kind,int8_t d){
+    uint8_t m=next_route(kind,d),slot=kind==4?0:1,v;
+    if(choice){
+        remember_change();PRO_BANK(4);
+        v=MIX->mute[slot];MIX->mute[slot]=(v&207)|((v+(d>0?16:48))&48);
+        PRO_BANK(3);
+    }else if(slot&&m==1){
+        if(!run(11,26)){EX[0x1f3e]=1;return;}
+        store_route(1,0);
+    }else{
+        remember_change();store_route(slot,m);
+    }
+    mark_changed();
+}
+static void draw_drum_pulse(uint8_t kind){
+    static const char * const labels[]={"DEEP","PUNCH","CLICK","HARD","TAP","POP","RIM","SNAP"};
+    static const uint8_t duty[]={2,1,0,3};
+    uint8_t i,x,pu=drum_pu(kind),slot=kind==4?0:1;
+    text(1,0,kind==4?"KICK ENGINE":"SNARE ENGINE");
+    text(2,8,"ENGINE");text(14,8,pu==1?"PU1":"PU2");
+    text(2,9,"PRESET");tile(0,choice+8,30);
+    PRO_BANK(4);x=(MIX->mute[slot]>>4)&3;PRO_BANK(3);
+    text(11,9,labels[slot*4+x]);
+    // Share the preview grid and plotting code with noise and WAV.
+    text(1,1,"PULSE / PREVIEW");text(16,0,pu==1?"PU1":"PU2");
+    proarg=pu-1;propmode=240+duty[x];run(11,14);
+    for(i=0;i<108;i++)tile(1+i%18,2+i/18,128+i);
+    proarg=kind;propmode=kind;
+    text(1,12,project.inst[2].wave==pu+29?"LOCKED BY BASS":"USES PULSE STEPS");
+}
+// Boot artwork uses unique tiles for the eyes and star. No animation work after START.
+static void title_motion(void){
+    static uint8_t frame;
+    static const uint8_t eyes_open[]={0,0,0,0,0,0,0,0,0,0,240,240,248,248,253,253,0,0,0,0,0,0,0,0,62,62,127,127,240,240,224,224,0,0,0,0,0,0,0,0,0,0,0,0,128,128,192,64,198,198,146,146,130,130,130,130,198,198,253,252,252,253,240,243,226,226,224,224,224,224,240,240,127,127,255,127,63,190,0,192,192,64,192,64,192,64,192,192,128,128,128,128,0,0,0,0};
+static const uint8_t eyes_closed[]={0,0,0,0,0,0,0,0,0,0,240,240,248,248,253,253,0,0,0,0,0,0,0,0,62,62,127,127,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,128,128,192,192,254,254,254,254,130,130,254,254,254,254,253,252,252,253,240,243,255,255,224,224,255,255,255,255,127,127,255,127,63,190,0,192,192,192,192,192,192,192,192,192,128,128,128,128,0,0,0,0};
+static const uint8_t star[]={0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,16,16,56,56,252,252,255,255,252,252,56,56,48,56,16,16};
+
+    static const uint8_t spark[32]={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,32,32,112,112,32,32};
+    const uint8_t *p;
+    static const uint8_t chevrons[6][16]={
+        {0,128,0,224,0,248,0,224,0,128},{0,1,0,7,0,31,0,7,0,1},
+        {0,64,0,112,0,124,0,112,0,64},{0,2,0,14,0,62,0,14,0,2},
+        {0,32,0,56,0,62,0,56,0,32},{0,4,0,28,0,124,0,28,0,4}};
+    ++frame;
+    if(!(frame&7)){
+        uint8_t idx=(frame>>3)&3;if(idx==3)idx=1;
+        set_bkg_data(185,1,chevrons[2*idx]);set_bkg_data(196,1,chevrons[2*idx+1]);
+    }
+    if(frame==42||frame==50)set_bkg_data(33,2,frame==42?spark:star);
+    if(frame==86||frame==92){
+        p=frame==86?eyes_closed:eyes_open;
+        set_bkg_data(2,3,p);set_bkg_data(7,3,p+48);
+    }
+    if(frame>=160)frame=0;
+}
+extern uint8_t rack_plus;
+uint8_t rack_voice(uint8_t k);
+static void pulse_picker(uint8_t op){
+    static uint8_t row;
+    uint8_t e=proedges,k,pu;
+    if(op==59){row=0;return;}
+    if(op==58){
+        memset(attributes+40,0,320);memset(attributes+40,8,20);
+        memset(attributes+100+row*40,9,20);memset(attributes+300,8,60);return;
+    }
+    if(op==57){
+        memset(screen+40,0,320);text(1,2,"PULSE ENGINE");
+        text(3,5,"KICK");text(3,7,"SNARE");tile(1,5+row*2,30);
+        text(1,10,"FACTORY ROWS ONLY");text(1,12,"ALL PATTERNS");
+        if(row&&rack_voice(1)!=1)text(1,12,"SLOT IN USE ");
+        text(0,15,PAD_UD ":DRUM  A:EDIT");text(0,16,"B:BACK START:PLAY");text(0,17,"ENGINE " PAD_LR ":PU1/PU2");return;
+    }
+    if(!e)return;dirty=1;
+    if(e&J_B){choice=10;b_used=1;return;}
+    if(e&J_START){transport();return;}
+    if(e&(J_UP|J_DOWN))row^=1;
+    if(!(e&J_A)||(row&&rack_voice(1)!=1))return;
+    k=row?1:4;pu=drum_pu(k);
+    if(!pu||project.inst[2].wave==29+pu)pu=project.inst[2].wave==30?2:1;
+    remember_change();store_route(row,pu+1);
+    PRO_BANK(4);MIX->mute[k+3]&=253;PRO_BANK(3);
+    track=2;rack_plus=0;rack_row=k;nav=28;choice=0;mark_changed();
+}
+static const uint8_t dmg_card[]={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,14,14,63,49,127,64,255,128,255,135,255,11,255,15,0,0,1,1,135,134,207,72,255,48,255,48,255,161,255,161,0,0,192,192,240,48,248,8,252,4,252,228,254,114,254,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,63,60,127,64,0,0,0,0,0,0,0,0,0,0,248,248,254,6,191,65,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,15,255,135,255,128,127,64,63,49,31,30,31,16,31,16,255,161,255,48,255,48,255,72,255,134,255,1,255,0,255,0,254,242,252,228,252,4,248,8,240,48,192,192,64,192,64,192,0,0,0,0,0,0,0,0,16,16,63,47,79,112,39,56,0,0,1,1,3,2,7,4,31,24,126,113,254,129,253,2,255,128,255,0,255,0,255,0,255,0,255,0,248,7,240,15,191,64,127,128,255,0,255,0,255,0,255,0,31,224,15,240,192,192,224,32,252,28,255,7,255,0,247,8,247,8,239,16,31,16,63,32,127,96,255,128,251,4,251,4,247,8,255,0,255,0,254,1,254,1,253,3,249,7,250,6,246,14,228,28,128,128,128,128,128,128,0,0,0,0,0,0,0,0,0,0,19,28,9,14,12,15,6,7,3,3,0,0,0,0,0,0,255,0,255,0,0,255,0,255,255,255,0,0,0,0,0,0,199,63,140,124,48,240,96,224,128,128,0,0,0,0,0,0,231,248,51,60,8,15,4,7,3,3,0,0,0,0,0,0,255,0,255,0,127,128,31,224,131,252,224,255,28,31,3,3,255,0,255,0,254,1,240,15,129,127,14,254,112,240,128,128,200,56,144,112,32,224,64,192,128,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+static const uint8_t dmg_shut[]={0,0,14,14,63,49,127,64,255,128,255,128,255,0,255,15,0,0,1,1,135,134,207,72,255,48,255,48,255,32,255,161,0,0,192,192,240,48,248,8,252,4,252,4,254,2,254,242,255,0,255,128,255,128,127,64,63,49,31,30,31,16,31,16,255,32,255,48,255,48,255,72,255,134,255,1,255,0,255,0,254,2,252,4,252,4,248,8,240,48,192,192,64,192,64,192};
+static void menu_colors(uint8_t old_row){
+    uint8_t y=4+icon;
+    memset(attributes+20,8,20);run(18,9);
+    memset(attributes+20*old_row,0,20);
+    memset(attributes+20*y,9,20);
+    VBK_REG=1;
+    set_bkg_tiles(0,1,20,1,attributes+20);
+    set_bkg_tiles(0,old_row,20,1,attributes+20*old_row);
+    set_bkg_tiles(0,y,20,1,attributes+20*y);
+    VBK_REG=0;
+}
+// Copy only displaced pulse edges, preserving the 20-tile source stride.
+static void pulse_edges(void){
+        static const uint8_t width[]={1,2,4,6};
+        uint8_t a=width[proarg],b=width[propmode],x,n;
+
+        if(a>b){x=a;a=b;b=x;}
+        for(x=a+1;x<19;x+=8){
+            n=b-a+1;if(n>19-x)n=19-x;
+            run(1,0);for(uint8_t y=4;y<8;y++)set_bkg_tiles(x,y,n,1,screen+20*y+x);
+        }
+}
+// Same-view edits only. The first gesture pins the playing pattern in
+// flow.c and sets dirty, so it always uses the normal redraw path.
+static void rack_delta(void){
+    static const uint8_t colors[]={2,3,5,4};
+    uint8_t e=proedges,old=track,y,x,c,*a,*p;
+    dirty=1;
+    if(PU_LOCK||message||screen[40]!=35)return;
+    if(!zone&&(e==J_UP||e==J_DOWN)){
+        track=(old+(e==J_UP?3:1))&3;
+        y=4+3*old;screen[20*y]=0;set_bkg_tile_xy(0,y,0);
+        y=4+3*track;screen[20*y]=30;set_bkg_tile_xy(0,y,30);
+        text(14,2,track==0?"PU1":track==1?"PU2":track==2?"WAV":"KIT");
+        set_bkg_tiles(14,2,3,1,screen+54);
+        if(_cpu==CGB_TYPE){
+            a=attributes+80+60*old;
+            a[0]=8+colors[old];memset(a+10,8,10);
+            VBK_REG=1;set_bkg_tiles(0,4+3*old,20,1,a);VBK_REG=0;
+            c=colors[track];if(track<2){run(24,73);c=proarg;}
+            a=attributes+80+60*track;
+            a[0]=9;memset(a+10,8+c,10);
+            memset(attributes+40,colors[track],20);
+            VBK_REG=1;set_bkg_tiles(0,y,20,1,a);set_bkg_tiles(0,2,20,1,attributes+40);VBK_REG=0;
+        }
+        if((old==3||track==3)&&(options&144)!=144){
+            memset(screen+320,0,20);
+            text(0,16,track==3?"A:INST   SEL+A:DRUMS":"A:INST   SEL+A:PIANO");
+            if(_cpu==CGB_TYPE)run(21,31);
+            set_bkg_tiles(0,16,20,1,screen+320);
+        }
+    }else if(zone&&((e==J_RIGHT&&cursor<15)||(e==J_LEFT&&cursor))){
+        x=cursor+(e==J_RIGHT?1:-1);y=5+3*track;p=screen+103+60*track;
+        if((p[cursor]!=104&&p[cursor]!=98)||(p[x]!=97&&p[x]!=96&&p[x]!=105))return;
+        p[cursor]=p[cursor]==104?97:cursor&4?105:96;
+        p[x]=p[x]==97?104:98;
+        set_bkg_tile_xy(3+cursor,y,p[cursor]);set_bkg_tile_xy(3+x,y,p[x]);
+        if(_cpu==CGB_TYPE){
+            a=attributes+103+60*track;
+            c=cursor&4?7:6;
+            if(p[cursor]==97){
+                c=colors[track];if(track<2){run(24,73);c=proarg;}
+            }
+            a[cursor]=c;a[x]=0;
+            attributes[63+(cursor&12)]=0;attributes[63+(x&12)]=9;
+            VBK_REG=1;
+            set_bkg_tile_xy(3+cursor,y,c);set_bkg_tile_xy(3+x,y,0);
+            set_bkg_tile_xy(3+(cursor&12),3,attributes[63+(cursor&12)]);
+            set_bkg_tile_xy(3+(x&12),3,9);VBK_REG=0;
+        }
+        cursor=x;number(18,2,cursor+1);set_bkg_tiles(18,2,2,1,screen+58);
+    }else return;
+    dirty=0;
+}
+static void transport_delta(void){
+    uint8_t y=5+3*field,n=field==0?6:field==1?4:5;
+    if(!field){
+        // Only the three digits and the modified indicator can change.
+        uint8_t v=project.bpm,h=16,old100=screen[112],old10=screen[113];
+        while(v>=100){v-=100;h++;}
+        screen[2]=screen[112]=h;
+        h=16;while(v>=10){v-=10;h++;}
+        screen[3]=screen[113]=h;screen[4]=screen[114]=16+v;
+        if(old100==screen[112]&&old10==screen[113]){
+            set_bkg_tile_xy(14,5,screen[114]);set_bkg_tile_xy(4,0,screen[4]);
+        }else{
+            set_bkg_tiles(12,5,3,1,screen+112);set_bkg_tiles(2,0,3,1,screen+2);
+        }
+        if(project_dirty&&screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
+        run(16,90);dirty=0;return;
+    }
+    transport_bar(0);
+    memcpy(screen+20*y+12,screen+(field==0?2:field==1?9:14),n);
+    set_bkg_tiles(12,y,n,1,screen+20*y+12);
+    set_bkg_tiles(0,0,20,1,screen);
+
+    dirty=0;
+}
 void transform(uint8_t op){
+    if(op==25){rack_delta();return;}
+    if(op==26){transport_delta();return;}
+    if(op==24){pulse_edges();return;}
+    if(op==63){menu_colors(proarg);return;}
+    if(op==62){set_bkg_data(160,6,dmg_shut);return;}
+    if(op==60||op==61){set_bkg_data(op==60?128:192,32,dmg_card);return;}
+    if(op>=56&&op<=59){pulse_picker(op);return;}
+    if(op==55){
+        store_route(1,0);return;
+    }
+    if(op==41){title_motion();return;}
+    if(op==34||op==35){transport_bar(op-34);return;}
+    if(op==36){if(PU_LOCK){uint8_t y=4+3*BPU;memset(screen+20*y,0,40);text(2,y,BPU?"MELODY LOCKED":"HARMONY LOCKED");text(2,y+1,BPU?"PU2 USED BY BASS":"PU1 USED BY BASS");}return;}
+    if(op==37){if(!nav&&PU_LOCK){uint8_t *base=attributes+60*BPU;
+                memset(base+80,8,20);
+                memset(base+90,9,6);
+                memset(base+100,0,20);
+                memset(base+114,5,4);
+            }return;}
+    if(op==38||op==39){edit_drum_pulse(proarg,op==39?1:-1);return;}
+    if(op==40){draw_drum_pulse(proarg);return;}
+
+    if(op>=64){pulse_drum((op-64)>>4,op&15);return;}
+    if(op>=42&&op<=54){mask_for(op-42);return;}
+    if(op==30||op==31){mask_for(op==31?rack_row+(track==3?9:3):track);return;}
+    if(op==32){
+        uint8_t i=proarg,y=propmode,v,j;
+        uint16_t pos=0;
+        if(drum_pu(i)){
+                uint8_t u=drum_pu(i);text(13,y,u==1?"PU1":"PU2");
+                PRO_BANK(4);v=(MIX->mute[i==4?0:1]>>4)&3;PRO_BANK(3);number(17,y,v+1);
+                pos=TAKEN(u-1)?65535:occupied(u-1);
+                j=i==4?1:4;if(drum_pu(j)==u&&!rack_hidden(j))pos|=project.hits[pattern][j];
+            }
+        full=pos;return;
+    }
     if(op==5){crawl(0);return;}
     if(op==4){rename_song();return;}
     if(op>=22)engineer(op==23);

@@ -100,7 +100,7 @@ static void pitch_bands(uint8_t op){
                 if(pcm){if(!pcm_active[2]||pcm_kind[2]||borrowed[2])continue;}
                 else if(!(active&4))continue;
             }else if(!(active&(1u<<i)))continue;
-            x=!i&&PU_LOCK?2:i;n=arpnote[x];if(!n||n>96)continue;
+            x=TAKEN(i)?2:i;n=arpnote[x];if(!n||n>96)continue;
             period=i==2?(2048-wave_frequencies[n-1])*2:2048-frequencies[n-1];
             for(b=0;b<11&&period<edges[b];b++){}
             v=peaks[x];

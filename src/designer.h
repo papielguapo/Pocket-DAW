@@ -50,7 +50,7 @@ static void design_edit(void){
     if(mod_page==6){
         if(!(e&J_A))return;
     }else if(!d){if(e&J_A)design_test();return;}
-    if(playing&&mod_page==4&&r){run(14,12);return;}
+    if((playing||EX[0x1ff5])&&mod_page==4&&r){run(14,12);return;}
     if(!gesture){remember_change();gesture=1;}mark_changed();
     PRO_BANK(4);
     if(mod_page==4){
@@ -113,7 +113,7 @@ static void design_panel(void){
     if(mod_page!=4&&(screen[143]!=204||screen[148]!=204||screen[153]!=204||screen[158]!=204))run(31,32);
     run(13,4);memset(screen+20,0,340);memset(attributes+20,0,340);
     designer_tabs();
-    text(1,2,staff==0?"PU1":staff==1?"PU2":PU_LOCK?"BASS PU1":designer_pcm()?"808 PCM":"BASS WAV");
+    text(1,2,staff==0?"PU1":staff==1?"PU2":PU_LOCK?BPU?"BASS PU2":"BASS PU1":designer_pcm()?"808 PCM":"BASS WAV");
     memset(attributes+40,c,9);
     if(mod_page==4){
         text(11,2,"ENVELOPE");

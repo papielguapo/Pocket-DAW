@@ -1,0 +1,21 @@
+static void base_palette(void){uint8_t y;
+        if(!studio&&!nav){
+        memset(attributes,0,sizeof(attributes));
+        memset(attributes,1,20);
+        memset(attributes+20,2,20);
+        if(sound_dialog){
+            for(y=3;y<=15;y++){attributes[y*20+1]=attributes[y*20+18]=2;}
+            memset(attributes+60,2,20);memset(attributes+300,2,20);
+            memset(attributes+(4+2*sound_choice)*20+2,1,16);
+        }
+        if(!tools_open&&!sound_dialog&&!confirm_action){
+            for(y=0;y<4;y++){
+                if(page==0)memset(attributes+(4+y*3)*20,2+y,40);
+                if(page==2)memset(attributes+(5+y*2)*20,2+y,40);
+            }
+            if(page==8)for(y=0;y<3;y++){memset(attributes+(4+3*y)*20,2+y,40);attributes[(5+3*y)*20+cursor+3]=1;}
+            if(page==9){memset(attributes+140,1,20);memset(attributes+180,2,20);}
+            if(page==1)run(31,20);
+        }
+        }
+}

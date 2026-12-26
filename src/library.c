@@ -147,9 +147,10 @@ static uint8_t favorite_number(void){
     return index==BASS_ROWS-1?4:index+2;
 }
 static uint8_t shown_cat,shown_index;
+static void pulse_move(uint8_t e);
 static void browser_input(void){
     uint8_t e=proedges,k=prokeys;
-    uint8_t shared=cat<=3&&!drum_piano&&page!=7&&(!PU_LOCK||cat==1);
+    uint8_t shared=cat<=3&&!drum_piano&&page!=7&&(!PU_LOCK||cat==1-BPU);
     // 5 keeps locks, 6 delegates every pattern to the channel.
     if(waiting>=5){
         if(!e)return;
@@ -164,6 +165,11 @@ static void browser_input(void){
     }
     if(waiting==4){
         run(24,37);if(proarg){waiting=2;shown_cat=255;browser_status=0;}return;
+    }
+    // Load in place. As in KEEP LOCKS, never clear note or pattern overrides.
+    // Suppress release so it cannot load twice or enter the designer.
+    if(shared&&waiting<2&&(k&J_A)&&(e&J_LEFT)){
+        waiting=2;apply(0);nav=7;browser_status=7;return;
     }
     if(shared&&waiting<2&&(k&J_A)&&(e&J_RIGHT)){
         waiting=4;proarg=cat;run(24,36);dirty=1;return;
@@ -205,7 +211,14 @@ static void browser_input(void){
         EX[favorite_id()]=bookmark;PRO_BANK(3);browser_status=bookmark?2:3;dirty=1;return;
     }
     if(waiting==2){if(k&J_A)return;waiting=0;}
-    if(!e)return;dirty=1;
+    // Press arms the click/hold decision. No pixels change until release or favorite.
+    if(e==J_A&&!browser_status){waiting=1;since=clock_read();return;}
+    if(!e)return;
+    if(playing&&!dirty&&!waiting&&!browser_status&&cat<2&&shown_cat==cat&&shown_index==index&&
+       (e==J_UP||e==J_DOWN)&&!(k&(J_A|J_B|J_SELECT|J_START))){
+        pulse_move(e);return;
+    }
+    dirty=1;
     browser_status=0;
 
     if(e&J_START){transport();return;}
@@ -243,8 +256,42 @@ static void browser_input(void){
     if((options&1)||((e&J_SELECT)&&bookmark))apply(1);
 }
 
+// Pulse previews use a fixed level of 12. Reuse identical 8x8 cells
+// across all four duty cycles instead of uploading 108 tiles on every key.
+// Rows include the two margins. Widths are 1, 2, 4 and 6 tiles per cycle.
+static const uint8_t pulse_art[]={
+    128,0,0,0,128,0,0,0,128,0,0,0,128,0,0,0,
+    128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    255,255,255,255,170,0,0,0,170,0,0,0,170,0,0,0,
+    128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,
+    255,255,255,255,170,128,128,128,170,128,128,128,170,128,128,128,
+    170,0,0,0,170,0,0,0,170,0,0,0,170,0,0,0,
+    170,128,128,128,170,128,128,128,170,128,128,128,170,128,128,128,
+    170,0,0,0,128,0,0,0,128,0,0,0,128,0,0,0,
+    170,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,
+    170,128,128,128,170,128,128,128,170,128,128,128,255,255,255,255,
+    170,0,0,0,170,0,0,0,170,0,0,0,255,255,255,255,
+    170,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+};
+static const uint8_t pulse_edge[20]={0,128,129,129,128,129,129,128,129,129,128,129,129,128,129,129,128,129,129,0};
+static const uint8_t pulse_map[4][80]={
+    {0,130,131,129,128,129,129,128,129,132,131,129,129,128,129,129,128,132,131,0,0,133,131,129,128,129,129,128,129,134,131,129,129,128,129,129,128,134,131,0,0,135,134,133,133,133,133,133,133,136,134,133,133,133,133,133,133,136,134,0,0,128,137,138,138,138,138,138,138,131,137,138,138,138,138,138,138,131,137,0},
+    {0,130,130,131,128,129,129,128,129,132,130,131,129,128,129,129,128,132,130,0,0,133,133,131,128,129,129,128,129,134,133,131,129,128,129,129,128,134,133,0,0,135,139,134,133,133,133,133,133,136,135,134,133,133,133,133,133,136,139,0,0,128,129,137,138,138,138,138,138,131,128,137,138,138,138,138,138,131,129,0},
+    {0,130,130,130,130,131,129,128,129,132,130,130,130,131,129,129,128,132,130,0,0,133,133,133,133,131,129,128,129,134,133,133,133,131,129,129,128,134,133,0,0,135,139,139,135,134,133,133,133,136,135,139,139,134,133,133,133,136,139,0,0,128,129,129,128,137,138,138,138,131,128,129,129,137,138,138,138,131,129,0},
+    {0,130,130,130,130,130,130,131,129,132,130,130,130,130,130,131,128,132,130,0,0,133,133,133,133,133,133,131,129,134,133,133,133,133,133,131,128,134,133,0,0,135,139,139,135,139,139,134,133,136,135,139,139,135,139,134,133,136,139,0,0,128,129,129,128,129,129,137,138,131,128,129,129,128,129,137,138,131,129,0}
+};
 static void browser_scope(void){
     uint8_t w=shape();
+    if(cat<2){
+        if(shown_cat>=2){
+            set_bkg_data(128,sizeof(pulse_art)/16,pulse_art);
+            run(1,0);run(11,29);
+        }
+        shown_cat=cat;shown_index=index;
+        memcpy(screen+60,pulse_edge,20);memcpy(screen+160,pulse_edge,20);
+        memcpy(screen+80,pulse_map[w],80);
+        return;
+    }
     if(shown_cat==cat&&shown_index==index)return;
     shown_cat=cat;shown_index=index;
     proarg=cat<2?cat:cat<4?2:3;
@@ -254,6 +301,43 @@ static void browser_scope(void){
 }
 #define UI_SCROLL_LIST
 #include "ui_parts.h"
+// The pulse bank is already resident. Keep the transport and help rows
+// intact while scrolling and service playback between VRAM bursts.
+static uint8_t pulse_first(uint8_t n){return n>16?15:n?n-1:0;}
+static void pulse_move(uint8_t e){
+    uint8_t old=pulse_first(index),prev=index-old,i,y,first,next,w=shape();
+    dirty=1;
+    index=e==J_DOWN?(index==18?0:index+1):(index?index-1:18);
+    first=pulse_first(index);
+    number(15,2,index+1);set_bkg_tiles(15,2,2,1,screen+55);
+    shown_index=index;
+    // The edges move only between the two pulse widths, twice per chart.
+    // Include the vertical stroke at the last column of each changed range.
+    next=shape();
+    if(w!=next){
+        memcpy(screen+80,pulse_map[next],80);
+        proarg=w;propmode=next;run(35,24);
+    }
+    scroll_rail(7,index,19);
+    for(i=0;i<4;i++){
+        uint8_t *row=screen+180+40*i;
+        run(1,0);y=9+2*i;
+        if(first!=old){
+            memset(row+2,0,16);text(3,y,label(first+i));
+            if(bookmark==first+i+1)row[17]=10;
+        }
+        row[1]=i==index-first?30:6;
+        if(first!=old)set_bkg_tiles(1,y,19,1,row+1);
+        else{set_bkg_tile_xy(1,y,row[1]);set_bkg_tile_xy(19,y,row[19]);}
+        if(i<3)set_bkg_tile_xy(19,y+1,row[39]);
+        if(_cpu==CGB_TYPE&&prev!=index-first&&(i==prev||i==index-first)){
+            uint8_t *a=attributes+181+40*i;
+            memset(a,i==prev?0:9,17);
+            VBK_REG=1;set_bkg_tiles(1,y,17,1,a);VBK_REG=0;
+        }
+    }
+    run(1,0);dirty=0;
+}
 static void browser_draw(uint8_t c){
     uint8_t i,x,v,y,n=count(),first=index>1?index-1:0,t=128;
     uint8_t g=folder(),grouped=cat>=3&&cat<9,base=grouped?firstId[g]:0;
@@ -273,7 +357,7 @@ static void browser_draw(uint8_t c){
         PRO_BANK(15);bookmark=EX[favorite_id()];PRO_BANK(3);
         if(cat==2&&bookmark>=4)bookmark=bookmark==4?BASS_ROWS:bookmark-1;
         browser_scope();
-        for(y=3;y<=8;y++)for(x=1;x<19;x++)tile(x,y,t++);
+        if(cat>=2)for(y=3;y<=8;y++){uint8_t *out=screen+20*y+1;for(x=0;x<18;x++)*out++=t++;}
         if(n>4)scroll_rail(7,index-base,n);
         for(i=0;i<4&&i<n;i++){
             y=9+2*i;v=i+first;tile(1,y,index==v?30:6);text(3,y,label(v));if(bookmark==v+1)tile(17,y,10);

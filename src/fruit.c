@@ -1,5 +1,6 @@
 #pragma bank 26
 #include "studio.h"
+#include "worm_tiles.h"
 /* Hidden performance screen. The waveform editor scratch space is free here. */
 #define BODY wave_plot
 #define USED (wave_plot+256)
@@ -164,8 +165,6 @@ static void rank_input(uint8_t e){
     dirty=1;
     if(e&J_B){--rank_view;b_used=1;return;}
     if(rank_view==1){
-        if(e&J_LEFT)pace=pace?pace-1:2;
-        if(e&J_RIGHT)pace=pace==2?0:pace+1;
         if(e&J_UP)rank_focus=rank_focus?rank_focus-1:4;
         if(e&J_DOWN)rank_focus=rank_focus==4?0:rank_focus+1;
         if(e&J_A){
@@ -249,7 +248,6 @@ static void rank_draw(uint8_t op){
     text(8,14,"MOVES");
     if(!*p||m==65535u)text(14,14,"-----");
     else for(i=18;i>=14;--i){tile(i,14,16+m%10);m/=10;}
-    text(1,15,PAD_LR ":SPEED");text(11,15,pace==1?"NORMAL":pace?"FAST":"SLOW");
     text(0,16,PAD_UD ":RANK");text(10,16,"A:MY NAME");
     text(0,17,playing?"START:STOP    B:BACK":"START:PLAY    B:BACK");
 }
@@ -349,7 +347,7 @@ static void map_time(uint8_t save){
     PRO_BANK(3);
 }
 static void restart(void){
-    worm_palette(1);queued=255;set_bkg_data(128,sizeof(worm_art)/16,worm_art);
+    worm_palette(1);queued=255;set_bkg_data(128,sizeof(worm_art)/16,worm_art);if(_cpu!=CGB_TYPE){worm_tiles(134,1,worm_art+96);worm_tiles(136,13,worm_art+128);}
     uint8_t i;
     memset(USED,0,BOARD);wormlen=4;dir=turn=over=paused=0;
     if(worm_level)walls();
@@ -357,7 +355,7 @@ static void restart(void){
     {
         static const uint16_t eye_palette[]={0,RGB(9,6,4),RGB(31,30,25),RGB(1,1,1)};
         if(_cpu==CGB_TYPE)set_sprite_palette(0,1,eye_palette);
-        else OBP0_REG=0xC8;
+        else OBP0_REG=0xCC;
         set_sprite_data(160,4,eyes);set_sprite_prop(0,0);set_sprite_prop(1,0);
         look();SHOW_SPRITES;
     }
@@ -414,7 +412,6 @@ static void fruit_draw(uint8_t op){
             tile(0,2,130);tile(19,2,131);tile(0,15,132);tile(19,15,133);
             for(y=3;y<15;y++)if(!portal(y-3)){tile(0,y,129);tile(19,y,129);}
         }
-        if(!auto_worm&&(paused||over))text(4,2,open?PAD_DOWN " NO WALLS  ":gates?PAD_DOWN " SIDE DOORS":PAD_DOWN " WALLS     ");
         for(y=3,i=0;y<15;y++){
             uint8_t *dst=screen+20u*y+1,x;
             for(x=0;x<18;x++)*dst++=celltile(i++);
@@ -439,11 +436,10 @@ static void fruit_draw(uint8_t op){
             memset(screen+300,0,20);
             if(over>=CLEARED){
                 text(1,15,"RUN");show_time(5,15,lap);text(11,15,"PB");show_time(14,15,personal_best);
-            }else if(paused)text(1,15,"SEL:SETTINGS " PAD_UP ":TOP5");else text(2,15," " PAD_UP " TOP 5 / SPEED ");
+            }else text(6,15,PAD_UP ":TOP 5");
         }
-        text(0,17,auto_worm?"SEL:PLAY":over==WON?"A:AGAIN":over==CLEARED?"A:NEXT":over?"A:RETRY":paused?"A:GO":"A:PAUSE/MAPS");
-        if(!auto_worm&&(paused||over))text(8,17,PAD_LR ":MAP");
-        text(14,17,"B:EXIT");text(4,16,playing?"START:STOP":"START:PLAY");
+        text(0,17,auto_worm?"SEL:PLAY":over==WON?"A:AGAIN":over==CLEARED?"A:NEXT":over?"A:RETRY":paused?"A:GO":"A:PAUSE");
+        text(14,17,"B:MENU");text(4,16,playing?"START:STOP":"START:PLAY");
         if(over>=CLEARED)text(15,16,PAD_UP "TOP5");
     }else{
         memset(attributes,0,360);memset(attributes,9,20);memset(attributes+20,0,20);
@@ -472,6 +468,7 @@ static uint8_t towards(uint8_t a,uint8_t b){
     if(delta==255||delta==17)return 2;
     return 3;
 }
+static void menu_anim(uint8_t op);
 static void fruit_update(void){
     uint8_t e=proedges,h=BODY[0],tail=BODY[wormlen-1],dest=h,d=turn,i,ate;
     uint16_t now=clock_read();
@@ -489,6 +486,22 @@ static void fruit_update(void){
         // A transport toggle must not swallow a simultaneous turn.
         e&=15;
     }
+    if(rank_view==5){
+        if(!e){menu_anim(0);return;}
+        dirty=1;
+        if((e&J_B)||((e&J_A)&&wave_plot[492]==3)){
+            HIDE_SPRITES;
+            if(_cpu!=CGB_TYPE){DISABLE_OAM_DMA;}
+            worm_palette(0);nav=wave_plot[511];b_used=1;return;
+        }
+        if(e&(J_UP|J_DOWN))wave_plot[492]=(wave_plot[492]+(e&J_UP?3:1))&3;
+        if(e&J_A){
+            if(wave_plot[492]==1){load_ranks();rank_view=1;wave_plot[493]=1;rank_focus=0;}
+            else if(wave_plot[492]==2){rank_view=4;wave_plot[492]=0;}
+            else {restart();beat=play_step;}
+        }
+        return;
+    }
     if(rank_view>=3){
         moved=now;
         if(rank_view==3&&(e&J_A)){rank_view=1;rank_input(J_A);}
@@ -496,30 +509,18 @@ static void fruit_update(void){
         return;
     }
     if(rank_view){
+        if(rank_view==1&&wave_plot[493]&&(e&J_B)){rank_view=5;wave_plot[493]=0;dirty=b_used=1;return;}
         rank_input(e);
-        if(!rank_view&&wave_plot[493]){rank_view=4;wave_plot[493]=0;}
         moved=now;return;
     }
-    if(paused&&!auto_worm&&(e&J_SELECT)){
-        rank_view=4;wave_plot[492]=0;dirty=1;run(33,11);return;
-    }
     if(e&J_B){
-        HIDE_SPRITES;
-        if(_cpu!=CGB_TYPE){DISABLE_OAM_DMA;}
-        worm_palette(0);nav=wave_plot[511];b_used=dirty=1;return;
+        auto_worm=0;rank_view=5;wave_plot[492]=0;dirty=b_used=1;run(33,11);return;
     }
-    if(!auto_worm&&(paused||over)&&(e&J_DOWN)){no_walls^=1;dirty=1;return;}
     if(!auto_worm&&(paused||over)&&(e&J_UP)){rank_view=dirty=1;return;}
     if(e&J_SELECT){
         auto_worm^=1;worm_level=0;restart();beat=play_step;return;
     }
-    if(!auto_worm&&(paused||over)&&(e&(J_LEFT|J_RIGHT))){
-        if(e&J_RIGHT){
-            if(worm_level==unlocked&&unlocked<5){locked_hint=dirty=1;return;}
-            worm_level=worm_level==5?0:worm_level+1;
-        }else worm_level=worm_level?worm_level-1:unlocked;
-        restart();paused=1;return;
-    }
+
     if(over==CLEARED&&((e&J_A)||(uint16_t)(now-moved)>=NEXT_DELAY)){
         ++worm_level;restart();return;
     }
@@ -663,7 +664,8 @@ static void about(uint8_t op){
     uint8_t i,j;
     if(op==30){
         about_tick=clock_read();credit_row=0;
-        run(33,10);set_bkg_data(160,6,closed_eyes);
+
+        run(33,10);if(_cpu==CGB_TYPE)worm_tiles(160,6,closed_eyes);else run(35,62);
         shut=0;eye_frame=sys_time;return;
     }
     if(op==34){EX[0x1f70]=0;return;}
@@ -701,22 +703,38 @@ extern uint8_t secret;
 uint8_t worm_show;
 static uint8_t show_back;
 static void float_fruit(uint8_t op){
+    uint8_t base=worm_show?11:3,id=worm_show?166:234;
     static const uint8_t pos[]={2,5,15,18};
     static const uint8_t bob[]={0,0,1,2,2,2,1,0};
     static uint8_t last;
     uint8_t i,x,y,f=((uint8_t)sys_time>>4)&7;
     if(!op&&f==last)return;
     for(i=0;i<4;i++){
-        x=pos[i];y=11+bob[(f+i*2)&7];
+        x=pos[i];y=base+bob[(f+i*2)&7];
         if(op==2){
-            attributes[220+x]=attributes[240+x]=attributes[260+x]=i+2;
-        }else if(op==1)tile(x,y,166);
+            uint8_t off=base*20+x;attributes[off]=attributes[off+20]=attributes[off+40]=i+2;
+        }else if(op==1)tile(x,y,id);
         else{
-            uint8_t old=11+bob[(last+i*2)&7];
-            if(old!=y){set_bkg_tile_xy(x,old,0);set_bkg_tile_xy(x,y,166);}
+            uint8_t old=base+bob[(last+i*2)&7];
+            if(old!=y){set_bkg_tile_xy(x,old,0);set_bkg_tile_xy(x,y,id);}
         }
     }
     if(op!=2)last=f;
+}
+static void menu_anim(uint8_t op){
+    static const uint8_t apple[]={20,20,24,24,126,126,222,254,254,254,126,126,126,126,36,36};
+    uint8_t i,j;
+    if(op==1){
+        worm_tiles(228,6,closed_eyes);set_bkg_data(234,1,apple);
+        shut=0;eye_frame=sys_time;
+    }else if(!op&&(uint16_t)(sys_time-eye_frame)>=(shut?8:178)){
+        shut^=1;eye_frame=sys_time;
+        for(i=0;i<2;i++){
+            for(j=0;j<3;j++)tile(11+j,3+i,(shut?228+3*i:197+8*i)+j);
+            set_bkg_tiles(11,3+i,3,1,screen+71+20*i);
+        }
+    }
+    float_fruit(op);
 }
 void worm_bank(uint8_t op){
     if(op==5){
@@ -740,7 +758,7 @@ void worm_bank(uint8_t op){
         if(!song_mode){song_mode=1;song_pos=0;}
         if(!playing&&linkmode!=3&&linkmode!=5)transport();
         map_state=(clock_read()^((uint16_t)DIV_REG<<8))|1u;
-        read_progress();restart();return;
+        read_progress();restart();rank_view=5;wave_plot[492]=0;run(33,11);return;
     }
-    if(nav==15){if(op)fruit_draw(op);else fruit_update();return;}
+    if(nav==15){if(op){fruit_draw(op);if(rank_view==5)menu_anim(op);}else fruit_update();return;}
 }

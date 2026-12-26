@@ -89,7 +89,7 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  function state(name){return read(symbols['_'+name]);}
  function back(){press('B');expectText(0,1,'CHANNEL RACK');}
  function checksum(data){let sum=0x1234;for(const value of data)sum=(((sum<<1)|(sum>>>15))^value)&65535;return sum;}
- const useSong=["compose35","editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","engineer","engineerBoot","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
+ const useSong=["backCache","rackDelta","rackClock","pulseScroll","pulseArt","loadStay","browserClock","menuClock","compose35","editClock","oscTiming","editTiming","monitor","follow","meterTiming","playlistTiming","quickBack","engineer","engineerBoot","guideMode","navAudio","stepClock"].some(x=>process.argv.includes(x));
  if(useSong||["showcase","readPlaylist","songList","breaks","emptySav","banks38","migrated38"].some(x=>process.argv.includes(x))){
    const raw=(process.env.POCKET_V10==="1"||process.argv.includes("migrated38"))?fs.readFileSync(process.env.CONVERTED38||path.join(root,"build/migrate38.sav")):process.argv.includes("readPlaylist")?fs.readFileSync(path.join(root,"build/Reordered.sav")):(process.argv.includes("emptySav")||process.argv.includes("banks38"))?Buffer.alloc(131072):fs.readFileSync(path.join(root,"Pocket-DAW-Playlist.sav"));
    if(process.argv.includes("engineerBoot"))raw.set([81,0,151],15*8192);
@@ -113,6 +113,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    console.log("PASS rejected note preserves PCM, DAC and stereo routing");return;
  }
  if(kernel)return kernel(read,write,frames);
+ if(process.argv.includes("bootMotion")){
+   for(let f=0;f<210;f++){frames(1);if(f%4===0)capture("title"+f);}
+   console.log("PASS title sampled");return;
+ }
  frames(130);capture("emulated-start");assert.equal(state('sound_events'),0);
  const wormKeys=["up","up","down","down","left","right","left","right"];
  if(process.argv.includes("wormTitle")){
@@ -162,9 +166,200 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    bar(3);check("page",2);expectText(9,16,"HOLD A:CLIP");snap("playlist");
    console.log("PASS composition beat focus and step readout");return;
  }
+ if(process.argv[3]==="mapCheck"){
+   press("down");press("A");press("A");finishSetup();
+   function verify(view){
+     frames(10);blanking();
+     for(let i=0;i<360;i++){
+       const value=read(0x9800+32*Math.floor(i/20)+i%20);
+       assert.equal(value,read(symbols._screen+i),view+" map cell "+i);
+     }
+     capture("map-"+view);
+     console.log("PASS map",view);
+   }
+   verify("rack");press("select");verify("windows");press("right");verify("browser icon");press("left");press("up");verify("tempo");press("down");verify("back");press("B");verify("rack again");
+   bar(2);verify("piano");bar(3);verify("playlist");bar(4);verify("mixer");press("B");bar(7);verify("settings");return;
+ }
+ if(process.argv[3]==="pulseScroll"){
+   if(process.argv[4]==="live")press("start");
+   bar(1);check("nav",7);
+   const start=Number(text(15,2,2));
+   for(let i=1;i<=19;i++){
+     press("down");frames(40);
+     expectText(15,2,String((start-1+i)%19+1).padStart(2,"0"));
+     capture("scroll-"+process.argv[4]+"-"+i);
+   }
+   console.log("PASS pulseScroll");return;
+ }
+ if(process.argv[3]==="pulseArt"){
+   bar(1);check("nav",7);
+   for(let i=0;i<7;i++){
+     if(i)press("down");
+     frames(35);
+     capture("pulse-art-"+i);
+   }
+   console.log("PASS pulseArt");return;
+ }
+ const profile=process.env.POCKET_PHASES?require("./workflow_profile.cjs")(M,e,state,symbols,rom):null;
+ if(process.argv[3]==="browserClock"){
+   press("start");bar(1);check("nav",7);
+   const now=()=>M._emulator_get_ticks_f64(e),samples=[];
+   const sweep=process.argv.includes("--sweep");
+   for(let i=0;i<(sweep?38:16);i++){
+     const set=M["_set_joyp_"+((sweep?i>=19:i%2)?"up":"down")],cell=0x9800+32*2+16;
+     const old=text(16,2,1).charCodeAt(0)-32,t=now();let first=0,done=0;profile?.reset();
+     set(e,1);
+     while(now()-t<70224*40){
+       if(now()-t>=70224*3)set(e,0);
+       assert(!(M._emulator_run_until_f64(e,now()+512)&24));
+       if(!done)profile?.sample();
+       if(!first&&(read(0xff41)&3)!==3&&read(cell)!==old)first=now()-t;
+       if(first&&!done&&!state("dirty")&&state("bus")===1){done=now()-t;profile?.end("browser");}
+     }
+     assert(done,"browser edge "+i);samples.push([first/4194.304,done/4194.304]);
+   }
+   check("playing",1);console.log("PASS browserClock",process.argv[2],...[0,1].map(i=>Math.max(...samples.map(v=>v[i])).toFixed(2)));return;
+ }
+ if(process.argv[3]==="loadStay"){
+   const ch=Number(process.argv[4]);
+   press("start");check("playing",1);
+   go("down",ch);bar(1);check("nav",7);
+   const inst=projectAddress+1024+4*ch;
+   const before=Array.from({length:1024},(_,i)=>read(projectAddress+i));
+   const bank=text(3,2,9);
+   for(let i=0;i<3;i++){
+     press("down");const pos=text(15,2,2);
+     combo(["A","left"]);check("nav",7);check("studio",0);check("playing",1);
+     expectText(3,2,bank);expectText(15,2,pos);
+     if(ch<2)assert.equal(read(inst+1),[0,1,1,2,2,2,3,2][Number(pos)-1]);
+     else if(bank.includes("808"))assert.equal(read(projectAddress+1048),Number(pos)-1);
+     assert.deepEqual(Array.from({length:1024},(_,j)=>read(projectAddress+j)),before);
+   }
+   press("B");assert.notEqual(state("nav"),7);
+   console.log("PASS loadStay",ch,bank);return;
+ }
+ if(process.argv[3]==="backCache"&&process.argv.includes("--cross-bar")){
+   const project=()=>Buffer.from(Array.from({length:1143},(_,j)=>read(projectAddress+j)));
+   const original=project();press("start");check("playing",1);check("song_mode",1);
+   const early=process.argv.includes("--early");let prepared=0,hits=0,compared=0;
+   for(let i=0;i<8;i++){
+     press("select");check("nav",1);const initial=state("song_pos");
+     for(let f=0;f<220&&state("song_pos")===initial;f++)frames(1);
+     assert.notEqual(state("song_pos"),initial);frames(early?0:15);
+     const pos=state("song_pos");
+     if(state("rack_cache_state")===7+5*pos)prepared++;
+     M._set_joyp_B(e,1);frames(5);M._set_joyp_B(e,0);frames(13);check("nav",0);check("dirty",0);
+     if(!state("rack_restore"))continue;
+     hits++;
+     const body=()=>["screen",...(dmg?[]:["attributes"])].flatMap(id=>Array.from({length:320},(_,j)=>[49,109,169,229].includes(j)?0:read(symbols["_"+id]+40+j)));
+     const before=body();write(symbols._dirty,1);frames(18);
+     if(pos===state("song_pos")&&!state("dirty")){
+       const after=body();const delta=before.flatMap((v,j)=>v===after[j]?[]:[[j,v,after[j]]]);
+       assert(!delta.length,"stale rows "+JSON.stringify(delta.slice(0,12)));compared++;
+     }
+   }
+   assert(original.equals(project()));assert((early?prepared<8:prepared===8)&&compared===8,JSON.stringify({prepared,hits,compared}));
+   console.log("PASS cross-bar",prepared,hits,compared);return;
+ }
+ if(process.argv[3]==="backCache"){
+   if(!process.argv.includes("--paused")){press("start");check("playing",1);}
+   const guard=symbols.s__HEAP;
+   for(let i=0;i<128;i++)write(guard+i,165);
+   let hits=0;
+   for(let i=0;i<12;i++){
+     if(i===4)press("down");
+     if(i===8)press("right");
+     press("select");check("nav",1);
+     if(i%2){press("up");check("nav",2);press("right");press("left");}
+     press("B");if(state("nav")===1)press("B");check("nav",0);check("page",0);
+     if(!state("rack_restore"))continue;
+     hits++;
+     const body=()=>[...["screen",...(dmg?[]:["attributes"])].flatMap(id=>Array.from({length:360},(_,j)=>{
+       const n=read(symbols["_"+id]+j);
+       if([89,149,209,269].includes(j))return 0;
+       if(id==="screen"&&[103,163,223,283].some(k=>j>=k&&j<k+16))return n===99?97:n===98?((j%60-43)&4?105:96):n;
+       return n;
+     }))];
+     const before=body(),pos=state("song_pos"),pat=state("pattern");
+     write(symbols._dirty,1);frames(16);check("dirty",0);
+     if(pos===state("song_pos")&&pat===state("pattern")){
+       const after=body(),diff=before.map((n,j)=>[j,n,after[j]]).filter(v=>v[1]!==v[2]);
+       assert(!diff.length,"cache "+i+" mismatches "+JSON.stringify(diff.slice(0,12)));
+     }
+   }
+   for(let i=0;i<128;i++)assert.equal(read(guard+i),165);
+   // A tempo edit is safe, a different pattern must discard the snapshot.
+   press("select");check("nav",1);press("up");check("nav",2);
+   press("up");press("up");check("field",2);
+   const p0=state("pattern");
+   press(p0===7?"left":"right");assert.notEqual(state("pattern"),p0);
+   press("B");if(state("nav")===1)press("B");check("nav",0);
+   check("rack_restore",0);
+   assert(hits>=4,"too few restores "+hits);console.log("PASS backCache",hits);return;
+ }
+ if(process.argv[3]==="rackDelta"){
+   let i=0;
+   function inspect(key){
+     press(key);frames(24);blanking();
+     for(let j=0;j<360;j++)assert.equal(read(0x9800+32*Math.floor(j/20)+j%20),read(symbols._screen+j),"tile "+j+" action "+i);
+     capture("delta-"+(i++));
+   }
+   for(let j=0;j<4;j++){
+     inspect("down");inspect("right");go("right",3);inspect("right");inspect("left");inspect("B");
+   }
+   for(const k of ["select","up","right","left","up","right","left","up","right","left","down","B"])inspect(k);
+   console.log("PASS rackDelta",i);return;
+ }
+ if(["menuClock","rackClock"].includes(process.argv[3])){
+   press("start");check("playing",1);
+   if(process.argv.includes("--pinned")){press("down");press("up");}
+   const now=()=>M._emulator_get_ticks_f64(e), results={};
+   function edge(key,row,col,value,label){
+     const start=now(),set=M["_set_joyp_"+key],addr=0x9800+32*row+col;
+     let seen=false,settled=false;profile?.reset();
+     set(e,1);
+     while(now()-start<70224*15+17777){
+       if(now()-start>70224*(key==="select"?1:4))set(e,0);
+       assert(!(M._emulator_run_until_f64(e,now()+512)&24));
+       if(!settled)profile?.sample();
+       if(!seen&&(read(0xff41)&3)!==3&&read(addr)===value){
+         (results[label]??=[]).push((now()-start)/4194.304);seen=true;
+       }
+       if(seen&&!settled&&!state("dirty")&&state("bus")===1){
+         (results[label+"-settled"]??=[]).push((now()-start)/4194.304);settled=true;profile?.end(label);
+       }
+     }
+     if(process.argv.includes("--trace")&&label==="rack")console.log("cache",state("rack_restore"),results["rack-settled"].at(-1).toFixed(2));assert(settled,label+" did not settle "+JSON.stringify({seen,nav:state("nav"),dirty:state("dirty"),bus:state("bus"),count:results.open?.length,cell:read(addr)} ));assert(seen,label+" missing at "+addr+" got "+read(addr));
+   }
+   if(process.argv[3]==="rackClock"){
+     press("down");press("up");
+     for(let i=0;i<12;i++){
+       edge("down",7,0,30,"lane");edge("up",4,0,30,"lane");
+     }
+     press("right");
+     for(let i=0;i<12;i++){
+       edge("right",2,19,18,"step");edge("left",2,19,17,"step");
+     }
+     press("B");press("select");press("up");
+     const bpm=read(projectAddress+1057);
+     for(let i=0;i<12;i++){
+       edge("right",5,14,16+(bpm+1)%10,"bpm");edge("left",5,14,16+bpm%10,"bpm");
+     }
+   }else for(let i=0;i<16;i++){
+     edge("select",4,4,35,"open");
+     edge("right",5,0,30,"move");
+     edge("left",4,0,30,"move");
+     edge("up",5,2,52,"tempo");
+     edge("down",4,4,35,"return");
+     edge("B",2,0,35,"rack");
+   }
+   check("playing",1);
+   for(const [label,v] of Object.entries(results))console.log("PASS",process.argv[2],label,"max",Math.max(...v).toFixed(2));
+   return;
+ }
  if(process.argv[3]==="editClock"){
    const verify=process.env.POCKET_STREAM38==="1"&&require("./fixture38.cjs")({write,read,symbols,projectAddress,model:process.argv[2]});
-   require("./edit_clock.cjs")({M,e,press,go,bar,read,write,state,check,projectAddress});if(verify)verify();return;
+   require("./edit_clock.cjs")({M,e,profile,press,go,bar,read,write,state,check,projectAddress});if(verify)verify();return;
  }
  if(process.argv[3]==="stepClock"){
    require("./step_clock.cjs")({M,e,press,go,bar,frames,read,write,state,check,projectAddress,symbols});return;
@@ -859,11 +1054,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
  const selectThenB=()=>{M._set_joyp_select(e,1);frames(10);press("B");M._set_joyp_select(e,0);frames(12)};
  if(process.argv.includes("helpSettings")){
    press("down");press("A");press("A");finishSetup();selectThenB();press("A");frames(185);
-   expectText(0,17,",:PART =:VARIANT");snap("pluggHelp");
-   press("B");go("down",4);press("A");frames(185);expectText(0,17,",:CHANNEL =:FX");snap("fxHelp");
-   press("B");go("down",2);press("A");frames(185);expectText(0,17,",:PARAM =:SET");snap("soundHelp");
+   expectText(2,9,"=:VAR ,:PART");expectText(1,17,"START:PLAY / STOP");snap("pluggHelp");
+   press("B");go("down",6);press("A");frames(185);expectText(2,9,",:CHANNEL");expectText(1,11,"=:CHOOSE");snap("fxHelp");
+   press("B");go("down",3);press("A");frames(185);expectText(2,8,"ATTACK");expectText(1,15,",:ROW =:CHANGE");snap("soundHelp");
    press("B");press("B");press("up");press("right");press("A");selectThenB();frames(185);
-   expectText(0,17,"SEL:ENGINE A:TEST");press("select");frames(185);expectText(0,17,"=:WAV / NOI");
+   expectText(1,17,"SEL:ENGINE B:BACK");press("select");frames(185);expectText(2,8,"ENGINE");expectText(1,15,",:ROW =:CHANGE");
    console.log("PASS Create, FX, Sound Lab, drum controls and engine help");return;
  }
  if(process.argv.includes("helpRows")){
@@ -1879,7 +2074,10 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    for(const [x,id,name] of [[0,17,"BASS SUB"],[2,13,"KICK DEEP"],[4,3,"PLUCK"]]){
      if(x)go("right",2);
      press("A");assert(read(p+x));hold();check("nav",8);press("up");check("choice",11);
-     go(id>10?"left":"right",Math.min(id,20-id));assert.equal(get(x),id);
+     const prior=x===2?17:x===4?13:0;
+     assert.equal(get(x),prior,"paint retains the previous instrument");
+     const delta=(id+20-prior)%20;
+     go(delta>10?"left":"right",Math.min(delta,20-delta));assert.equal(get(x),id);
      expectText(8,15,name);if(x===2)snap("pulseNote"+ch);
      press("B");check("nav",0);expectText(0,2,"I"+String(id).padStart(2,"0"));
    }
@@ -2811,7 +3009,11 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
    press("B");check("nav",1);press("B");check("nav",0);
    console.log("PASS shortcut audit",titles.size,"topics",screens,"pages");return;
  }
+ if(process.argv.includes("scopeCard")){
+   press("down");press("A");press("A");finishSetup();bar(7);press("up");check("choice",7);press("right");frames(30);check("nav",15);snap("scopeCard");press("B");check("nav",12);console.log("PASS scope card");return;
+ }
  if(process.argv.includes("wormScope")){
+   press("down");press("A");press("A");finishSetup();
    const keys=["up","up","down","down","left","left","right","right"];
    for(const exit of ["A","B"]){
      keys.forEach(b=>press(b,dmg?12:6));frames(28);check("nav",15);const song=String.fromCharCode(...Array.from({length:12},(_,i)=>read(projectAddress+1107+i))).split("\0")[0];
@@ -2825,6 +3027,8 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      let shut=false,open=false,fruit=[2,5,15,18].map(()=>new Set()),steps=new Set(),last=state("play_step");
      for(let i=0;i<320;i++){
        frames(1);
+       // During mode 3 the LCD owns VRAM and reads return 0xff.
+       readable();
        const e=read(0x9800+13*32+11);if(e===160)shut=true;if(e===133)open=true;
        [2,5,15,18].forEach((x,id)=>{
          for(let r=11;r<=13;r++)if(read(0x9800+32*r+x)===166){
@@ -2840,6 +3044,17 @@ const serial=[];global.emulator={serialCallback:v=>serial.push(v)};vm.runInThisC
      press(exit);assert.notEqual(state("nav"),15);check("playing",1);
    }
    console.log("PASS worm scope exits and animation");return;
+ }
+ if(process.argv.includes("wormMenu")){
+   press("A");const origin=state("nav");
+   wormKeys.forEach(b=>press(b,dmg?12:5));check("nav",15);
+   expectText(4,0,"POCKET WORM");expectText(3,8,"START GAME");press("up");assert.equal(read(symbols._wave_plot+492),1);press("down");snap("wormHome");
+   press("down");press("A");expectText(6,1,"OPTIONS");
+   press("right");expectText(13,8,"ON");press("down");press("right");expectText(13,10,"FAST");
+   press("down");press("right");expectText(12,12,"LINES");snap("wormOptions");
+   press("B");expectText(3,10,"OPTIONS");press("up");press("A");press("A");
+   expectText(1,0,"PAUSED");snap("wormPause");press("A");press("B");expectText(3,8,"START GAME");press("B");check("nav",origin);
+   console.log("PASS wormMenu");return;
  }
  if(process.argv.includes("wormShortcut")){
    press("A");press("select");press("select");check("nav",29);
@@ -4503,7 +4718,7 @@ console.log("PASS demo",n);return;
  }
  if(process.argv.includes("pulseBass")){
    const p=projectAddress;press("down");press("A");press("A");finishSetup();write(p,37);write(p+512,5);
-   go("down",2);bar(1);press("A");press("up");press("left");expectText(0,2,"ENG:PU1");snap("pulseBass");
+   go("down",2);bar(1);press("A");press("up");go("left",2);expectText(0,2,"ENG:PU1");snap("pulseBass");
    press("down");press("right");expectText(3,9,"DUTY");snap("pulseDuty");press("B");check("nav",7);press("B");check("nav",1);press("B");expectText(2,4,"HARMONY LOCKED");snap("harmonyLock");check("track",2);
    if(process.argv.includes("unlock")){
      press("up");check("track",1);expectText(2,5,"PU1 USED BY BASS");snap("lockMelody");
@@ -4696,6 +4911,53 @@ console.log("PASS demo",n);return;
    }
    console.log("PASS all nine drum piano lane shortcuts");return;
  }
+ if(process.argv.includes("addPulse")){
+   press("down");press("A");press("A");finishSetup();press("up");combo(["select","A"]);
+   press("down");press("A");expectText(1,2,"ADD DRUM");press("up");expectText(3,8,"PULSE ENGINE");snap("addEngine");
+   press("A");expectText(1,2,"PULSE ENGINE");press("down");snap("choosePulse");press("A");check("nav",28);check("rack_row",1);expectText(14,8,"PU1");snap("newSnare");
+   press("right");expectText(14,8,"PU2");console.log("PASS add pulse");return;
+ }
+ if(process.argv.includes("rackPulseUI")){
+   press("down");press("A");press("A");finishSetup();
+   for(let ch=0;ch<3;ch++){
+     check("track",ch);press("right");hold();check("nav",5);press("B");check("nav",0);
+     if(state("zone"))press("B");press("down");
+   }
+   check("track",3);press("A");check("nav",5);press("down");press("A");check("nav",17);check("choice",9);
+   expectText(1,2,"ADD DRUM");snap("rackAdd");check("rack_plus",1);press("A");expectText(2,1,"SAMPLE LIBRARY");
+   console.log("PASS rack hold and add");return;
+ }
+ if(process.argv.includes("rackSnare")){
+   press("down");press("A");press("A");finishSetup();press("up");combo(["select","A"]);
+   press("down");check("rack_plus",1);press("A");press("A");check("nav",7);
+   press("left");press("down");press("A");expectText(3,2,"SNARE");press("A");check("rack_row",1);press("B");
+   combo(["select","A"]);check("nav",5);for(let n=0;n<12&&state("choice")!==2;n++)press("down");press("A");check("nav",28);
+   press("left");expectText(14,8,"PU2");press("down");press("right");expectText(11,9,"POP");snap("snarePu");
+   press("B");press("B");press("A");snap("snareRack");
+   bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);
+   write(0x4000,4);assert.equal(read(0xa000+8*272+26+1)&240,144);write(0x4000,3);
+   console.log("PASS snare pulse settings survive save");return;
+ }
+ if(process.argv.includes("rackPulseHit")){
+   const p=projectAddress;
+   press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");check("page",7);
+   press("up");press("A");check("nav",28);
+   press("right");expectText(14,8,"WAV");press("right");expectText(14,8,"PU1");
+   press("down");press("right");expectText(11,9,"PUNCH");snap("pulseKick");
+   press("B");press("B");press("A");assert(read(p+1127)&1);snap("pulseKit");
+   press("B");bar(0);while(state("track"))press("up");bar(2);check("page",1);
+   press("A");assert.equal(read(p),0,"pulse should be blocked");snap("pulseBlocked");
+   press("right");press("A");assert(read(p+1),"adjacent step should be free");
+   console.log("PASS pulse drum engine and collision");return;
+ }
+ if(process.argv.includes("rackPU2")){
+   const p=projectAddress;
+   press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");press("up");press("left");
+   expectText(0,2,"ENG:PU2");assert.equal(read(p+1035),31);press("A");snap("pu2Bass");
+   press("B");press("B");press("B");expectText(2,7,"MELODY LOCKED");snap("pu2Locked");press("up");check("track",0);
+   bar(5);press("down");press("A");check("message",1);press("down");press("A");press("A");check("message",2);assert.equal(read(p+1035),31);
+   console.log("PASS PU2 bass, lock and save");return;
+ }
  if(process.argv.includes("kickFirst")){
    const p=projectAddress;
    press("down");press("A");press("A");finishSetup();press("up");press("right");press("A");check("page",7);
@@ -4713,9 +4975,9 @@ console.log("PASS demo",n);return;
  }
  if(process.argv.includes("cycleBass")){
    press("down");press("A");press("A");finishSetup();go("down",2);bar(1);press("A");press("up");
-   for(const key of ["left","right"])for(let i=0;i<6;i++){
-     press(key);const eng=["PCM","WAV","PU1"][(key==="left"?2-i%3:(i+1)%3)];
-     expectText(0,2,"ENG:"+eng);press("A");expectText(0,2,"ENG:"+eng);
+   for(const key of ["left","right"])for(let i=0;i<5;i++){
+     press(key);const eng=["ENG:PCM","ENG:WAV","SPEECH","ENG:PU1","ENG:PU2"][key==="left"?4-i:(i+1)%5];
+     expectText(0,2,eng);press("A");expectText(0,2,eng);
    }
    press("down");
    for(let i=0;i<13;i++){press("right");expectText(0,2,"ENG:PCM");assert(audioFrames>0);}
@@ -5141,7 +5403,7 @@ console.log("PASS demo",n);return;
    // Four unobstructed laps at the initial speed. Put fruit off the route.
    write(base+503,0);
    M._set_joyp_A(e,1);until(()=>!w(505),"resume");M._set_joyp_A(e,0);
-   const start=move(),cell=head();
+   const start=move(),cell=head();capture("wormDMGPlay");
    for(let i=0;i<71;i++)move();
    const mean=(move()-start)*1000/(4194304*72);
    assert.equal(head(),cell);assert.equal(w(500),4);check("playing",1);

@@ -19,7 +19,7 @@ static const char *sound_label(uint8_t ch) {
     Instrument *in=&project.inst[ch];
     if(in->wave>=3&&in->wave<=8)return kit_name(in->wave-3);
     if(ch==2) {
-        if(PU_LOCK)return "PU1 BASS";
+        if(PU_LOCK)return BPU?"PU2 BASS":"PU1 BASS";
         if(in->wave==9)return "YOUR WAVE";
         if(in->wave>=FIRST_BASS&&in->wave<BASS_END)return bass_names[in->wave-FIRST_BASS];
         return in->wave==1?"SAW":in->wave==2?"SQUARE":"TRIANGLE";

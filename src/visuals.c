@@ -93,7 +93,7 @@ static void roll(uint8_t color){
     uint8_t *cell=screen+84;
     if(!color){
         // Carry ghost notes through their actual lengths, under the active take.
-        if(!(options&8))for(i=0;i<3;i++)if((drum_piano||i!=track)&&(i||!PU_LOCK)){
+        if(!(options&8))for(i=0;i<3;i++)if((drum_piano||i!=track)&&(!TAKEN(i))){
             uint8_t end=0,pitch=0,*notes=project.notes[pattern][i],*lengths=project.lengths[pattern][i];
             for(x=0;x<16;x++){
                 uint16_t pos;
@@ -109,7 +109,7 @@ static void roll(uint8_t color){
             }
         }
         text(0,3,"S");number(1,3,cursor+1);
-        if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
+        if(!drum_piano&&track<3)text(0,2,track==0?"PU1  ":track==1?"PU2  ":PU_LOCK?BPU?"PU2  ":"PU1  ":project.inst[2].wave==3?"808  ":"BASS ");
         if(!(EX[0x1f82]&1)){set_bkg_data(167,10,roll_guides);EX[0x1f82]|=1;}
         if(playing&&drum_piano)return; // drum_grid has drawn the guides
         if(!drum_piano&&track<3){
@@ -165,17 +165,42 @@ static void roll(uint8_t color){
 }
 extern volatile uint8_t footer_line;
 // Keep normal bevels in headers and selected rows. Only the help panel is flat.
+// Convert the flat footer in place, keeping interrupts enabled for PCM.
+// Each call handles at most the four shortcut rows.
+static void flat_tiles(uint8_t *p,uint8_t count) __sdcccall(0) __naked {
+    p;count;
+    __asm
+        ldhl sp,#4
+        ld b,(hl)
+        ldhl sp,#2
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+00981$:
+        ld a,(hl)
+        cp #64
+        jr c,00982$
+        jr z,00983$
+        cp #69
+        jr nc,00983$
+        sub #61
+00982$:
+        add #160
+        ld (hl),a
+00983$:
+        inc hl
+        dec b
+        jr nz,00981$
+        ret
+    __endasm;
+}
 static void help_panel(uint8_t op){
     uint8_t first=op==30?(footer_line+1)>>3:op==31?16:14;
     uint8_t *p=screen+20u*first,*end=screen+(op==32?320:360);
     // Quick Edit, Help and Rec Live bypass chrome(). Match their flat
     // CGB panel with a single DMG palette split at the same row.
     if(_cpu!=CGB_TYPE){footer_line=8*first-1;return;}
-    while(p<end){
-        if(*p>=65&&*p<=68)*p+=99; // arrow copies on flat tiles 164..167
-        else if(*p<64)*p+=160;
-        p++;
-    }
+    if(p<end)flat_tiles(p,(uint8_t)(end-p));
 }
 // Bank 3 transient view state. Never write the playback position into a song.
 static void follow_view(uint8_t op){
@@ -194,19 +219,66 @@ static void follow_view(uint8_t op){
     p=source_pat(page==7||drum_piano?3:track);
     if(p<8)pattern=p;
 }
+// Paint one complete lane without calling banked code between cells.
+// DE = tile destination, HL = note flags, BC = percussion hit mask.
+static void lane_tiles(uint8_t *dst,const uint8_t *notes,uint16_t mask) __sdcccall(0) __naked {
+    dst;notes;mask;
+    __asm
+        ldhl sp,#2
+        ld a,(hl+)
+        ld e,a
+        ld a,(hl+)
+        ld d,a
+        ld a,(hl+)
+        ld c,a
+        ld a,(hl+)
+        ld b,a
+        push bc
+        ld a,(hl+)
+        ld c,a
+        ld b,(hl)
+        pop hl
+        ld a,#16
+00800$:
+        push af
+        ld a,(hl+)
+        or a
+        jr nz,00801$
+        bit 0,c
+        jr nz,00801$
+        pop af
+        push af
+        dec a
+        bit 2,a
+        ld a,#96
+        jr nz,00802$
+        ld a,#105
+        jr 00802$
+00801$:
+        ld a,#97
+00802$:
+        ld (de),a
+        inc de
+        srl b
+        rr c
+        pop af
+        dec a
+        jr nz,00800$
+        ret
+    __endasm;
+}
 static void live_rows(void){
-    uint8_t y,x,k,p,*out=screen+103;
+    static const uint8_t blank[16]={96,96,96,96,105,105,105,105,96,96,96,96,105,105,105,105};
+    uint8_t y,k,p,*out=screen+103;
     for(y=0;y<4;y++,out+=60){
         uint16_t active=0;
-        uint8_t *notes;
-        if(!y&&PU_LOCK)continue;
+        if(TAKEN(y))continue;
         if(y==2)run(1,0);
         p=source_pat(y);
-        if(y==3&&p<8)for(k=0;k<10;k++)active|=project.hits[p][k];
-        notes=project.notes[p&7][y];
-        for(x=0;x<16;x++){
-            out[x]=p<8&&(notes[x]||(active&1))?97:(x&4)?105:96;
-            active>>=1;
+        if(p>=8)memcpy(out,blank,16);
+        else{
+            if(y==3)for(k=0;k<10;k++)active|=project.hits[p][k];
+            lane_tiles(out,project.notes[p][y],active);
         }
         if(zone&&track==y)out[cursor]=out[cursor]==97?104:98;
     }
@@ -262,11 +334,7 @@ void visuals(uint8_t op){
             else if(p<8)number(17,0,p+1);
             live_rows();
             for(i=0;i<4;i++)set_bkg_tiles(3,5+3*i,16,1,screen+103+60*i);
-            if(_cpu==CGB_TYPE){
-                run(24,69);VBK_REG=1;
-                for(i=0;i<2;i++)set_bkg_tiles(3,5+3*i,16,1,attributes+103+60*i);
-                VBK_REG=0;
-            }
+            if(_cpu==CGB_TYPE)run(30,48);
         }else{
             if(p<8){pattern=p;text(14,0,"PAT");number(17,0,p+1);}
             else text(14,0,"REST ");
@@ -343,13 +411,13 @@ void visuals(uint8_t op){
         run(23,51);
     }
     if(!page&&!color&&!zone){
-        text(14,2,track==0?"PU1":track==1?"PU2":track==2?PU_LOCK?"PU1":"WAV":"KIT");
+        text(14,2,track==0?"PU1":track==1?"PU2":track==2?PU_LOCK?BPU?"PU2":"PU1":"WAV":"KIT");
     }
     if(!page&&color){
         for(i=0;i<4;i++){
             uint16_t pos=80+60*i;
             c=colors[i];
-            if(!i&&PU_LOCK)continue;
+            if(TAKEN(i))continue;
             memset(attributes+pos,8+c,20);
             memset(attributes+pos+10,8,10);
             attributes[pos+9]=8+c;

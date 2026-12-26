@@ -1,8 +1,11 @@
 #pragma bank 33
 #include "studio.h"
+#define ABOUT_FACE
+#include "worm_tiles.h"
 extern uint8_t bank38;
 #include "bass.h"
 #include "custom_patch.h"
+
 static const uint8_t about_worm[]={
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -44,7 +47,14 @@ static const uint8_t about_worm[]={
 #define setting wave_plot[492]
 static void worm_card(uint8_t op){
     uint8_t i,e=proedges,win=panel==3;
-    if(op<12){set_bkg_data(op==10?128:192,op==10?32:36,about_worm);return;}
+    if(op<12){
+        if(_cpu==CGB_TYPE)worm_tiles(op==10?128:192,op==10?32:36,about_worm);
+        else{
+            run(35,op+50);
+            if(op==11)worm_tiles(224,4,about_worm+512);
+        }
+        return;
+    }
     if(op==14){
         if(win){
             uint8_t phase=clock_read()>>5;
@@ -60,19 +70,20 @@ static void worm_card(uint8_t op){
         }
         if(!e)return;
         dirty=1;
-        if(e&(J_B|J_SELECT)){panel=0;b_used=1;return;}
+        if(e&(J_B|J_SELECT)){panel=5;setting=2;b_used=1;return;}
         if(e&J_UP)setting=setting?setting-1:2;
         else if(e&J_DOWN)setting=(setting+1)%3;
         else if(e&(J_LEFT|J_RIGHT|J_A)){
             if(!setting)wave_plot[481]^=1;
             else if(setting==1)wave_plot[484]=(wave_plot[484]+(e&J_LEFT?2:1))%3;
-            else if(e&J_A){panel=1;wave_plot[493]=1;}
+            else if(e&J_LEFT)wave_plot[499]=wave_plot[499]?wave_plot[499]-1:wave_plot[478];
+            else wave_plot[499]=wave_plot[499]==wave_plot[478]?0:wave_plot[499]+1;
         }
         return;
     }
     HIDE_SPRITES;
     if(op==13){
-        memset(attributes,0,360);memset(attributes,9,20);memset(attributes+320,8,40);
+        memset(attributes,0,360);memset(attributes,9,20);if(panel!=5)memset(attributes+320,8,40);
         for(i=0;i<4;i++)memset(attributes+66+20*i,6,8);
         if(win){
             memset(attributes+160,2,20);memset(attributes+200,9,20);
@@ -92,12 +103,7 @@ static void worm_card(uint8_t op){
         for(i=0;i<4;i++)tile(i&1?15:4,i<2?3:6,151+(i&1));
         text(1,16,"A:ENTER NAME");text(1,17,"B:KEEP NAME");
     }else{
-        text(6,1,"SETTINGS");
-        tile(1,8+2*setting,30);text(3,8,"NO WALLS");text(13,8,wave_plot[481]?"ON":"OFF");
-        text(3,10,"SPEED");text(13,10,wave_plot[484]==1?"NORMAL":wave_plot[484]?"FAST":"SLOW");
-        text(3,12,"TOP 5");tile(17,12,30);
-        text(1,16,PAD_UD ":PICK " PAD_LR ":SET");
-        text(1,17,"A:OK  B:PAUSE");
+        run(31,49);
     }
 }
 #include "song_builder.h"
@@ -150,15 +156,20 @@ static const uint8_t rails[16][16]={
 static void panel_fader(uint8_t upload){
     uint8_t y=fader_row,fill=fader_fill>15?15:fader_fill;
     uint16_t pos=(uint16_t)y*20;
-    memcpy(screen+pos+22,rails[fill],16);
-    if(!upload)return;
+    uint8_t *rail=screen+pos+22,lo=0,hi=16;
+    if(!upload){memcpy(rail,rails[fill],16);return;}
     set_bkg_tiles(13,y,5,1,screen+pos+13);
-    set_bkg_tiles(2,y+1,16,1,screen+pos+22);
+    // Compare the resident rail before overwriting it. Include the old
+    // and new knob in the same contiguous tile and attribute span.
+    while(lo<16&&rail[lo]==rails[fill][lo])lo++;
+    if(lo==16)return;
+    while(hi>lo&&rail[hi-1]==rails[fill][hi-1])hi--;
+    memcpy(rail+lo,rails[fill]+lo,hi-lo);
+    set_bkg_tiles(2+lo,y+1,hi-lo,1,rail+lo);
     if(_cpu==CGB_TYPE){
-        uint8_t *a=attributes+pos+22;
-        memset(a,1,fill+1);
-        if(fill<15)memset(a+fill+1,6,15-fill);
-        VBK_REG=1;set_bkg_tiles(2,y+1,16,1,a);VBK_REG=0;
+        uint8_t *a=attributes+pos+22,i;
+        for(i=lo;i<hi;i++)a[i]=i<=fill?1:6;
+        VBK_REG=1;set_bkg_tiles(2+lo,y+1,hi-lo,1,a+lo);VBK_REG=0;
     }
 }
 // Home is its own screen. Keep the transport visible and reserve the last

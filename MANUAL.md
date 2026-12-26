@@ -1,5 +1,9 @@
 # Pocket DAW • Player’s manual
 
+## Sound Edit
+
+Playback now gets more time while the Channel Rack is being restored. Choose **Settings → Sound Edit** to switch between LIVE, AUTO and SOLO. In an isolated editor, START toggles the preview and B returns to the previous playback state. Keep LIVE selected to hear the arrangement while editing. AUTO isolates selected editors. SOLO also isolates individual mixer strips.
+
 ## First Beat
 
 Press **Right** on Home to see eight lessons with example rhythms. From a project, press **SELECT**, move to **MORE / SHORTCUTS** and press **Down**. The guide checks the current pattern and opens at the first empty lane in the exercise. This check uses the default kick, snare and hi-hat slots, bass and melody. Custom drum assignments may differ. Press SELECT on a rhythm or note lesson to alternate between YOUR PATTERN and EXAMPLE. The guide leaves your notes untouched. Use **Left / Right** to browse, **A** to advance or **B** to return.

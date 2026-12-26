@@ -77,12 +77,15 @@ uint8_t storage38(uint8_t op);
 void transform(uint8_t op);
 uint8_t cycle_no,loop_in,loop_out;
 static void service_display(void);
+uint8_t solo_edit(uint8_t);
+#define EDIT_MODE EX[0x1ff4]
+#define IN_EDIT EX[0x1ff5]
 uint8_t run(uint8_t bank,uint8_t op){
     uint8_t prev=bus,result=0;
     CRITICAL {bus=bank;*(volatile uint8_t*)0x2000=bank;}
     if(bank==33)personal(op);else if(bank==32)result=production(op);else if(bank==1)service_display();else if(bank==26)worm_bank(op);else if(bank==25)result=sampler_bank(op);else if(bank==24)polish(op);else if(bank==23)workflow(op);else if(bank==22)pcm_fx_bank(op);else if(bank==21)visuals(op);else if(bank==19)create_bank(op);else if(bank==20)perform_bank(op);else if(bank==18)flow_bank(op);else if(bank==17)library_bank(op);else if(bank==16)detail(op);else if(bank==9)studio_bank(op);
     else if(bank==10){if(op>=6)monitor(op);else if(op)modulate();else play_bank();}
-    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else if(bank==30)wave_pro(op);else if(bank==34)result=storage38(op);else if(bank==35)transform(op);else result=song_bank(op);
+    else if(bank==12)synth_bank(op);else if(bank==13)desktop(op);else if(bank==14)console_ui(op);else if(bank==15)arrangement(op);else if(bank==31)live_edit(op);else if(bank==30)wave_pro(op);else if(bank==34)result=storage38(op);else if(bank==35)transform(op);else if(bank==37)result=solo_edit(op);else result=song_bank(op);
     CRITICAL {bus=prev;*(volatile uint8_t*)0x2000=prev;}
     return result;
 }
@@ -329,40 +332,48 @@ static void pcm_decode(const uint8_t *src, uint8_t *dst, const uint8_t *lut,
         swap a
         and a,#0x0f
         ld c,a
-        ld b,#0
-        ld d,b
+        ; Each nibble can cross the page independently.
         ldhl sp,#10
         ld a,(hl+)
         ld h,(hl)
-        ld l,a
-        push hl
-        add hl,bc
-        ld a,(hl)
-        swap a
         ld b,a
-        pop hl
-        add hl,de
+        add a,c
+        ld l,a
+        jr nc,00841$
+        inc h
         ld a,(hl)
-        or a,b
+        dec h
+        jr 00842$
+00841$:
+        ld a,(hl)
+00842$:
+        swap a
+        ld c,a
+        ld a,b
+        add a,e
+        jr nc,00843$
+        inc h
+00843$:
+        ld l,a
+        ld a,(hl)
+        or a,c
         pop de
         pop bc
 00804$:
         ld (bc),a
         inc bc
-        ldhl sp,#14
-        ld a,(hl)
-        dec hl
-        dec hl
+        ldhl sp,#12
+        ld a,(hl+)
+        inc hl
         add a,(hl)
-        inc hl
-        inc hl
         ld (hl-),a
         ld a,(hl)
         adc a,e
         ld e,a
-        ld a,d
-        adc a,#0
-        ld d,a
+        ; High byte changes only on a low-byte carry.
+        jr nc,00844$
+        inc d
+00844$:
         ldhl sp,#4
         ld a,c
         sub a,(hl)
@@ -381,7 +392,7 @@ static void pcm_mix(void) __naked {
         ld hl,#_pcm_blocks
         ld c,#0x30
 00811$:
-        push hl
+        ; Four contiguous 16-byte buffers, asserted in build.ps1.
         push bc
         ld bc,#16
         ld a,(hl)
@@ -443,8 +454,9 @@ static void pcm_mix(void) __naked {
 00815$:
         or a,b
         ldh (c),a
-        pop hl
-        inc hl
+        ld a,l
+        sub a,#47
+        ld l,a
         inc c
         ld a,c
         cp a,#0x40
@@ -694,7 +706,9 @@ void timer_tick(void) {
             if(pcm_gain[2])pcm_gain[2]-=16;
             if(drive)for(v=0;v<16;v++){if(amp[v]>8)--amp[v];else if(amp[v]<8)++amp[v];}
         }
-        for(v=0;v<5;v++)if(reps[v])retrigger(v);
+        // Skip the indexed voice walk on ticks without active rolls.
+        if(reps[0]|reps[1]|reps[2]|reps[3]|reps[4])
+            for(v=0;v<5;v++)if(reps[v])retrigger(v);
         if(pulse_wait[0]&&!--pulse_wait[0]){if(pulse_action[0]==1)NR12_REG=0;else NR14_REG=pulse_hi[0];}
         if(pulse_wait[1]&&!--pulse_wait[1]){if(pulse_action[1]==1)NR22_REG=0;else NR24_REG=pulse_hi[1];}
         if(roll_wait&&!--roll_wait){NR42_REG=0x81;NR43_REG=0x28;NR44_REG=0x80;}
@@ -934,8 +948,8 @@ void event_sound(void){
 }
 void channel_off(uint8_t ch) {
     if(!borrowed[ch])pcm_active[ch]=0;
-    if(ch==0||(ch==2&&PU_LOCK)) NR12_REG=0;
-    else if(ch==1) NR22_REG=0;
+    if(ch==0||(ch==2&&TAKEN(0))) NR12_REG=0;
+    else if(ch==1||(ch==2&&TAKEN(1))) NR22_REG=0;
     else if(ch==2){if(!pcm_was_active)NR30_REG=0;}
     else NR42_REG=0;
 }
@@ -957,7 +971,7 @@ void bass_gain(uint8_t vol){
 }
 void trigger(uint8_t ch, uint8_t note) {
     uint8_t pulse=ch==2&&PU_LOCK;
-    if(ch==0&&PU_LOCK)return;
+    if(TAKEN(ch))return;
     if(pulse&&note&&note<13)note+=12;
     Instrument *in = &project.inst[ch];
     uint16_t f;uint8_t vol=playing?levels[ch]:in->volume;
@@ -985,7 +999,7 @@ void trigger(uint8_t ch, uint8_t note) {
                 if(other!=ch&&bass==(pcm_kind[other]==0))pcm_active[other]=0;
             }
         }
-        route(pulse?0:ch,pan[ch]);
+        route(pulse?BPU:ch,pan[ch]);
         osc_note=note;
         // A bank call ends with EI. Hold the replacement voice inactive
         // until its descriptor, gain and envelope are all ready for the ISR.
@@ -1005,16 +1019,16 @@ void trigger(uint8_t ch, uint8_t note) {
         pcm_active[ch]=!HIT_LAG;
         return;
     }
-    route(pulse?0:ch,pan[ch]);
+    route(pulse?BPU:ch,pan[ch]);
     if(ch<3&&(ch==2||note>=13)){osc_note=note;run(12,10+ch);}
     f = frequencies[note-1];
-    switch(pulse?0:ch) {
+    switch(pulse?BPU:ch) {
     case 0:
         NR10_REG=0; NR11_REG=in->duty<<6;
         NR12_REG=(env_active&(pulse?4:1))?8:(vol<<4)|in->decay;
         NR13_REG=(uint8_t)f; if(!HIT_LAG)NR14_REG=0x80|(f>>8); break;
     case 1:
-        NR21_REG=in->duty<<6; NR22_REG=(env_active&2)?8:(vol<<4)|in->decay;
+        NR21_REG=in->duty<<6; NR22_REG=(env_active&(pulse?4:2))?8:(vol<<4)|in->decay;
         NR23_REG=(uint8_t)f; if(!HIT_LAG)NR24_REG=0x80|(f>>8); break;
     case 2:
         wave_load(in->wave); NR30_REG=0x80;
@@ -1042,6 +1056,12 @@ uint8_t schedule_hit(uint8_t v){
 }
 // The fixed kick never uses rank bits. Old saves have them clear.
 // Keep its original sample and all note data intact when routing to NR43.
+uint8_t drum_pu(uint8_t k){
+    uint8_t m;
+    if((k!=4&&k!=1)||rack_preview)return 0;
+    PRO_BANK(4);m=MIX->mute[k==4?0:1]>>6;PRO_BANK(3);
+    return m==3?0:m;
+}
 uint8_t is_noise(uint8_t k){
     uint8_t m;
     if(k!=4||rack_preview)return k>=6;
@@ -1079,6 +1099,7 @@ void rack_fire(uint8_t kind){
         vol=(vol*VEL(a)+7)/15;
     }
     if(!vol||(project.muted&(kind?8:4)))return;peaks[3+kind]=peaks[kind?3:2]=vol;
+    if(drum_pu(kind)){run(35,64+kind*16+vol);return;}
     if(kind&&playing){
         uint8_t p=source_pat(3),mode=0,r=playing_mod>>6;
         uint8_t fx=p<8?project.chain[p][3]:0;
@@ -1209,7 +1230,8 @@ static void service_display(void) {
     if(!playing||!dirty||linkmode||live||dj_next||nav==27)return;
     // A linked bar may have temporarily replaced the loop base for display.
     if(EX[0x1f88]&&!song_mode&&pattern!=EX[0x1f8a])return;
-    if(transport_time()!=consumed)advance_transport();
+    // advance_transport samples its own deadline; do not read TIMA twice.
+    advance_transport();
     // Keep envelopes and pitch tables moving through long wave previews.
     // Rate-limit by VBlank, not by the number of columns or CPU speed.
     if(timed_view()&&
@@ -1217,7 +1239,7 @@ static void service_display(void) {
         last_mod_frame=(uint8_t)sys_time;
         if(env_active)run(12,1);
         run(10,1);
-        if(_cpu!=CGB_TYPE&&transport_time()!=consumed)advance_transport();
+        if(_cpu!=CGB_TYPE)advance_transport();
     }
     // A pending step can come before the next timer interrupt. Bound the
     // wait to one transport tick and give queued input priority.
@@ -1227,10 +1249,106 @@ static void service_display(void) {
         advance_transport();
     }
 }
+// Full-width strips only. All editor maps start at $9800, X=0 and use
+// raw tiles. Unlike the generic GBDK copier no horizontal wrap is needed.
+// Keep the STAT test immediately before each byte, including attribute writes.
+// No DI/EI: PCM, VBlank and the DMG palette split retain priority.
+static void draw_rows(const uint8_t *src,uint8_t row,uint8_t count) __sdcccall(0) __naked {
+    src;row;count;
+    __asm
+        ldhl sp,#4
+        ld a,(hl+)
+        ld b,(hl)
+        ; Rotate row 0..17 into tile offset and map page.
+        rrca
+        rrca
+        rrca
+        ld e,a
+        and #3
+        or #0x98
+        ld d,a
+        ld a,e
+        and #0xe0
+        ld e,a
+        ; Keep the Rack resident at 9800 while Home uses 9c00.
+        ld a,(_nav)
+        cp #3
+        jr nz,00948$
+        set 2,d
+00948$:
+        ldhl sp,#2
+        ld a,(hl+)
+        ld h,(hl)
+        ld l,a
+00001$:
+        ld c,#5
+00002$:
+00003$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00003$
+        ld a,(hl+)
+        ld (de),a
+        inc e
+00004$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00004$
+        ld a,(hl+)
+        ld (de),a
+        inc e
+00005$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00005$
+        ld a,(hl+)
+        ld (de),a
+        inc e
+00006$:
+        ldh a, (_STAT_REG)
+        and #2
+        jr nz, 00006$
+        ld a,(hl+)
+        ld (de),a
+        inc e
+        dec c
+        jr nz,00002$
+        ld a,e
+        add #12
+        ld e,a
+        jr nc,00007$
+        inc d
+00007$:
+        dec b
+        jr nz,00001$
+        ret
+    __endasm;
+}
 void draw(void) {
     uint8_t x,y,v,n,idx,k,valid;
     static const char * const names[]={"CHANNEL RACK","","PLAYLIST","SOUND SETTINGS","PROJECT","DRAW WAVE","NAME SONG","STEP RACK","PATTERN FX","PATTERN BARS"};
-    if(nav==15)goto paint;if(studio){run(9,1);goto paint;}if(nav>=3){memset(screen,0,360);goto paint;}
+    // Menus own the whole screen. Commit their upper half while we have
+    // the tile map, before building the fader and the lower help panel.
+    uint8_t sent=0,frame;
+    extern uint8_t rack_restore,rack_cache_state;
+    if(page||studio||nav>3){rack_restore=rack_cache_state=0;}
+    else{valid=rack_cache_state==254;run(22,148);if(rack_restore){
+        if(rack_restore==3){dirty=0;return;}
+        if(rack_restore==2){
+            // A different playing clip changes preset and role labels.
+            // Reuse the cached shell, ruler, help panel and prepared steps.
+            run(30,47);
+            for(y=0;y<3;y++){
+                text(2,4+y*3,roles[y]);text(10,4+y*3,sound_label(y));
+            }
+            service_display();run(24,35);
+            if(PU_LOCK)run(35,36);
+            if(_cpu==CGB_TYPE)run(26,11);
+        }
+        if(valid){run(37,17);dirty=0;return;}
+        goto transfer;
+    }}
+    if(nav==15)goto paint;if(studio){run(9,1);goto paint;}if(nav){if(nav>=3&&nav!=7)memset(screen,0,360);goto paint;}
     memset(screen,0,sizeof(screen));
     // desktop.header replaces the first three rows of all four editors.
     // Avoid building a second keyboard and tempo display underneath it.
@@ -1246,7 +1364,9 @@ void draw(void) {
             if(y==2)service_display();
             if(y==track)text(0,4+y*3,">");
             text(2,4+y*3,roles[y]);text(10,4+y*3,y==3?"STEP RACK":sound_label(y));
-            {
+            // Follow mode draws the four lanes from their playing patterns
+            // in live_rows(). Avoid generating and discarding the editor grid.
+            if(!EX[0x1f88]||!playing||TAKEN(y)){
                 uint16_t active=0;
                 uint8_t *notes=project.notes[pattern][y],*out=screen+103+60u*y;
                 if(y>=2)for(k=y==2?0:1;k<(y==2?1:10);k++)active|=project.hits[pattern][k];
@@ -1274,8 +1394,7 @@ void draw(void) {
         }
         if(drum_piano)scan_rack();
         else{
-            full=0;
-            if(track==2&&!PU_LOCK)for(x=0;x<6;x++)if(!is_noise(x)&&!rack_hidden(x))full|=project.hits[pattern][x];
+            run(35,30);
         }
         // The 12 rows share one backing strip. Build it in the bottom
         // row, copy it before adding notes, then finish that row last.
@@ -1310,7 +1429,7 @@ void draw(void) {
             y=floor_note+11-piano_pitch[x];
             if(y>=12)continue;
             if(drum_piano||project.notes[pattern][track][x])v=103;
-            else v=track==2&&(full&((uint16_t)1<<x))?13:107;
+            else v=(full&((uint16_t)1<<x))?13:107;
             if(x==cursor&&y==row&&v!=107&&playable(piano_pitch[x])){
                 v=v==103?104:98;
             }
@@ -1359,65 +1478,70 @@ void draw(void) {
     if(tools_open)draw_tools();
     if(confirm_action)draw_confirm();
 paint:
-    service_display();
-    if(nav<3)run(9,4);
+    if(!nav){service_display();run(9,4);}
     service_display();
     run(13,1);
     service_display();
+    if(playing&&nav==1&&rack_cache_state>=2){
+        run(37,16);goto transfer;
+    }
     run(16,10);service_display();run(21,1);
     if(tools_open==2)run(35,2);
     if((options&144)==144)run(35,22);else if(_cpu==CGB_TYPE)run(21,30);
+    if(IN_EDIT)run(37,3);
     service_display();
-    // Split the 360-cell transfer at a complete row, while VBK is zero.
-    if(_cpu!=CGB_TYPE&&playing){
-        for(y=0;y<18;y+=3){
-            if(y)service_display();
-            set_bkg_tiles(0,y,20,3,screen+20u*y);
+transfer:
+    // Resume at the next strip after servicing a crossed VBlank. Do not
+    // force an extra frame of latency when the whole map fits in one.
+    frame=(uint8_t)sys_time;
+    for(y=sent;y<18;y+=3){
+        draw_rows(screen+20u*y,y,3);
+        if(playing&&(_cpu!=CGB_TYPE||frame!=(uint8_t)sys_time)){
+            service_display();
+            frame=(uint8_t)sys_time;
         }
-    }else{
-        set_bkg_tiles(0,0,20,9,screen);
-        service_display();
-        set_bkg_tiles(0,9,20,9,screen+180);
     }
     if(_cpu==CGB_TYPE) {
         service_display();
-        if(!studio&&nav<3){
-        memset(attributes,0,sizeof(attributes));
-        memset(attributes,1,20);
-        memset(attributes+20,2,20);
-        if(sound_dialog){
-            for(y=3;y<=15;y++){attributes[y*20+1]=attributes[y*20+18]=2;}
-            memset(attributes+60,2,20);memset(attributes+300,2,20);
-            memset(attributes+(4+2*sound_choice)*20+2,1,16);
-        }
-        if(!tools_open&&!sound_dialog&&!confirm_action){
-            for(y=0;y<4;y++){
-                if(page==0)memset(attributes+(4+y*3)*20,2+y,40);
-                if(page==2)memset(attributes+(5+y*2)*20,2+y,40);
-            }
-            if(page==8)for(y=0;y<3;y++){memset(attributes+(4+3*y)*20,2+y,40);attributes[(5+3*y)*20+cursor+3]=1;}
-            if(page==9){memset(attributes+140,1,20);memset(attributes+180,2,20);}
-            if(page==1)run(31,20);
-        }
-        }
-        if(nav<3)run(9,5);
+        if(rack_restore)goto send_attributes;
+        if(!studio&&!nav)run(37,4);
+        if(!nav)run(9,5);
         service_display();
         run(13,2);service_display();run(16,11);run(21,2);if(tools_open==2)run(35,3);if((options&144)==144)run(35,23);
         service_display();
-        VBK_REG=1; set_bkg_tiles(0,0,20,9,attributes); VBK_REG=0;
-        service_display();
-        VBK_REG=1; set_bkg_tiles(0,9,20,9,attributes+180); VBK_REG=0;
+send_attributes:
+        frame=(uint8_t)sys_time;
+        for(y=0;y<18;y+=3){
+            VBK_REG=1; draw_rows(attributes+20u*y,y,3); VBK_REG=0;
+            if(frame!=(uint8_t)sys_time){
+                service_display();
+                frame=(uint8_t)sys_time;
+            }
+        }
     }
     // The final map transfer can cross a sequencer boundary. Check
     // before waiting for VBlank, with VBK restored and dirty still set.
     service_display();
+    // Only the BG map bit belongs to Home. Leave window and tile modes intact.
+    __asm
+        ldh a,(_LCDC_REG)
+        res 3,a
+        ld b,a
+        ld a,(_nav)
+        cp #3
+        ld a,b
+        jr nz,00949$
+        set 3,a
+00949$:
+        ldh (_LCDC_REG),a
+    __endasm;
     dirty=0;
 }
 #include "ui_input.h"
 void startup_image(void){
-    // Bank 30 holds the title and a mirror of the GBDK graphics helpers.
+    // Bank 36 holds the title and a mirror of the GBDK graphics helpers.
     disable_interrupts();
-    *(volatile uint8_t *)0x2000=30;
+    *(volatile uint8_t *)0x2000=36;
     set_bkg_data(0,128,(const uint8_t *)0x4000);
     set_bkg_data(128,128,(const uint8_t *)0x4800);
     set_bkg_tiles(0,0,20,18,(const uint8_t *)0x5000);
@@ -1430,7 +1554,7 @@ void startup_image(void){
     input_previous=cmd=0;
     do{
         wait_vbl_done();prokeys=joypad();proedges=prokeys&~input_previous;input_previous=prokeys;
-        if(proedges)run(13,6);
+        if(proedges)run(13,6);else run(35,41);
     }while(!cmd&&!(prokeys&(J_START|J_A)));
     input_previous=cmd;
     DISPLAY_OFF;
@@ -1454,7 +1578,7 @@ void main(void) {
     // The DAW uses background tiles. Only Pocket Worm needs sprite DMA.
     if(_cpu!=CGB_TYPE){DISABLE_OAM_DMA;LYC_REG=15;STAT_REG=0x40;}
     set_interrupts(VBL_IFLAG|TIM_IFLAG|SIO_IFLAG|(_cpu==CGB_TYPE?0:LCD_IFLAG)); enable_interrupts();
-    cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
+    EDIT_MODE=IN_EDIT=0;cmd=input_previous;run(13,7);if(nav!=15)run(20,7);
     EX[0x1f02]=0;input_read=input_write=0;input_previous=joypad();input_repeat=0;
     draw();SHOW_BKG; DISPLAY_ON;
     consumed=transport_time();
@@ -1490,7 +1614,18 @@ void main(void) {
                             nop
                         __endasm;
                     }
-                    if((uint8_t)sys_time==frame&&input_read==input_write)wait_vbl_done();
+                }
+                if((uint8_t)sys_time!=frame||input_read!=input_write){
+                    // The preceding beat wait already woke us.
+                }else if(_cpu==CGB_TYPE&&!input_previous&&(nav==6||(studio&&tab==12))){
+                    // Poll a new gesture on timer wakeups, no extra repeats.
+                    while((uint8_t)sys_time==frame&&input_read==input_write){
+                        __asm
+                            halt
+                            nop
+                        __endasm;
+                        CRITICAL {if(!input_previous)sample_input();}
+                    }
                 }else wait_vbl_done();
             }else wait_vbl_done();
         }
@@ -1506,17 +1641,21 @@ void main(void) {
         // handled before starting a potentially expensive chart refresh.
         keys=old_keys;pressed=0;
         CRITICAL {
+            // Catch a fresh edge that arrived during synthesis, never repeat a held key.
+            if(playing&&!input_previous&&(nav==6||(studio&&tab==12))&&(_cpu==CGB_TYPE||(uint8_t)(LYC_REG-LY_REG)>3))sample_input();
             if(input_read!=input_write){keys=input_keys[input_read];pressed=input_edges[input_read];input_read=(input_read+1)&15;}
         }
         prokeys=keys;proedges=pressed;cmd=0;
         run(18,18);if(cmd)continue;
         if(pressed||keys!=old_keys)run(17,15);
-        run(13,0);
+        if(pressed==J_START && keys==J_START && IN_EDIT){run(37,2);cmd=255;}
+        else run(13,0);
         if(cmd==1)open_piano();
         else if(cmd==2)open_drums(0);
         else if(cmd==3)open_drums(1);
         else if(!cmd)edit(prokeys,proedges);
         if(pressed||keys!=old_keys)run(17,16);
+        if((dirty||!playing) && EDIT_MODE && run(37,1))consumed=transport_time();
         old_keys=keys; now=clock_read();
         // A short tap in PCM FX must play the whole selected window.
         // Leave the last wave block enabled until the audio ISR retires it.

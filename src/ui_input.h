@@ -138,7 +138,7 @@ void edit(uint8_t keys,uint8_t pressed){
         if(pressed&J_RIGHT)pattern=(pattern+1)%8;
         if(page==1){
             if(pressed&(J_A|J_UP|J_DOWN))remember_gesture();value=&project.lengths[pattern][track][cursor];
-            if((pressed&J_UP)&&*value<16-cursor&&!(track==2&&(full&((uint16_t)1<<(cursor+*value))))&&!project.notes[pattern][track][cursor+*value])++*value;
+            if((pressed&J_UP)&&*value<16-cursor&&!((full&((uint16_t)1<<(cursor+*value))))&&!project.notes[pattern][track][cursor+*value])++*value;
             if((pressed&J_DOWN)&&*value>1)--*value;
             if(pressed&J_A){if(track<3&&!drum_piano)run(25,7);project.notes[pattern][track][cursor]=0;}
         }else if(page==2){
@@ -164,15 +164,14 @@ void edit(uint8_t keys,uint8_t pressed){
             octave=(floor_note+10-row)/12;
         }else if(pressed&(J_UP|J_DOWN))track=(track+((pressed&J_UP)?3:1))%4;
         if((pressed&J_A)||((keys&J_A)&&(pressed&(J_LEFT|J_RIGHT|J_UP|J_DOWN)))){
-            if(page==1&&track==2){
-                // The screen mask can still refer to the pattern we just left.
-                full=0;if(!PU_LOCK)for(level=0;level<6;level++)if(!is_noise(level)&&!rack_hidden(level))full|=project.hits[pattern][level];
+            if(page==1&&!drum_piano&&track<3){
+                run(35,30);
                 if(full&((uint16_t)1<<cursor))return;
             }
             if(page==1){if(!playable(floor_note+11-row)||tail())return;audition(floor_note+11-row);}
             if(page==2){remember_gesture();clip_set(track,cursor,pattern);if(cursor>=project.length)project.length=cursor+1;}
             else{
-                for(level=1;level<brush&&cursor+level<16&&!(track==2&&(full&((uint16_t)1<<(cursor+level))))&&!project.notes[pattern][track][cursor+level];level++);
+                for(level=1;level<brush&&cursor+level<16&&!((full&((uint16_t)1<<(cursor+level))))&&!project.notes[pattern][track][cursor+level];level++);
                 run(31,level);
 
             }

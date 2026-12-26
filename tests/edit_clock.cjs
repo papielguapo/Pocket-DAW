@@ -1,7 +1,7 @@
 // Time the path from an injected D-pad edge to the correct number in VRAM.
 // Video scanout and host audio buffering are outside this measurement.
 const assert = require("node:assert/strict");
-module.exports = ({M, e, press, go, read, write, state, check, projectAddress}) => {
+module.exports = ({M, e, profile, press, go, read, write, state, check, projectAddress}) => {
   const model = process.argv[2], mode = process.argv[4], hz = 4194304;
   const interval=Number(process.argv[5]||16);
   assert(Number.isInteger(interval) && interval >= 6, "Expected at least six frames per edit");
@@ -56,7 +56,7 @@ module.exports = ({M, e, press, go, read, write, state, check, projectAddress}) 
     const start = now(), goal = start + 70224*interval + 17777;
     const target = first + (i%2 ? 0 : dir);
     let held = true, elapsed;
-    key(e,1);
+    profile?.reset();key(e,1);
     while (now()<goal) {
       if (held && now()-start>=70224*5) {key(e,0);held=false;}
       advance(Math.min(goal,now()+1024));
@@ -70,7 +70,8 @@ module.exports = ({M, e, press, go, read, write, state, check, projectAddress}) 
         skipped+=((step-previous+16)%16)-1;
         previous=step;
       }
-      if (elapsed===undefined && digits()===target) elapsed=(now()-start)*1000/hz;
+      if(elapsed===undefined)profile?.sample();
+      if (elapsed===undefined && digits()===target){ elapsed=(now()-start)*1000/hz;profile?.end(mode); }
     }
     assert(elapsed!==undefined,"missed edit "+i+" target "+target+" got "+digits());
     times.push(elapsed); check("playing",1);

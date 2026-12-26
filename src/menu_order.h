@@ -84,7 +84,7 @@ static void instrument_list(uint8_t color){
     memset(screen+40,0,320);
     uint8_t noise=drum&&(track==3||is_noise(drum_piano?drum_kind:rack_row));
     text(1,2,drum?noise?"DRUM / NOISE":"DRUM / WAV":track==3?"DRUMS":track==2?"BASS":track==1?"MELODY":"HARMONY");
-    if(melodic)text(14,2,!track?"PU1":track==1?"PU2":PU_LOCK?"PU1":alias?"WAV":run(25,216)==36?"SPEECH":"PCM");
+    if(melodic)text(14,2,!track?"PU1":track==1?"PU2":PU_LOCK?BPU?"PU2":"PU1":alias?"WAV":run(25,216)==36?"SPEECH":"PCM");
     if(drum){text(14,2,"S");number(15,2,cursor+1);}
     text(1,3,scope_name[instrument_scope(choice,total)]);number(13,3,pos+1);
     tile(15,3,15);number(16,3,total);tile(19,3,5);

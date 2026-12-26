@@ -1,3 +1,11 @@
+## Workflow 13E · Playback review
+
+Playback now gets more time while the Channel Rack is being restored. Choose **Settings → Sound Edit** to switch between LIVE, AUTO and SOLO. In an isolated editor, START toggles the preview and B returns to the previous playback state.
+
+- Reduced timing variation during Rack returns and sped up the four lane previews.
+- Kept 20 song slots, 16 patterns and the existing 128 KiB save layout.
+- [Measurements and limitations](docs/Workflow13E.md)
+
 ## 1.1 RC 3 · Engineer mode
 
 - Hide the guide and follow Pocket Worm during playback in Channel Rack, Drums, Piano Roll, Playlist and Windows.

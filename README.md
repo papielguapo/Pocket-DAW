@@ -1,8 +1,12 @@
-# Pocket DAW · 1.1 RC 3
+# Pocket DAW · Workflow 13E
 
-[**Play in your browser**](https://papielguapo.github.io/Pocket-DAW/v1/) · [ROM and demo songs](https://papielguapo.github.io/Pocket-DAW/v1/Pocket-DAW-RC3.zip) · [Studio for Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-Studio.exe) · [Manual](MANUAL.md)
+[**Play in your browser**](https://papielguapo.github.io/Pocket-DAW/v1/) · [ROM and demo songs](https://papielguapo.github.io/Pocket-DAW/v1/Pocket-DAW-13E.zip) · [Studio for Windows](https://github.com/papielguapo/Pocket-DAW/releases/download/v1.1.0-rc.2/Pocket-DAW-Studio.exe) · [Manual](MANUAL.md)
 
 Make music with two pulse channels, a wave channel and a noise channel. Build a beat in the Drum Rack, shape notes in Piano Roll and arrange up to 16 patterns in Playlist.
+
+## Editing during playback
+
+Playback now gets more time while the Channel Rack is being restored. Choose **Settings → Sound Edit** to switch between LIVE, AUTO and SOLO. In an isolated editor, START toggles the preview and B returns to the previous playback state.
 
 ## Engineer mode
 
@@ -41,6 +45,6 @@ Use F1 for samples, F2 for songs, F3 for conversion and F4 for help. In Songs, *
 
 The 1 MiB ROM targets DMG and GBC with MBC5 and 128 KiB battery-backed RAM. Twenty song slots share compressed storage. Keep your original SAV and test with a copy. Extract the demo pack into its own folder. The browser has separate storage from the legacy web player.
 
-RC 3 passed 30 targeted checks across DMG and GBC emulation. Physical cartridge testing is pending.
+Workflow 13E passed 74 checks across DMG and GBC emulation. [Timing and test limits](docs/Workflow13E.md). Physical cartridge testing is pending.
 
 [Stable 1.0](https://github.com/papielguapo/Pocket-DAW/releases/tag/v1.0.0) · [Release notes](CHANGELOG.md) · [Earlier builds and screen reference](HISTORY-GUIDE.md) · [Build instructions](HISTORY-GUIDE.md#files-and-builds)

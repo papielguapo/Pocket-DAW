@@ -1,5 +1,6 @@
 #pragma bank 30
 #include "studio.h"
+extern void music_deadline(void);
 #include "bass.h"
 // Code follows boot_reserve and ends before the mirrored startup routine.
 // Edit buffer is CREATE scratch, not the song or the sequencer.
@@ -423,7 +424,8 @@ static void worm_scope(uint8_t op){
     k=now&31;w=project.inst[2].wave;
     m=j<2?widths[(j?NR21_REG:NR11_REG)>>6]:0;
     a=now|1;
-    for(i=0;i<15;i++){
+    // Only the LFSR trace is non-periodic. Pulse and wave repeat every 32 pixels.
+    for(i=0;i<((v&&j==3)?15:v?4:1);i++){
         uint8_t *d=line+16*i;
         memset(d,0,16);
         for(x=128;x;x>>=1){
@@ -445,9 +447,81 @@ static void worm_scope(uint8_t op){
             k=(k+1)&31;
         }
     }
+    if(!v||j!=3){
+        if(!v){memcpy(line+16,line,16);memcpy(line+32,line,32);}
+        memcpy(line+64,line,64);memcpy(line+128,line,112);
+    }
     set_bkg_data(167+15*j,15,line);
 }
+// Menu shadow: state 2 is a clean snapshot. States 3..82 encode
+// one of 16 song bars and 0..4 prepared lanes. Never write project RAM.
+extern uint8_t rack_map[],rack_color[],rack_cache_state;
+static void follow_cache(uint8_t idle){
+    uint8_t base=3+5*song_pos,i,p,x,*out,*notes;
+    if(idle==1){
+        uint16_t bits=0;
+        if((nav!=1&&nav!=2)||song_pos>=16||linkmode||live||dj_next)return;
+        if(EX[0x1f87]){
+            if(rack_cache_state==2)run(37,13);
+            return;
+        }
+        i=rack_cache_state-base;
+        if(i>4)i=0;
+        if(i==4)return;
+        if(!TAKEN(i)){
+            p=source_pat(i);
+            out=rack_map+63+60*i;
+            notes=project.notes[p&7][i];
+            if(p<8&&i==3)for(x=0;x<10;x++)bits|=project.hits[p][x];
+            for(x=0;x<16;x++){
+                *out++=p<8&&(*notes++||(bits&1))?97:(x&4)?105:96;
+                bits>>=1;
+            }
+            if(_cpu==CGB_TYPE){
+                uint8_t *inkrow=rack_color+63+60*i;
+                notes=out-16;
+                for(x=0;x<16;x++)inkrow[x]=notes[x]==97?(i<2?2+i:i==2?5:4):(x&4)?7:6;
+                if(zone&&track==i)inkrow[cursor]=0;
+            }
+            if(zone&&track==i){out-=16;out[cursor]=out[cursor]==97?104:98;}
+        }
+        rack_cache_state=base+i+1;
+        return;
+    }
+    // A rapid B, or a new bar mid-preparation, replaces all four
+    // partial rows using the same live renderer as the sequencer.
+    if(idle==2)goto ink;
+    if(!song_mode||song_pos>=16||rack_cache_state!=base+4)run(21,1);
+    else{text(14,0,"BAR");number(17,0,song_pos+1);return;}
+ink:
+    if(_cpu!=CGB_TYPE)return;
+    if(!idle)run(1,0);
+    for(i=0;i<4;i++)if(!TAKEN(i)){
+        out=attributes+103+60*i;
+        notes=screen+103+60*i;
+        for(x=0;x<16;x++)out[x]=notes[x]==97?(i<2?2+i:i==2?5:4):(x&4)?7:6;
+        if(zone&&i==track)out[cursor]=0;
+    }
+    if(idle==2){
+        run(24,69);
+        VBK_REG=1;
+        for(i=0;i<4;i++)if(!TAKEN(i))set_bkg_tiles(3,5+3*i,16,1,attributes+103+60*i);
+        VBK_REG=0;return;
+    }
+    run(1,0);
+    run(24,65);run(26,11);
+    run(1,0);
+}
 void wave_pro(uint8_t op){
+    if(op==48){follow_cache(2);return;}
+    if(op==47){
+        uint8_t y,*row=screen+80;
+        for(y=0;y<3;y++,row+=60){
+            memset(row+2,0,17);row[9]=peaks[y]?7:6;row[19]=4;
+        }
+        return;
+    }
+    if(op==45||op==46){follow_cache(op==45);return;}
     if(op>=50){worm_scope(op);return;}
     if(!op){play_frame(MIX);return;}
     if(op>=8&&op<=14){recipe_io(op);return;}

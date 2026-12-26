@@ -38,14 +38,9 @@ static void set_pitch(uint8_t x,uint8_t v){
 static uint8_t selected_range(void){
     return selection_valid&&sel_track==lane_id()&&sel_pattern==pattern;
 }
+extern uint16_t full;
 static uint8_t blocked(uint8_t x){
-    uint8_t i;
-    uint16_t bit=1u<<x;
-    for(i=0;i<10;i++)if(is_noise(i)==is_noise(kind))
-        if(i!=kind&&(project.hits[pattern][i]&bit)&&(!i||!rack_hidden(i)))return 1;
-    if(is_noise(kind))return project.notes[pattern][3][x]||(project.fx[pattern][0]&bit);
-    if(!PU_LOCK)for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
-    return 0;
+    run(35,45+kind);return (full&(1u<<x))!=0;
 }
 static void batch(void){
     uint8_t lo=0,hi=15,x,a,n=0,v,s=clock_read(),changed=0;
@@ -284,7 +279,7 @@ static void overlay(uint8_t color){
         }
         return;
     }
-    for(t=0;t<3;t++)if(t!=track&&(t||!PU_LOCK))for(x=0;x<16;x++){
+    for(t=0;t<3;t++)if(t!=track&&(!TAKEN(t)))for(x=0;x<16;x++){
         n=project.notes[pattern][t][x];
         if(!n||n<floor_note||n>=floor_note+12)continue;
         pos=20*(15+floor_note-n)+4+x;
@@ -312,8 +307,12 @@ static void chrome(uint8_t color){
         return;
     }
     // A colon separates each shortcut from its action in the help rows.
-    for(at=280;at<340;at++)if(screen[at]==26)break;
-    footer_line=8*(at/20)-1;
+    if((nav==1||nav==2)&&!studio&&!tools_open&&!sound_dialog&&!confirm_action&&page!=6)
+        footer_line=nav==1?111:119;
+    else{
+        for(at=280;at<340;at++)if(screen[at]==26)break;
+        footer_line=8*(at/20)-1;
+    }
     if(nav!=15&&studio&&tab==6&&screen[82]!=0xff&&screen[83]==51){
         run(11,25);PRO_BANK(4);fader(5,MIX->swing,12);fader(8,MIX->human,3);PRO_BANK(3);
     }else if(!studio&&!tools_open&&!sound_dialog&&!confirm_action){
@@ -418,7 +417,7 @@ static void sound_lab(uint8_t draw){
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(draw){
         run(13,4);memset(screen+20,0,340);memset(attributes+20,0,340);
-        text(1,1,"SOUND LAB");text(12,1,staff==0?"PU1":staff==1?"PU2":pcm?"808":PU_LOCK?"BAS PU1":"BAS WAV");
+        text(1,1,"SOUND LAB");text(12,1,staff==0?"PU1":staff==1?"PU2":pcm?"808":PU_LOCK?BPU?"BAS PU2":"BAS PU1":"BAS WAV");
         memset(attributes+20,9,20);
         proarg=staff;propmode=staff==2&&pcm?w-3:10;PRO_BANK(3);run(11,14);PRO_BANK(4);
         for(i=0;i<6;i++)for(j=0;j<18;j++)tile(1+j,2+i,128+i*18+j);
@@ -518,6 +517,11 @@ static void styles_panel(uint8_t op){
     text(1,15,PAD_UD ":PICK " PAD_LR ":ACTION");text(1,16,"A:OK B:BACK");text(1,17,"NO SONGS REPLACED");
 }
 void detail(uint8_t op){
+    if(op==90){
+        uint8_t n=((uint16_t)(project.bpm-40)*15+100)/200;
+        if(screen[262+n]!=240){fader(13,project.bpm-40,200);set_bkg_tiles(2,13,16,1,screen+262);}
+        return;
+    }
     if(op>=40&&op<=43){styles_panel(op==43?43:op-40);return;}
     if(op==44){
         uint8_t i,x[4],*a=MIX->adsr[staff];

@@ -92,17 +92,10 @@ static void copy_row(uint8_t t){
         for(i=0;i<phrase_count;i++)CLIPROLL[i]=(wave_plot[i]&192)|((bits>>(a+i))&1);
     }
 }
+extern uint16_t full;
 static uint8_t clashes(uint8_t t,uint8_t x){
-    uint8_t i;
-    uint16_t bit=1u<<x;
-    if(t<2||(t==2&&PU_LOCK))return 0;
-    if(t>3&&is_noise(t-3)){
-        if(project.fx[pattern][0]&bit||project.notes[pattern][3][x])return 1;
-    }else if(t>3&&!PU_LOCK){
-        for(i=0;i<=x;i++)if(project.notes[pattern][2][i]&&i+project.lengths[pattern][2][i]>x)return 1;
-    }
-    for(i=0;i<10;i++)if(is_noise(i)==(t>3&&is_noise(t-3))&&i+3!=t&&(project.hits[pattern][i]&bit))return 1;
-    return 0;
+    if(t==3||t>12)return 0;
+    run(35,42+t);return (full&(1u<<x))!=0;
 }
 static void erase_range(uint8_t p,uint8_t t,uint8_t start){
     uint8_t i,x;
@@ -222,7 +215,7 @@ static void lock_edit(void){
         PRO_BANK(2);SML_BRUSH=id;PRO_BANK(3);
     }else if(proedges&(J_RIGHT|J_LEFT)){
         remember_change();
-        put_lock(pattern,cursor,id);mark_changed();
+        put_lock(pattern,cursor,id);PRO_BANK(2);SML_BRUSH=id;PRO_BANK(3);mark_changed();
     }
     plot_step=dirty=1;
     hear(project.notes[pattern][2][cursor],paint&&id);
@@ -402,7 +395,7 @@ static uint8_t alias_target(void){
         k=rack_row+(track==3?6:0);
         return k&&k<=9&&is_noise(k)&&!rack_hidden(k)?k:0;
     }
-    if(track>=3||(!track&&PU_LOCK))return 0;
+    if(track>=3||(TAKEN(track)))return 0;
     w=project.inst[track].wave;
     if(track==2&&!PU_LOCK&&pattern<8){
         if(w==3&&cuts()==36)return 0;

@@ -1,5 +1,6 @@
 #pragma bank 22
 #include "studio.h"
+extern void music_deadline(void);
 #include "ui_parts.h"
 #include "bass.h"
 static uint8_t drive_sample(uint8_t v){
@@ -165,7 +166,74 @@ static void pcm_controls(uint8_t k){
 #include "rack_panels.h"
 #define LIST_RENDERER
 #include "menu_order.h"
+// Home, Windows and Transport preserve the rack tile set, palette and
+// instrument data. Never retain a snapshot across an editor or bank swap.
+extern uint8_t bank38;
+extern volatile uint8_t footer_line;
+uint8_t rack_restore,rack_cache_state;
+uint8_t rack_map[320];
+uint8_t rack_color[320];
+static void rack_snapshot(void){
+    static uint8_t pat,bank,running,mode,pinned,voice,step,grid,footer;
+    uint8_t i;
+    uint8_t view=song_mode;
+    rack_restore=0;
+    if(tools_open||sound_dialog||confirm_action||selecting||phrase_place||
+       linkmode||live||dj_next||message||(options&144)==144){rack_cache_state=0;return;}
+    if(nav){
+        if(rack_cache_state==1&&(nav==1||(nav==3&&playing))&&screen[40]==35&&
+           screen[80+60*track]==(zone?0:30)&&
+           running==playing&&bank==bank38&&mode==view&&pinned==EX[0x1f87]){
+            voice=track;step=cursor;grid=zone;footer=footer_line;
+            run(37,11);
+            rack_cache_state=nav==3?254:2;
+        }else if(rack_cache_state<2||bank!=bank38||running!=playing||mode!=view)rack_cache_state=0;
+        // 254 is reserved for Home, outside the follow and pinned states.
+        if(rack_cache_state==254){
+            if(nav!=3)rack_cache_state=0;
+            else{run(37,14);rack_restore=3;}
+        }
+        return;
+    }
+    if(rack_cache_state>=2&&(proedges&J_B)&&(pat==pattern||(playing&&song_mode&&!pinned&&EX[0x1f88]))&&bank==bank38&&running==playing&&
+       mode==view&&voice==track&&step==cursor&&grid==zone&&pinned==EX[0x1f87]){
+        // Header, meters and playback marker must always be live.
+        // Home owns a different toolbar and transport palette.
+        if(rack_cache_state!=254&&(LCDC_REG&8))run(37,15);
+        run(13,4);
+        run(37,12);
+        run(1,0);
+        if(_cpu==CGB_TYPE){
+            memset(attributes+20,8,20);run(18,9);
+        }
+        for(i=0;i<4;i++)if(!TAKEN(i)&&screen[89+60*i]!=10)screen[89+60*i]=peaks[i]?7:6;
+        if(playing&&!pinned)run(30,46);
+        if(playing&&pinned){
+            // A pinned grid has an embedded highlight as well as the ruler.
+            for(i=0;i<4;i++)if(!TAKEN(i)){
+                uint8_t x,*lane=screen+103+60*i;
+                if(rack_cache_state!=255)for(x=0;x<16;x++){
+                    if(grid&&i==voice&&x==cursor)continue;
+                    if(lane[x]==99){
+                        lane[x]=97;
+                        if(i>=2)attributes[103+60*i+x]=i==2?5:4;
+                        break;
+                    }
+                    else if(lane[x]==98){lane[x]=(x&4)?105:96;break;}
+                }
+                if(play_step<16&&source_pat(i)==pattern&&!(grid&&i==voice&&play_step==cursor))
+                {
+                    lane[play_step]=lane[play_step]==97?99:98;
+                    if(i>=2&&lane[play_step]==98)attributes[103+60*i+play_step]=(play_step&4)?7:6;
+                }
+            }
+        }
+        footer_line=footer;rack_restore=pat==pattern?1:2;
+    }
+    rack_cache_state=1;pat=pattern;bank=bank38;running=playing;mode=view;pinned=EX[0x1f87];
+}
 void pcm_fx_bank(uint8_t op){
+    if(op==148){rack_snapshot();return;}
     if(op==144){voice_panel();return;}
     if(op==145){text(0,2,"V");text(1,2,units[(proarg-1)%36]);tile(3,2,0);return;}
     if(op==143){
@@ -173,7 +241,7 @@ void pcm_fx_bank(uint8_t op){
         if(project.inst[2].wave==3&&(EX[2178]&112)==80)text(0,2,"SPEECH");
         else if(project.inst[2].wave==3&&count){text(0,2,"SMP");number(4,2,count);}
         else if(project.inst[2].wave==3&&(EX[2178]&64))text(0,2,"SMP MELO");
-        else text(0,2,project.inst[2].wave==3?"ENG:PCM":PU_LOCK?"ENG:PU1":"ENG:WAV");
+        else text(0,2,project.inst[2].wave==3?"ENG:PCM":PU_LOCK?BPU?"ENG:PU2":"ENG:PU1":"ENG:WAV");
         return;
     }
     if(op==142){air_tick();return;}

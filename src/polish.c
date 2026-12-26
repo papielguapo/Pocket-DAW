@@ -233,7 +233,7 @@ static void menu_draw(uint8_t color){
 }
 static void window_hint(uint8_t update){
     static const char * const hints[]={
-        "START WITH A SOUND","CHOOSE A PRESET","EDIT NOTES AND FX",
+        "NOTES AND SOUNDS","A:LOAD HOLD A:FAV","EDIT NOTES AND FX",
         "ARRANGE YOUR SONG","LEVELS AND PAN","SAVE OR OPEN",
         "METERS AND SCOPE","GUIDE AND THEME",PAD_DOWN " FIRST BEAT GUIDE"};
     memset(screen+260,0,20);text(1,13,hints[icon]);
@@ -265,7 +265,7 @@ static void controls(void){
         if(!ROW){
             do{
                 TARGET=(TARGET+d)&3;
-            }while((TARGET==3&&!LANE_ID)||(TARGET<2&&(t==3||(t==2?(TARGET==1||(project.inst[2].wave>=3&&project.inst[2].wave<=8)):project.inst[t].wave||(!t&&PU_LOCK)))));
+            }while((TARGET==3&&!LANE_ID)||(TARGET<2&&(t==3||(t==2?(TARGET==1||(project.inst[2].wave>=3&&project.inst[2].wave<=8)):project.inst[t].wave||(TAKEN(t))))));
             RATE&=3;
         }else if(ROW==1)DEP=(DEP+d)&7;
         else if(ROW==2)RATE=(RATE+d)&(TARGET<2?7:3);
@@ -321,9 +321,9 @@ static void browser_guide(void){
     uint8_t c=propmode;
     if(proarg)text(0,16,messages[proarg]);
     else text(0,16,rack_plus?"A:ADD   HOLD A:FAV":c==9?"A:EDIT  HOLD A:FAV":page==7||drum_piano?"A:SWAP  HOLD A:FAV":c<=3?"A:EDIT  HOLD A:FAV":"A:LOAD  HOLD A:FAV");
-    if(c<=3&&!drum_piano&&page!=7&&(!PU_LOCK||c==1)){
-        if(!proarg)text(0,16,"A:EDIT  A+" PAD_DOWN ":FOR ALL");
-        text(0,17,"A+" PAD_RIGHT ":PAT SOUND B:BACK");return;
+    if(c<=3&&!drum_piano&&page!=7&&(!PU_LOCK||c==1-BPU)){
+        if(!proarg)text(0,16,"A:EDIT A+" PAD_LEFT ":LOAD");
+        text(0,17,"A+" PAD_RIGHT "PAT A+" PAD_DOWN "ALL B:BACK");return;
     }
     text(0,17,proarg==1?PAD_LR ":BANK      B:BACK":c>=3?"A+" PAD_UP ":FAV SEL:LIBRARY":"A+START:TEST  B:BACK");
 }
@@ -348,7 +348,7 @@ static void draw_tools(void){
 #define PATCH_ROW EX[0x1f3d]
 static uint8_t patch_id(uint8_t p,uint8_t ch){
     uint8_t v,*a;
-    if(p>=8||ch>=3||(PU_LOCK&&ch!=1))return 0;
+    if(p>=8||ch>=3||(PU_LOCK&&ch!=1-BPU))return 0;
     a=MIX->pat[p].automation[0]+2*ch;
     PRO_BANK(4);v=(a[0]>>5)|((a[1]>>5)<<3);PRO_BANK(3);
     return v>(ch==2?38:19)?0:v;
@@ -361,7 +361,7 @@ static const char *arrangement_label(uint8_t ch){
         id=patch_id(pattern,ch);
         if(id)return ch==2?"BAS":id==13||id==14?"KIK":id==15||id==16?"SNR":id==6||id>16?"BAS":labels[ch];
     }
-    if(ch<2&&!project.inst[ch].wave&&(ch||!PU_LOCK)){
+    if(ch<2&&!project.inst[ch].wave&&(!TAKEN(ch))){
         uint8_t hit;
         PRO_BANK(4);hit=MIX->level[ch]>>4;PRO_BANK(3);
         if(hit&&hit<=8)return hit<3?"KIK":hit<5?"SNR":"BAS";
@@ -538,7 +538,7 @@ static void pulse_colors(uint8_t op){
     }
     if(op==65||op==69){
         for(t=0;t<2;t++){
-            if(!t&&PU_LOCK)continue;
+            if(TAKEN(t))continue;
             p=op==69?source_pat(t):pattern;
             if(p>=8)continue;
             base=base_ink(t,p);pos=80+60*t;
@@ -547,10 +547,16 @@ static void pulse_colors(uint8_t op){
                 if(track==t)memset(attributes+pos+10,8+base,10);
                 memset(attributes+pos+20,base,3);
             }
-            for(x=0;x<16;x++){
-                if(!project.notes[p][t][x]||(zone&&track==t&&cursor==x))continue;
-                id=pulse_get(p,t,x);
-                attributes[pos+23+x]=id?pulse_ink(t,id):base;
+            // Read the packed lane once. Decode with SRAM bank 3 restored.
+            {
+                uint8_t packed[10],*notes=project.notes[p][t],*ink=attributes+pos+23;
+                PRO_BANK(1);memcpy(packed,PU_DATA+20*p+10*t,10);PRO_BANK(3);
+                for(x=0;x<16;x++){
+                    if(!notes[x]||(zone&&track==t&&cursor==x))continue;
+                    id=packed[x>>1];id=(x&1)?id>>4:id&15;
+                    if(packed[8+(x>>3)]&(1u<<(x&7)))id+=16;
+                    ink[x]=id&&id<=19?pulse_ink(t,id):base;
+                }
             }
         }
         return;
@@ -576,6 +582,11 @@ static void pulse_colors(uint8_t op){
     }
 }
 void polish(uint8_t op){
+    if(op==73){
+        uint8_t c=base_ink(track,pattern);
+        if(zone){uint8_t id=pulse_get(pattern,track,cursor);if(id)c=pulse_ink(track,id);}
+        proarg=c;return;
+    }
     if(op==70){
         uint8_t v=proarg;
         text(4,6,v?patch_name(track,v):"CHANNEL");
@@ -612,7 +623,7 @@ void polish(uint8_t op){
             if(!project.notes[pattern][track][cursor])return;
             if(proedges&(J_LEFT|J_RIGHT)){
                 id=(id+(proedges&J_RIGHT?1:19))%20;
-                remember_change();pulse_put(pattern,track,cursor,id);mark_changed();
+                remember_change();pulse_put(pattern,track,cursor,id);PU_PAINT(track)=id;mark_changed();
             }
             pitch=project.notes[pattern][track][cursor];
         }

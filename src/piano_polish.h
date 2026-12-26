@@ -49,13 +49,13 @@ static void adjust_pitch(uint8_t *note,int8_t d){
 }
 // Copy one complete note immediately after its end. Never overwrite a
 // note, a shared WAV hit, or the next bar. Keep time-based automation.
+extern uint16_t full;
 static uint8_t copy_target(void){
     uint8_t n=project.lengths[pattern][track][cursor],x,k,d=cursor+n;
-    if(!n||d+n>16)return 0;
+    if(!n||d+n>16)return 0;run(35,30);
     for(x=d;x<d+n;x++){
         if(project.notes[pattern][track][x])return 0;
-        if(track==2&&!PU_LOCK)for(k=0;k<6;k++)
-            if((project.hits[pattern][k]&(1u<<x))&&!is_noise(k)&&!rack_hidden(k))return 0;
+        if(full&(1u<<x))return 0;
     }
     return d;
 }
@@ -127,8 +127,7 @@ static void edit_piano_note(void){
     p=project.lengths[pattern][t]+cursor;l=*p;
     if(d<0){if(l<=1)return;}
     else if(cursor+l>=16||project.notes[pattern][t][cursor+l])return;
-    if(t==2&&!PU_LOCK&&d>0)for(x=0;x<6;x++)
-        if(!is_noise(x)&&!rack_hidden(x)&&(project.hits[pattern][x]&(1u<<(cursor+l))))return;
+    if(t<3&&d>0){run(35,42+t);if(full&(1u<<(cursor+l)))return;}
     remember_change();*p+=d;mark_changed();
 }
 static void piano_polish(uint8_t op){

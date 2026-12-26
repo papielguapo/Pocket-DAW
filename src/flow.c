@@ -97,7 +97,7 @@ static void delete_channel(uint8_t op){
     for(i=0;i<8;i++){project.hits[i][k]=0;memset(LANE(i,k),0,16);}
     if(k<6)project.song[8+k]=0;
     s=k+3;
-    PRO_BANK(4);
+    if(k==1)run(35,55);PRO_BANK(4);
     for(i=0;i<8;i++)memset(MIX->pat[i].velocity[s],0,16);
     i=9;if(EX[2326])i=6;memset(DRUM_LABEL(k),0,i);MIX->mute[s]=2;MIX->pan[s]=0;MIX->level[s]=15;
     PRO_BANK(3);
@@ -132,9 +132,28 @@ static const uint8_t toolbar_art[]={
     0,255,254,128,254,128,254,192,254,128,254,128,254,0,0,0,
 };
 static void windows(uint8_t op){
-    static const char * const names[]={"CHANNEL RACK","SOUND BROWSER","PIANO ROLL","PLAYLIST","MIXER","SONGS","MONITOR","SETTINGS"};
+    // Nine complete 20-cell rows, already in the font's tile encoding.
+    static const char rows[]=
+        "\x00\x00\x11\x00\x23\x28\x21\x2e\x2e\x25\x2c\x00\x32\x21\x23\x2b\x00\x00\x00\x00" // 1 CHANNEL RACK
 
-    uint8_t i,x,active=nav?icon:page==1?2:page==2?3:0;
+        "\x00\x00\x12\x00\x33\x2f\x35\x2e\x24\x00\x22\x32\x2f\x37\x33\x25\x32\x00\x00\x00" // 2 SOUND BROWSER
+
+        "\x00\x00\x13\x00\x30\x29\x21\x2e\x2f\x00\x32\x2f\x2c\x2c\x00\x00\x00\x00\x00\x00" // 3 PIANO ROLL
+
+        "\x00\x00\x14\x00\x30\x2c\x21\x39\x2c\x29\x33\x34\x00\x00\x00\x00\x00\x00\x00\x00" // 4 PLAYLIST
+
+        "\x00\x00\x15\x00\x2d\x29\x38\x25\x32\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" // 5 MIXER
+
+        "\x00\x00\x16\x00\x33\x2f\x2e\x27\x33\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" // 6 SONGS
+
+        "\x00\x00\x17\x00\x2d\x2f\x2e\x29\x34\x2f\x32\x00\x00\x00\x00\x00\x00\x00\x00\x00" // 7 MONITOR
+
+        "\x00\x00\x18\x00\x33\x25\x34\x34\x29\x2e\x27\x33\x00\x00\x00\x00\x00\x00\x00\x00" // 8 SETTINGS
+
+        "\x00\x00\x00\x00\x2d\x2f\x32\x25\x00\x0f\x00\x33\x28\x2f\x32\x34\x23\x35\x34\x33" // MORE / SHORTCUTS
+;
+
+    uint8_t x,active=nav?icon:page==1?2:page==2?3:0;
     if(op<10){
         if(op==9){
             if(active>=8)return;
@@ -144,8 +163,9 @@ static void windows(uint8_t op){
             if(!toolbar_ready){
                 VBK_REG=1;set_bkg_data(128,20,toolbar_art);VBK_REG=0;toolbar_ready=1;
             }
-            for(i=0;i<20;i++)tile(i,1,128+i);
-        }else for(i=0;i<8;i++)tile(1+((5*i)>>1),1,17+i);
+            static const uint8_t icons[]={128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147};
+            memcpy(screen+20,icons,20);
+        }else memset(screen+20,0,20);
     }else if(nav==2){
         // Own the entire panel, including the old Playlist clip and hint rows.
         if(op==10){
@@ -162,14 +182,16 @@ static void windows(uint8_t op){
             memset(attributes+300,8,60);
         }
     }else if(op==10){
-        memset(screen+60,0,300);
-        for(i=0;i<8;i++){
-            tile(2,i+4,17+i);
-            text(4,i+4,names[i]);
-        }
-        text(4,12,"MORE / SHORTCUTS");
+        memset(screen+60,0,20);
+        memcpy(screen+80,rows,180);
+        static const char help[]=
+        "\x00\x0c\x00\x1d\x1a\x23\x28\x2f\x2f\x33\x25\x00\x00\x00\x00\x00\x00\x00\x00\x00" // , =:CHOOSE
+        "\x00\x43\x00\x26\x32\x2f\x2d\x00\x11\x1a\x34\x25\x2d\x30\x2f\x00\x00\x00\x00\x00" // c FROM 1:TEMPO
+        "\x00\x21\x1a\x2f\x30\x25\x2e\x00\x00\x00\x00\x00\x22\x1a\x22\x21\x23\x2b\x00\x00" // A:OPEN     B:BACK
+        "\x00\x33\x25\x2c\x25\x23\x34\x1a\x2d\x2f\x32\x25\x00\x00\x00\x00\x00\x00\x00\x00" // SELECT:MORE
+        ;
+        memcpy(screen+280,help,80);
         tile(0,4+icon,30);run(24,31);
-        text(1,14,PAD_UD " " PAD_LR ":CHOOSE");text(1,15,PAD_UP " FROM 1:TEMPO");text(1,16,"A:OPEN     B:BACK");text(1,17,"SELECT:MORE");
     }else{
         memset(attributes+60,0,300);memset(attributes+80+20*icon,9,20);memset(attributes+260,3,20);memset(attributes+280,8,80);
     }
@@ -389,6 +411,14 @@ static void help_input(void){
     if(h[0]==3){record_take(0);return;}
     if(h[0]!=2){
         if(nav==15||nav==29||old_keys||prokeys!=J_SELECT||e!=J_SELECT||input_read!=input_write){h[0]=0;return;}
+        // Resolve a short SELECT on release, without waiting another frame.
+        // Only sample a held SELECT: direction repeat remains on VBlank.
+        if(playing&&!linkmode&&(_cpu==CGB_TYPE||(uint8_t)(LYC_REG-LY_REG)>3)){
+            extern uint8_t input_previous;
+            extern void sample_input(void);
+            CRITICAL {if(input_previous==J_SELECT)sample_input();}
+            if(input_read!=input_write){h[0]=0;return;}
+        }
         now=clock_read();
         if(!h[0]){h[0]=1;*(uint16_t*)(h+2)=now;}
         if((uint16_t)(now-*(uint16_t*)(h+2))<160){

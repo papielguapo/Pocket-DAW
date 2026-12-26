@@ -12,7 +12,7 @@ static uint8_t role(uint8_t t,uint8_t id){
 static uint8_t ink(uint8_t r){return r<2?r+2:r==4?5:r==5?0:4;}
 static uint8_t instrument(uint8_t t,uint8_t p){
     uint8_t id,h,*a;
-    if(p>=8||(!t&&PU_LOCK))return 0;
+    if(p>=8||(TAKEN(t)))return 0;
     a=MIX->pat[p].automation[0]+2*t;
     PRO_BANK(4);id=(a[0]>>5)|((a[1]>>5)<<3);h=MIX->level[t]>>4;PRO_BANK(3);
     if(id&&id<20)return id;
@@ -27,9 +27,13 @@ static uint8_t instrument(uint8_t t,uint8_t p){
 // Read packed locks in one bank visit. Empty steps never count.
 static uint8_t sounds(uint8_t t,uint8_t p,uint8_t *list){
     uint8_t x,n=0,j,id,base=instrument(t,p),*a;
-    if(p<8&&(t||!PU_LOCK)){
+    if(p<8&&(!TAKEN(t))){
         const uint8_t *notes=project.notes[p][t];
         a=PU_DATA+20*p+10*t;PRO_BANK(1);
+        // The ten packed bytes cover every lock including IDs 16..19.
+        // An unlocked pattern needs just the default voice, even when empty.
+        for(x=0;x<10&&!a[x];x++);
+        if(x==10){PRO_BANK(3);list[0]=base;return 1;}
         for(x=0;x<16;x++){
             if(!notes[x])continue;
             id=a[x>>1];id=x&1?id>>4:id&15;
@@ -49,6 +53,8 @@ static uint8_t classify(uint8_t t,uint8_t p,uint8_t *list,uint8_t *count){
     for(i=1;i<*count;i++)if(role(t,list[i])!=r)return 5;
     return r;
 }
+// Only valid between the text and palette passes of the same rack draw.
+static uint8_t rack_ink[2];
 static void pulse_ui(uint8_t op){
     uint8_t t=track,p=pattern,list[16],n,r,id,x,y,c,j;
     if(op==24||op==25){
@@ -60,10 +66,11 @@ static void pulse_ui(uint8_t op){
     }
     if(op==10||op==11){
         for(t=0;t<2;t++){
-            if(!t&&PU_LOCK)continue;
+            if(TAKEN(t))continue;
             if(playing&&op==10)run(1,0);
-            r=classify(t,p,list,&n);y=4+3*t;
-            if(op==11){memset(attributes+20*y+1,8+ink(r),8);continue;}
+            y=4+3*t;
+            if(op==11){memset(attributes+20*y+1,rack_ink[t],8);continue;}
+            r=classify(t,p,list,&n);rack_ink[t]=8+ink(r);
             memset(screen+20*y+2,0,7);text(2,y,family[r]);
             if(n>1){
                 memset(screen+20*y+10,0,10);number(10,y,n);text(13,y,"SOUNDS");
@@ -80,7 +87,7 @@ static void pulse_ui(uint8_t op){
         // need one role lookup per row. Always yield from work bank 3.
         uint8_t pos=cursor,cache[PATTERNS];
         for(t=0;t<2;t++){
-            if(!t&&PU_LOCK)continue;
+            if(TAKEN(t))continue;
             p=clip_get(t,pos);
             r=classify(t,p,list,&n);y=5+t*2;
             if(op==12){text(0,y,tags[r]);continue;}
@@ -102,7 +109,7 @@ static void pulse_ui(uint8_t op){
     }
     if(op==14||op==15){
         for(t=0;t<2;t++){
-            if(!t&&PU_LOCK)continue;
+            if(TAKEN(t))continue;
             r=classify(t,playing?source_pat(t):p,list,&n);x=4+4*t;
             if(op==14){if(r>=2)text(x,3,tags[r]);}
             else if(strip!=t+1)memset(attributes+60+x,ink(r),3);

@@ -268,11 +268,11 @@ static void input(void){
         else if(!e){dirty=1;run(11,31);dirty=0;}
     }
     if(osc_pending){
-        if(!playing||tab!=12||(mod_page&&mod_page!=4))osc_pending=0;
+        if((!playing&&!EX[0x1ff5])||tab!=12||(mod_page&&mod_page!=4))osc_pending=0;
         else if(!k&&!e&&!dirty&&!--osc_pending){
             extern uint16_t phase;
             // Keep a full chart render away from the next sequencer attack.
-            if(!linkmode&&step_limit){
+            if(playing&&!linkmode&&step_limit){
                 // DMG needs a longer quiet window to plot a full envelope.
                 uint16_t limit=step_limit/2;
                 if(mod_page==4&&_cpu!=CGB_TYPE)limit>>=2;
@@ -397,11 +397,10 @@ static void trim(void){
         return;
     }
     if(!page){
-        text(0,16,track==3?"A:RACK B:MENU":"A:PIANO B:OSC MENU");
+        // desktop.header owns the footer and lane labels.
         for(y=0;y<4;y++){
-            tile(1,4+y*3,project.muted&(1<<y)?6:27);
-            tile(1,5+y*3,94);tile(2,5+y*3,94);
-            tile(19,4+y*3,4);
+            screen[81+60*y]=project.muted&(1<<y)?6:27;
+            screen[99+60*y]=4;
         }
         text(3,3,"1   2   3   4");
     }
@@ -429,14 +428,10 @@ static void finish(void){
     }
 
     if(page==0){
-        for(y=0;y<(page==0?4:track==2?6:4);y++){
-            uint8_t r=4+y*(page==0?3:2);
-            memset(attributes+r*20+2,10+y%4,page==0?7:13);
-            if(!page){
-                attributes[r*20]=1;attributes[r*20+1]=project.muted&(1<<y)?6:2;
-                memset(attributes+r*20+10,y==track?9:8,9);
-                for(x=0;x<16;x++)if(screen[20*(r+1)+3+x]!=97)attributes[20*(r+1)+3+x]=((x/4)&1)?7:6;
-            }
+        // Only inactive steps need a grid shade. Header and live ink own the labels.
+        for(y=0;y<4;y++){
+            uint8_t *a=attributes+103+60*y,*p=screen+103+60*y;
+            for(x=0;x<16;x++,a++,p++)if(*p!=97&&*p!=99)*a=x&4?7:6;
         }
     }
     if(page==2){
@@ -464,6 +459,7 @@ static void assign_drum(void){
     remember_change();mark_changed();
     if(rack_plus)rack_rank(list,n);
 assign:
+    if(k==1)run(35,55);
     PRO_BANK(4);MIX->mute[k+3]=(MIX->mute[k+3]&(k==4?97:225))|((family<6?family:family-5)<<2);PRO_BANK(3);
     if(k<6)project.song[8+k]=propmode;
     track=k<6?2:3;rack_row=k<6?k:k-6;

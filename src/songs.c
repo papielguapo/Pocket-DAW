@@ -136,7 +136,7 @@ uint8_t valid_project(const Project *candidate,uint8_t version){
     }
     for(p=0;p<16;++p)if(candidate->song[p]>((version>=6&&p>=8&&p<14)?12:7))return 0;
     for(ch=0;ch<4;++ch){
-        if(candidate->inst[ch].volume>15||candidate->inst[ch].duty>3||candidate->inst[ch].decay>7||candidate->inst[ch].wave>=(ch==2?PU_BASS+1:10))return 0;
+        if(candidate->inst[ch].volume>15||candidate->inst[ch].duty>3||candidate->inst[ch].decay>7||candidate->inst[ch].wave>=(ch==2?PU_BASS+2:10))return 0;
     }
     for(i=0;i<512;i++)if(*bytes++>96)return 0;
     // On disk v5+ packs drum steps into the high nibbles of lengths.
@@ -303,6 +303,7 @@ static void poll_edit42(void){
         CRITICAL {if(!input_previous)sample_input();}
     }
 }
+extern uint8_t rack_color[];
 static void upload_chart(void){
     uint8_t env=mod_page==4,n=env?5:6,end=env?80:108,x=osc_tail;
     osc_tail=0;
@@ -315,7 +316,7 @@ static void upload_chart(void){
             uint8_t keys=input_keys[input_read];
             if(keys==J_RIGHT||keys==J_LEFT){osc_tail=x;return;}
         }
-        set_bkg_data(128+x,n,wave_plot+16u*x);
+        if(!env||(x&15)<rack_color[6]||(x&15)>11)set_bkg_data(128+x,n,wave_plot+16u*x);
         x+=n;if(!env&&x==90)x=96;
     }
     run(1,0);
@@ -346,7 +347,9 @@ static void render_scope(uint8_t refresh){
         PRO_BANK(4);amount=kind?(MIX->level[idx]>>4)&7:MIX->drive;PRO_BANK(3);
     }
     if(kind>=10&&channel<2){
-        v=candidate?candidate-1:project.inst[channel].duty;
+        if(kind>=240&&kind<=243&&nav==28){
+            v=kind-240;level=12;
+        }else v=candidate?candidate-1:project.inst[channel].duty;
         pulse_period=v==3?24:4<<v;
         v=(13u*level)/10;
         pulse_low=23+v;pulse_high=23-v;
@@ -368,7 +371,10 @@ static void render_scope(uint8_t refresh){
     for(x=0;x<144;x++){
         if(playing&&!(x&3)){
             run(1,0);
-            if(refresh&&input_read!=input_write){osc_pending=4;return;}
+            if(refresh){
+                if(!(x&15)&&!linkmode)poll_edit42();
+                if(input_read!=input_write){osc_pending=4;return;}
+            }
         }
         k=(x>>1)&31;
         if(kind<6&&!noisy){
@@ -382,11 +388,23 @@ static void render_scope(uint8_t refresh){
             if(code&8)noise=(noise&~64)|(bit<<6);}
             v=x/(4+tail*3);raw=(noise&1?1:-1)*(v<15?15-v:0);
         }else if(channel<2){
+            // Each duty edge falls on a tile boundary (8,16,32 or 48 px).
+            // Draw the horizontal stroke and dotted fill eight pixels at once.
             y=k<pulse_period?pulse_high:pulse_low;
-            goto plot;
+            for(z=y<23?y:24;z<(y<23?24:y);z+=2)column[scope_rows[z]]|=0xaa;
+            for(z=y;z<=y+1;z++){
+                dot=column+scope_rows[z];*dot=dot[1]=255;
+            }
+            if(x&&y!=last){
+                top=last<y?last:y;bottom=last>y?last:y;
+                for(z=top;z<=bottom+1;z++){
+                    dot=column+scope_rows[z];*dot|=128;dot[1]|=128;
+                }
+            }
+            last=y;column+=16;x+=7;continue;
         }else{
             v=k>>1;
-            if(shape==PU_BASS){v=project.inst[2].duty;v=k<(v==3?24:4<<v)?15:0;}
+            if(shape>=PU_BASS){v=project.inst[2].duty;v=k<(v==3?24:4<<v)?15:0;}
             else if(shape>=9){z=shape==9?project.user_wave[v]:bass_cycles[shape-FIRST_BASS][v];v=k&1?z&15:z>>4;}
             else if(!shape)v=k<16?k:31-k;
             else if(shape==2)v=v<8?15:0;
@@ -394,7 +412,6 @@ static void render_scope(uint8_t refresh){
         }
         if(raw>15)raw=15;if(raw< -15)raw=-15;
         y=23-(raw*level)/10;
-plot:
         if(!x)last=y;
         top=last<y?last:y;bottom=last>y?last:y;
         if(!(x&1)){
@@ -579,15 +596,20 @@ static uint8_t change_engine(void){
 }
 static void row_options(uint8_t op){
     static const char * const items[]={"SAMPLE LIBRARY","NOISE SYNTH","ENGINE/EDIT","CHANGE SOUND","MOVE UP","MOVE DOWN"};
-    uint8_t k=track==3?6+rack_row:rack_row,e=proedges,i,b=choice<11?9:11,n=b==9?2:4;
+    uint8_t k=track==3?6+rack_row:rack_row,e=proedges,i,b=(choice<11||choice==15)?9:11,n=b==9?3:4;
     int8_t delta=e&(J_DOWN|J_RIGHT)?1:e&(J_UP|J_LEFT)?-1:0;
     if(op==22){
         if(!e)return;dirty=1;
         if(e&J_START){transport();return;}
         if(e&J_B){b_used=1;nav=choice=0;return;}
-        if(delta)choice=b+(choice-b+n+delta)%n;
+        if(delta){
+            if(choice==15)choice=11;
+            choice=b+(choice-b+n+delta)%n;
+            if(b==9&&choice==11)choice=15;
+        }
         if(!(e&J_A))return;
         if(choice==9){nav=7;run(17,21);return;}
+        if(choice==15){choice=250;run(35,59);return;}
         if(choice==11){nav=28;choice=EX[0x1f3e]=0;return;}
         if(choice>=13){
             uint8_t list[9],count=rack_list(list),j;
@@ -606,14 +628,14 @@ static void row_options(uint8_t op){
         // Match the gray panel to the actual commands (two or three rows).
         if(b==9)memset(attributes+320,8,40);
         else memset(attributes+300,8,60);
-        memset(attributes+20*(4+2*(choice-b)),9,20);
+        memset(attributes+20*(4+2*(choice==15?2:choice-b)),9,20);
         if(choice>=11&&choice<=14)memset(attributes+95,choice==11?11:3,3);
         return;
     }
     memset(screen+40,0,320);text(1,2,b==9?"ADD DRUM":"DRUM CHANNEL");
-    for(i=0;i<n;i++)text(3,4+2*i,items[b-9+i]);
-    tile(1,4+2*(choice-b),30);
-    if(b==9){text(1,10,"LIBRARY : SAMPLES");text(1,12,"NOISE   : GB SYNTH");}
+    for(i=0;i<n;i++)text(3,4+2*i,b==9&&i==2?"PULSE ENGINE":items[b-9+i]);
+    tile(1,4+2*(choice==15?2:choice-b),30);
+    if(b==9){text(1,11,"LIBRARY : SAMPLES");text(1,12,"NOISE   : GB SYNTH");text(1,13,"PULSE   : KICK/SNR");}
     else{text(15,4,is_noise(k)?"NOI":"WAV");text(0,15,k==4?"KICK:FIXED":"B+" PAD_UD ":QUICK MOVE");}
     text(0,16,PAD_UD ":CHOOSE A:OK");text(0,17,"B:BACK START:PLAY");
 }
@@ -665,7 +687,7 @@ uint8_t song_bank(uint8_t op){
     extern uint8_t loop_out,condition_delay;
     if(!op||op==2)loop_out=condition_delay=0;
     if(op==26){proarg=change_engine();return proarg;}
-    if(op>=22&&op<=24){if(choice>=16)run(25,op+199);else if(choice>=9)row_options(op);else channels(op);return 0;}
+    if(op>=22&&op<=24){if(choice==250)run(35,op+34);else if(choice>=16)run(25,op+199);else if(choice>=9)row_options(op);else channels(op);return 0;}
     if(op==21){set_pulse();return 0;}
     if(op==19||op==20){wave_picker(op==20);return 0;}
     if(op==31){upload_chart();return 0;}

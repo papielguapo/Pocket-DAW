@@ -87,13 +87,12 @@ static void put_fx(uint8_t k,uint8_t x,uint8_t n,uint8_t vol,uint8_t roll){
     PRO_BANK(4);a=MIX->pat[pattern].velocity[k?3+k:track]+x;
     *a=(k?*a&192:roll<<6)|(vol+1);PRO_BANK(3);
 }
+extern uint16_t full;
 static uint8_t occupied(uint8_t k,uint8_t x){
     uint8_t i;
+    run(35,k?45+k:42+track);if(full&(1u<<x))return 1;
     if(!k){
         for(i=0;i<x;i++)if(note_at(0,i)&&project.lengths[pattern][track][i]>x-i)return 1;
-    }else{
-        for(i=1;i<=9;i++)if(i!=k&&note_at(i,x)&&!!is_noise(i)==!!is_noise(k))return 1;
-        if(!is_noise(k)&&!PU_LOCK&&project.notes[pattern][2][x])return 1;
     }
     return note_at(k,x)!=0;
 }

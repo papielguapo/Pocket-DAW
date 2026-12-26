@@ -261,11 +261,14 @@ static void extend(void){
     project.chain[barbase][0]=(project.chain[barbase][0]&240)|baridx;
 }
 extern uint8_t paint_on;
+extern uint16_t full;
 static uint8_t clashes_at_start(uint8_t kind){
     uint8_t i;
     uint16_t bit=1u<<cursor;
-    if(!is_noise(kind)||!paint_on)return 0;
-    for(i=4;i<10;i++)if(is_noise(i)&&i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
+    if(!paint_on)return 0;
+    if(drum_pu(kind)){run(35,31);return (full&bit)!=0;}
+    if(!is_noise(kind))return 0;
+    for(i=4;i<10;i++)if(!drum_pu(i)&&is_noise(i)&&i!=kind&&!rack_hidden(i)&&(project.hits[pattern][i]&bit))return 1;
     return project.notes[pattern][3][cursor]||(project.fx[pattern][0]&bit);
 }
 static uint8_t rack_space(void){uint8_t rows[9];return rack_list(rows)<9;}
@@ -448,7 +451,7 @@ static void drum_grid(uint8_t color){
         text(3,3,"1   2   3   4");
         // Columns 3 through 18 belong to the moving playhead.
         if(!rack_plus)number(0,3,cursor+1);
-        for(i=0;i<10;i++)if(!rack_hidden(i)){if(is_noise(i))noi|=project.hits[pattern][i];else wav|=project.hits[pattern][i];}
+        for(i=0;i<10;i++)if(!drum_pu(i)&&!rack_hidden(i)){if(is_noise(i))noi|=project.hits[pattern][i];else wav|=project.hits[pattern][i];}
         for(x=0;x<16;x++){
             if(project.notes[pattern][3][x])noi|=1u<<x;
             if(!PU_LOCK&&project.notes[pattern][2][x])for(j=x;j<16&&j<x+project.lengths[pattern][2][x];j++)wav|=1u<<j;
@@ -474,9 +477,9 @@ static void drum_grid(uint8_t color){
                 v=rack_voice(i);
                 text(3,y,v==6?"CLOSED HAT":v==7?"SNARE":v==8?"CLAP":"CRASH");
             }else text(3,y,v?kit_name(i):role[i]);
-            text(13,y,a?"NOI":"WAV");number(17,y,i<6?(a?1:project.song[8+i]+1):alt_noise(i-6)?2:1);
+            if(drum_pu(i)){proarg=i;propmode=y;run(35,32);pos=full;}else{pos=a?noi:wav;text(13,y,a?"NOI":"WAV");number(17,y,i<6?(a?1:project.song[8+i]+1):alt_noise(i-6)?2:1);}
             for(x=0,bit=1;x<16;x++,bit<<=1){
-                v=project.hits[pattern][i]&bit?97:(a?noi:wav)&bit?128:x&4?105:96;
+                v=project.hits[pattern][i]&bit?97:pos&bit?128:x&4?105:96;
                 if(v==97&&(LANE(pattern,i)[x]&192))v=(k==i&&x==cursor?129:17)+(LANE(pattern,i)[x]>>6);
                 else if(k==i&&x==cursor)v=v==97?104:v==128?129:98;
                 tile(3+x,y+1,v);

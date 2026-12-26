@@ -52,7 +52,7 @@ static uint8_t motion(uint8_t ch,uint8_t level,uint16_t dt){
     }
     if(ch==2&&morph>=5&&active_wave[2]==9&&((a[0]>>4)&7)==4)v=0;
     PRO_BANK(3);
-    k=ch==2&&PU_LOCK?0:ch;
+    k=ch==2&&PU_LOCK?BPU:ch;
     if(k==2&&(pcm_active[0]||pcm_active[1]||pcm_active[2]||pcm_active[3]))return level;
     route(k,(v&3)==3?0:(v&3)?v&3:pan[ch]);
     if(k<2){
@@ -111,8 +111,8 @@ static void tick(void){
         if(q->stage==2)v=motion(ch,v,now-q->time);
         if(v==q->now)continue;
         q->now=v;
-        if(!ch||(ch==2&&PU_LOCK)){NR12_REG=v<<4;if(v)NR14_REG=q->hi;continue;}
-        if(ch==1){NR22_REG=v<<4;if(v)NR24_REG=q->hi;}
+        if(!ch||(ch==2&&TAKEN(0))){NR12_REG=v<<4;if(v)NR14_REG=q->hi;continue;}
+        if(ch==1||(ch==2&&TAKEN(1))){NR22_REG=v<<4;if(v)NR24_REG=q->hi;continue;}
         if(ch==2&&q->hit==128){
             if(pcm_active[2]&&!borrowed[2]&&!pcm_kind[2])bass_gain(v);
             else if(!pcm_active[2])env_active&=~4;
@@ -163,7 +163,7 @@ static uint8_t last_staff,last_shape,last_level,last_sample,last_drive;
 static void osc_panel(void){
     Instrument *in=project.inst+staff;
     uint8_t w=in->wave,sample=staff==2&&w>=4&&w<=8;
-    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w==PU_BASS?PU_BASS+in->duty:w,bank=staff==2&&w>=3&&w<=8?project.song[w+5]:0;
+    uint8_t *env=MIX->adsr[staff],shape=staff<2?in->duty:w>=PU_BASS?PU_BASS+in->duty:w,bank=staff==2&&w>=3&&w<=8?project.song[w+5]:0;
     uint8_t i,x,y,id,v,t=128,first=focus>2?focus-2:0,thumb=9+focus,fill;
     uint8_t *m=MIX->mod[staff],bass=staff==2&&w==3;
     if(mod_page){
@@ -236,8 +236,8 @@ static void osc_panel(void){
         }else if(!id&&bass){
             number(15,y,bank+1);fill=(bank*15+6)/12;
         }else if(!id){
-            if(staff==2&&w>=FIRST_BASS&&w!=PU_BASS)text(10,y,bass_names[w-FIRST_BASS]);else text(13,y,staff<2||w==PU_BASS?duty[in->duty]:waves[w]);
-            fill=staff<2||w==PU_BASS?widths[in->duty]:w==9?15:w>=FIRST_BASS?((w-FIRST_BASS+3)*15)/(BASS_ROWS-1):w>=3?11:w*4;
+            if(staff==2&&w>=FIRST_BASS&&w<PU_BASS)text(10,y,bass_names[w-FIRST_BASS]);else text(13,y,staff<2||w>=PU_BASS?duty[in->duty]:waves[w]);
+            fill=staff<2||w>=PU_BASS?widths[in->duty]:w==9?15:w>=FIRST_BASS?((w-FIRST_BASS+3)*15)/(BASS_ROWS-1):w>=3?11:w*4;
         }else if(id==2&&!sample){
             tile(12,y,(env[0]&1)?243:241);tile(13,y,(env[0]&1)?244:242);
             text(15,y,(env[0]&1)?"ON":"OFF");continue;

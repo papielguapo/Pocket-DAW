@@ -458,7 +458,7 @@ void perform_bank(uint8_t op){
         extern volatile uint8_t input_read,input_write;
         // Catch a fresh press before spending the idle slice on history.
         // Leave held keys and repeats to the VBlank handler.
-        if(playing&&((studio&&tab==12)||(nav==6&&mixpage==2))&&!linkmode&&input_read==input_write){
+        if(playing&&((!studio&&!nav&&!page)||(nav>=1&&nav<=2)||nav==7||(studio&&tab==12)||(nav==6&&mixpage==2))&&!linkmode&&input_read==input_write){
             extern uint8_t input_previous;
             extern void sample_input(void);
             // Keep the DMG palette split interrupt clear of the P1 read.
@@ -467,6 +467,8 @@ void perform_bank(uint8_t op){
                 if(input_read!=input_write)return;
             }
         }
+        extern uint8_t rack_cache_state;
+        if(rack_cache_state>=2&&playing&&song_mode&&input_read==input_write)run(30,45);
         if(playing&&(options&144)==144)run(35,5);
         if(nav==25&&choice==17&&EX[0x1ea3]&&(!playing||EX[0x1ef2]))run(30,24);
         extern uint8_t media38;

@@ -33,7 +33,7 @@ static void production(uint8_t op){
         if(!(e&J_A))return;
         if(!m||m==2){
             if(playing){LAB(2)=4;return;}
-            if(m==2&&((!ch&&PU_LOCK)||(ch==2&&project.inst[2].wave==3&&run(25,216)))){LAB(2)=5;return;}
+            if(m==2&&((TAKEN(ch))||(ch==2&&project.inst[2].wave==3&&run(25,216)))){LAB(2)=5;return;}
             if(LAB(2)!=1){LAB(2)=1;return;}
             if(!m)LAB(2)=run(25,255)?2:3;
             else{run(19,7);LAB(2)=2;}
@@ -41,7 +41,7 @@ static void production(uint8_t op){
         }
         if(m==4){
             ch=v;
-            if((!ch&&PU_LOCK)||(ch==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8)){LAB(2)=5;return;}
+            if((TAKEN(ch))||(ch==2&&project.inst[2].wave>=3&&project.inst[2].wave<=8)){LAB(2)=5;return;}
         }else if(v<9&&ch==2)ch=0;
         else if(v==9||v==10)ch=2;
         else if(v==11||v==12)ch=3;

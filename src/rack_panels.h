@@ -1,4 +1,5 @@
 // Sound panels in bank 22. Navigation and input dispatch stay with the desktop.
+uint8_t rack_voice(uint8_t k);
 uint8_t noise_env(uint8_t k);
 uint8_t noise_width(uint8_t k);
 uint8_t noise_code(uint8_t k,uint8_t note);
@@ -22,7 +23,8 @@ static void audition_noise(uint8_t kind){
 static void noise_panel(uint8_t op){
     static const char * const labels[]={"ENGINE","PITCH","TEXTURE","WIDTH","DECAY","AIR"};
     uint8_t kind=track==3?rack_row+6:rack_row,noise=is_noise(kind),env=noise?noise_env(kind):0,width=noise?noise_width(kind):0;
-    uint8_t start=0,n=noise?6-start:2,x,y,t,i,e=proedges,id=choice+start;
+    uint8_t pu=drum_pu(kind);
+    uint8_t start=0,n=pu?2:noise?6-start:2,x,y,t,i,e=proedges,id=choice+start;
     int8_t d=e&J_LEFT?-1:e&J_RIGHT?1:0;
     if(!op){
         if(!e)return;
@@ -32,7 +34,9 @@ static void noise_panel(uint8_t op){
         if(e&J_START){transport();return;}
         if(e&J_UP)choice=choice?choice-1:n-1;
         if(e&J_DOWN)choice=(choice+1)%n;
-        if(d&&!id&&kind!=4){
+        if(d&&(kind==4||(kind==1&&rack_voice(1)==1))&&(!id||pu)){
+            proarg=kind;run(35,38+(d>0));
+        }else if(d&&!id&&kind!=4){
             uint8_t dest=run(11,26);
             if(!dest){EX[0x1f3e]=1;return;}
             kind=dest;
@@ -62,6 +66,11 @@ static void noise_panel(uint8_t op){
         memset(attributes+16,1,4);return;
     }
     memset(screen,0,360);
+    if(pu){
+        proarg=kind;run(35,40);
+        if(audition_after_plot){audition_after_plot=0;if(!playing)audition_noise(kind);}
+        goto help;
+    }
     text(1,0,kind==4?"KICK ENGINE":noise?"NOISE OSC":"DRUM SAMPLE");text(16,0,noise?"NOI":"WAV");
     text(1,1,noise?"NOISE / PREVIEW":"SAMPLE / PREVIEW");
     proarg=3;propmode=kind;run(11,14);
@@ -85,27 +94,27 @@ static void noise_panel(uint8_t op){
         for(x=0;x<16;x++)tile(x+2,14,x==t?240:x<t?237:236);
     }
     if(!id||id==5)text(1,14,EX[0x1f3e]?"OTHER BANK FULL":noise?"SHARES NOISE":"SHARES BASS WAV");
-    text(1,15,PAD_UD ":ROW " PAD_LR ":CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
+    help: text(1,15,PAD_UD ":ROW " PAD_LR ":CHANGE");text(1,16,"A:TEST START:PLAY");text(1,17,"B:BACK ALL PATTERNS");
 }
 static void bass_control(int8_t d){
     Instrument *in=project.inst+2;
     uint8_t w=in->wave,x;
     if(focus==7){
-        if(w!=3&&w!=PU_BASS)EX[0x1f40]=w;
+        if(w!=3&&w<PU_BASS)EX[0x1f40]=w;
         // Old sampler patches remain playable until the user changes engine.
         PRO_BANK(4);
-        x=w==3?((EX[2178]&112)==80?2:0):w==PU_BASS?3:1;
-        x=(x+4+d)%4;
+        x=w==3?((EX[2178]&112)==80?2:0):w>=PU_BASS?w-PU_BASS+3:1;
+        x=(x+5+d)%5;
         EX[2178]=(EX[2178]&143)|(x==2?80:0);
         PRO_BANK(3);
-        silence();remaining[0]=remaining[2]=0;
-        in->wave=x==1?EX[0x1f40]:x==3?PU_BASS:3;
+        silence();remaining[0]=remaining[1]=remaining[2]=0;
+        in->wave=x==1?EX[0x1f40]:x>=3?PU_BASS+x-3:3;
     }else if(w==3){
         PRO_BANK(4);x=EX[2178]&112;PRO_BANK(3);
         if(x==80)voice_key=(voice_key+36+d)%36;
         else project.song[8]=(project.song[8]+13+d)%13;
     }
-    else if(w==PU_BASS)in->duty=(in->duty+4+d)&3;
+    else if(w>=PU_BASS)in->duty=(in->duty+4+d)&3;
     else{
         x=w==9?BASS_ROWS-1:w>=FIRST_BASS?w-FIRST_BASS+3:w==1?0:w==0?1:2;
         x=(x+BASS_ROWS+d)%BASS_ROWS;

@@ -11,7 +11,7 @@ uint8_t slot_occupied(void){
 void ask_confirm(uint8_t action,uint8_t target){confirm_action=action;confirm_target=target;confirm_yes=0;dirty=1;}
 void request_save(void){if(slot_occupied())ask_confirm(1,save_slot);else save_project();}
 void request_load(void){if(project_dirty)ask_confirm(2,save_slot);else if(!playing&&load_project())event_sound();}
-void begin_name(void){memcpy(name_buffer,project.name,12);name_choice=38;page=6;tools_open=0;dirty=1;}
+void begin_name(void){run(37,10);}
 static void clip_view(void){
     if(page==7){
         drum_kind=rack_row+(track==2?0:6);drum_piano=1;page=1;floor_note=19;row=5;

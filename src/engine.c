@@ -79,7 +79,7 @@ void modulate(void){
         uint8_t dest=playing?BEND_TARGET(i):0;
         if(!dest&&!(mods[i][0]&247)&&!arp&&!tune&&!(ACTIVE_TABLES&(1<<i)))continue;
         uint8_t wave=playing?active_wave[i]:project.inst[i].wave;
-        if(i<2&&(wave||(!i&&PU_LOCK)))continue;
+        if(i<2&&(wave||TAKEN(i)))continue;
         if(i==2&&wave>=3&&wave<=8)continue;
         n=playing?arpnote[i]:i==2?25:(mods[i][3]&3)==1?49:(mods[i][3]&3)==2?25:37;if(!n||n>96)continue;
         if(dest)arp=0;
@@ -122,8 +122,8 @@ void modulate(void){
         if(tune)f+=tune<=7?(int16_t)tune:(int16_t)tune-15;
         f+=((int16_t)(t-8)*(mods[i][0]&7))>>2;
         if(f<0)f=0;if(f>2047)f=2047;
-        if(!i||(i==2&&PU_LOCK)){NR13_REG=f;NR14_REG=f>>8;}
-        else if(i==1){NR23_REG=f;NR24_REG=f>>8;}
+        if(!i||(i==2&&TAKEN(0))){NR13_REG=f;NR14_REG=f>>8;}
+        else if(i==1||(i==2&&TAKEN(1))){NR23_REG=f;NR24_REG=f>>8;}
         else if(!pcm_active[0]&&!pcm_active[1]&&!pcm_active[2]&&!pcm_active[3]){NR33_REG=f;NR34_REG=f>>8;}
     }
 }
@@ -307,8 +307,9 @@ static void poll_edit42(void){
         CRITICAL {if(!input_previous)sample_input();}
     }
 }
+// Common half-step durations at 120-160 BPM, rounded down.
 void play_bank(void) {
-    uint8_t src[4],i,slow,pos,half=1920/project.bpm;
+    uint8_t src[4],i,slow,pos,half=(project.bpm>=138 && project.bpm<=147)?13:1920/project.bpm;
     if(live==3)return;
     if(live==5){silence();step_limit=15360;return;}
     if(dj_next&&launch_grid&&(launch_grid==3||!(play_step&(launch_grid==1?7:3)))){
@@ -327,10 +328,10 @@ void play_bank(void) {
     decay_peaks();
     if(_cpu!=CGB_TYPE)half=(half+2)>>2;
     duration=half*2;
-    for(i=0;i<5;i++)reps[i]=0;
+    reps[0]=reps[1]=reps[2]=reps[3]=reps[4]=0;
     pulse_wait[0]=pulse_wait[1]=roll_wait=cut_wait=slide_left=0;
     for(i=0;i<4;++i) {
-        if(!i&&PU_LOCK){remaining[0]=0;env_active&=254;continue;}
+        if(TAKEN(i)){remaining[i]=0;env_active&=~(1<<i);continue;}
         if(remaining[i]) { --remaining[i]; if(!remaining[i]){link_note(i,0);if(env_active&(1<<i))run(12,i+5);else channel_off(i);} }
         play_pattern=src[i];
         if(play_pattern==15){link_note(i,0);env_active&=~(1<<i);channel_off(i);remaining[i]=0;continue;}
@@ -367,9 +368,9 @@ void play_bank(void) {
                     uint8_t gap=(duration-HIT_LAG)/(repeats+1);
                     uint8_t first=HIT_LAG?HIT_LAG:gap?gap:1;
                     if(HIT_LAG)repeats+=129;
-                    note_slope[i==2&&PU_LOCK?0:i]=!(code&15)?0:(code&48)==32?2:(code&48)==48?-2:0;
+                    note_slope[i==2&&PU_LOCK?BPU:i]=!(code&15)?0:(code&48)==32?2:(code&48)==48?-2:0;
                     if(i<2){pulse_wait[i]=0;pulse_hi[i]=128|(frequencies[note-1]>>8);}
-                    if(i==2&&PU_LOCK){active_wave[0]=0;pulse_hi[0]=128|(frequencies[note-1]>>8);delays[0]=first;reloads[0]=gap?gap:1;reps[0]=repeats;}
+                    if(i==2&&PU_LOCK){uint8_t u=BPU;active_wave[u]=0;pulse_hi[u]=128|(frequencies[note-1]>>8);delays[u]=first;reloads[u]=gap?gap:1;reps[u]=repeats;}
                     else{delays[i]=first;reloads[i]=gap?gap:1;reps[i]=repeats;}
                 }
             }

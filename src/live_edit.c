@@ -167,7 +167,7 @@ static void restore_change(uint8_t redo){
     Project *from=redo?REDO_IMAGE:&undo_project;
     Project *to=redo?&undo_project:REDO_IMAGE;
     uint8_t keep=playing&&!linkmode&&!live&&!dj_next&&nav!=27&&
-        project.muted==from->muted&&PU_LOCK==(from->inst[2].wave==PU_BASS);
+        project.muted==from->muted&&project.inst[2].wave==from->inst[2].wave;
     dirty=1;
     if(!playing)silence();
     run(23,redo?4:2);
@@ -286,6 +286,9 @@ static uint8_t env_pending(void){
     }
     return 0;
 }
+// Rack colours are dead throughout Studio. A full ENV entry seeds
+// these coordinates again after any editor, load, or history transition.
+extern uint8_t rack_color[],osc_tail;
 static void env_graph(uint8_t resident){
     uint8_t *a=MIX->adsr[staff],r=focus&7,c=staff==2?5:staff+2;
     uint8_t offset,bit,*dot,can_wait=playing&&resident;
@@ -374,6 +377,14 @@ static void env_graph(uint8_t resident){
         }
         wave_plot[1432]=wave_plot[1433]=255;
     }
+    // Tiles are row-major, sixteen per row. The constant sustain
+    // plateau and release survive attack/decay edits unchanged.
+    rack_color[6]=16;
+    if(resident&&!osc_tail&&rack_color[0]==r&&rack_color[3]==py[2]&&rack_color[4]==px[3]){
+        uint8_t right=px[2]>rack_color[2]?px[2]:rack_color[2];
+        rack_color[6]=1+((right+3)>>3);
+    }
+    rack_color[0]=r;rack_color[2]=px[2];rack_color[3]=py[2];rack_color[4]=px[3];
     if(resident){
         // Share the interruptible five-tile uploader with DMG. CGB also
         // needs the highlighted segment map after a change of focus.
@@ -421,7 +432,7 @@ layout:
 #define ONE_OPEN 128
 static uint8_t one_mode(void){
     uint8_t b;
-    if(PU_LOCK&&track!=1)return 1;
+    if(PU_LOCK&&track!=1-BPU)return 1;
     if(track!=2||project.inst[2].wave!=3)return 0;
     PRO_BANK(4);b=EX[2178]&112;PRO_BANK(3);
     return b;
@@ -599,7 +610,22 @@ static void one_sound(uint8_t op){
 
 
 void audible_widths(void);
+static void worm_menu_text(void){
+    static const char * const maps[]={"CLASSIC","LINES","GATES","BEATS","CROSS","MAZE"};
+    tile(1,8+2*wave_plot[492],30);
+    if(wave_plot[472]==5){
+        text(3,8,"START GAME");text(3,10,"RANKING");
+        text(3,12,"OPTIONS");text(3,14,"EXIT TO DAW");
+    }else{
+        text(6,1,"OPTIONS");
+        text(3,8,"NO WALLS");text(13,8,wave_plot[481]?"ON":"OFF");
+        text(3,10,"SPEED");text(13,10,wave_plot[484]==1?"NORMAL":wave_plot[484]?"FAST":"SLOW");
+        text(3,12,"MAP");text(12,12,maps[wave_plot[499]]);
+        text(1,16,PAD_UD ":PICK " PAD_LR ":SET");text(1,17,"A:CHANGE  B:BACK");
+    }
+}
 void live_edit(uint8_t op){
+    if(op==49){worm_menu_text();return;}
     if(op>=50){brush_menu(op);return;}
     if(op==48){audible_widths();return;}
     if(op>=44&&op<=47){apply_sound(op);return;}

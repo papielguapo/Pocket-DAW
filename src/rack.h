@@ -10,26 +10,8 @@ void scroll_step(uint8_t pressed){
     }
 }
 /* A filled lane stays editable. Only empty conflicting pads are locked. */
-static uint16_t full;
-void scan_rack(void){
-    uint8_t x,i,count,noise=is_noise(rack_row+(track==2?0:6));
-    uint16_t bit=1;
-    full=0;
-    for(i=0;i<10;i++)if(is_noise(i)==noise)
-        if(!rack_hidden(i))full|=project.hits[pattern][i];
-    for(x=0;x<16;x++,bit<<=1){
-        if(noise){
-            if(project.notes[pattern][3][x]||(project.fx[pattern][0]&bit))full|=bit;
-
-        }else{
-
-            if(!PU_LOCK&&project.notes[pattern][2][x]){
-                for(count=x;count<16&&count<x+project.lengths[pattern][2][x];count++)
-                    full|=(uint16_t)1<<count;
-            }
-        }
-    }
-}
+uint16_t full;
+void scan_rack(void){run(35,31);}
 uint8_t rack_free(void){
     return ((full&~project.hits[pattern][rack_row+(track==2?0:6)])&((uint16_t)1<<cursor))==0;
 }

@@ -142,7 +142,7 @@ static uint8_t panel_value(uint8_t id,int8_t d){
     if(id==DUCK){if(d)bypass_duck^=1;return !bypass_duck;}
     if(id==FADE){if(d&&!bypass_duck)instant_duck^=1;return !instant_duck;}
     if(id==SOLO){if(d)solo=solo==strip?0:strip;return solo==strip;}
-    if(d&&!(playing&&id==DRIVE))mix_change(id);
+    if(d&&!((playing||EX[0x1ff5])&&id==DRIVE))mix_change(id);
     if(id==MUTE&&strip!=4){if(d)project.muted^=1<<ch;return (project.muted>>ch)&1;}
     PRO_BANK(4);
     if(id==FIN||id==FOUT){
@@ -218,7 +218,7 @@ static void panel_draw(uint8_t color){
         tile(0,1,2);text(1,1,mixpage==2?(strip==4?"DRUM FX CH":"BASS FX CH"):strip==1?"PU1 MIXER":strip==2?"PU2 MIXER":strip==4?"DRUM MIXER":scope_kind?"WAV MIXER":"808 MIXER");
         number(13,1,sel+1);tile(15,1,15);number(16,1,total);tile(19,1,5);
         text(1,2,scope_kind<6?kit_name(scope_kind):scope_kind<10?noise[scope_kind-6]:
-             strip<3?strip==1?"HARMONY":"MELODY":shape==PU_BASS?"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
+             strip<3?strip==1?"HARMONY":"MELODY":shape>=PU_BASS?BPU?"PU2 BASS":"PU1 BASS":shape>=FIRST_BASS?bass_names[shape-FIRST_BASS]:waves[shape>2?3:shape]);
         if(strip<3&&scope_kind>=10)run(26,19);
         text(16,2,scope_kind<6?"PCM":scope_kind<10?"NOI":"OSC");
         if(replot&&(!playing||replot==1)){
@@ -318,20 +318,20 @@ static void panel_input(void){
         // Drive changes one byte. As in live_envelope, publish the edit
         // before taking history, then restore that byte in the undo image.
         uint8_t old_drive=0,current;
-        if(playing&&id==DRIVE){
+        if((playing||EX[0x1ff5])&&id==DRIVE){
             PRO_BANK(4);old_drive=strip==4?MIX->level[3+scope_kind]:MIX->drive;PRO_BANK(3);
         }
         current=panel_value(id,d);
         // A queued edit may precede the very first paint of the panel.
         if(replot!=1&&(id==VOL||id==DRIVE||id==SAMPLE||id==DUTY||id>=REV))replot=2;
-        if(playing&&!refresh&&(e==J_LEFT||e==J_RIGHT)&&
+        if((playing||EX[0x1ff5])&&!refresh&&(e==J_LEFT||e==J_RIGHT)&&
             (id==VOL||id==PAN||id==DRIVE||id==GLIDE||id==DECAY||id==OFFSET||id==GATE)){
             // The first edit only adds the dirty star. Do not spend a
             // full panel redraw on top of the undo snapshot at high BPM.
             if(project_dirty&&screen[19]!=10){screen[19]=10;set_bkg_tile_xy(19,0,10);}
             live_fader(id,9+2*(*s-*top),current);dirty=0;
         }
-        if(playing&&id==DRIVE){
+        if((playing||EX[0x1ff5])&&id==DRIVE){
             uint8_t redraw=dirty;
             if(mix_change(id)){
                 PRO_BANK(4);
@@ -398,7 +398,14 @@ static void mixer_draw(uint8_t c){
 static void mixer_input(void){
     uint8_t e=proedges,i,j,*p;
     int8_t d=e&J_UP?1:e&J_DOWN?-1:0;
-    if(mixpage){panel_input();if(!playing&&replot)dirty=1;return;}
+    if(mixpage){
+        panel_input();
+        // Keep the immediate value/slider patch. Rebuild the PCM preview
+        // once after the user pauses, rather than after every repeat.
+        if(!playing&&replot&&(!EX[0x1ff5]||replot==1||
+           (!prokeys&&(uint16_t)(clock_read()-last_edit)>80)))dirty=1;
+        return;
+    }
     if(!e&&playing&&!dirty&&(options&2)&&input_read==input_write)vumeters(1);
     if(holding){
         if(!(prokeys&J_A)){holding=0;field=(field+1)%6;dirty=1;}
@@ -561,7 +568,7 @@ void console_ui(uint8_t op){
     if(op==11){mix_change(32+staff*8+focus);return;}
     if(op==10){
         scope_cursor[strip-1]=scope_top[strip-1]=0;open_panel();
-        menu=strip==4?(is_noise(scope_kind)?noi_fx:drum_fx):!scope_kind?pcm_fx:project.inst[2].wave==PU_BASS?pu_fx:wav_fx;
+        menu=strip==4?(is_noise(scope_kind)?noi_fx:drum_fx):!scope_kind?pcm_fx:project.inst[2].wave>=PU_BASS?pu_fx:wav_fx;
         total=strip==4?(menu==noi_fx?4:sizeof(drum_fx)):!scope_kind?sizeof(pcm_fx):5;mixpage=2;return;
     }
     if(op>=8){slide_panel(op==9);return;}
